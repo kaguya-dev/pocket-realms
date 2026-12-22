@@ -10,6 +10,7 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - `tools/test`: four real game processes play together; checks results and refreshes `screenshots/`
 
 - `tools/peek <scene>`: run one scene in a small window, for screenshots
+- `tools/smooth [logdir]`: play a whole mission in a window, silently, and list every freeze, with a cold and a warm shader cache
 - `tools/make_audio.py`: regenerates every sound and tune
 - Headless checks: `tools/run --headless res://dev/<name>.tscn -- --autopilot=none` with
   `rules_check` (combat, builds, saving) and `level_check` (24 level seeds); `foe_check` (enemies, boss) with `--autopilot=`
@@ -23,6 +24,8 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - `profile.gd`, `stats.gd`, `loot.gd`, `loadout.gd`: saved character, builds, drops, checking other players' data
 - `lobby*.gd`, `menu.gd`, `hud*.gd`, `icon_view.gd`: interface
 - `sound.gd`: effects and music
+- `settings.gd`, `settings_popup.gd`: picture, sound and language, for this PC (`settings.json` beside the saves)
+- `warmup.gd`: draws one of everything behind the closed iris, so nothing has to load mid-fight
 - `game/shaders/`, `toy.gd`, `fx.gd`: the toy look
 - `game/dev/`: scripted test player and checks, inactive in normal play
 

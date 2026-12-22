@@ -28,7 +28,7 @@ func _ready() -> void:
 	_build_ui()
 	Net.games_changed.connect(_show_games)
 	Net.join_failed.connect(func(reason): _set_status(reason, true))
-	Iris.open_on(self)
+	Iris.open_on(self, Warmup.photos.bind(get_tree()))
 	Net.start_search()
 	_show_games()
 	_show_toy()

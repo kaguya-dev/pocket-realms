@@ -28,7 +28,8 @@ func _ready() -> void:
 	cam.fov = FOV
 	cam.far = 120.0
 	var lens := CameraAttributesPractical.new()
-	lens.dof_blur_far_enabled = true
+	lens.dof_blur_far_enabled = Settings.get_value("blur")
+	Settings.changed.connect(_show_blur)
 	lens.dof_blur_far_transition = 9.0
 	lens.dof_blur_amount = 0.045
 	cam.attributes = lens
@@ -36,6 +37,9 @@ func _ready() -> void:
 	_now = _shot.duplicate()
 	_now.height = 13.0       # drifts in when the lobby opens
 	_place()
+
+func _show_blur() -> void:
+	(cam.attributes as CameraAttributesPractical).dof_blur_far_enabled = Settings.get_value("blur")
 
 func spot(slot: int) -> Vector3:
 	return Vector3((slot - 1.5) * GAP, 0, 0.55 if slot in [1, 2] else 0.0)

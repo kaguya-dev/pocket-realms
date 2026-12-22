@@ -46,7 +46,6 @@ var _duck := 0.0            ## dB taken off the music right now
 var _duck_tween: Tween
 var _coins := 0
 var _unknown := {}
-var _save_timer := Timer.new()
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
@@ -69,14 +68,7 @@ func _ready() -> void:
 		_decks.append(_flat_player("Music"))
 	add_child(_ear)
 	_ear.make_current()
-	_save_timer.one_shot = true
-	_save_timer.timeout.connect(Profile.save)
-	add_child(_save_timer)
 	get_tree().node_added.connect(_on_node_added)
-
-func _exit_tree() -> void:
-	if not _save_timer.is_stopped():
-		Profile.save()
 
 func _flat_player(bus: String) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
@@ -114,12 +106,11 @@ func _make_buses() -> void:
 	AudioServer.add_bus_effect(0, limiter)
 
 func set_volume(bus: String, value: float) -> void:
-	Profile.data.volume[bus] = clampf(value, 0.0, 1.0)
+	Settings.set_value(bus, value)
 	_apply_volume(bus)
-	_save_timer.start(0.4)      # a dragged slider calls this many times a second
 
 func _apply_volume(bus: String) -> void:
-	var value := float(Profile.data.volume.get(bus, 0.8))
+	var value := float(Settings.get_value(bus))
 	var index := AudioServer.get_bus_index("Music" if bus == "music" else "SFX")
 	AudioServer.set_bus_volume_db(index, linear_to_db(maxf(value, 0.0001)) + (_duck if bus == "music" else 0.0))
 	AudioServer.set_bus_mute(index, value <= 0.0)

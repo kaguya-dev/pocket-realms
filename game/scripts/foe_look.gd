@@ -14,7 +14,7 @@ static func dress(visual: CharacterVisual, look: Dictionary) -> void:
 			visual._materials.append(mat)
 	for hand in [["right", "handslot.r"], ["left", "handslot.l"]]:
 		if look.has(hand[0]):
-			var model: Node3D = load("res://assets/enemies/%s.gltf" % look[hand[0]]).instantiate()
+			var model: Node3D = Toy.scene("res://assets/enemies/%s.gltf" % look[hand[0]]).instantiate()
 			on_bone(visual, hand[1]).add_child(model)
 			visual._materials.append_array(Toy.paint(model.get_parent(), 0.024))
 

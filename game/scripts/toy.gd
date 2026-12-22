@@ -7,6 +7,18 @@ const FLAT := preload("res://shaders/flat.gdshader")
 const BEND := 0.0042
 
 static var _shared := {}
+static var _flats := {}
+static var _scenes := {}
+
+## An imported model, kept in memory for good. Plain load() forgets a model once nobody uses it,
+## and reading it from disk again takes long enough to notice when an enemy appears.
+static func scene(path: String) -> PackedScene: return kept(path)
+
+## Any other file that must not be read twice.
+static func kept(path: String) -> Resource:
+	if not _scenes.has(path):
+		_scenes[path] = load(path)
+	return _scenes[path]
 
 static func solid(color: Color, rim := 0.55) -> ShaderMaterial:
 	var key := "%s/%s" % [color.to_html(), rim]
@@ -23,6 +35,12 @@ static func flat(color: Color) -> ShaderMaterial:
 	m.shader = FLAT
 	m.set_shader_parameter("tint", color)
 	return m
+
+## The same, shared by everything of this colour. Don't change what you get.
+static func shared_flat(color: Color) -> ShaderMaterial:
+	if not _flats.has(color):
+		_flats[color] = flat(color)
+	return _flats[color]
 
 ## Repaints an imported model. Returns the new materials so callers can animate them.
 static func paint(root: Node, outline := 0.0, bend := 1.0, sway := 0.0, tint := Color.WHITE) -> Array[ShaderMaterial]:

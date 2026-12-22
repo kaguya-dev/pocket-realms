@@ -504,12 +504,12 @@ func _do_summon() -> void:
 		var spot := home + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 5 + randf()) * 8.0
 		spots.append(spot)
 		_mark("circle", spot, 0.0, 1.0, 0.0, 0.9)
-	_start_plan([
-		[0.9, func():
-			for spot in spots:
-				world.spawn_enemy("minion", spot, {"hp": 0.7})],
-		[1.8, _finish_move.bind(0.4)],
-	])
+	# One after the other: several new toys in a single frame make the game stutter.
+	var steps := []
+	for i in spots.size():
+		steps.append([0.9 + i * 0.06, func(): world.spawn_enemy("minion", spots[i], {"hp": 0.7})])
+	steps.append([1.8, _finish_move.bind(0.4)])
+	_start_plan(steps)
 
 ## His spring is empty. He hangs there until he manages to wind himself up again.
 func _do_run_down() -> void:

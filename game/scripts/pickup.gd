@@ -20,11 +20,12 @@ static func launch(world: Node, pos: Vector3, kind: String, id: String, rarity: 
 	p.position = p._from
 	var mesh := MeshInstance3D.new()
 	if kind == "gold":
-		var coin := CylinderMesh.new()
-		coin.top_radius = 0.2
-		coin.bottom_radius = 0.2
-		coin.height = 0.07
-		mesh.mesh = coin
+		mesh.mesh = Fx._once(["coin"], func():
+			var coin := CylinderMesh.new()
+			coin.top_radius = 0.2
+			coin.bottom_radius = 0.2
+			coin.height = 0.07
+			return coin)
 		mesh.rotation.x = PI / 2
 		mesh.material_override = Toy.solid(Color("ffc53d"), 1.0)
 	else:
