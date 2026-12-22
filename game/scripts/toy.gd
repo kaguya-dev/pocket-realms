@@ -1,0 +1,94 @@
+class_name Toy
+## Materials and props that give the game its toy-diorama look.
+
+const TOY := preload("res://shaders/toy.gdshader")
+const OUTLINE := preload("res://shaders/outline.gdshader")
+const FLAT := preload("res://shaders/flat.gdshader")
+const BEND := 0.0042
+
+static var _shared := {}
+
+static func solid(color: Color, rim := 0.55) -> ShaderMaterial:
+	var key := "%s/%s" % [color.to_html(), rim]
+	if not _shared.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = TOY
+		m.set_shader_parameter("tint", color)
+		m.set_shader_parameter("rim", rim)
+		_shared[key] = m
+	return _shared[key]
+
+static func flat(color: Color) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = FLAT
+	m.set_shader_parameter("tint", color)
+	return m
+
+## Repaints an imported model. Returns the new materials so callers can animate them.
+static func paint(root: Node, outline := 0.0, bend := 1.0, sway := 0.0, tint := Color.WHITE) -> Array[ShaderMaterial]:
+	var made := {}
+	for mesh: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		for i in mesh.mesh.get_surface_count():
+			var old := mesh.get_active_material(i) as BaseMaterial3D
+			if old == null:
+				continue
+			if not made.has(old):
+				var m := ShaderMaterial.new()
+				m.shader = TOY
+				m.set_shader_parameter("tint", old.albedo_color * tint)
+				m.set_shader_parameter("bend", bend)
+				m.set_shader_parameter("sway", sway)
+				m.set_shader_parameter("flash", Color(1, 1, 1, 0))
+				if old.albedo_texture:
+					m.set_shader_parameter("albedo_tex", old.albedo_texture)
+					m.set_shader_parameter("has_texture", true)
+				if old.emission_enabled:
+					m.set_shader_parameter("tint", Color("ff9a3d"))
+					m.set_shader_parameter("glow", 2.0)
+				if outline > 0.0:
+					var line := ShaderMaterial.new()
+					line.shader = OUTLINE
+					line.set_shader_parameter("width", outline)
+					line.set_shader_parameter("bend", bend)
+					m.next_pass = line
+				made[old] = m
+			mesh.set_surface_override_material(i, made[old])
+	var out: Array[ShaderMaterial] = []
+	out.assign(made.values())
+	return out
+
+static func set_world_bend(on: bool) -> void:
+	RenderingServer.global_shader_parameter_set("bend_amount", BEND if on else 0.0)
+
+## How far the curved world has dropped at this spot. For things drawn without our shaders.
+static func drop(pos: Vector3, center: Vector3) -> float:
+	var d := Vector2(pos.x - center.x, pos.z - center.z)
+	return d.length_squared() * BEND
+
+## The wind-up key every toy carries on its back.
+static func wind_up_key(color: Color) -> Node3D:
+	var key := Node3D.new()
+	var mat := solid(color, 0.9)
+	var shaft := MeshInstance3D.new()
+	var rod := CylinderMesh.new()
+	rod.top_radius = 0.06
+	rod.bottom_radius = 0.06
+	rod.height = 0.45
+	shaft.mesh = rod
+	shaft.material_override = mat
+	shaft.rotation.x = PI / 2
+	shaft.position.z = 0.22
+	key.add_child(shaft)
+	for side: float in [-1.0, 1.0]:
+		var lobe := MeshInstance3D.new()
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.09
+		ring.outer_radius = 0.22
+		ring.rings = 16
+		ring.ring_segments = 8
+		lobe.mesh = ring
+		lobe.material_override = mat
+		lobe.rotation.x = PI / 2
+		lobe.position = Vector3(side * 0.2, 0, -0.02)
+		key.add_child(lobe)
+	return key

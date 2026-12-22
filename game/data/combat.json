@@ -1,0 +1,11 @@
+{
+  "combo": [
+    {"anim": "1H_Melee_Attack_Slice_Diagonal", "damage": 10, "time": 0.36, "windup": 0.12, "range": 2.7, "arc": 130, "knockback": 5.0, "lunge": 5.0},
+    {"anim": "1H_Melee_Attack_Slice_Horizontal", "damage": 12, "time": 0.36, "windup": 0.12, "range": 2.7, "arc": 150, "knockback": 5.0, "lunge": 5.0},
+    {"anim": "1H_Melee_Attack_Chop", "damage": 22, "time": 0.55, "windup": 0.2, "range": 3.1, "arc": 110, "knockback": 14.0, "lunge": 8.0}
+  ],
+  "player_hp": 100,
+  "fall_damage": 20,
+  "regen_delay": 5.0,
+  "regen_per_second": 6.0
+}

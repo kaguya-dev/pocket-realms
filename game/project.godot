@@ -1,0 +1,44 @@
+config_version=5
+
+[application]
+config/name="Pocket Realms"
+config/version="0.1.0"
+run/main_scene="res://scenes/menu.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+run/max_fps=120
+
+[autoload]
+Controls="*res://scripts/controls.gd"
+Net="*res://scripts/net.gd"
+Autopilot="*res://dev/autopilot.gd"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[layer_names]
+3d_physics/layer_1="world"
+3d_physics/layer_2="players"
+3d_physics/layer_3="enemies"
+
+[rendering]
+anti_aliasing/quality/msaa_2d=2
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=4
+lights_and_shadows/directional_shadow/size=4096
+
+[shader_globals]
+bend_center={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+bend_amount={
+"type": "float",
+"value": 0.0
+}
+hero_pos={
+"type": "vec3",
+"value": Vector3(0, -100, 0)
+}

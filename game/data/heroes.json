@@ -1,0 +1,6 @@
+[
+  {"id": "knight", "name": "Knight", "scene": "res://assets/heroes/Knight.glb", "show": ["1H_Sword", "Round_Shield"]},
+  {"id": "barbarian", "name": "Barbarian", "scene": "res://assets/heroes/Barbarian.glb", "show": ["1H_Axe", "Barbarian_Round_Shield"]},
+  {"id": "mage", "name": "Mage", "scene": "res://assets/heroes/Mage.glb", "show": ["1H_Wand", "Spellbook"]},
+  {"id": "rogue", "name": "Rogue", "scene": "res://assets/heroes/Rogue.glb", "show": ["Knife", "Knife_Offhand"]}
+]

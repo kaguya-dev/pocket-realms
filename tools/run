@@ -1,0 +1,5 @@
+#!/bin/sh
+# Run the game with a 3 GB memory cap. Extra arguments go to Godot.
+cd "$(dirname "$0")/.." || exit 1
+exec systemd-run --user --scope --quiet --collect --slice=pocketrealms.slice -p MemoryMax=3G -p MemorySwapMax=0 \
+  .tools/godot/Godot_v4.8-stable_linux.x86_64 --path game "$@"

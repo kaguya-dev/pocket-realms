@@ -1,0 +1,3 @@
+{
+  "dummy": {"name": "Training Skeleton", "scene": "res://assets/enemies/Skeleton_Minion.glb", "hp": 60, "walk_speed": 2.2, "knockback": 1.0, "respawn": 3.0}
+}

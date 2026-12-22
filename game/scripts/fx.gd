@@ -1,0 +1,142 @@
+class_name Fx
+## Short-lived visual effects. Purely cosmetic: nothing here affects gameplay.
+
+const WORDS := ["BOP!", "BONK!", "POW!", "CLONK!", "WHACK!"]
+const INK := Color("3b2140")
+
+static func slash(owner: Node3D, yaw: float, reach: float, arc_deg: float, reverse: bool, delay: float, heavy: bool) -> void:
+	# A fat tapered swoosh with an ink edge, like a brush stroke.
+	var arc := deg_to_rad(arc_deg)
+	var fill := Color("ffc53d") if heavy else Color("fff6df")
+	var root := Node3D.new()
+	root.position.y = 0.95
+	owner.add_child(root)
+	var mats: Array[ShaderMaterial] = []
+	for layer in [[INK, 0.09, 0.0], [fill, 0.0, 0.02]]:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var steps := 24
+		for i in steps:
+			var quad := []
+			for t: float in [float(i) / steps, float(i + 1) / steps]:
+				var a: float = (t - 0.5) * arc * (-1.0 if reverse else 1.0)
+				var dir := Vector3(sin(a), 0, cos(a))
+				var half: float = pow(sin(clampf(t * 0.93, 0.0, 1.0) * PI), 0.8) * lerpf(0.2, 0.5, t) + layer[1]
+				quad.append(dir * (reach * 0.8 - half) + Vector3.UP * layer[2])
+				quad.append(dir * (reach * 0.8 + half) + Vector3.UP * layer[2])
+			for k: int in [0, 1, 2, 2, 1, 3]:
+				st.set_color(Color.WHITE)
+				st.add_vertex(quad[k])
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = st.commit()
+		var mat := Toy.flat(layer[0])
+		mat.render_priority = 1 if layer[2] > 0 else 0
+		mats.append(mat)
+		mesh.material_override = mat
+		root.add_child(mesh)
+	root.visible = false
+	var sweep := -0.8 if reverse else 0.8
+	root.rotation.y = yaw - sweep
+	var tw := root.create_tween()
+	tw.tween_interval(delay * 0.6)
+	tw.tween_callback(root.show)
+	tw.tween_property(root, "rotation:y", yaw + sweep * 0.15, 0.1).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(a: float):
+		for m in mats:
+			m.set_shader_parameter("tint", Color(m.get_shader_parameter("tint"), a)), 1.0, 0.0, 0.12)
+	tw.tween_callback(root.queue_free)
+
+static func dust(parent: Node, pos: Vector3, color := Color("fff0d2"), amount := 10, size := 0.34) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.amount = amount
+	p.lifetime = 0.55
+	p.direction = Vector3.UP
+	p.spread = 80.0
+	p.initial_velocity_min = 1.5
+	p.initial_velocity_max = 4.5
+	p.gravity = Vector3(0, -3, 0)
+	p.damping_min = 4.0
+	p.damping_max = 6.0
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0, 0.6))
+	shrink.add_point(Vector2(0.2, 1))
+	shrink.add_point(Vector2(1, 0))
+	p.scale_amount_curve = shrink
+	p.scale_amount_min = 0.5
+	p.mesh = ball(size * 0.5, Toy.solid(color))
+	parent.add_child(p)
+	p.global_position = pos + Vector3.UP * 0.2
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+
+static func ball(radius: float, material: Material) -> SphereMesh:
+	var m := SphereMesh.new()
+	m.radius = radius
+	m.height = radius * 2.0
+	m.radial_segments = 10
+	m.rings = 5
+	m.material = material
+	return m
+
+static func star(parent: Node, pos: Vector3, size: float, color: Color) -> void:
+	var node := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	node.mesh = quad
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/star.gdshader")
+	mat.set_shader_parameter("tint", color)
+	mat.set_shader_parameter("points", float(randi_range(7, 10)))
+	node.material_override = mat
+	node.scale = Vector3.ONE * size * 0.4
+	parent.add_child(node)
+	node.global_position = pos
+	var tw := node.create_tween()
+	tw.tween_property(node, "scale", Vector3.ONE * size, 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.05)
+	tw.tween_property(node, "scale", Vector3.ONE * 0.01, 0.1)
+	tw.tween_callback(node.queue_free)
+
+static func pop_text(parent: Node, pos: Vector3, text: String, color: Color, size: int) -> void:
+	var label := Label3D.new()
+	label.text = text
+	label.font = UiKit.title_font()
+	label.modulate = color
+	label.outline_modulate = INK
+	label.font_size = size
+	label.outline_size = int(size * 0.32)
+	label.pixel_size = 0.0085
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.render_priority = 5
+	label.outline_render_priority = 4
+	parent.add_child(label)
+	label.global_position = pos + Vector3(randf_range(-0.5, 0.5), 2.0, randf_range(-0.5, 0.5))
+	label.scale = Vector3.ONE * 0.2
+	var top := label.global_position.y + 1.1
+	var tw := label.create_tween()
+	tw.tween_property(label, "scale", Vector3.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(label, "global_position:y", top, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.12)
+	tw.tween_property(label, "scale", Vector3.ONE * 0.01, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_callback(label.queue_free)
+
+## A broken toy loses its key.
+static func key_pop(parent: Node, pos: Vector3, color: Color) -> void:
+	var key := Toy.wind_up_key(color)
+	parent.add_child(key)
+	key.global_position = pos + Vector3.UP
+	key.scale = Vector3.ONE * 1.3
+	var land := pos + Vector3(randf_range(-1.5, 1.5), 0.2, randf_range(-1.5, 1.5))
+	var tw := key.create_tween()
+	tw.tween_property(key, "global_position:y", pos.y + 3.2, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(key, "global_position:y", land.y, 0.4).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.5)
+	tw.tween_property(key, "scale", Vector3.ONE * 0.01, 0.2)
+	tw.tween_callback(key.queue_free)
+	var side := key.create_tween().set_parallel()
+	side.tween_property(key, "global_position:x", land.x, 0.7)
+	side.tween_property(key, "global_position:z", land.z, 0.7)
+	side.tween_property(key, "rotation", Vector3(9, 5, 7), 0.7)
