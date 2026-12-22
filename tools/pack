@@ -1,0 +1,60 @@
+#!/bin/sh
+# Build the compact release zip: build/PocketRealms-<version>.zip (game only, needs Godot 4.8 to run).
+set -e
+cd "$(dirname "$0")/.."
+V=$(sed -n 's/^config\/version="\(.*\)"/\1/p' game/project.godot)
+D=build/PocketRealms-$V; mkdir -p "$D"
+tools/run --headless --export-pack Pack "$PWD/$D/PocketRealms.pck"
+cat > "$D/play-windows.bat" <<'S'
+@echo off
+cd /d "%~dp0"
+if not exist "Godot_v4.8-stable_win64.exe" (
+  echo Put Godot_v4.8-stable_win64.exe in this folder first. See README.txt
+  pause
+  exit /b 1
+)
+start "" "Godot_v4.8-stable_win64.exe" --main-pack PocketRealms.pck
+S
+sed -i 's/$/\r/' "$D/play-windows.bat"
+cat > "$D/play-linux.sh" <<'S'
+#!/bin/sh
+cd "$(dirname "$0")" || exit 1
+G=./Godot_v4.8-stable_linux.x86_64
+[ -f "$G" ] || { echo "Put Godot_v4.8-stable_linux.x86_64 in this folder first. See README.txt"; exit 1; }
+chmod +x "$G"
+exec "$G" --main-pack PocketRealms.pck "$@"
+S
+chmod +x "$D/play-linux.sh"
+cat > "$D/README.txt" <<'S'
+POCKET REALMS
+
+1. Get Godot 4.8 (free, one file, about 65 MB) from
+   https://github.com/godotengine/godot/releases/tag/4.8-stable
+     Windows: Godot_v4.8-stable_win64.exe.zip
+     Linux:   Godot_v4.8-stable_linux.x86_64.zip
+2. Unzip it into this folder.
+3. Run play-windows.bat or play-linux.sh
+
+Everyone must be on the same network. One player hosts, the others pick Join a game.
+If the game isn't listed, type the IP shown in the corner of the host's screen.
+The host's firewall must allow UDP ports 24565 and 24566.
+
+Move WASD   Attack click   Dodge space   Menu esc   (gamepads work too)
+
+Art: KayKit by Kay Lousberg (CC0). Fonts: Lilita One and Fredoka (SIL OFL).
+Made with Godot Engine (MIT), godotengine.org/license
+S
+mkdir -p "$D/licenses"; cp game/assets/LICENSE-* game/assets/fonts/LICENSE-* "$D/licenses/"
+python3 - "$D" <<'P'
+import os, pathlib, sys, zipfile
+d = pathlib.Path(sys.argv[1])
+with zipfile.ZipFile(f"{d}.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    for f in sorted(d.rglob("*")):
+        if f.is_file():
+            info = zipfile.ZipInfo.from_file(f, f.relative_to(d.parent))
+            info.create_system = 3   # Unix, so the launcher stays executable
+            info.external_attr = (0o100755 if f.suffix == ".sh" else 0o100644) << 16
+            info.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(info, f.read_bytes(), compresslevel=9)
+P
+ls -lh "$D.zip" "$D"
