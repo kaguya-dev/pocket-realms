@@ -140,3 +140,35 @@ static func key_pop(parent: Node, pos: Vector3, color: Color) -> void:
 	side.tween_property(key, "global_position:x", land.x, 0.7)
 	side.tween_property(key, "global_position:z", land.z, 0.7)
 	side.tween_property(key, "rotation", Vector3(9, 5, 7), 0.7)
+
+## A flat ring that grows along the ground: shockwaves and landing blasts.
+static func ring(parent: Node, pos: Vector3, radius: float, color: Color) -> void:
+	var node := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.86
+	torus.outer_radius = 1.0
+	torus.rings = 40
+	torus.ring_segments = 6
+	node.mesh = torus
+	var mat := Toy.flat(color)
+	node.material_override = mat
+	node.scale = Vector3(0.2, 0.3, 0.2)
+	parent.add_child(node)
+	node.global_position = pos * Vector3(1, 0, 1) + Vector3.UP * (pos.y * 0.0 + 0.15)
+	var tw := node.create_tween()
+	tw.tween_property(node, "scale", Vector3(radius, 0.3, radius), 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(a: float): mat.set_shader_parameter("tint", Color(color, a)), 1.0, 0.0, 0.2)
+	tw.tween_callback(node.queue_free)
+
+## One small ball that shrinks away, for trails.
+static func puff(parent: Node, pos: Vector3, color: Color, size: float) -> void:
+	var node := MeshInstance3D.new()
+	node.mesh = ball(size, Toy.flat(color))
+	parent.add_child(node)
+	node.global_position = pos
+	var tw := node.create_tween()
+	tw.tween_property(node, "scale", Vector3.ONE * 0.05, 0.3)
+	tw.tween_callback(node.queue_free)
+
+static func sparkle(parent: Node, pos: Vector3, color: Color) -> void:
+	dust(parent, pos + Vector3.UP * 0.6, color, 8, 0.2)

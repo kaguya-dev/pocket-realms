@@ -1,46 +1,60 @@
 extends Node3D
-## The running game: level, players, enemies, and the host's combat rules.
+## The running mission: level, players, enemies, and the host's rules.
+## Everything named host_* only ever runs on the host. What it decides reaches the others
+## through snapshots (positions, health) and Net.world_event (things that happen).
 
-const SEED := 7
 const SNAPSHOT_RATE := 1.0 / 30.0
-const DUMMY_SPOTS := [Vector3(-3, 0, -4), Vector3(1.5, 0, -5.5), Vector3(5.5, 0, -3), Vector3(-6.5, 0, 0.5),
-	Vector3(-25, 0, 5), Vector3(-27, 0, 9), Vector3(6, 0, -26)]
+const PLAYER_ROW := 11
+const ENEMY_ROW := 9
 
-var players := {}        # peer id -> Player
-var enemies: Array[Enemy] = []
+var players := {}          ## peer id -> Player
+var enemies := {}          ## enemy id -> Enemy
+var realm := Realm.new()
+var mission := Mission.new()
 var camera := GameCamera.new()
 var hud := Hud.new()
+var level := 1             ## enemy and loot level
+var over := false
 
-# Host only: peer id -> {pos, yaw, state, hp, hurt_at, next_attack}
-var _sheets := {}
+# Host only: peer id -> what the host knows about a player. See _new_sheet().
+var sheets := {}
 var _snapshot_timer := 0.0
+var _next_enemy := 1
+var _next_shot := 1
+var _shots := {}
+var _kinds: Array = GameData.enemies().keys()
 
 func _ready() -> void:
 	Toy.set_world_bend(true)
-	var realm := Realm.new()
+	level = 1 + int(Net.mission.difficulty) * 3
 	add_child(realm)
-	realm.build(SEED)
+	realm.build(int(Net.mission.seed))
 	realm.add_atmosphere()
 	add_child(camera)
-	for i in DUMMY_SPOTS.size():
-		var enemy := Enemy.new()
-		enemy.setup(i, "dummy", DUMMY_SPOTS[i])
-		enemies.append(enemy)
-		add_child(enemy)
+	mission.setup(self)
+	add_child(mission)
 	add_child(hud)
 	hud.setup(self)
 	Iris.open_on(self)
 	Net.players_changed.connect(_match_players)
 	Net.notice.connect(hud.toast)
+	Net.mission_over.connect(_on_mission_over)
+	Profile.levelled_up.connect(func(_l): Sound.play("level_up"); hud.toast("Level up!"))
 	_match_players()
 	Net.world = self
+	Sound.music("forest")
+	if Net.is_host():
+		mission.host_start.call_deferred()
+		_send_first_state.call_deferred()
+	else:
+		Net.world_ready.rpc_id(1)
+
+func _send_first_state() -> void:
+	Net.mission_state.rpc(mission.state)
 
 func _exit_tree() -> void:
 	if Net.world == self:
 		Net.world = null
-
-func _spawn_point(slot: int) -> Vector3:
-	return [Vector3(1.5, 0.1, 4), Vector3(4, 0.1, 1.5), Vector3(-1.2, 0.1, 5.5), Vector3(5.5, 0.1, 4.5)][slot]
 
 func _match_players() -> void:
 	for id in players.keys():
@@ -48,13 +62,13 @@ func _match_players() -> void:
 			Fx.dust(self, players[id].global_position, Color.WHITE, 20, 0.5)
 			players[id].queue_free()
 			players.erase(id)
-			_sheets.erase(id)
+			sheets.erase(id)
 	for id: int in Net.players:
 		if players.has(id):
 			continue
 		var info: Dictionary = Net.players[id]
 		var player := Player.new()
-		player.setup(id, info, _spawn_point(info.slot))
+		player.setup(id, info, mission.spawn_point(info.slot))
 		players[id] = player
 		add_child(player)
 		if player.is_local:
@@ -62,117 +76,427 @@ func _match_players() -> void:
 			camera.snap()
 			camera.swoop()
 		if Net.is_host():
-			_sheets[id] = {"pos": player.position, "yaw": 0.0, "state": 0,
-				"hp": float(GameData.combat().player_hp), "hurt_at": -INF, "next_attack": 0.0}
+			sheets[id] = _new_sheet(player)
 	hud.refresh_party()
+
+func _new_sheet(player: Player) -> Dictionary:
+	return {"pos": player.position, "yaw": 0.0, "state": 0, "stats": player.stats, "level": Net.players[player.id].loadout.level,
+		"hp": player.stats.max_hp, "down": false, "revive": 0.0, "bleed": 0.0, "shield": 0.0, "safe_until": 0.0,
+		"next_attack": 0.0, "ready_at": [0.0, 0.0], "overwind_until": 0.0, "candy_until": 0.0, "next_item": 0.0}
 
 func local_player() -> Player:
 	return players.get(Net.my_id())
 
-# --- Host: rules ---------------------------------------------------------------------
-
-func _now() -> float:
+func now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
+# --- Host: things level and enemy code can use ----------------------------------------
+
+## Adds an enemy. opts: {hp: multiplier, damage: multiplier, scale: size}
+func spawn_enemy(kind: String, pos: Vector3, opts := {}) -> Enemy:
+	var enemy := _add_enemy(_next_enemy, kind, pos)
+	_next_enemy += 1
+	var party := maxi(sheets.size(), 1)
+	enemy.max_hp = enemy.data.hp * (1.0 + 0.55 * (party - 1)) * (1.0 + 0.16 * (level - 1)) * opts.get("hp", 1.0)
+	enemy.hp = enemy.max_hp
+	enemy.damage = enemy.data.damage * (1.0 + 0.11 * (level - 1)) * opts.get("damage", 1.0)
+	return enemy
+
+func living_enemies() -> int:
+	return enemies.values().filter(func(e): return not e.is_dead()).size()
+
+## Players who can be targeted right now: [{id, pos, hp}]
+func host_targets() -> Array:
+	var out := []
+	for id in sheets:
+		if not sheets[id].down:
+			out.append({"id": id, "pos": sheets[id].pos, "hp": sheets[id].hp})
+	return out
+
+func host_nearest_target(from: Vector3) -> Dictionary:
+	var best := {}
+	for t in host_targets():
+		if best.is_empty() or from.distance_squared_to(t.pos) < from.distance_squared_to(best.pos):
+			best = t
+	return best
+
+## Hurts one player. Dodging, bubbles and armour count. `push` throws them away from `from`.
+func host_hurt_player(id: int, amount: float, from := Vector3.INF, push := 0.0) -> void:
+	if not sheets.has(id) or over:
+		return
+	var s: Dictionary = sheets[id]
+	if s.down or s.state == Player.State.DODGE or s.state == Player.State.LEAP or now() < s.safe_until:
+		return
+	amount *= 1.0 - s.stats.armor
+	var soaked := minf(s.shield, amount)
+	s.shield -= soaked
+	amount -= soaked
+	s.safe_until = now() + 0.35
+	if push > 0.0 and from.is_finite():
+		var dir: Vector3 = (s.pos - from) * Vector3(1, 0, 1)
+		Net.world_event.rpc("push", [id, dir.normalized() * push])
+	if amount < 0.5:
+		Net.world_event.rpc("soak", [id])
+		return
+	_host_lose_hp(id, amount)
+
+func host_hurt_area(pos: Vector3, radius: float, amount: float, push := 6.0) -> void:
+	for t in host_targets():
+		if ((t.pos - pos) * Vector3(1, 0, 1)).length() <= radius and absf(t.pos.y - pos.y) < 2.5:
+			host_hurt_player(t.id, amount, pos, push)
+
+## Fires something. opts: from, dir, speed, life, radius, damage, team ("foe"/"player"),
+## look ("spark", "spark_big", "thorn", "acorn", "bomb"), and optionally owner, splash, push, lob.
+func spawn_shot(opts: Dictionary) -> void:
+	var id := _next_shot
+	_next_shot += 1
+	Net.world_event.rpc("shot", [id, opts.look, opts.from, opts.dir, opts.speed, opts.life, opts.get("lob", 0.0)])
+	if _shots.has(id):
+		_shots[id].arm(opts)
+
+func host_finish(victory: bool) -> void:
+	if not over:
+		over = true
+		Net.finish_mission(victory)
+
+## Gives every player their own roll. `roll` receives the player's stats and returns a drop.
+func host_give_loot(pos: Vector3, roll: Callable) -> void:
+	for id in sheets:
+		var drop: Dictionary = roll.call(sheets[id].stats)
+		if id == 1:
+			on_event("loot", [pos, drop])
+		else:
+			Net.world_event.rpc_id(id, "loot", [pos, drop])
+
+# --- Host: players acting --------------------------------------------------------------
+
 func host_player_state(id: int, pos: Vector3, yaw: float, state: int) -> void:
-	if _sheets.has(id):
-		_sheets[id].pos = pos
-		_sheets[id].yaw = yaw
-		_sheets[id].state = state
+	if sheets.has(id):
+		sheets[id].pos = pos
+		sheets[id].yaw = yaw
+		sheets[id].state = state
+
+func _haste(s: Dictionary) -> float:
+	return 1.0 + s.stats.haste + (0.5 if now() < s.overwind_until else 0.0)
 
 func host_attack(id: int, step: int, pos: Vector3, yaw: float) -> void:
-	if not _sheets.has(id):
+	if not sheets.has(id) or over:
 		return
-	var sheet: Dictionary = _sheets[id]
-	var move: Dictionary = GameData.combat().combo[step]
+	var s: Dictionary = sheets[id]
+	var moves: Array = players[id].moves
+	var move: Dictionary = moves[clampi(step, 0, moves.size() - 1)]
 	# Slight leniency, because packets don't arrive perfectly evenly.
-	if _now() < sheet.next_attack or pos.distance_to(sheet.pos) > 3.0:
+	if s.down or now() < s.next_attack or pos.distance_to(s.pos) > 3.0:
 		return
-	sheet.next_attack = _now() + move.time * 0.75
-	Net.attack_started.rpc(id, step)
-	await get_tree().create_timer(move.windup).timeout
-	if not _sheets.has(id):
+	s.next_attack = now() + move.time * 0.75 / _haste(s)
+	Net.world_event.rpc("attack", [id, step])
+	await get_tree().create_timer(move.windup / _haste(s)).timeout
+	if not sheets.has(id) or s.down:
 		return
-	var from: Vector3 = _sheets[id].pos
 	var facing := Vector3(sin(yaw), 0, cos(yaw))
-	for enemy in enemies:
+	var heavy: bool = move.get("heavy", false)
+	var amount: float = move.damage * (1.0 + s.stats.power) * (1.3 if now() < s.candy_until else 1.0)
+	if move.has("bolt"):
+		spawn_shot({"from": s.pos + Vector3.UP * 1.1 + facing * 0.7, "dir": facing, "speed": move.bolt, "life": move.range / move.bolt,
+			"radius": 0.95 if heavy else 0.7, "damage": amount, "team": "player", "owner": id, "push": move.knockback,
+			"heavy": heavy, "look": "spark_big" if heavy else "spark", "splash": 2.4 if heavy else 0.0})
+		return
+	for enemy: Enemy in enemies.values():
 		if enemy.is_dead():
 			continue
-		var to := enemy.global_position - from
-		if absf(to.y) > 2.0:
+		var to: Vector3 = (enemy.global_position - s.pos) * Vector3(1, 0, 1)
+		var close := to.length() < 0.9 + enemy.body_radius
+		if to.length() > move.range + enemy.body_radius or absf(enemy.global_position.y - s.pos.y) > 2.0:
 			continue
-		to.y = 0
-		var close := to.length() < 0.9
-		if to.length() > move.range + 0.5 or (not close and rad_to_deg(facing.angle_to(to)) > move.arc / 2.0):
-			continue
-		var damage := roundi(move.damage * randf_range(0.9, 1.1))
-		var push := (to.normalized() if not close else facing) * float(move.knockback)
-		var killed := enemy.host_damage(damage, push)
-		Net.enemy_hit.rpc(enemy.id, damage, id, step == 2, killed)
+		if close or rad_to_deg(facing.angle_to(to)) <= move.arc / 2.0:
+			host_strike(enemy, amount, id, (to.normalized() if to.length() > 0.9 else facing) * float(move.knockback), heavy)
+
+## Damage from a player to an enemy, with critical hits and life on hit.
+func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heavy := false) -> void:
+	if enemy.is_dead() or over:
+		return
+	var crit := false
+	if sheets.has(owner_id):
+		var s: Dictionary = sheets[owner_id]
+		crit = randf() < s.stats.crit
+		amount *= randf_range(0.9, 1.1) * (2.0 if crit else 1.0)
+		if s.stats.lifesteal > 0.0 and not s.down:
+			s.hp = minf(s.hp + amount * s.stats.lifesteal, s.stats.max_hp)
+	var killed := enemy.host_damage(amount, push)
+	Net.world_event.rpc("hit", [enemy.id, roundi(amount), owner_id, heavy, killed, crit])
+
+func host_blast(pos: Vector3, radius: float, amount: float, owner_id: int, push := 12.0) -> void:
+	for enemy: Enemy in enemies.values():
+		var to: Vector3 = (enemy.global_position - pos) * Vector3(1, 0, 1)
+		if not enemy.is_dead() and to.length() <= radius + enemy.body_radius:
+			host_strike(enemy, amount, owner_id, to.normalized() * push, true)
+
+func host_ability(id: int, slot: int, pos: Vector3, yaw: float, aim: Vector3) -> void:
+	if not sheets.has(id) or over:
+		return
+	var s: Dictionary = sheets[id]
+	var ability: String = Net.players[id].loadout.abilities[slot]
+	var kind: Dictionary = GameData.abilities()[ability]
+	if s.down or now() < s.ready_at[slot] or pos.distance_to(s.pos) > 4.0 or s.level < kind.level:
+		return
+	s.ready_at[slot] = now() + kind.cooldown * (1.0 - s.stats.cooldown) * 0.93
+	var might: float = (1.0 + s.stats.focus + s.stats.power * 0.5) * (1.3 if now() < s.candy_until else 1.0)
+	aim = (aim * Vector3(1, 0, 1)).limit_length(9.0)
+	Net.world_event.rpc("ability", [id, ability, pos, yaw, aim])
+	match ability:
+		"whirl":
+			for i in 3:
+				await get_tree().create_timer(0.14).timeout
+				if sheets.has(id):
+					host_blast(s.pos, 3.5, 13.0 * might, id, 9.0 if i == 2 else 2.0)
+		"leap":
+			await get_tree().create_timer(Player.LEAP_TIME).timeout
+			if sheets.has(id):
+				host_blast(s.pos, 3.8, 34.0 * might, id, 16.0)
+				Net.world_event.rpc("boom", [s.pos, 3.8, "land"])
+		"bomb": _throw_bomb(id, pos, aim, 55.0 * might, 3.8)
+		"music_box":
+			for i in 12:
+				await get_tree().create_timer(0.5).timeout
+				for other in sheets:
+					if not sheets[other].down and sheets[other].pos.distance_to(pos) < 4.5:
+						host_heal(other, 4.0 * might, false)
+		"overwind": s.overwind_until = now() + 7.0
+		"bubble":
+			for other in sheets:
+				if sheets[other].pos.distance_to(pos) < 6.0:
+					sheets[other].shield = maxf(sheets[other].shield, 35.0 * might)
+
+func _throw_bomb(id: int, pos: Vector3, aim: Vector3, amount: float, radius: float) -> void:
+	var time := 0.65
+	spawn_shot({"from": pos + Vector3.UP * 1.4, "dir": aim.normalized(), "speed": aim.length() / time, "life": time, "lob": 3.0,
+		"radius": 0.0, "damage": amount, "team": "player", "owner": id, "push": 15.0, "heavy": true, "look": "bomb", "splash": radius})
+
+func host_consumable(id: int, item: String, pos: Vector3, aim: Vector3) -> void:
+	if not sheets.has(id) or over:
+		return
+	var s: Dictionary = sheets[id]
+	if now() < s.next_item or s.down != (item == "spare_key"):
+		return
+	s.next_item = now() + 0.5
+	Net.world_event.rpc("used", [id, item])
+	match item:
+		"oil_can": host_heal(id, 45.0)
+		"candy": s.candy_until = now() + 12.0
+		"firecracker": _throw_bomb(id, pos, (aim * Vector3(1, 0, 1)).limit_length(9.0), 70.0 + 8.0 * level, 4.2)
+		"spare_key": _host_revive(id, 0.7)
+
+func host_heal(id: int, amount: float, show := true) -> void:
+	var s: Dictionary = sheets[id]
+	s.hp = minf(s.hp + amount, s.stats.max_hp)
+	if show:
+		Net.world_event.rpc("heal", [id, roundi(amount)])
 
 func host_fell(id: int) -> void:
-	if _sheets.has(id):
-		var damage: float = GameData.combat().fall_damage
-		# Downing and reviving arrive with milestone 2; until then falls can't kill.
-		_sheets[id].hp = maxf(_sheets[id].hp - damage, 1.0)
-		_sheets[id].hurt_at = _now()
-		Net.player_hurt.rpc(id, int(damage))
+	if sheets.has(id) and not sheets[id].down and not over:
+		_host_lose_hp(id, GameData.combat().fall_damage)
+
+func _host_lose_hp(id: int, amount: float) -> void:
+	var s: Dictionary = sheets[id]
+	s.hp -= amount
+	Net.world_event.rpc("hurt", [id, roundi(amount)])
+	if s.hp <= 0.0:
+		s.hp = 0.0
+		s.down = true
+		s.revive = 0.0
+		s.bleed = 0.0
+		Net.world_event.rpc("down", [id])
+
+func _host_revive(id: int, part: float) -> void:
+	var s: Dictionary = sheets[id]
+	s.down = false
+	s.hp = s.stats.max_hp * part
+	s.safe_until = now() + 2.0
+	Net.world_event.rpc("revive", [id])
+
+## Standing next to a fallen friend winds them back up. If everyone is down, it's over.
+func _host_downed(delta: float) -> void:
+	var anyone_up := false
+	for id in sheets:
+		var s: Dictionary = sheets[id]
+		if not s.down:
+			anyone_up = true
+			continue
+		s.bleed += delta
+		var helped := false
+		for other in sheets:
+			if not sheets[other].down and sheets[other].pos.distance_to(s.pos) < 2.2:
+				helped = true
+		s.revive = clampf(s.revive + (delta if helped else -delta * 0.5) / GameData.combat().revive_seconds, 0.0, 1.0)
+		if s.revive >= 1.0:
+			_host_revive(id, 0.5)
+	# A few seconds of grace, so a spare key can still save the day.
+	if not anyone_up and not sheets.is_empty() and sheets.values().all(func(s): return s.bleed > 4.0):
+		host_finish(false)
 
 func _physics_process(delta: float) -> void:
 	if not Net.is_host():
 		return
-	var rules := GameData.combat()
-	for id in _sheets:
-		var sheet: Dictionary = _sheets[id]
-		if _now() - sheet.hurt_at > rules.regen_delay:
-			sheet.hp = minf(sheet.hp + rules.regen_per_second * delta, rules.player_hp)
+	if not over:
+		_host_downed(delta)
+	for enemy: Enemy in enemies.values():
+		if enemy.gone:
+			_remove_enemy(enemy.id)
 	_snapshot_timer += delta
 	if _snapshot_timer >= SNAPSHOT_RATE:
 		_snapshot_timer = fmod(_snapshot_timer, SNAPSHOT_RATE)
-		var player_rows := []
-		for id in _sheets:
-			var s: Dictionary = _sheets[id]
-			player_rows.append([id, s.pos, s.yaw, s.state, s.hp])
-		var enemy_rows := []
-		for e in enemies:
-			enemy_rows.append([e.id, e.global_position, e.visual.rotation.y, e.state, e.hp])
-		Net.snapshot.rpc(player_rows, enemy_rows)
+		_send_snapshot()
+
+func _send_snapshot() -> void:
+	var player_rows := PackedFloat32Array()
+	for id in sheets:
+		var s: Dictionary = sheets[id]
+		var buffs := (1 if now() < s.overwind_until else 0) + (2 if now() < s.candy_until else 0)
+		player_rows.append_array([id, s.pos.x, s.pos.y, s.pos.z, s.yaw, Player.State.DOWN if s.down else s.state, s.hp, s.stats.max_hp, s.shield, buffs, s.revive])
+	var enemy_rows := PackedFloat32Array()
+	for e: Enemy in enemies.values():
+		var p := e.global_position
+		enemy_rows.append_array([e.id, _kinds.find(e.kind), p.x, p.y, p.z, e.visual.rotation.y, e.state, e.hp, e.max_hp])
+	Net.snapshot.rpc(player_rows, enemy_rows)
+
+func host_enemy_died(enemy: Enemy) -> void:
+	var kind := enemy.data
+	host_give_loot(enemy.global_position, func(stats): return Loot.from_enemy(kind, level, stats.gold_find))
+	mission.host_enemy_died(enemy)
 
 # --- Everyone: showing what the host decided -----------------------------------------
 
-func apply_snapshot(player_rows: Array, enemy_rows: Array) -> void:
-	for row in player_rows:
-		if players.has(row[0]):
-			players[row[0]].push_state(row[1], row[2], row[3], row[4])
-	for row in enemy_rows:
-		enemies[row[0]].apply(row[1], row[2], row[3], row[4])
+func _add_enemy(id: int, kind: String, pos: Vector3) -> Enemy:
+	var info: Dictionary = GameData.enemies()[kind]
+	var enemy: Enemy = load(info.script).new() if info.has("script") else Enemy.new()
+	enemy.world = self
+	enemy.setup(id, kind, pos)
+	enemies[id] = enemy
+	add_child(enemy)
+	return enemy
 
-func on_attack_started(id: int, step: int) -> void:
-	if players.has(id) and not players[id].is_local:
-		players[id].play_attack(step)
+func _remove_enemy(id: int) -> void:
+	enemies[id].queue_free()
+	enemies.erase(id)
 
-func on_enemy_hit(enemy_id: int, damage: int, attacker: int, heavy: bool, killed: bool) -> void:
-	var enemy := enemies[enemy_id]
-	enemy.show_hit()
-	var at := enemy.global_position
-	at.y -= Toy.drop(at, camera._focus)
-	Fx.pop_text(self, at, str(damage), Color("ffc53d") if heavy else Color("fff6df"), 92 if heavy else 60)
-	Fx.star(self, at + Vector3.UP * 1.1, 3.4 if heavy else 1.9, Color("ff7a45") if heavy else Color("ffc53d"))
-	if heavy or killed:
-		Fx.pop_text(self, at + Vector3.UP * 0.9, Fx.WORDS.pick_random(), Color("ff7eb0"), 84)
-	if killed:
-		Fx.dust(self, enemy.global_position, Color("fff0d2"), 18, 0.6)
-	if attacker == Net.my_id():
-		players[attacker].visual.hit_stop()
-		camera.shake(0.16 if heavy else 0.05)
-		camera.punch(26.0 if killed or heavy else 7.0)
+func apply_snapshot(player_rows: PackedFloat32Array, enemy_rows: PackedFloat32Array) -> void:
+	for i in range(0, player_rows.size(), PLAYER_ROW):
+		var r := player_rows.slice(i, i + PLAYER_ROW)
+		if players.has(int(r[0])):
+			players[int(r[0])].push_state(Vector3(r[1], r[2], r[3]), r[4], int(r[5]), r[6], r[7], r[8], int(r[9]), r[10])
+	var seen := {}
+	for i in range(0, enemy_rows.size(), ENEMY_ROW):
+		var r := enemy_rows.slice(i, i + ENEMY_ROW)
+		var id := int(r[0])
+		var pos := Vector3(r[2], r[3], r[4])
+		seen[id] = true
+		if not enemies.has(id):
+			_add_enemy(id, _kinds[int(r[1])], pos)
+		enemies[id].max_hp = r[8]
+		enemies[id].apply(pos, r[5], int(r[6]), r[7])
+	if not Net.is_host():
+		for id in enemies.keys():
+			if not seen.has(id):
+				_remove_enemy(id)
 
-func on_player_hurt(id: int, damage: int) -> void:
-	if not players.has(id):
+## A point as it appears on the curved world, for text and stars drawn without our shaders.
+func bent(pos: Vector3) -> Vector3:
+	return pos - Vector3.UP * Toy.drop(pos, camera._focus)
+
+func on_event(kind: String, d: Array) -> void:
+	if kind.begins_with("mission_"):
+		mission.on_event(kind, d)
+	elif kind.begins_with("foe_"):
+		FoeFx.on_event(self, kind, d)
+	elif kind == "loot":
+		_show_loot(d[0], d[1])
+	elif kind == "shot":
+		var shot := Shot.new()
+		shot.setup(self, d[0], d[1], d[2], d[3], d[4], d[5], d[6])
+		_shots[d[0]] = shot
+		add_child(shot)
+	elif kind == "shot_end":
+		if _shots.has(d[0]):
+			_shots[d[0]].burst(d[1], d[2])
+	elif kind == "boom":
+		Fx.ring(self, d[0], d[1], Color("ffc53d"))
+		Fx.dust(self, d[0], Color("fff0d2"), 16, 0.5)
+		Sound.play(d[2], d[0])
+		camera.shake(0.15)
+	elif kind == "hit":
+		_show_hit(d[0], d[1], d[2], d[3], d[4], d[5])
+	elif players.has(d[0]):
+		_player_event(kind, players[d[0]], d)
+
+func forget_shot(id: int) -> void:
+	_shots.erase(id)
+
+func _player_event(kind: String, player: Player, d: Array) -> void:
+	var at := bent(player.global_position)
+	match kind:
+		"attack":
+			if not player.is_local:
+				player.play_attack(d[1])
+		"ability": player.play_ability(d[1], d[2], d[3], d[4])
+		"used": player.play_consumable(d[1])
+		"push": player.shove(d[1])
+		"heal":
+			Fx.pop_text(self, at, "+%d" % d[1], Color("8be36a"), 64)
+			Fx.sparkle(self, player.global_position, Color("8be36a"))
+		"soak":
+			Fx.star(self, at + Vector3.UP, 1.8, Color("9fe8e0"))
+			Sound.play("bubble", player.global_position)
+		"hurt":
+			player.visual.flash(Color("ff5a4d"), 0.3)
+			player.visual.squash(0.9)
+			Fx.pop_text(self, at, "-%d" % d[1], Color("ff6b5e"), 76)
+			Sound.play("hurt", player.global_position)
+			if player.is_local:
+				camera.shake(0.22)
+				hud.hurt_flash()
+		"down":
+			Sound.play("down", player.global_position)
+			hud.toast("%s needs winding up!" % Net.players[player.id].name)
+		"revive":
+			Sound.play("revive", player.global_position)
+			Fx.sparkle(self, player.global_position, Color("ffc53d"))
+
+func _show_hit(enemy_id: int, damage: int, attacker: int, heavy: bool, killed: bool, crit: bool) -> void:
+	if not enemies.has(enemy_id):
 		return
-	players[id].visual.flash(Color("ff5a4d"), 0.35)
-	players[id].visual.squash(1.0)
-	Fx.pop_text(self, players[id].global_position, "-%d" % damage, Color("ff6b5e"), 92)
-	if id == Net.my_id():
-		camera.shake(0.3)
-		hud.hurt_flash()
+	var enemy: Enemy = enemies[enemy_id]
+	enemy.show_hit()
+	var at := bent(enemy.global_position)
+	Fx.pop_text(self, at, str(damage) + ("!" if crit else ""), Color("ffc53d") if heavy or crit else Color("fff6df"), 92 if heavy or crit else 60)
+	Fx.star(self, at + Vector3.UP * 1.1, 3.2 if heavy or crit else 1.8, Color("ff7a45") if heavy or crit else Color("ffc53d"))
+	Sound.play("crit" if crit else "hit_heavy" if heavy else "hit", enemy.global_position)
+	if killed:
+		Fx.pop_text(self, at + Vector3.UP * 0.9, Fx.WORDS.pick_random(), Color("ff7eb0"), 84)
+		Fx.dust(self, enemy.global_position, Color("fff0d2"), 18, 0.6)
+		Sound.play("foe_die", enemy.global_position)
+	if attacker == Net.my_id() and players.has(attacker):
+		players[attacker].visual.hit_stop()
+		camera.shake(0.14 if heavy else 0.05)
+		camera.punch(22.0 if killed or heavy else 6.0)
+
+## Coins and items hop out, then fly to you. They are already safe in your bag by then.
+func _show_loot(pos: Vector3, drop: Dictionary) -> void:
+	if not local_player():
+		return
+	for i in clampi(ceili(drop.gold / 4.0), 0 if drop.gold == 0 else 1, 10):
+		Pickup.launch(self, pos, "gold", "", 0, i * 0.03)
+	for item in drop.items:
+		Pickup.launch(self, pos, "item", item.id, item.rarity)
+	for id in drop.consumables:
+		Pickup.launch(self, pos, "consumable", id, 0)
+	Profile.collect(drop)
+
+func _on_mission_over(victory: bool) -> void:
+	over = true
+	Sound.music("")
+	Sound.play("victory" if victory else "defeat")
+	for player: Player in players.values():
+		player.controls_enabled = false
+		if victory and player.state != Player.State.DOWN:
+			player.visual.once("Cheer", 1.6)
+	hud.show_results(victory)

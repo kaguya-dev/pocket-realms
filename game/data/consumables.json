@@ -1,0 +1,6 @@
+{
+  "oil_can": {"name": "Oil Can", "price": 15, "color": "ff6b52", "stack": 9, "text": "Restores 45 health."},
+  "firecracker": {"name": "Firecracker", "price": 20, "color": "ffc53d", "stack": 9, "text": "Throw it. It goes off with a big bang."},
+  "candy": {"name": "Sour Candy", "price": 25, "color": "7fd65a", "stack": 9, "text": "30% more damage and speed for 12 seconds."},
+  "spare_key": {"name": "Spare Key", "price": 60, "color": "4fb8ff", "stack": 3, "text": "Winds you back up on the spot when you fall."}
+}

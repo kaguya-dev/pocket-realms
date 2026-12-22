@@ -13,11 +13,18 @@ uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 path_color : source_color = vec4(0.90, 0.72, 0.47, 1.0);
 uniform vec4 flash : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 uniform vec4 leaves : source_color = vec4(0.0);   // repaints green parts when a > 0
+uniform float dye = 0.0;            // hue shift for clothes, 0..1
 uniform bool see_through = false;   // dissolve when standing between the camera and the player
 uniform float bend = 1.0;
 uniform float sway = 0.0;
 uniform float rim = 0.55;
 uniform float glow = 0.0;
+
+vec3 shift_hue(vec3 c, float by) {
+	const vec3 k = vec3(0.57735);
+	float a = by * TAU;
+	return max(c * cos(a) + cross(k, c) * sin(a) + k * dot(k, c) * (1.0 - cos(a)), vec3(0.0));
+}
 
 void vertex() {
 	if (sway > 0.0) {
@@ -42,6 +49,7 @@ void fragment() {
 	}
 	vec3 c = tint.rgb;
 	if (has_texture) c *= texture(albedo_tex, UV).rgb;
+	if (dye > 0.0) c = shift_hue(c, dye);
 	if (leaves.a > 0.0) {
 		float green = smoothstep(1.05, 1.5, c.g / max(max(c.r, c.b), 0.01));
 		c = mix(c, leaves.rgb * clamp(c.g * 2.6, 0.45, 1.25), green * leaves.a);

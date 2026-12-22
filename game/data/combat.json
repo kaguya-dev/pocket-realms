@@ -1,11 +1,27 @@
 {
-  "combo": [
-    {"anim": "1H_Melee_Attack_Slice_Diagonal", "damage": 10, "time": 0.36, "windup": 0.12, "range": 2.7, "arc": 130, "knockback": 5.0, "lunge": 5.0},
-    {"anim": "1H_Melee_Attack_Slice_Horizontal", "damage": 12, "time": 0.36, "windup": 0.12, "range": 2.7, "arc": 150, "knockback": 5.0, "lunge": 5.0},
-    {"anim": "1H_Melee_Attack_Chop", "damage": 22, "time": 0.55, "windup": 0.2, "range": 3.1, "arc": 110, "knockback": 14.0, "lunge": 8.0}
-  ],
-  "player_hp": 100,
+  "moves": {
+    "sword": [
+      {"anim": "1H_Melee_Attack_Slice_Diagonal", "damage": 10, "time": 0.36, "windup": 0.12, "range": 2.7, "arc": 130, "knockback": 5.0, "lunge": 5.0},
+      {"anim": "1H_Melee_Attack_Slice_Horizontal", "damage": 12, "time": 0.36, "windup": 0.12, "range": 2.7, "arc": 150, "knockback": 5.0, "lunge": 5.0},
+      {"anim": "1H_Melee_Attack_Chop", "damage": 22, "time": 0.55, "windup": 0.2, "range": 3.1, "arc": 110, "knockback": 14.0, "lunge": 8.0, "heavy": true}
+    ],
+    "heavy": [
+      {"anim": "2H_Melee_Attack_Slice", "damage": 24, "time": 0.68, "windup": 0.28, "range": 3.4, "arc": 170, "knockback": 11.0, "lunge": 5.0},
+      {"anim": "2H_Melee_Attack_Chop", "damage": 40, "time": 0.85, "windup": 0.36, "range": 3.5, "arc": 110, "knockback": 20.0, "lunge": 8.0, "heavy": true}
+    ],
+    "daggers": [
+      {"anim": "Dualwield_Melee_Attack_Stab", "damage": 7, "time": 0.24, "windup": 0.08, "range": 2.3, "arc": 90, "knockback": 2.5, "lunge": 6.0},
+      {"anim": "Dualwield_Melee_Attack_Slice", "damage": 7, "time": 0.24, "windup": 0.08, "range": 2.3, "arc": 120, "knockback": 2.5, "lunge": 6.0},
+      {"anim": "Dualwield_Melee_Attack_Stab", "damage": 7, "time": 0.24, "windup": 0.08, "range": 2.3, "arc": 90, "knockback": 2.5, "lunge": 6.0},
+      {"anim": "Dualwield_Melee_Attack_Chop", "damage": 16, "time": 0.4, "windup": 0.14, "range": 2.6, "arc": 120, "knockback": 10.0, "lunge": 8.0, "heavy": true}
+    ],
+    "wand": [
+      {"anim": "Spellcast_Shoot", "damage": 11, "time": 0.42, "windup": 0.16, "range": 13.0, "arc": 0, "knockback": 4.0, "lunge": 0.0, "bolt": 17.0},
+      {"anim": "Spellcast_Shoot", "damage": 11, "time": 0.42, "windup": 0.16, "range": 13.0, "arc": 0, "knockback": 4.0, "lunge": 0.0, "bolt": 17.0},
+      {"anim": "Spellcast_Raise", "damage": 24, "time": 0.6, "windup": 0.26, "range": 14.0, "arc": 0, "knockback": 12.0, "lunge": 0.0, "bolt": 14.0, "heavy": true}
+    ]
+  },
+  "base_hp": 100,
   "fall_damage": 20,
-  "regen_delay": 5.0,
-  "regen_per_second": 6.0
+  "revive_seconds": 2.0
 }

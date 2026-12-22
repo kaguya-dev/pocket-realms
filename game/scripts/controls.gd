@@ -10,6 +10,12 @@ func _enter_tree() -> void:
 	click.button_index = MOUSE_BUTTON_LEFT
 	_add("attack", [click, _pad(JOY_BUTTON_X)])
 	_add("dodge", [_key(KEY_SPACE), _pad(JOY_BUTTON_A)])
+	var right := InputEventMouseButton.new()
+	right.button_index = MOUSE_BUTTON_RIGHT
+	_add("ability_1", [_key(KEY_Q), right, _pad(JOY_BUTTON_Y)])
+	_add("ability_2", [_key(KEY_E), _pad(JOY_BUTTON_B)])
+	for i in 4:
+		_add("belt_%d" % (i + 1), [_key((KEY_1 + i) as Key), _pad([JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT][i])])
 	_add("pause", [_key(KEY_ESCAPE), _pad(JOY_BUTTON_START)])
 
 func _add(action: String, events: Array) -> void:

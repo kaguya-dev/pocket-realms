@@ -5,6 +5,7 @@ const SETTINGS := "user://settings.cfg"
 
 var _globe := Node3D.new()
 var _hero_spot := Node3D.new()
+var _hero_index := 0
 var _hero: CharacterVisual
 var _hero_name: Label
 var _logo: Array[Label] = []
@@ -28,7 +29,7 @@ func _ready() -> void:
 	Iris.open_on(self)
 	Net.start_search()
 	_show_games()
-	_pick_hero(Net.my_hero)
+	_pick_hero(_hero_index)
 	if Net.last_message != "":
 		_set_status(Net.last_message, true)
 		Net.last_message = ""
@@ -107,7 +108,7 @@ func _build_scene() -> void:
 	_hero_spot.rotation_degrees = Vector3(12, -20, 0)
 
 func _pick_hero(index: int) -> void:
-	Net.my_hero = index
+	_hero_index = index
 	if _hero:
 		_hero.queue_free()
 	var hero: Dictionary = GameData.heroes()[index]
@@ -224,7 +225,7 @@ func _build_hero_picker(root: Control) -> void:
 		var arrow := UiKit.button("<" if step < 0 else ">", UiKit.GOLD, 28)
 		arrow.custom_minimum_size.x = 62
 		arrow.tooltip_text = "Previous hero" if step < 0 else "Next hero"
-		arrow.pressed.connect(func(): _pick_hero(posmod(Net.my_hero + step, GameData.heroes().size())))
+		arrow.pressed.connect(func(): _pick_hero(posmod(_hero_index + step, GameData.heroes().size())))
 		if step > 0:
 			_hero_name = UiKit.sign_text("", 34)
 			_hero_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -274,11 +275,11 @@ func _save_settings() -> void:
 		return
 	var cfg := ConfigFile.new()
 	cfg.set_value("player", "name", Net.my_name)
-	cfg.set_value("player", "hero", Net.my_hero)
+	cfg.set_value("player", "hero", _hero_index)
 	cfg.save(SETTINGS)
 
 func _load_settings() -> void:
 	var cfg := ConfigFile.new()
 	if not Autopilot.active and cfg.load(SETTINGS) == OK:
 		Net.my_name = str(cfg.get_value("player", "name", "Player"))
-		Net.my_hero = clampi(int(cfg.get_value("player", "hero", 0)), 0, GameData.heroes().size() - 1)
+		_hero_index = clampi(int(cfg.get_value("player", "hero", 0)), 0, GameData.heroes().size() - 1)

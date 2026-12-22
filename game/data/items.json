@@ -1,0 +1,40 @@
+{
+  "rarities": [
+    {"name": "Plain", "color": "c9b79a", "affixes": 0, "scale": 1.0, "value": 8},
+    {"name": "Polished", "color": "7fd65a", "affixes": 1, "scale": 1.15, "value": 20},
+    {"name": "Gilded", "color": "4fb8ff", "affixes": 2, "scale": 1.35, "value": 55},
+    {"name": "Masterwork", "color": "ff9d2e", "affixes": 3, "scale": 1.6, "value": 140}
+  ],
+  "affixes": {
+    "power": [0.04, 0.10], "max_hp": [8, 20], "armor": [0.02, 0.05], "speed": [0.02, 0.05], "crit": [0.03, 0.07],
+    "haste": [0.03, 0.08], "lifesteal": [0.01, 0.03], "focus": [0.05, 0.12], "cooldown": [0.03, 0.07], "gold_find": [0.08, 0.20]
+  },
+  "stats": {
+    "power": {"name": "Damage", "percent": true}, "max_hp": {"name": "Health", "percent": false},
+    "armor": {"name": "Protection", "percent": true}, "speed": {"name": "Move speed", "percent": true},
+    "crit": {"name": "Critical hits", "percent": true}, "haste": {"name": "Attack speed", "percent": true},
+    "lifesteal": {"name": "Life on hit", "percent": true}, "focus": {"name": "Gadget power", "percent": true},
+    "cooldown": {"name": "Gadget recharge", "percent": true}, "gold_find": {"name": "Gold found", "percent": true}
+  },
+  "items": {
+    "tin_sword": {"name": "Tin Sword", "slot": "weapon", "moves": "sword", "model": "sword_1handed", "base": {"power": 0.0}, "text": "Balanced three-hit combo."},
+    "squire_blade": {"name": "Squire's Blade", "slot": "weapon", "moves": "sword", "model": "sword_1handed", "base": {"power": 0.06, "crit": 0.05}, "text": "Balanced, with a sharp edge."},
+    "toy_hatchet": {"name": "Toy Hatchet", "slot": "weapon", "moves": "sword", "model": "axe_1handed", "base": {"power": 0.12, "haste": -0.05}, "text": "A little slower, a lot meaner."},
+    "crate_cleaver": {"name": "Crate Cleaver", "slot": "weapon", "moves": "heavy", "model": "axe_2handed", "base": {"power": 0.05}, "text": "Slow, wide swings that throw enemies far."},
+    "ruler_greatsword": {"name": "Ruler Greatsword", "slot": "weapon", "moves": "heavy", "model": "sword_2handed", "base": {"power": 0.0, "crit": 0.08}, "text": "Thirty centimetres of trouble."},
+    "letter_openers": {"name": "Letter Openers", "slot": "weapon", "moves": "daggers", "model": "dagger", "offhand": "dagger", "base": {"crit": 0.10}, "text": "Very fast stabs at short range."},
+    "spark_wand": {"name": "Spark Wand", "slot": "weapon", "moves": "wand", "model": "wand", "base": {"focus": 0.10}, "text": "Shoots sparks from a safe distance."},
+    "crayon_staff": {"name": "Crayon Staff", "slot": "weapon", "moves": "wand", "model": "staff", "base": {"power": 0.10, "focus": 0.05}, "text": "Colourful bolts that hit hard."},
+    "felt_vest": {"name": "Felt Vest", "slot": "armor", "base": {"max_hp": 15}, "text": "Soft but sturdy."},
+    "button_mail": {"name": "Button Mail", "slot": "armor", "base": {"max_hp": 10, "armor": 0.08}, "text": "Hundreds of buttons. Very shiny."},
+    "acorn_plate": {"name": "Acorn Plate", "slot": "armor", "base": {"max_hp": 30, "armor": 0.10, "speed": -0.04}, "text": "Heavy protection for the front line."},
+    "ribbon_cloak": {"name": "Ribbon Cloak", "slot": "armor", "base": {"speed": 0.08, "cooldown": 0.05}, "text": "Light, quick and stylish."},
+    "patchwork_robe": {"name": "Patchwork Robe", "slot": "armor", "base": {"max_hp": 5, "focus": 0.18}, "text": "Every patch hums a little."},
+    "lucky_coin": {"name": "Lucky Coin", "slot": "charm", "base": {"gold_find": 0.25}, "text": "Always lands on its feet."},
+    "spare_spring": {"name": "Spare Spring", "slot": "charm", "base": {"haste": 0.10}, "text": "Boing."},
+    "ruby_gear": {"name": "Ruby Gear", "slot": "charm", "base": {"lifesteal": 0.04}, "text": "Turns hits into health."},
+    "tiny_top": {"name": "Tiny Top", "slot": "charm", "base": {"cooldown": 0.12}, "text": "Gadgets recharge sooner."},
+    "loaded_die": {"name": "Loaded Die", "slot": "charm", "base": {"crit": 0.10}, "text": "It keeps rolling sixes."},
+    "marble_heart": {"name": "Marble Heart", "slot": "charm", "base": {"max_hp": 25}, "text": "Smooth, cool, reassuring."}
+  }
+}

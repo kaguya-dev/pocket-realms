@@ -6,6 +6,7 @@ extends Node
 var active := false
 var role := ""
 var shots := ""
+var hero := 0
 var failures := 0
 
 func _enter_tree() -> void:
@@ -14,7 +15,7 @@ func _enter_tree() -> void:
 		if arg.begins_with("--autopilot="): role = value
 		elif arg.begins_with("--shots="): shots = value
 		elif arg.begins_with("--name="): Net.my_name = value
-		elif arg.begins_with("--hero="): Net.my_hero = int(value)
+		elif arg.begins_with("--hero="): hero = int(value)
 	active = role != ""
 
 func _ready() -> void:
@@ -245,3 +246,6 @@ func _run_bot() -> void:
 	await wait(0.5)
 	check(Net.last_message == "" and get_tree().current_scene.name == "Menu", "bot returned to menu when host closed")
 	done()
+
+func _run_none() -> void:
+	pass      # dev scenes drive themselves

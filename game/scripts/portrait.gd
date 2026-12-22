@@ -6,7 +6,7 @@ var ring := 1.0
 var _color: Color
 var _view := SubViewport.new()
 
-func _init(hero_index: int, color: Color, size_px: float) -> void:
+func _init(look: Dictionary, color: Color, size_px: float) -> void:
 	_color = color
 	custom_minimum_size = Vector2.ONE * size_px
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -15,10 +15,9 @@ func _init(hero_index: int, color: Color, size_px: float) -> void:
 	_view.size = Vector2i(160, 160)
 	_view.msaa_3d = Viewport.MSAA_4X
 	add_child(_view)
-	var hero: Dictionary = GameData.heroes()[hero_index]
 	var visual := CharacterVisual.new()
 	_view.add_child(visual)
-	visual.setup(hero.scene, hero.show, Color.WHITE, 0.0)
+	visual.setup_hero({"look": look, "equip": {}}, 0.0)
 	visual.loop("Idle")
 	visual.rotation.y = 0.35
 	var sun := DirectionalLight3D.new()

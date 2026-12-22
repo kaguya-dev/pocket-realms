@@ -2,7 +2,7 @@ class_name Player
 extends CharacterBody3D
 ## The local player simulates movement here; remote players are smoothed puppets.
 
-enum State { IDLE, RUN, DODGE, FALL }
+enum State { IDLE, RUN, DODGE, FALL, LEAP, DOWN }
 
 const SPEED := 6.8
 const ACCEL := 60.0
@@ -12,10 +12,21 @@ const DODGE_COOLDOWN := 0.8
 const GRAVITY := 30.0
 const FALL_LIMIT := -9.0
 const SEND_RATE := 1.0 / 30.0
+const LEAP_TIME := 0.55
+const OVERWIND := 1          ## bits in `buffs`
+const CANDY := 2
 
 var id := 0
 var is_local := false
 var hp := 100.0
+var max_hp := 100.0
+var shield := 0.0
+var buffs := 0
+var revive := 0.0            ## 0..1 while a friend winds you back up
+var stats := {}              ## see Stats.compute
+var moves: Array = []        ## the weapon's combo
+var abilities: Array = []    ## two gadget ids
+var ability_wait: Array[float] = [0.0, 0.0]    ## seconds until each gadget is ready
 var state := State.IDLE
 var visual := CharacterVisual.new()
 var dodge_cooldown := 0.0
@@ -35,6 +46,11 @@ var _safe_pos := Vector3.ZERO
 var _send_timer := 0.0
 var _using_pad := false
 var _tag: Label3D
+var _leap_time := 0.0
+var _leap := Vector3.ZERO
+var _shove := Vector3.ZERO
+var _bubble: MeshInstance3D
+var _step_sound := 0.0
 
 func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	id = peer_id
@@ -54,9 +70,14 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	shape.position.y = 0.9
 	add_child(shape)
 
-	var hero: Dictionary = GameData.heroes()[info.hero]
+	stats = Stats.compute(info.loadout)
+	max_hp = stats.max_hp
+	hp = max_hp
+	abilities = info.loadout.abilities
+	moves = GameData.combat().moves[GameData.items()[info.loadout.equip.weapon.id].moves]
 	add_child(visual)
-	visual.setup(hero.scene, hero.show)
+	visual.setup_hero(info.loadout)
+	_build_bubble()
 	visual.once("Jump_Land", 0.7)
 	visual.loop("Idle")
 
@@ -87,17 +108,86 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	tag.no_depth_test = true
 	add_child(tag)
 
-func push_state(pos: Vector3, yaw: float, new_state: int, new_hp: float) -> void:
+func _build_bubble() -> void:
+	_bubble = MeshInstance3D.new()
+	_bubble.mesh = Fx.ball(1.25, Toy.flat(Color("9fe8e0", 0.28)))
+	_bubble.position.y = 1.0
+	_bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_bubble.visible = false
+	add_child(_bubble)
+
+func push_state(pos: Vector3, yaw: float, new_state: int, new_hp: float, new_max: float, new_shield: float, new_buffs: int, new_revive: float) -> void:
 	hp = new_hp
+	max_hp = new_max
+	shield = new_shield
+	buffs = new_buffs
+	revive = new_revive
+	_bubble.visible = shield > 0.5
+	visual.key_speed = 4.0 if buffs & OVERWIND else 1.0
 	if not is_local:
 		_interp.push(pos, yaw)
 		_set_state(new_state)
+	elif new_state == State.DOWN:
+		_set_state(State.DOWN)
+	elif state == State.DOWN:
+		_set_state(State.IDLE)
+
+func is_down() -> bool:
+	return state == State.DOWN
+
+func haste() -> float:
+	return 1.0 + stats.haste + (0.5 if buffs & OVERWIND else 0.0)
+
+func top_speed() -> float:
+	return SPEED * (1.0 + stats.speed + (0.35 if buffs & OVERWIND else 0.0) + (0.3 if buffs & CANDY else 0.0))
 
 func play_attack(step: int) -> void:
-	var move: Dictionary = GameData.combat().combo[step]
-	visual.once(move.anim, move.time * 1.15)
-	visual.squash(-0.5 if step < 2 else -0.9)
-	Fx.slash(self, visual.rotation.y, move.range, move.arc, step == 1, move.windup, step == 2)
+	var move: Dictionary = moves[clampi(step, 0, moves.size() - 1)]
+	var fast := haste()
+	var heavy: bool = move.get("heavy", false)
+	visual.once(move.anim, move.time * 1.15 / fast)
+	visual.squash(-0.9 if heavy else -0.5)
+	Sound.play("swing_heavy" if heavy else "swing", global_position)
+	if not move.has("bolt"):
+		Fx.slash(self, visual.rotation.y, move.range, move.arc, step % 2 == 1, move.windup / fast, heavy)
+
+func play_ability(ability: String, pos: Vector3, yaw: float, aim: Vector3) -> void:
+	var color := Color(GameData.abilities()[ability].color)
+	var parent := get_parent()
+	Sound.play("ability_" + ability, global_position)
+	visual.flash(color, 0.25)
+	match ability:
+		"whirl":
+			visual.once("2H_Melee_Attack_Spin", 0.55)
+			for i in 3:
+				Fx.slash(self, yaw + i * TAU / 3.0, 3.5, 200.0, false, 0.05 + i * 0.13, true)
+		"leap":
+			visual.once("Jump_Full_Short", LEAP_TIME * 1.15)
+			visual.squash(-1.4)
+			Fx.dust(parent, pos)
+		"bomb": visual.once("Throw", 0.5)
+		"music_box":
+			visual.once("Use_Item", 0.7)
+			parent.add_child(MusicBox.new(pos, aim.length()))
+		"overwind":
+			visual.once("Cheer", 0.6)
+			Fx.sparkle(parent, global_position, color)
+		"bubble":
+			visual.once("Spellcast_Raise", 0.6)
+			Fx.ring(parent, global_position, 6.0, color)
+
+func play_consumable(item: String) -> void:
+	Sound.play("use_" + item, global_position)
+	Fx.sparkle(get_parent(), global_position, Color(GameData.consumables()[item].color))
+	if not is_down():
+		visual.once("Throw" if item == "firecracker" else "Use_Item", 0.5)
+	if is_local:
+		Profile.add_consumable(item, -1)
+		Profile.save()
+
+func shove(push: Vector3) -> void:
+	if is_local and state != State.DODGE and state != State.LEAP:
+		_shove = push
 
 func _set_state(new_state: int) -> void:
 	if state == new_state:
@@ -107,6 +197,7 @@ func _set_state(new_state: int) -> void:
 	visual.waddle = 1.0 if state == State.RUN else 0.0
 	if was == State.FALL or was == State.DODGE:
 		visual.squash(0.8)
+	visual.key.visible = true
 	match state:
 		State.IDLE: visual.loop("Idle")
 		State.RUN: visual.loop("Running_A", 1.15)
@@ -115,9 +206,16 @@ func _set_state(new_state: int) -> void:
 			visual.once("Dodge_Forward", DODGE_TIME)
 			visual.squash(-1.0)
 			Fx.dust(get_parent(), global_position)
-		State.FALL: visual.loop("Jump_Idle")
+			Sound.play("dodge", global_position)
+		State.FALL, State.LEAP: visual.loop("Jump_Idle")
+		State.DOWN: visual.loop("Lie_Idle")
 
 func _process(_delta: float) -> void:
+	if state == State.RUN:
+		_step_sound -= _delta
+		if _step_sound <= 0.0:
+			_step_sound = 0.27
+			Sound.play("step", global_position, 0.6 if is_local else 0.3)
 	if not is_local:
 		_interp.apply(self, visual)
 	else:
@@ -141,23 +239,54 @@ func _input(event: InputEvent) -> void:
 		_using_pad = false
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_local and controls_enabled and event.is_action_pressed("attack"):
+	if not is_local or not controls_enabled:
+		return
+	if event.is_action_pressed("attack"):
 		_attack_buffered = true
+	for i in 2:
+		if event.is_action_pressed("ability_%d" % (i + 1)):
+			_use_ability(i)
+	for i in GameData.BELT.size():
+		if event.is_action_pressed("belt_%d" % (i + 1)):
+			_use_consumable(GameData.BELT[i])
+
+func _use_ability(slot: int) -> void:
+	var kind: Dictionary = GameData.abilities()[abilities[slot]]
+	if ability_wait[slot] > 0.0 or is_down() or _leap_time > 0.0 or not is_on_floor():
+		return
+	ability_wait[slot] = kind.cooldown * (1.0 - stats.cooldown)
+	var aim := _aim_offset()
+	visual.rotation.y = atan2(aim.x, aim.z)
+	_attack_time = 0.0
+	Net.submit_ability.rpc_id(1, slot, global_position, visual.rotation.y, aim)
+	if abilities[slot] == "leap":
+		_leap_time = LEAP_TIME
+		_leap = aim.limit_length(6.0) / LEAP_TIME
+		velocity.y = GRAVITY * LEAP_TIME / 2.0
+
+func _use_consumable(item: String) -> void:
+	if Profile.count(item) > 0 and is_down() == (item == "spare_key"):
+		Net.submit_consumable.rpc_id(1, item, global_position, _aim_offset())
 
 func _physics_process(delta: float) -> void:
 	if not is_local:
 		return
+	var can_act := controls_enabled and not is_down()
 	var stick := Vector2.ZERO
-	if controls_enabled:
+	if can_act:
 		stick = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var wish := Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW)
 	dodge_cooldown = maxf(dodge_cooldown - delta, 0.0)
+	for i in 2:
+		ability_wait[i] = maxf(ability_wait[i] - delta, 0.0)
+	_leap_time = maxf(_leap_time - delta, 0.0)
+	_shove = _shove.move_toward(Vector3.ZERO, 45.0 * delta)
 	_attack_time = maxf(_attack_time - delta, 0.0)
 	_combo_window = maxf(_combo_window - delta, 0.0)
 	_dodge_time = maxf(_dodge_time - delta, 0.0)
 	_lunge = _lunge.move_toward(Vector3.ZERO, 40.0 * delta)
 
-	if controls_enabled and Input.is_action_just_pressed("dodge") and dodge_cooldown <= 0.0 and is_on_floor():
+	if can_act and Input.is_action_just_pressed("dodge") and _leap_time <= 0.0 and dodge_cooldown <= 0.0 and is_on_floor():
 		dodge_cooldown = DODGE_COOLDOWN
 		_dodge_time = DODGE_TIME
 		_dodge_dir = wish.normalized() if wish.length() > 0.1 else visual.basis.z
@@ -166,12 +295,16 @@ func _physics_process(delta: float) -> void:
 		_attack_buffered = false
 		_lunge = Vector3.ZERO
 	elif _dodge_time <= 0.0 and _attack_time <= 0.0 and is_on_floor():
-		if _attack_buffered:
+		if _attack_buffered and can_act and _leap_time <= 0.0:
 			_start_attack()
 
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	if _dodge_time > 0.0:
 		flat = _dodge_dir * DODGE_SPEED
+	elif _leap_time > 0.0:
+		flat = _leap
+	elif is_down():
+		flat = Vector3.ZERO
 	elif _attack_time > 0.0:
 		flat = wish * SPEED * 0.25 + _lunge
 		# Attacks never carry you off an edge; only walking or dodging can.
@@ -179,14 +312,24 @@ func _physics_process(delta: float) -> void:
 			flat = Vector3.ZERO
 			_lunge = Vector3.ZERO
 	else:
-		flat = flat.limit_length(SPEED).move_toward(wish * SPEED, ACCEL * delta)
+		flat = flat.limit_length(top_speed()).move_toward(wish * top_speed(), ACCEL * delta)
 		if wish.length() > 0.1:
 			visual.rotation.y = lerp_angle(visual.rotation.y, atan2(wish.x, wish.z), 1.0 - exp(-18.0 * delta))
+	if _shove.length() > 0.5:
+		# Being thrown never carries you off an edge either.
+		if _ground_at(global_position + _shove.normalized() * 0.8):
+			flat += _shove
+		else:
+			_shove = Vector3.ZERO
 	velocity = Vector3(flat.x, velocity.y - GRAVITY * delta, flat.z)
 	move_and_slide()
 
-	if _dodge_time > 0.0:
+	if is_down():
+		pass
+	elif _dodge_time > 0.0:
 		_set_state(State.DODGE)
+	elif _leap_time > 0.0:
+		_set_state(State.LEAP)
 	elif not is_on_floor() and velocity.y < -4.0:
 		_set_state(State.FALL)
 	else:
@@ -203,10 +346,11 @@ func _physics_process(delta: float) -> void:
 
 func _start_attack() -> void:
 	_attack_buffered = false
-	var combo: Array = GameData.combat().combo
+	var combo := moves
+	var fast := haste()
 	_combo_step = (_combo_step + 1) % combo.size() if _combo_window > 0.0 else 0
 	var move: Dictionary = combo[_combo_step]
-	_attack_time = move.time
+	_attack_time = move.time / fast
 	_combo_window = move.time + 0.35
 	var aim := _aim_direction()
 	visual.rotation.y = atan2(aim.x, aim.z)
@@ -215,8 +359,12 @@ func _start_attack() -> void:
 	Net.submit_attack.rpc_id(1, _combo_step, global_position, visual.rotation.y)
 
 func _aim_direction() -> Vector3:
+	return _aim_offset().normalized()
+
+## From the player to where they point: the mouse, or a few steps ahead on a gamepad.
+func _aim_offset() -> Vector3:
 	if aim_override != Vector3.ZERO:
-		return aim_override.normalized()
+		return aim_override
 	var cam := get_viewport().get_camera_3d()
 	if not _using_pad and cam:
 		var mouse := get_viewport().get_mouse_position()
@@ -226,12 +374,12 @@ func _aim_direction() -> Vector3:
 			var dir: Vector3 = hit - global_position
 			dir.y = 0
 			if dir.length() > 0.2:
-				return dir.normalized()
-	return visual.basis.z
+				return dir
+	return visual.basis.z * 4.0
 
 ## Remembers the last spot with solid ground all around it, so falls return you there.
 func _track_safe_ground() -> void:
-	if not is_on_floor() or _dodge_time > 0.0:
+	if not is_on_floor() or _dodge_time > 0.0 or _leap_time > 0.0:
 		return
 	for offset: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
 		if not _ground_at(global_position + offset * 1.1):

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Run one scene in a small nested window, e.g. a dev scene that saves a screenshot and quits.
+#   tools/peek res://dev/my_scene.tscn [-- extra args]     Only one runs at a time.
+cd "$(dirname "$0")/.." || exit 1
+exec 9>/tmp/pocketrealms-peek.lock; flock -w 100 9 || exit 1
+Xwayland :78 -geometry 1280x720 -noreset >/dev/null 2>&1 9>&- & X=$!
+trap 'kill $X 2>/dev/null' EXIT
+for _ in 1 2 3 4 5 6 7 8 9 10; do [ -S /tmp/.X11-unix/X78 ] && break; sleep 0.2; done
+DISPLAY=:78 timeout 50 tools/run --display-driver x11 --resolution 1280x720 --position 0,0 "$@"

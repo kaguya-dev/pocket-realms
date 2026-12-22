@@ -1,0 +1,110 @@
+class_name Shot
+extends Node3D
+## Anything that flies: sparks, thorns, acorns, bombs. Every PC shows it; only the host's copy hits.
+
+const LOOKS := {"spark": ["6fe3ff", 0.2], "spark_big": ["ff8bd0", 0.36], "thorn": ["b9e35a", 0.22], "acorn": ["c98a4e", 0.4], "bomb": ["4a3a5e", 0.42]}
+
+var _world: Node
+var _id := 0
+var _look := ""
+var _from := Vector3.ZERO
+var _dir := Vector3.FORWARD
+var _speed := 0.0
+var _life := 1.0
+var _lob := 0.0
+var _age := 0.0
+var _opts := {}            # host only
+var _already := {}
+var _ball := MeshInstance3D.new()
+var _trail := 0.0
+
+func setup(world: Node, id: int, look: String, from: Vector3, dir: Vector3, speed: float, life: float, lob: float) -> void:
+	_world = world
+	_id = id
+	_look = look if LOOKS.has(look) else "spark"
+	_from = from
+	_dir = dir
+	_speed = speed
+	_life = life
+	_lob = lob
+	position = from
+	var color := Color(LOOKS[_look][0])
+	var mat: ShaderMaterial = Toy.solid(color, 0.9).duplicate()
+	if _look.begins_with("spark"):
+		mat.set_shader_parameter("glow", 1.4)
+	_ball.mesh = Fx.ball(LOOKS[_look][1], mat)
+	add_child(_ball)
+	if _look == "bomb":
+		_ball.add_child(Toy.wind_up_key(Color("ffc53d")))
+		Sound.play("bomb_tick", from)
+	elif _look.begins_with("spark"):
+		Sound.play("bolt", from)
+
+func arm(opts: Dictionary) -> void:
+	_opts = opts
+
+func _physics_process(delta: float) -> void:
+	_age += delta
+	var t := minf(_age / _life, 1.0)
+	global_position = _from + _dir * _speed * _age
+	if _lob > 0.0:
+		global_position.y = lerpf(_from.y, 0.3, t) + sin(t * PI) * _lob
+	_ball.rotation += Vector3(7, 9, 5) * delta
+	_trail -= delta
+	if _trail <= 0.0 and _look != "bomb":
+		_trail = 0.05
+		Fx.puff(_world, global_position, Color(LOOKS[_look][0]), LOOKS[_look][1] * 0.7)
+	if not _opts.is_empty() and _host_step():
+		return
+	if _age >= _life:
+		if not _opts.is_empty():
+			_host_end()
+		elif _age > _life + 0.6:
+			_finish()
+
+func _host_step() -> bool:
+	if _opts.radius <= 0.0:
+		return false
+	if _opts.team == "player":
+		for enemy: Enemy in _world.enemies.values():
+			var to: Vector3 = (enemy.global_position - global_position) * Vector3(1, 0, 1)
+			if not enemy.is_dead() and to.length() < _opts.radius + enemy.body_radius * 0.8:
+				if _opts.get("splash", 0.0) <= 0.0:
+					_world.host_strike(enemy, _opts.damage, _opts.owner, _dir * _opts.get("push", 3.0), _opts.get("heavy", false))
+				_host_end()
+				return true
+	else:
+		for target in _world.host_targets():
+			if ((target.pos - global_position) * Vector3(1, 0, 1)).length() < _opts.radius + 0.4 and absf(target.pos.y + 1.0 - global_position.y) < 1.8:
+				if _opts.get("splash", 0.0) <= 0.0:
+					_world.host_hurt_player(target.id, _opts.damage, global_position - _dir, _opts.get("push", 3.0))
+				_host_end()
+				return true
+	return false
+
+func _host_end() -> void:
+	var splash: float = _opts.get("splash", 0.0)
+	if splash > 0.0:
+		if _opts.team == "player":
+			_world.host_blast(global_position, splash, _opts.damage, _opts.owner, _opts.get("push", 10.0))
+		else:
+			_world.host_hurt_area(global_position * Vector3(1, 0, 1), splash, _opts.damage, _opts.get("push", 6.0))
+	_opts = {}
+	Net.world_event.rpc("shot_end", [_id, global_position, splash])
+
+func burst(pos: Vector3, splash: float) -> void:
+	var color := Color(LOOKS[_look][0])
+	if splash > 0.0:
+		Fx.star(_world, _world.bent(pos) + Vector3.UP * 0.6, splash * 1.7, Color("ff7a45") if _look == "bomb" else color)
+		Fx.ring(_world, pos * Vector3(1, 0, 1), splash, color.lightened(0.3))
+		Fx.dust(_world, pos, Color("fff0d2"), 16, 0.6)
+		if _look == "bomb":
+			Sound.play("explode", pos)
+			_world.camera.shake(0.2)
+	else:
+		Fx.dust(_world, pos, color, 5, 0.2)
+	_finish()
+
+func _finish() -> void:
+	_world.forget_shot(_id)
+	queue_free()

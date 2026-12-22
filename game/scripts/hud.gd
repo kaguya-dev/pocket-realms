@@ -136,7 +136,7 @@ func refresh_party() -> void:
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_theme_constant_override("separation", 12 if mine else 8)
-		var portrait := Portrait.new(info.hero, color, 116.0 if mine else 58.0)
+		var portrait := Portrait.new(info.loadout.look, color, 116.0 if mine else 58.0)
 		row.add_child(portrait)
 		var col := VBoxContainer.new()
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -175,3 +175,7 @@ func toast(text: String) -> void:
 func hurt_flash() -> void:
 	_hurt.modulate.a = 1.0
 	create_tween().tween_property(_hurt, "modulate:a", 0.0, 0.6)
+
+## STUB: the HUD agent builds this. Shown when the mission ends.
+func show_results(_victory: bool) -> void:
+	pass

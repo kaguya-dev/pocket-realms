@@ -4,33 +4,46 @@ extends Node
 ## The host owns enemies, damage and health. Each player owns their own movement, so it
 ## feels instant, and reports it to the host. The host sends everyone a full snapshot
 ## 30 times a second, so a late joiner is up to date after a single packet.
+##
+## The party stays connected the whole time: lobby -> mission -> results -> lobby.
 
 signal players_changed
 signal games_changed
 signal join_failed(reason: String)
 signal notice(text: String)
+signal mission_over(victory: bool)
 
-const PORT := 24565
-const DISCOVERY_PORT := 24566
-const PROTOCOL := 1
+const PROTOCOL := 2
 const MAX_PLAYERS := 4
 const QUERY := "POCKET_REALMS?"
 const JOIN_TIMEOUT := 6.0
 
-var players := {}            ## peer id -> {name, hero, slot}
+var PORT := 24565            ## tests may move it with --port=
+var DISCOVERY_PORT := 24566
+
+var players := {}            ## peer id -> {name, slot, ready, loadout}
+var phase := "lobby"         ## "lobby" or "mission"
+var mission := {"seed": 7, "difficulty": 0}
 var games := {}              ## ip -> {name, players, max, v, seen}
-var world: Node = null       ## the running World, or null
+var world: Node = null       ## the running World, or null (always null in the lobby)
 var active := false
 var last_message := ""       ## shown by the menu after a disconnect
-var my_name := "Player"
-var my_hero := 0
+var my_name: String:
+	get: return Profile.data.name
+	set(value): Profile.data.name = clean_name(value)
 
 var _responder: PacketPeerUDP   # host: answers searches
 var _searcher: PacketPeerUDP    # menu: searches
 var _search_timer := 0.0
 var _join_timer := 0.0
+var _joining_ip := ""
 
 func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--port="):
+			PORT = int(arg.get_slice("=", 1))
+			DISCOVERY_PORT = PORT + 1
+	Profile.changed.connect(_send_loadout)
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(func(): _fail("Couldn't reach that game."))
 	multiplayer.server_disconnected.connect(func(): leave("The host closed the game."))
@@ -64,12 +77,13 @@ func host() -> String:
 	stop_search()
 	multiplayer.multiplayer_peer = peer
 	active = true
-	players = {1: {"name": clean_name(my_name), "hero": my_hero, "slot": 0}}
+	phase = "lobby"
+	players = {1: {"name": clean_name(my_name), "slot": 0, "ready": false, "loadout": Loadout.clean(Profile.loadout())}}
 	_responder = PacketPeerUDP.new()
 	if _responder.bind(DISCOVERY_PORT) != OK:
 		_responder = null
 		push_warning("Discovery port busy; friends must join by IP.")
-	get_tree().change_scene_to_file("res://scenes/world.tscn")
+	_enter_phase()
 	return ""
 
 func join(ip: String) -> void:
@@ -82,6 +96,7 @@ func join(ip: String) -> void:
 		join_failed.emit("Couldn't start the connection.")
 		return
 	multiplayer.multiplayer_peer = peer
+	_joining_ip = ip
 	_join_timer = JOIN_TIMEOUT
 
 func leave(message := "") -> void:
@@ -106,7 +121,7 @@ func _fail(reason: String) -> void:
 	join_failed.emit(reason)
 
 func _on_connected() -> void:
-	_register.rpc_id(1, PROTOCOL, my_name, my_hero)
+	_register.rpc_id(1, PROTOCOL, my_name, Profile.loadout())
 
 func _on_peer_left(id: int) -> void:
 	if is_host() and players.has(id):
@@ -123,7 +138,7 @@ static func clean_name(text: String) -> String:
 	return out if out != "" else "Player"
 
 @rpc("any_peer", "call_remote", "reliable")
-func _register(version: int, player_name: String, hero: int) -> void:
+func _register(version: int, player_name: String, loadout: Dictionary) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if not is_host() or players.has(id):
 		return
@@ -138,13 +153,21 @@ func _register(version: int, player_name: String, hero: int) -> void:
 	while slot in used:
 		slot += 1
 	var who := clean_name(player_name)
-	players[id] = {"name": who, "hero": clampi(hero, 0, GameData.heroes().size() - 1), "slot": slot}
+	players[id] = {"name": who, "slot": slot, "ready": false, "loadout": Loadout.clean(loadout)}
+	_set_phase.rpc_id(id, phase, mission)
 	_sync_players.rpc(players)
 	_notice.rpc(who + " joined")
 
 @rpc("authority", "call_remote", "reliable")
 func _reject(reason: String) -> void:
 	_fail(reason)
+
+@rpc("authority", "call_remote", "reliable")
+func _set_phase(new_phase: String, new_mission: Dictionary) -> void:
+	phase = new_phase
+	mission = new_mission
+	if active:
+		_enter_phase()
 
 @rpc("authority", "call_local", "reliable")
 func _sync_players(list: Dictionary) -> void:
@@ -153,8 +176,77 @@ func _sync_players(list: Dictionary) -> void:
 		active = true
 		_join_timer = 0.0
 		stop_search()
-		get_tree().change_scene_to_file("res://scenes/world.tscn")
+		Profile.data.last_host = {"ip": _joining_ip, "name": list[1].name}
+		Profile.save()
+		_enter_phase()
 	players_changed.emit()
+
+func _enter_phase() -> void:
+	if phase == "mission":
+		Profile.begin_run()
+	get_tree().change_scene_to_file("res://scenes/%s.tscn" % ("world" if phase == "mission" else "lobby"))
+
+# --- Party ---------------------------------------------------------------------------
+
+func _send_loadout() -> void:
+	if active:
+		_submit_loadout.rpc_id(1, my_name, Profile.loadout())
+
+@rpc("any_peer", "call_local", "reliable")
+func _submit_loadout(player_name: String, loadout: Dictionary) -> void:
+	var id := _sender()
+	# Builds are locked in once a mission starts.
+	if is_host() and players.has(id) and phase == "lobby":
+		players[id].name = clean_name(player_name)
+		players[id].loadout = Loadout.clean(loadout)
+		_sync_players.rpc(players)
+
+func set_ready(on: bool) -> void:
+	_submit_ready.rpc_id(1, on)
+
+@rpc("any_peer", "call_local", "reliable")
+func _submit_ready(on: bool) -> void:
+	var id := _sender()
+	if is_host() and players.has(id):
+		players[id].ready = on
+		_sync_players.rpc(players)
+
+## Host only: everyone leaves the lobby together.
+func start_mission(difficulty: int) -> void:
+	if not is_host() or phase == "mission":
+		return
+	for id in players:
+		players[id].ready = false
+	_sync_players.rpc(players)
+	mission = {"seed": randi() % 100000, "difficulty": clampi(difficulty, 0, GameData.DIFFICULTIES.size() - 1)}
+	phase = "mission"
+	_set_phase.rpc(phase, mission)
+	_enter_phase()
+
+## Host only: shows everyone the results. The party stays together.
+func finish_mission(victory: bool) -> void:
+	if is_host() and phase == "mission":
+		_mission_over.rpc(victory)
+
+@rpc("authority", "call_local", "reliable")
+func _mission_over(victory: bool) -> void:
+	if victory:
+		Profile.data.wins += 1
+		Profile.data.best = maxi(Profile.data.best, int(mission.difficulty) + 1)
+		Profile.save()
+	mission_over.emit(victory)
+
+## Host only: takes the whole party back to the lobby, still connected.
+func return_to_lobby() -> void:
+	if is_host() and phase == "mission":
+		phase = "lobby"
+		_set_phase.rpc(phase, mission)
+		_enter_phase()
+		_ask_loadouts.rpc()
+
+@rpc("authority", "call_local", "reliable")
+func _ask_loadouts() -> void:
+	_send_loadout()
 
 @rpc("authority", "call_local", "reliable")
 func _notice(text: String) -> void:
@@ -174,13 +266,13 @@ func _accepts(id: int) -> bool:
 func submit_state(pos: Vector3, yaw: float, state: int) -> void:
 	var id := _sender()
 	if _accepts(id) and pos.is_finite() and is_finite(yaw):
-		world.host_player_state(id, pos, yaw, clampi(state, 0, 3))
+		world.host_player_state(id, pos, yaw, clampi(state, 0, 5))
 
 @rpc("any_peer", "call_local", "reliable")
 func submit_attack(step: int, pos: Vector3, yaw: float) -> void:
 	var id := _sender()
 	if _accepts(id) and pos.is_finite() and is_finite(yaw):
-		world.host_attack(id, clampi(step, 0, GameData.combat().combo.size() - 1), pos, yaw)
+		world.host_attack(id, step, pos, yaw)
 
 @rpc("any_peer", "call_local", "reliable")
 func submit_fell() -> void:
@@ -188,25 +280,40 @@ func submit_fell() -> void:
 	if _accepts(id):
 		world.host_fell(id)
 
+@rpc("any_peer", "call_local", "reliable")
+func submit_ability(slot: int, pos: Vector3, yaw: float, aim: Vector3) -> void:
+	var id := _sender()
+	if _accepts(id) and pos.is_finite() and is_finite(yaw) and aim.is_finite():
+		world.host_ability(id, clampi(slot, 0, 1), pos, yaw, aim)
+
+@rpc("any_peer", "call_local", "reliable")
+func submit_consumable(item: String, pos: Vector3, aim: Vector3) -> void:
+	var id := _sender()
+	if _accepts(id) and pos.is_finite() and aim.is_finite() and GameData.consumables().has(item):
+		world.host_consumable(id, item, pos, aim)
+
 @rpc("authority", "call_local", "unreliable_ordered", 2)
-func snapshot(player_rows: Array, enemy_rows: Array) -> void:
+func snapshot(player_rows: PackedFloat32Array, enemy_rows: PackedFloat32Array) -> void:
 	if world:
 		world.apply_snapshot(player_rows, enemy_rows)
 
+## Something happened in the world that everyone should see. Host only.
 @rpc("authority", "call_local", "reliable")
-func attack_started(id: int, step: int) -> void:
+func world_event(kind: String, data: Array) -> void:
 	if world:
-		world.on_attack_started(id, step)
+		world.on_event(kind, data)
 
+## Level progress (goal text, gates, boss...). Resent to players who join midway.
 @rpc("authority", "call_local", "reliable")
-func enemy_hit(enemy_id: int, damage: int, attacker: int, heavy: bool, killed: bool) -> void:
+func mission_state(state: Dictionary) -> void:
 	if world:
-		world.on_enemy_hit(enemy_id, damage, attacker, heavy, killed)
+		world.mission.apply_state(state)
 
-@rpc("authority", "call_local", "reliable")
-func player_hurt(id: int, damage: int) -> void:
-	if world:
-		world.on_player_hurt(id, damage)
+@rpc("any_peer", "call_local", "reliable")
+func world_ready() -> void:
+	var id := _sender()
+	if _accepts(id):
+		mission_state.rpc_id(id, world.mission.state)
 
 # --- Finding games on the network ----------------------------------------------------
 
@@ -239,7 +346,7 @@ func _answer_searches() -> void:
 			continue
 		_responder.set_dest_address(_responder.get_packet_ip(), _responder.get_packet_port())
 		_responder.put_packet(JSON.stringify({"name": players[1].name, "players": players.size(),
-			"max": MAX_PLAYERS, "v": PROTOCOL}).to_utf8_buffer())
+			"max": MAX_PLAYERS, "v": PROTOCOL, "phase": phase}).to_utf8_buffer())
 
 func _search(delta: float) -> void:
 	_search_timer -= delta

@@ -1,6 +1,7 @@
 config_version=5
 
 [application]
+run/flush_stdout_on_print=true
 config/name="Pocket Realms"
 config/version="0.1.1"
 run/main_scene="res://scenes/menu.tscn"
@@ -9,6 +10,8 @@ run/max_fps=120
 
 [autoload]
 Controls="*res://scripts/controls.gd"
+Profile="*res://scripts/profile.gd"
+Sound="*res://scripts/sound.gd"
 Net="*res://scripts/net.gd"
 Autopilot="*res://dev/autopilot.gd"
 

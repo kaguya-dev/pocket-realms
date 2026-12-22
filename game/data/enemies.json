@@ -1,3 +1,78 @@
 {
-  "dummy": {"name": "Training Skeleton", "scene": "res://assets/enemies/Skeleton_Minion.glb", "hp": 60, "walk_speed": 2.2, "knockback": 1.0, "respawn": 3.0}
+  "minion": {
+    "name": "Wind-up Skeleton",
+    "scene": "res://assets/enemies/Skeleton_Minion.glb",
+    "hp": 34,
+    "damage": 8,
+    "speed": 4.2,
+    "knockback": 1.0,
+    "gold": [
+      1,
+      4
+    ],
+    "xp": 6,
+    "item_chance": 0.03,
+    "consumable_chance": 0.04
+  },
+  "rogue": {
+    "name": "Snip",
+    "scene": "res://assets/enemies/Skeleton_Rogue.glb",
+    "hp": 28,
+    "damage": 9,
+    "speed": 5.4,
+    "knockback": 1.1,
+    "gold": [
+      2,
+      5
+    ],
+    "xp": 8,
+    "item_chance": 0.05,
+    "consumable_chance": 0.05
+  },
+  "mage": {
+    "name": "Doodler",
+    "scene": "res://assets/enemies/Skeleton_Mage.glb",
+    "hp": 30,
+    "damage": 10,
+    "speed": 3.2,
+    "knockback": 1.2,
+    "gold": [
+      3,
+      6
+    ],
+    "xp": 10,
+    "item_chance": 0.06,
+    "consumable_chance": 0.08
+  },
+  "warrior": {
+    "name": "Tin Brute",
+    "scene": "res://assets/enemies/Skeleton_Warrior.glb",
+    "hp": 130,
+    "damage": 18,
+    "speed": 2.9,
+    "knockback": 0.35,
+    "gold": [
+      8,
+      14
+    ],
+    "xp": 24,
+    "item_chance": 0.22,
+    "consumable_chance": 0.15
+  },
+  "boss": {
+    "name": "The Grand Winder",
+    "scene": "res://assets/enemies/Skeleton_Warrior.glb",
+    "hp": 1500,
+    "damage": 20,
+    "speed": 3.0,
+    "knockback": 0.0,
+    "gold": [
+      70,
+      100
+    ],
+    "xp": 150,
+    "item_chance": 0,
+    "consumable_chance": 1,
+    "sure_items": 2
+  }
 }

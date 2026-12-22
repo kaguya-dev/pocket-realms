@@ -9,6 +9,7 @@ var key_speed := 1.0
 
 var _body := Node3D.new()  # squashes and waddles; this node itself only turns
 var _materials: Array[ShaderMaterial] = []
+var _held: Array[Node] = []
 var _loop := ""
 var _busy := false
 var _flash_tween: Tween
@@ -35,6 +36,103 @@ func setup(scene_path: String, show_items: Array = [], key_color := Color("ffc53
 		key = Toy.wind_up_key(key_color)
 		key.position = Vector3(0, 0.12, -0.72)
 		back.add_child(key)
+
+## Builds a player's toy from mixed parts, and puts their weapon in its hand.
+func setup_hero(loadout: Dictionary, bend := 1.0) -> void:
+	var look: Dictionary = loadout.look
+	var heroes := GameData.heroes()
+	setup(heroes[look.body].scene, [], Color(GameData.looks().keys[look.key][1]), bend)
+	var skeleton: Skeleton3D = find_child("Skeleton3D", true, false)
+	_swap_part(skeleton, look.head, look.body, ["Head"], bend)
+	_swap_part(skeleton, look.legs, look.body, ["LegLeft", "LegRight"], bend)
+	_swap_extra(skeleton, look.hat, look.body, ["Hat", "Helmet"], "head", bend)
+	_swap_extra(skeleton, look.cape, look.body, ["Cape"], "chest", bend)
+	_dye(float(GameData.looks().dyes[look.dye][1]))
+	hold(loadout.equip.get("weapon", {}), bend)
+
+func _matches(node: Node, endings: Array) -> bool:
+	return endings.any(func(e): return str(node.name).ends_with(e))
+
+func _parts(root: Node, endings: Array) -> Array:
+	return root.find_children("*", "MeshInstance3D", true, false).filter(func(m): return _matches(m, endings))
+
+## All heroes share one skeleton, so a skinned part fits any of them.
+func _swap_part(skeleton: Skeleton3D, from: int, body: int, endings: Array, bend: float) -> void:
+	if from == body:
+		return
+	for old in _parts(self, endings):
+		old.get_parent().remove_child(old)
+		old.queue_free()
+	var donor: Node = load(GameData.heroes()[from].scene).instantiate()
+	for part: MeshInstance3D in _parts(donor, endings):
+		part.get_parent().remove_child(part)
+		part.owner = null
+		skeleton.add_child(part)
+		part.skeleton = NodePath("..")
+		_adopt(part, bend)
+	donor.free()
+
+func _swap_extra(skeleton: Skeleton3D, from: int, body: int, endings: Array, bone: String, bend: float) -> void:
+	if from == body:
+		return
+	for old in _parts(self, endings):
+		old.get_parent().remove_child(old)
+		old.queue_free()
+	if from < 0:
+		return
+	var donor: Node = load(GameData.heroes()[from].scene).instantiate()
+	for part: MeshInstance3D in _parts(donor, endings):
+		var spot := part.transform
+		part.get_parent().remove_child(part)
+		part.owner = null
+		var holder := BoneAttachment3D.new()
+		holder.bone_name = bone
+		skeleton.add_child(holder)
+		holder.add_child(part)
+		part.transform = spot
+		_adopt(part, bend)
+	donor.free()
+
+func _adopt(part: Node3D, bend: float) -> void:
+	var box := Node3D.new()      # paint() looks at children
+	var home := part.get_parent()
+	home.remove_child(part)
+	box.add_child(part)
+	_materials.append_array(Toy.paint(box, 0.026, bend))
+	box.remove_child(part)
+	home.add_child(part)
+	box.free()
+
+## Shifts the colours of clothes, never of the face.
+func _dye(shift: float) -> void:
+	if shift == 0.0:
+		return
+	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		var mat := mesh.get_surface_override_material(0) as ShaderMaterial
+		if mat and not _matches(mesh, ["Head"]) and (_matches(mesh, ["Cape", "Hat", "Helmet", "Body", "ArmLeft", "ArmRight", "LegLeft", "LegRight"])):
+			var own: ShaderMaterial = mat.duplicate()
+			own.set_shader_parameter("dye", shift)
+			mesh.set_surface_override_material(0, own)
+			_materials.append(own)
+
+## Shows the weapon's model in the right hand (and the other one, for pairs).
+func hold(item: Dictionary, bend := 1.0) -> void:
+	for old in _held:
+		old.queue_free()
+	_held.clear()
+	if item.is_empty():
+		return
+	var kind: Dictionary = GameData.items()[item.id]
+	var skeleton: Skeleton3D = find_child("Skeleton3D", true, false)
+	for pair in [["model", "handslot.r"], ["offhand", "handslot.l"]]:
+		if kind.has(pair[0]):
+			var holder := BoneAttachment3D.new()
+			holder.bone_name = pair[1]
+			skeleton.add_child(holder)
+			var model: Node3D = load("res://assets/items/%s.gltf" % kind[pair[0]]).instantiate()
+			holder.add_child(model)
+			_materials.append_array(Toy.paint(holder, 0.02, bend, 0.0, Color.WHITE.lerp(Color(GameData.rarity(item.rarity).color), 0.35 if item.rarity > 0 else 0.0)))
+			_held.append(holder)
 
 func _process(delta: float) -> void:
 	# A springy scale: squash on impact, then wobble back.
