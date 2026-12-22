@@ -4,6 +4,8 @@ class_name Toy
 const TOY := preload("res://shaders/toy.gdshader")
 const OUTLINE := preload("res://shaders/outline.gdshader")
 const FLAT := preload("res://shaders/flat.gdshader")
+const LOOK := preload("res://shaders/look.gdshader")
+const LOOK_OUTLINE := preload("res://shaders/look_outline.gdshader")
 const BEND := 0.0042
 
 static var _shared := {}
@@ -56,6 +58,51 @@ static func paint(root: Node, outline := 0.0, bend := 1.0, sway := 0.0, tint := 
 	var out: Array[ShaderMaterial] = []
 	out.assign(made.values())
 	return out
+
+## The material of a toy built from LookParts. dyes: see LookPlan.palette().
+static func look(dyes: PackedColorArray, bend := 1.0, outline := 0.026) -> ShaderMaterial:
+	var line := ShaderMaterial.new()
+	line.shader = LOOK_OUTLINE
+	line.set_shader_parameter("width", outline)
+	line.set_shader_parameter("bend", bend)
+	var m := ShaderMaterial.new()
+	m.shader = LOOK
+	m.set_shader_parameter("dyes", dyes)
+	m.set_shader_parameter("bend", bend)
+	m.next_pass = line
+	return m
+
+## A few slow sparkles, for toys that wear a masterwork.
+static func twinkle() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = 5
+	p.local_coords = true
+	p.lifetime = 1.3
+	p.preprocess = 1.3
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE_SURFACE
+	p.emission_sphere_radius = 0.72
+	p.direction = Vector3.UP
+	p.spread = 20.0
+	p.gravity = Vector3.ZERO
+	p.initial_velocity_min = 0.15
+	p.initial_velocity_max = 0.35
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.2
+	p.position.y = 1.0
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pulse := Curve.new()
+	for spot in [Vector2(0, 0), Vector2(0.35, 1), Vector2(1, 0)]:
+		pulse.add_point(spot)
+	p.scale_amount_curve = pulse
+	if not _shared.has("twinkle"):
+		var quad := QuadMesh.new()
+		quad.size = Vector2.ONE * 0.26
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/twinkle.gdshader")
+		quad.material = m
+		_shared["twinkle"] = quad
+	p.mesh = _shared["twinkle"]
+	return p
 
 static func set_world_bend(on: bool) -> void:
 	RenderingServer.global_shader_parameter_set("bend_amount", BEND if on else 0.0)
