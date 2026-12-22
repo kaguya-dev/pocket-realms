@@ -1,15 +1,456 @@
 class_name Mission
 extends Node3D
-## STUB: the level agent replaces this file. The host decides; `state` is sent to everyone.
-var world: Node
-var state := {"text": "Defeat every skeleton", "boss": -1}
+## Runs the "Floating Forest" mission: fights, gates, chests, checkpoint and boss.
+## The host decides everything in _host_tick; `state` is plain data that is sent to everyone
+## whenever it changes, and is enough on its own for a player who joins midway.
 
-func setup(the_world: Node) -> void: world = the_world
-func spawn_point(slot: int) -> Vector3: return [Vector3(1.5, 0.1, 4), Vector3(4, 0.1, 1.5), Vector3(-1.2, 0.1, 5.5), Vector3(5.5, 0.1, 4.5)][slot]
+const TICK := 0.2
+const CONFETTI := [Color("ff7eb0"), Color("ffc53d"), Color("2bb8ae"), Color("fff0d2")]
+
+var world: Node
+var plan: LevelPlan
+## text, goal, boss, stage and stages are for the HUD. The rest: `at` = island to appear on,
+## `fight` = island being fought on or -1, `closed` = gates, `opened`/`locked` = chests, `broken` = crates.
+var state := {"text": "", "goal": null, "boss": -1, "stage": 0, "stages": LevelPlan.FIGHTS + 1, "at": 0, "fight": -1,
+	"wave": 0, "waves": 0, "closed": [], "opened": [], "locked": [], "broken": [], "rested": false}
+
+var _gates: Array[LevelGate] = []
+var _chests: Array[LevelChest] = []
+var _crates: Array[LevelCrate] = []
+var _shrine: Node3D
+var _seen_state := false
+var _boss_music := false
+
+# Host only.
+var _running := false
+var _next := 1                ## island the party has to reach
+var _tick := 0.0
+var _queue: Array = []        ## kinds still to appear in this wave
+var _spawn_wait := 0.0
+var _between := 0.0           ## pause before the next wave
+var _foes := {}               ## id -> true: this fight's enemies
+var _guards := {}             ## the same for the treasure island
+var _guards_called := false
+var _still := {}              ## id -> [position, health, seconds without change]
+var _astray := {}             ## player id -> seconds spent outside a running fight
+var _gate_wait := -1.0
+var _later: Array = []        ## [seconds, callable]
+var _last_acts := {}          ## player id -> when they last swung or used a gadget
+
+func setup(the_world: Node) -> void:
+	world = the_world
+	plan = world.realm.plan
+	for info in plan.gates:
+		_gates.append(LevelGate.new(info))
+		add_child(_gates[-1])
+	for info in plan.chests:
+		_chests.append(LevelChest.new(info))
+		add_child(_chests[-1])
+	for info in plan.crates:
+		_crates.append(LevelCrate.new(info))
+		add_child(_crates[-1])
+	_build_shrine()
+	# Ways out of a fight island stay shut until it is cleared.
+	for i in plan.gates.size():
+		var gate: Dictionary = plan.gates[i]
+		if gate.to > gate.island and plan.islands[gate.island].kind == "fight":
+			state.closed.append(i)
+	for i in plan.chests.size():
+		if plan.chests[i].grand:
+			state.locked.append(i)
+	state.text = "Follow the path to " + plan.islands[1].name
+	state.goal = _goal(1)
+	_show_state(true)
+
+## The big key of the checkpoint. It winds up fast when the party arrives.
+func _build_shrine() -> void:
+	var island: Dictionary = plan.islands[plan.rest]
+	_shrine = Node3D.new()
+	_shrine.position = island.center + island.shrine
+	add_child(_shrine)
+	var cream := Color("fff0d2")
+	LevelKit.new().lathe([[1.75, 0.0, Color("8a5a86")], [1.75, 0.3, Color("a874a4")], [1.45, 0.36, cream], [1.45, 0.62, cream], [1.25, 0.68, Color("ff7eb0")], [0.5, 0.74, Color("ffc53d")], [0.0, 0.74, Color("ffc53d")]], 14).node(_shrine)
+	var key := Toy.wind_up_key(Color("ffc53d"))
+	key.name = "Key"
+	key.rotation.x = PI / 2.0
+	key.scale = Vector3.ONE * 5.0
+	key.position.y = 2.7
+	var turn := Node3D.new()
+	turn.name = "Turn"
+	_shrine.add_child(turn)
+	turn.add_child(key)
+
+func _process(delta: float) -> void:
+	_shrine.get_node("Turn").rotate_y(0.8 * delta)
+
+# --- For world.gd ----------------------------------------------------------------------------
+
+func spawn_point(slot: int) -> Vector3:
+	return plan.islands[state.at].arrivals[slot % 4] + Vector3.UP * 0.1
+
 func host_start() -> void:
-	for spot in [Vector3(-3, 0, -4), Vector3(1.5, 0, -5.5), Vector3(5.5, 0, -3)]:
-		world.spawn_enemy("minion", spot)
-func host_enemy_died(_enemy: Enemy) -> void:
-	if world.living_enemies() == 0: world.host_finish(true)
-func apply_state(new_state: Dictionary) -> void: state = new_state
-func on_event(_kind: String, _data: Array) -> void: pass
+	_running = true
+
+func host_enemy_died(enemy: Enemy) -> void:
+	_foes.erase(enemy.id)
+	_guards.erase(enemy.id)
+	if enemy.id == state.boss:
+		_win()
+
+func apply_state(new_state: Dictionary) -> void:
+	var first := not _seen_state
+	_seen_state = true
+	state = new_state
+	_show_state(first and not Net.is_host())
+	# Someone who joins midway was placed at the start before this message arrived.
+	if first and not Net.is_host() and state.at > 0 and world.local_player():
+		_move_player(world.local_player(), spawn_point(Net.players[Net.my_id()].slot))
+
+func on_event(kind: String, data: Array) -> void:
+	match kind:
+		"mission_wave":
+			Sound.play("wave_start")
+			world.hud.toast("Last wave!" if data[0] == data[1] else "Wave %d of %d" % data)
+		"mission_foe":
+			Sound.play("foe_spawn", data[0])
+			Fx.dust(world, data[0], Color("d8c4f0"), 12, 0.5)
+		"mission_clear": _celebrate(data[0])
+		"mission_rest": _show_rest()
+		"mission_crate": _crates[data[0]].smash()
+		"mission_guards": world.hud.toast("The treasure is guarded!")
+		"mission_pull":
+			if world.players.has(data[0]):
+				_move_player(world.players[data[0]], data[1])
+
+# --- Everyone: showing the state ----------------------------------------------------------------
+
+func _show_state(instant: bool) -> void:
+	for i in _gates.size():
+		_gates[i].set_closed(i in state.closed, instant)
+	for i in _chests.size():
+		_chests[i].set_locked(i in state.locked, instant)
+		if i in state.opened:
+			_chests[i].open(instant)
+	for i in state.broken:
+		if is_instance_valid(_crates[i]):
+			_crates[i].smash(instant)
+	if state.boss != -1 and not _boss_music:
+		_boss_music = true
+		Sound.music("boss")
+
+func _celebrate(island: int) -> void:
+	world.hud.toast(plan.islands[island].name + " is clear!")
+	for i in plan.gates.size():
+		if plan.gates[i].island != island:
+			continue
+		for j in 8:
+			var burst: Vector3 = plan.gates[i].pos + Vector3(randf_range(-2, 2), randf_range(1, 3), randf_range(-2, 2))
+			get_tree().create_timer(j * 0.07).timeout.connect(func(): Fx.dust(world, burst, CONFETTI[j % CONFETTI.size()], 9, 0.26))
+
+func _show_rest() -> void:
+	Sound.play("checkpoint", _shrine.global_position)
+	world.hud.toast("All wound up again!")
+	Fx.ring(world, _shrine.global_position, 7.0, Color("ff9ec4"))
+	Fx.star(world, _shrine.global_position + Vector3.UP * 3.0, 4.5, Color("ffc53d"))
+	var turn: Node3D = _shrine.get_node("Turn")
+	turn.create_tween().tween_property(turn.get_node("Key"), "rotation:z", TAU * 3.0, 2.2).as_relative().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	for i in 10:
+		var pos := _shrine.global_position + LevelPlan.toward(i * 0.63) * 2.4
+		get_tree().create_timer(i * 0.08).timeout.connect(func(): Fx.sparkle(world, pos, CONFETTI[i % CONFETTI.size()]))
+
+func _move_player(player: Player, pos: Vector3) -> void:
+	Fx.dust(world, player.global_position, Color("fff0d2"), 14, 0.5)
+	Fx.dust(world, pos, Color("ffc53d"), 14, 0.4)
+	if player.is_local:
+		player.global_position = pos
+		player.velocity = Vector3.ZERO
+		player._safe_pos = pos
+		world.camera.snap()
+
+# --- Host: the flow --------------------------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	if not _running or world.over or not Net.is_host():
+		return
+	for i in range(_later.size() - 1, -1, -1):
+		_later[i][0] -= delta
+		if _later[i][0] <= 0.0:
+			var act: Callable = _later.pop_at(i)[1]
+			act.call()
+	_watch_swings()
+	_release_foes(delta)
+	_tick += delta
+	if _tick >= TICK:
+		_tick -= TICK
+		_host_tick()
+
+func _send() -> void:
+	Net.mission_state.rpc(state)
+
+func _in(seconds: float, act: Callable) -> void:
+	_later.append([seconds, act])
+
+func _goal(island: int) -> Vector3:
+	return plan.islands[island].arrivals[0].lerp(plan.islands[island].arrivals[1], 0.5)
+
+func _host_tick() -> void:
+	_forget_lost(_foes)
+	_forget_lost(_guards)
+	_touch_chests()
+	if state.fight == -1:
+		if _next < plan.arena + 1 and _anyone_on(_next, 3.6):
+			_arrive(_next)
+	else:
+		_gather_party()
+		_run_waves()
+	_watch_guards()
+	_unstick(_foes, state.fight)
+
+func _anyone_on(island: int, margin: float) -> bool:
+	return world.host_targets().any(func(t): return t.pos.y > -1.0 and plan.inside(island, t.pos, margin))
+
+func _arrive(island: int) -> void:
+	state.at = island
+	match plan.islands[island].kind:
+		"fight":
+			state.fight = island
+			state.wave = 0
+			state.waves = plan.islands[island].waves.size()
+			state.goal = null
+			_gate_wait = 3.5
+			_next_wave(1.0)
+		"rest":
+			_next = plan.arena
+			state.rested = true
+			state.text = "The boss waits ahead. Ready?"
+			state.goal = _goal(plan.arena)
+			for id in world.sheets:
+				if world.sheets[id].down:
+					world._host_revive(id, 1.0)
+				else:
+					world.host_heal(id, 9999.0, false)
+			Net.world_event.rpc("mission_rest", [])
+		"arena":
+			state.fight = island
+			state.goal = null
+			state.text = "Here it comes!"
+			_gate_wait = 3.5
+			_in(2.0, _call_boss)
+	_send()
+
+## Once everyone is in (or after a few seconds) the gate shuts, and latecomers are brought along.
+func _gather_party() -> void:
+	var outside := []
+	for id in world.sheets:
+		var pos: Vector3 = world.sheets[id].pos
+		if plan.inside(state.fight, pos, 1.6) and pos.y > -3.0:
+			_astray.erase(id)
+		else:
+			_astray[id] = _astray.get(id, 0.0) + TICK
+			outside.append(id)
+	if _gate_wait > 0.0:
+		_gate_wait -= TICK
+		if not outside.is_empty() and _gate_wait > 0.0:
+			return
+		_gate_wait = -1.0
+		for i in plan.gates.size():
+			if plan.gates[i].island == state.fight and not i in state.closed:
+				state.closed.append(i)
+		for id in outside:
+			_pull_in(id)
+		_send()
+		return
+	for id in outside:
+		# The rim is part of the arena; only being off the island for a while counts.
+		var on_rim: bool = plan.inside(state.fight, world.sheets[id].pos, -0.3)
+		if _astray[id] > 2.0 and not on_rim:
+			_pull_in(id)
+
+func _pull_in(id: int) -> void:
+	_astray.erase(id)
+	var pos := spawn_point(Net.players[id].slot)
+	world.sheets[id].pos = pos
+	Net.world_event.rpc("mission_pull", [id, pos])
+
+# --- Host: waves -------------------------------------------------------------------------------------
+
+func _next_wave(pause: float) -> void:
+	state.wave += 1
+	_between = pause
+	_queue = _wave_kinds(plan.islands[state.fight].waves[state.wave - 1])
+	state.text = "Beat the toys! Wave %d of %d" % [state.wave, state.waves]
+	Net.world_event.rpc("mission_wave", [state.wave, state.waves])
+
+## Bigger parties face more small foes; their health already grows with the party.
+func _wave_kinds(letters: String) -> Array:
+	var kinds := []
+	for c in letters:
+		kinds.append(LevelPlan.KINDS[c])
+	var extra := roundi(kinds.size() * 0.3 * (world.sheets.size() - 1))
+	for i in extra:
+		kinds.append("rogue" if i % 3 == 2 else "minion")
+	return kinds
+
+func _release_foes(delta: float) -> void:
+	if _queue.is_empty() or state.fight == -1:
+		return
+	_between -= delta
+	_spawn_wait -= delta
+	var cap := mini(10 + 2 * world.sheets.size(), 18)
+	if _between <= 0.0 and _spawn_wait <= 0.0 and _foes.size() < cap:
+		_spawn_wait = 0.16
+		_foes[_spawn(_queue.pop_front(), state.fight).id] = true
+
+func _spawn(kind: String, island: int) -> Enemy:
+	var pos := _foe_spot(island)
+	Net.world_event.rpc("mission_foe", [pos])
+	return world.spawn_enemy(kind, pos + Vector3.UP * 0.1)
+
+## A random spot on solid ground, away from players, the rim, gates and props.
+func _foe_spot(island: int) -> Vector3:
+	var info: Dictionary = plan.islands[island]
+	var targets: Array = world.host_targets()
+	var best: Vector3 = info.center
+	var best_room := -INF
+	for i in 40:
+		var p := LevelPlan.rim(info, randf() * TAU, sqrt(randf()))
+		if LevelPlan.depth(info, p) < 2.4 or not LevelPlan.is_clear(info, p, 0.75):
+			continue
+		if info.exits.any(func(e): return p.distance_to(LevelPlan.rim(info, e.angle)) < 3.6):
+			continue
+		var room := INF
+		for t in targets:
+			room = minf(room, t.pos.distance_to(info.center + p))
+		if room > 6.5 and room < 13.0:
+			return info.center + p
+		if minf(room, 13.0) > best_room:
+			best_room = minf(room, 13.0)
+			best = info.center + p
+	return best
+
+func _run_waves() -> void:
+	if plan.islands[state.fight].kind != "fight" or not _queue.is_empty():
+		return
+	if state.wave < state.waves:
+		# The next wave overlaps the last stragglers, so there is always something to hit.
+		if _foes.size() <= 2:
+			_next_wave(1.2 if _foes.is_empty() else 0.6)
+			_send()
+	elif _foes.is_empty():
+		_clear_island()
+
+func _clear_island() -> void:
+	var done: int = state.fight
+	state.fight = -1
+	state.stage += 1
+	state.closed = state.closed.filter(func(i): return plan.gates[i].island != done)
+	_next = done + 1
+	state.goal = _goal(_next)
+	state.text = "Take a breather at %s" % plan.islands[_next].name if _next == plan.rest else "On to " + plan.islands[_next].name
+	_astray.clear()
+	Net.world_event.rpc("mission_clear", [done])
+	_send()
+
+## Enemies that vanished without telling us must not hold up a fight.
+func _forget_lost(group: Dictionary) -> void:
+	for id in group.keys():
+		if not world.enemies.has(id) or world.enemies[id].is_dead():
+			group.erase(id)
+
+## Moves enemies that have been standing far away, stuck or off the island, back into the fight.
+func _unstick(group: Dictionary, island: int) -> void:
+	for id in _still.keys():
+		if not group.has(id):
+			_still.erase(id)
+	for id in group:
+		var foe: Enemy = world.enemies[id]
+		var pos := foe.global_position
+		var was: Array = _still.get(id, [pos, foe.hp, 0.0])
+		if was[0].distance_to(pos) > 0.6 or was[1] != foe.hp:
+			_still[id] = [pos, foe.hp, 0.0]
+			continue
+		was[2] += TICK
+		_still[id] = was
+		var target: Dictionary = world.host_nearest_target(pos)
+		var far: bool = target.is_empty() or pos.distance_to(target.pos) > 5.0
+		var lost: bool = not plan.inside(island, pos, -0.5)
+		if (lost and was[2] > 3.0) or (far and was[2] > (14.0 if foe.kind == "mage" else 7.0)):
+			var spot := _foe_spot(island)
+			Net.world_event.rpc("mission_foe", [spot])
+			foe.global_position = spot + Vector3.UP * 0.1
+			_still.erase(id)
+
+# --- Host: boss -----------------------------------------------------------------------------------------
+
+func _call_boss() -> void:
+	Net.world_event.rpc("mission_foe", [plan.boss_spot])
+	var boss: Enemy = world.spawn_enemy("boss", plan.boss_spot + Vector3.UP * 0.1)
+	state.boss = boss.id
+	state.text = "Defeat " + str(boss.data.name)
+	_send()
+
+func _win() -> void:
+	state.stage = state.stages
+	state.text = "You did it!"
+	_send()
+	# Everyone gets to see the ending: friends stand up, leftover foes fall over.
+	for id in world.sheets:
+		if world.sheets[id].down:
+			world._host_revive(id, 0.5)
+	var wait := 0.5
+	for foe: Enemy in world.enemies.values():
+		if not foe.is_dead() and foe.id != state.boss:
+			_in(wait, func(): if is_instance_valid(foe) and not foe.is_dead(): foe._host_die())
+			wait += 0.12
+	_in(4.0, func(): world.host_finish(true))
+
+# --- Host: treasure ---------------------------------------------------------------------------------------
+
+func _touch_chests() -> void:
+	for i in _chests.size():
+		if i in state.opened or i in state.locked:
+			continue
+		var info: Dictionary = plan.chests[i]
+		if not world.host_targets().any(func(t): return t.pos.distance_to(info.pos) < (2.5 if info.grand else 2.0)):
+			continue
+		state.opened.append(i)
+		_send()
+		for n in 2 if info.grand else 1:
+			_in(0.4 + n * 0.5, func(): world.host_give_loot(info.pos + Vector3.UP * 0.5, func(stats): return Loot.from_chest(world.level, stats.gold_find)))
+
+func _watch_guards() -> void:
+	if plan.side == -1 or (_guards_called and state.locked.is_empty()):
+		return
+	if not _guards_called:
+		if state.fight == -1 and _anyone_on(plan.side, 2.6):
+			_guards_called = true
+			Net.world_event.rpc("mission_guards", [])
+			for kind in _wave_kinds(plan.islands[plan.side].waves[0]):
+				_guards[_spawn(kind, plan.side).id] = true
+	elif _guards.is_empty():
+		state.locked = []
+		_send()
+
+## Crates are not enemies, so watch for swings, dodges and flying shots near them.
+func _watch_swings() -> void:
+	for id in world.sheets:
+		var s: Dictionary = world.sheets[id]
+		var acted: float = s.next_attack + s.ready_at[0] + s.ready_at[1]
+		if acted != _last_acts.get(id, 0.0):
+			_last_acts[id] = acted
+			_in(0.14, func(): _smash_near(s.pos + LevelPlan.toward(s.yaw) * 1.1, 2.0))
+		if s.state == Player.State.DODGE:
+			_smash_near(s.pos, 1.35)
+	for shot: Shot in world._shots.values():
+		if shot._opts.get("team", "") == "player" and shot.global_position.y < 2.2:
+			_smash_near(shot.global_position, 0.9)
+
+func _smash_near(pos: Vector3, reach: float) -> void:
+	for i in _crates.size():
+		if i in state.broken or ((plan.crates[i].pos - pos) * Vector3(1, 0, 1)).length() > reach:
+			continue
+		state.broken.append(i)
+		Net.world_event.rpc("mission_crate", [i])
+		var lucky := randf() < 0.07
+		world.host_give_loot(plan.crates[i].pos, func(_stats):
+			return {"gold": randi_range(1, 4), "xp": 0, "items": [], "consumables": [Loot.consumable()] if lucky else []})
