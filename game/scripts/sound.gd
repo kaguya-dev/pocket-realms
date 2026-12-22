@@ -9,34 +9,41 @@ const FOLDER := "res://assets/audio/"
 const TRACKS := ["menu", "forest", "boss"]
 ## name: [seconds before it may start again, how many may overlap, random pitch, versions]
 const SOUNDS := {
-	"swing": [0.05, 4, 0.07, 3], "swing_heavy": [0.08, 3, 0.06, 2],
-	"hit": [0.04, 4, 0.08, 4], "hit_heavy": [0.06, 3, 0.05, 2], "crit": [0.08, 2, 0.02, 1],
-	"hurt": [0.10, 3, 0.05, 2], "down": [0.3, 2, 0.0, 1], "revive": [0.3, 2, 0.0, 1],
-	"dodge": [0.08, 3, 0.06, 2], "step": [0.06, 4, 0.10, 4], "bolt": [0.05, 4, 0.06, 2],
-	"bomb_tick": [0.10, 3, 0.03, 1], "explode": [0.07, 3, 0.06, 2], "land": [0.08, 3, 0.07, 2], "bubble": [0.08, 3, 0.06, 2],
-	"coin": [0.045, 5, 0.0, 1], "item": [0.08, 3, 0.0, 1], "item_rare": [0.2, 2, 0.0, 1], "level_up": [0.5, 1, 0.0, 1],
+	"hit": [0.09, 2, 0.05, 4], "hit_heavy": [0.12, 1, 0.04, 2], "crit": [0.15, 1, 0.0, 1], "foe_die": [0.12, 2, 0.05, 3],
+	"hurt": [0.25, 1, 0.04, 2], "down": [0.3, 1, 0.0, 1], "revive": [0.3, 1, 0.0, 1],
+	"explode": [0.2, 1, 0.05, 2], "bubble": [0.2, 1, 0.05, 2],
+	"coin": [0.09, 2, 0.0, 1], "item": [0.2, 1, 0.0, 1], "item_rare": [0.4, 1, 0.0, 1], "level_up": [0.5, 1, 0.0, 1],
 	"victory": [1.0, 1, 0.0, 1], "defeat": [1.0, 1, 0.0, 1],
-	"foe_die": [0.05, 4, 0.08, 3], "foe_spawn": [0.08, 3, 0.10, 1], "foe_windup": [0.10, 3, 0.06, 1], "foe_shoot": [0.06, 3, 0.07, 2],
-	"boss_roar": [0.5, 1, 0.03, 1], "boss_slam": [0.15, 2, 0.04, 1], "boss_phase": [0.5, 1, 0.0, 1], "boss_die": [1.0, 1, 0.0, 1],
-	"gate_open": [0.2, 2, 0.0, 1], "gate_close": [0.2, 2, 0.03, 1], "chest_open": [0.2, 2, 0.0, 1],
+	"boss_roar": [0.5, 1, 0.03, 1], "boss_slam": [0.3, 1, 0.04, 1], "boss_phase": [0.5, 1, 0.0, 1], "boss_die": [1.0, 1, 0.0, 1],
+	"gate_open": [0.3, 1, 0.0, 1], "gate_close": [0.3, 1, 0.0, 1], "chest_open": [0.3, 1, 0.0, 1],
 	"wave_start": [0.5, 1, 0.0, 1], "checkpoint": [0.5, 1, 0.0, 1],
-	"ability_whirl": [0.1, 3, 0.04, 1], "ability_leap": [0.1, 3, 0.05, 1], "ability_bomb": [0.1, 3, 0.05, 1],
-	"ability_music_box": [0.5, 2, 0.0, 1], "ability_overwind": [0.1, 3, 0.0, 1], "ability_bubble": [0.1, 3, 0.0, 1],
-	"use_oil_can": [0.1, 3, 0.0, 1], "use_firecracker": [0.1, 3, 0.04, 1], "use_candy": [0.1, 3, 0.0, 1], "use_spare_key": [0.1, 3, 0.0, 1],
-	"ui_click": [0.03, 3, 0.03, 1], "ui_hover": [0.04, 3, 0.05, 1], "ui_back": [0.05, 2, 0.02, 1], "ui_equip": [0.05, 3, 0.02, 1],
-	"ui_buy": [0.05, 3, 0.0, 1], "ui_sell": [0.05, 3, 0.0, 1], "ui_ready": [0.1, 2, 0.0, 1], "ui_error": [0.1, 1, 0.0, 1], "ui_start": [0.3, 1, 0.0, 1],
+	"ability_whirl": [0.2, 1, 0.03, 1], "ability_leap": [0.2, 1, 0.03, 1], "ability_bomb": [0.2, 1, 0.03, 1],
+	"ability_music_box": [5.0, 1, 0.0, 1], "ability_overwind": [0.2, 1, 0.0, 1], "ability_bubble": [0.2, 1, 0.0, 1],
+	"use_oil_can": [0.2, 1, 0.0, 1], "use_firecracker": [0.2, 1, 0.0, 1], "use_candy": [0.2, 1, 0.0, 1], "use_spare_key": [0.2, 1, 0.0, 1],
+	"ult_ready": [0.5, 1, 0.0, 1], "ult_guard": [0.3, 1, 0.0, 1], "ult_brawler": [0.3, 1, 0.0, 1],
+	"ult_tinker": [0.3, 1, 0.0, 1], "ult_puppet": [0.3, 1, 0.0, 1], "ult_music": [0.3, 1, 0.0, 1],
+	"ui_click": [0.06, 1, 0.0, 1], "ui_back": [0.06, 1, 0.0, 1], "ui_equip": [0.08, 1, 0.0, 1],
+	"ui_buy": [0.08, 1, 0.0, 1], "ui_sell": [0.08, 1, 0.0, 1], "ui_ready": [0.1, 1, 0.0, 1], "ui_error": [0.15, 1, 0.0, 1], "ui_start": [0.3, 1, 0.0, 1],
+	"room_wait": [0.3, 1, 0.0, 1], "room_start": [0.5, 1, 0.0, 1], "map_open": [0.1, 1, 0.0, 1], "map_close": [0.1, 1, 0.0, 1],
+	"perk": [0.2, 1, 0.0, 1], "class_pick": [0.15, 1, 0.0, 1],
 }
+## Things that happen all the time are silent on purpose; what you see is enough.
+const SILENT := ["swing", "swing_heavy", "step", "dodge", "land", "bolt", "bomb_tick", "foe_spawn", "foe_windup", "foe_shoot", "ui_hover"]
+## These always come through; everything else in the world gets softer, then drops out, as a fight gets busy.
+const CLEAR := ["hurt", "down", "revive", "boss_roar", "boss_slam", "boss_phase", "boss_die"]
+const BUSY_LIMIT := 5.0
+const BUSY_CALM_PER_SECOND := 3.0
 ## Big moments push the music down for this many seconds.
 const DUCKS := {"victory": 3.0, "defeat": 3.5, "boss_phase": 2.2}
-const COIN_STEPS := [0, 2, 4, 7, 9, 12, 14, 16]      ## semitones: a handful of coins climbs a scale
-const FULL_VOLUME_RANGE := 9.0
-const HEARING_RANGE := 42.0
+const COIN_STEPS := [0, 2, 4, 7]      ## semitones: a shower of coins is a few rising plucks, then quiet
+const FULL_VOLUME_RANGE := 5.0
+const HEARING_RANGE := 28.0
 
 var _streams := {}          ## name -> Array of AudioStream
 var _last := {}             ## name -> when it last played, in seconds
 var _spots: Array[AudioStreamPlayer3D] = []
 var _flat: Array[AudioStreamPlayer] = []
-var _started := {}          ## player node -> [name, when]
+var _started := {}          ## player node -> name of its last sound
 var _ear := AudioListener3D.new()
 var _track := ""
 var _decks: Array[AudioStreamPlayer] = []      ## two music players, so one can fade out under the other
@@ -45,6 +52,8 @@ var _deck := 0
 var _duck := 0.0            ## dB taken off the music right now
 var _duck_tween: Tween
 var _coins := 0
+var _last_coin := -100.0
+var _busy := 0.0            ## how much is going on in the fight right now
 var _unknown := {}
 var _save_timer := Timer.new()
 
@@ -53,7 +62,7 @@ func _ready() -> void:
 	_make_buses()
 	for sound in SOUNDS:
 		_streams[sound] = _load_versions(sound, SOUNDS[sound][3])
-	for i in 24:
+	for i in 8:
 		var spot := AudioStreamPlayer3D.new()
 		spot.bus = "SFX"
 		spot.unit_size = FULL_VOLUME_RANGE
@@ -63,7 +72,7 @@ func _ready() -> void:
 		spot.attenuation_filter_db = -8.0
 		_spots.append(spot)
 		add_child(spot)
-	for i in 10:
+	for i in 6:
 		_flat.append(_flat_player("SFX"))
 	for i in 2:
 		_decks.append(_flat_player("Music"))
@@ -102,16 +111,20 @@ func _make_buses() -> void:
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 		AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
 		_apply_volume(bus.to_lower())
-	# A big brawl gets squeezed together instead of piling up; the limiter is the safety net.
+	# Overlapping effects get squeezed together instead of piling up; the limiters are the safety net.
 	var squeeze := AudioEffectCompressor.new()
-	squeeze.threshold = -14.0
+	squeeze.threshold = -28.0
 	squeeze.ratio = 3.0
-	squeeze.attack_us = 2000.0
-	squeeze.release_ms = 120.0
+	squeeze.attack_us = 1000.0
+	squeeze.release_ms = 200.0
 	AudioServer.add_bus_effect(AudioServer.get_bus_index("SFX"), squeeze)
+	_add_limiter("SFX", -14.0)
+	_add_limiter("Master", -8.0)
+
+func _add_limiter(bus: String, ceiling: float) -> void:
 	var limiter := AudioEffectHardLimiter.new()
-	limiter.ceiling_db = -1.0
-	AudioServer.add_bus_effect(0, limiter)
+	limiter.ceiling_db = ceiling
+	AudioServer.add_bus_effect(AudioServer.get_bus_index(bus), limiter)
 
 func set_volume(bus: String, value: float) -> void:
 	Profile.data.volume[bus] = clampf(value, 0.0, 1.0)
@@ -132,13 +145,15 @@ func _duck_music(seconds: float) -> void:
 	if _duck_tween:
 		_duck_tween.kill()
 	_duck_tween = create_tween()
-	_duck_tween.tween_method(_set_duck, _duck, -9.0, 0.15)
+	_duck_tween.tween_method(_set_duck, _duck, -6.0, 0.3)
 	_duck_tween.tween_interval(seconds)
-	_duck_tween.tween_method(_set_duck, -9.0, 0.0, 1.2)
+	_duck_tween.tween_method(_set_duck, -6.0, 0.0, 1.5)
 
 # --- Effects -------------------------------------------------------------------------
 
 func play(sound: String, at: Variant = null, volume := 1.0) -> void:
+	if sound in SILENT:
+		return
 	if _streams.get(sound, []).is_empty():
 		if not _unknown.has(sound):
 			_unknown[sound] = true
@@ -147,7 +162,15 @@ func play(sound: String, at: Variant = null, volume := 1.0) -> void:
 	var rules: Array = SOUNDS[sound]
 	var now := Time.get_ticks_msec() / 1000.0
 	var since: float = now - _last.get(sound, -100.0)
+	if sound == "coin":
+		_coins = 0 if now - _last_coin > 0.5 else _coins
+		_last_coin = now
+		if _coins >= COIN_STEPS.size():
+			return
 	if volume <= 0.0 or since < rules[0]:
+		return
+	var in_crowd: bool = at is Vector3 and not sound in CLEAR
+	if in_crowd and _busy >= BUSY_LIMIT:
 		return
 	var player: Node
 	if at is Vector3:
@@ -160,34 +183,31 @@ func play(sound: String, at: Variant = null, volume := 1.0) -> void:
 	if player == null:
 		return
 	_last[sound] = now
-	_started[player] = [sound, now]
+	_started[player] = sound
 	if at is Vector3:
 		player.global_position = at
 	player.stream = _streams[sound].pick_random()
 	player.volume_db = linear_to_db(volume)
+	if in_crowd:
+		player.volume_db -= 1.5 * _busy
+		_busy += 1.0
 	player.pitch_scale = 1.0 + randf_range(-rules[2], rules[2])
 	if sound == "coin":
-		_coins = _coins + 1 if since < 0.35 else 0
-		player.pitch_scale = 2.0 ** (COIN_STEPS[mini(_coins, COIN_STEPS.size() - 1)] / 12.0)
+		player.pitch_scale = 2.0 ** (COIN_STEPS[_coins] / 12.0)
+		_coins += 1
 	player.play()
 	if DUCKS.has(sound):
 		_duck_music(DUCKS[sound])
 
-## A silent player, or the one that has played longest. Null when this sound already has all its voices.
+## Null when this sound already has all its voices, or everything is in use: then it is simply left out.
 func _free_player(pool: Array, sound: String, voices: int) -> Node:
 	var free: Node = null
-	var oldest: Node = pool[0]
 	for player in pool:
 		if not player.playing:
 			free = player
-			continue
-		if _started[player][0] == sound:
+		elif _started[player] == sound:
 			voices -= 1
-		if not oldest.playing or _started[player][1] < _started[oldest][1]:
-			oldest = player
-	if voices <= 0:
-		return null
-	return free if free else oldest
+	return free if voices > 0 else null
 
 ## We hear from just behind the local player, facing the way the camera looks. From the camera itself
 ## everything would be equally far away; from the player's exact spot, sounds would flip between ears.
@@ -203,7 +223,8 @@ func _place_ear() -> void:
 		facing = Basis(Vector3.UP, camera.global_rotation.y)
 	_ear.global_transform = Transform3D(facing, focus + facing.z * 4.0 + Vector3.UP * 2.0)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_busy = maxf(0.0, _busy - BUSY_CALM_PER_SECOND * delta)
 	if Net.world:
 		_place_ear()
 		if not _ear.is_current():
@@ -218,14 +239,14 @@ func music(track: String) -> void:
 		push_warning("No music called '%s'" % track)
 		return
 	_track = track
-	_fade(_deck, -60.0, 1.2)
+	_fade(_deck, -60.0, 1.5)
 	if track == "":
 		return
 	_deck = 1 - _deck
 	_decks[_deck].stream = load(FOLDER + "music_" + track + ".ogg")
-	_decks[_deck].volume_db = -24.0
+	_decks[_deck].volume_db = -36.0
 	_decks[_deck].play()
-	_fade(_deck, 0.0, 0.8)
+	_fade(_deck, 0.0, 2.0)
 
 func _fade(deck: int, db: float, seconds: float) -> void:
 	if _deck_tweens[deck]:
@@ -241,21 +262,8 @@ func _fade(deck: int, db: float, seconds: float) -> void:
 func _on_node_added(node: Node) -> void:
 	if node is BaseButton and not node.pressed.is_connected(_on_button_pressed):
 		node.pressed.connect(_on_button_pressed.bind(node))
-		node.mouse_entered.connect(_on_button_hover.bind(node))
-		node.focus_entered.connect(_on_button_focus.bind(node))
 
 func _on_button_pressed(button: BaseButton) -> void:
 	var sound: String = button.get_meta("sfx", "ui_click")
 	if sound != "":
 		play(sound)
-
-func _on_button_hover(button: BaseButton) -> void:
-	if not button.disabled and button.get_meta("sfx", "ui_click") != "":
-		play("ui_hover")
-
-## Moving with the keyboard or a gamepad. Focus also changes on clicks and when a page opens: no sound then.
-func _on_button_focus(button: BaseButton) -> void:
-	for action in ["ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next", "ui_focus_prev"]:
-		if Input.is_action_pressed(action):
-			_on_button_hover(button)
-			return
