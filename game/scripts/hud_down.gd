@@ -1,0 +1,85 @@
+class_name HudDown
+extends Control
+## Shown while you lie on the floor: dimmed edges and a note about what can be done.
+
+var _note := HudArt.panel(HudPlate.Kind.NOTE, UiKit.CREAM, Vector2(26, 10))
+var _friends := UiKit.label("", 19)
+var _key_row := HBoxContainer.new()
+var _key_label := UiKit.label("", 19)
+var _shade := TextureRect.new()
+var _revive := 0.0
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	visible = false
+	var fade := Gradient.new()
+	fade.colors = PackedColorArray([Color("2a1840", 0.12), Color("2a1840", 0.8)])
+	fade.offsets = PackedFloat32Array([0.35, 1.0])
+	var round_fade := GradientTexture2D.new()
+	round_fade.gradient = fade
+	round_fade.fill = GradientTexture2D.FILL_RADIAL
+	round_fade.fill_from = Vector2(0.5, 0.5)
+	round_fade.fill_to = Vector2(1.0, 1.0)
+	_shade.texture = round_fade
+	_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_shade)
+	add_child(_note)
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", 4)
+	_note.add_child(col)
+	var title := UiKit.sign_text("You've wound down!", 32, UiKit.GOLD)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(title)
+	_friends.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(_friends)
+	_key_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_key_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_key_row.add_theme_constant_override("separation", 7)
+	_key_row.add_child(UiKit.label("Press", 19))
+	_key_row.add_child(HudKeycap.new("belt_4", 18))
+	_key_row.add_child(_key_label)
+	_key_row.add_child(IconView.new("consumable", "spare_key", 38))
+	col.add_child(_key_row)
+	draw.connect(_draw_ring)
+	_note.resized.connect(_place)
+	resized.connect(_place)
+
+func _place() -> void:
+	_note.position = Vector2((size.x - _note.size.x) / 2.0, size.y * 0.7 - _note.size.y / 2.0)
+
+func show_player(me: Player, world: Node) -> void:
+	var down: bool = me.is_down() and not world.over
+	if down and not visible:
+		UiKit.pop_in(_note)
+		_shade.modulate.a = 0.0
+		create_tween().tween_property(_shade, "modulate:a", 1.0, 0.5)
+	visible = down
+	if not down:
+		return
+	var helpers: int = world.players.values().filter(func(p): return p != me and not p.is_down()).size()
+	var keys := Profile.count("spare_key")
+	_revive = me.revive
+	if me.revive > 0.02:
+		_friends.text = "Someone is winding you up. Hold on!"
+	elif helpers > 0:
+		_friends.text = "A friend can stand next to you to wind you up."
+	elif keys > 0:
+		_friends.text = "Quick, before the last spring stops!"
+	else:
+		_friends.text = "Nobody is left standing, and you have no Spare Key."
+	_key_row.visible = keys > 0
+	_key_label.text = "to use a Spare Key (you have %d)" % keys
+	_note.size = Vector2.ZERO
+	queue_redraw()
+
+func _draw_ring() -> void:
+	if _revive > 0.02:
+		var at := Vector2(size.x / 2.0, _note.position.y - 30)
+		var bar := Rect2(at - Vector2(110, 8), Vector2(220, 16))
+		HudArt.enamel(get_canvas_item(), HudArt.rounded(bar, 8), Color("8a5a78"), 4, 3)
+		bar.size.x = maxf(bar.size.x * _revive, 8)
+		HudArt.fill(get_canvas_item(), HudArt.rounded(bar, 8), UiKit.GOLD)

@@ -1,48 +1,51 @@
 class_name Hud
 extends CanvasLayer
-## Portraits, hearts, messages and the pause menu.
+## Everything drawn over a running mission. It only reads the world; the parts live in hud_*.gd.
 
+const EDGE := 20.0
 var world: Node
 var root := Control.new()
-var pause_menu: ColorRect
-var _pause_card: PanelContainer
-var _friends := VBoxContainer.new()
-var _own := Control.new()
-var _hearts := {}             # peer id -> HeartRow
-var _dodge: Portrait
-var _toasts := VBoxContainer.new()
+var pause_menu := HudPause.new()
 var _hurt := TextureRect.new()
+var _friends := VBoxContainer.new()
+var _own_spot := Control.new()
+var _own: HudOwn
+var _party := ""                       # what refresh_party() last built
+var _gadgets: Array[HudGadget] = []
+var _belt: Array[HudBeltSlot] = []
+var _tray := HBoxContainer.new()
+var _news := VBoxContainer.new()       # item cards and the control hints, bottom right
+var _toasts := VBoxContainer.new()
+var _purse := UiKit.sign_text("0", 28, UiKit.GOLD)
+var _purse_icon := IconView.new("gold", "", 44)
+var _gold := 0.0
+var _goal := HudGoal.new()
+var _boss := HudBoss.new()
+var _down := HudDown.new()
+var _pointers: HudPointers
+var _items_shown := 0
+var _results: HudResults
 
 func setup(the_world: Node) -> void:
 	world = the_world
+	_items_shown = Profile.run.items.size()
+	_gold = Profile.run.gold
 	root.theme = UiKit.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	_build_hurt()
-
-	_friends.position = Vector2(20, 18)
-	_friends.add_theme_constant_override("separation", 6)
-	_friends.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_friends)
-
-	_own.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_own.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_own)
-
-	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_toasts)
-	_toasts.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
-	_toasts.offset_top = 66
-	_toasts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-
-	if Net.is_host():
-		var ips := Net.lan_addresses()
-		var where := UiKit.sign_text("Friends join at " + ips[0] if ips else "No network: playing alone", 20)
-		root.add_child(where)
-		where.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 22)
+	_pointers = HudPointers.new(world)
+	root.add_child(_pointers)
+	root.add_child(_down)
+	_build_corners()
+	for part: Control in [_goal, _boss]:
+		root.add_child(part)
+		part.anchor_left = 0.5
+		part.anchor_right = 0.5
+	pause_menu.closed.connect(toggle_pause)
+	root.add_child(pause_menu)
 	_build_hints()
-	_build_pause()
 
 func _build_hurt() -> void:
 	# Red at the screen edges only, so the middle stays readable.
@@ -61,121 +64,211 @@ func _build_hurt() -> void:
 	_hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_hurt)
 
-## Keycaps for the controls. They leave once you've had time to read them.
-func _build_hints() -> void:
+func _build_corners() -> void:
+	_friends.position = Vector2(EDGE, 16)
+	_friends.add_theme_constant_override("separation", 8)
+	_friends.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_friends)
+	_own_spot.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_own_spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_own_spot)
+
+	var right := VBoxContainer.new()
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right.add_theme_constant_override("separation", 10)
+	root.add_child(right)
+	right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, int(EDGE))
+	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	right.add_child(_build_purse())
+	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toasts.add_theme_constant_override("separation", 12)
+	right.add_child(_toasts)
+
+	var corner := VBoxContainer.new()
+	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	corner.add_theme_constant_override("separation", 14)
+	root.add_child(corner)
+	corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
+	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_news.add_theme_constant_override("separation", 16)
+	corner.add_child(_news)
+	_tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tray.add_theme_constant_override("separation", 7)
+	_tray.alignment = BoxContainer.ALIGNMENT_END
+	corner.add_child(_tray)
+
+func _build_purse() -> Control:
+	var tag := HudArt.panel(HudPlate.Kind.TAG, UiKit.CREAM, Vector2(12, 1))
+	tag.size_flags_horizontal = Control.SIZE_SHRINK_END
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for pair in [["WASD", "Move"], ["Click", "Attack"], ["Space", "Dodge"], ["Esc", "Menu"]]:
-		var cap := PanelContainer.new()
-		var style := UiKit.block(UiKit.CREAM, 10, 5, 7)
-		style.content_margin_left = 10
-		style.content_margin_right = 10
-		cap.add_theme_stylebox_override("panel", style)
-		cap.add_child(UiKit.label(pair[0], 16))
-		row.add_child(cap)
-		var what := UiKit.sign_text(pair[1], 18)
-		row.add_child(what)
-	root.add_child(row)
-	row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 22)
-	var tw := row.create_tween()
-	tw.tween_interval(14.0)
-	tw.tween_property(row, "modulate:a", 0.0, 0.8)
+	row.add_child(_purse_icon)
+	row.add_child(_purse)
+	tag.add_child(row)
+	return tag
 
-func _build_pause() -> void:
-	pause_menu = ColorRect.new()
-	pause_menu.color = Color(UiKit.INK, 0.45)
-	pause_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pause_menu.visible = false
-	root.add_child(pause_menu)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pause_menu.add_child(center)
-	_pause_card = PanelContainer.new()
-	_pause_card.custom_minimum_size.x = 380
-	center.add_child(_pause_card)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 12)
-	_pause_card.add_child(col)
-	var title := UiKit.sign_text("Taking a break?", 38, UiKit.GOLD)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(title)
-	var note := UiKit.label("The game keeps going for everyone else.", 17, UiKit.MUTED)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(note)
-	var resume := UiKit.button("Keep playing", UiKit.TEAL, 26)
-	resume.name = "Resume"
-	resume.pressed.connect(toggle_pause)
-	col.add_child(resume)
-	var quit := UiKit.button("Close game for everyone" if Net.is_host() else "Leave game")
-	quit.pressed.connect(func(): Net.leave())
-	col.add_child(quit)
+## Belt and gadgets need to know your build, so they appear together with you.
+func _build_tray(abilities: Array) -> void:
+	for i in GameData.BELT.size():
+		var slot := HudBeltSlot.new(GameData.BELT[i], "belt_%d" % (i + 1))
+		slot.size_flags_vertical = Control.SIZE_SHRINK_END
+		_belt.append(slot)
+		_tray.add_child(slot)
+	for i in 2:
+		var gadget := HudGadget.new(abilities[i], "ability_%d" % (i + 1))
+		_gadgets.append(gadget)
+		_tray.add_child(gadget)
 
-func toggle_pause() -> void:
-	pause_menu.visible = not pause_menu.visible
-	var me: Player = world.local_player()
-	if me:
-		me.controls_enabled = not pause_menu.visible
-	if pause_menu.visible:
-		UiKit.pop_in(_pause_card)
-		pause_menu.find_child("Resume", true, false).grab_focus()
+## The controls on a paper note. It leaves once you've had time to read it.
+func _build_hints() -> void:
+	var note := HudArt.panel(HudPlate.Kind.NOTE, UiKit.CREAM, Vector2(14, 6))
+	note.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grid.add_theme_constant_override("h_separation", 9)
+	grid.add_theme_constant_override("v_separation", 5)
+	note.add_child(grid)
+	for pair in [["move", "Move"], ["gadgets", "Gadgets"], ["attack", "Attack"], ["belt", "Belt"], ["dodge", "Dodge"], ["pause", "Menu"]]:
+		var cap := HudKeycap.new(pair[0], 15)
+		cap.size_flags_horizontal = Control.SIZE_SHRINK_END
+		grid.add_child(cap)
+		grid.add_child(UiKit.label(pair[1], 17))
+	_news.add_child(note)
+	UiKit.pop_in(note, 1.5)
+	_leave(note, 16.0)
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause"):
-		toggle_pause()
+func _leave(node: Control, after: float) -> void:
+	var tw := node.create_tween()
+	tw.tween_interval(after)
+	tw.tween_property(node, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(node.queue_free)
 
 func refresh_party() -> void:
-	for box in [_friends, _own]:
+	var party := str(Net.players.keys().map(func(id): return [id, Net.players[id].name, Net.players[id].slot, Net.players[id].loadout.look]))
+	if party == _party:
+		return
+	_party = party
+	for box in [_friends, _own_spot]:
 		for child in box.get_children():
 			child.queue_free()
-	_hearts.clear()
-	for id in Net.players:
-		var info: Dictionary = Net.players[id]
-		var mine: bool = id == Net.my_id()
-		var color := GameData.SLOT_COLORS[info.slot]
-		var row := HBoxContainer.new()
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_theme_constant_override("separation", 12 if mine else 8)
-		var portrait := Portrait.new(info.loadout.look, color, 116.0 if mine else 58.0)
-		row.add_child(portrait)
-		var col := VBoxContainer.new()
-		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.alignment = BoxContainer.ALIGNMENT_CENTER
-		col.add_theme_constant_override("separation", 2)
-		col.add_child(UiKit.sign_text(info.name, 26 if mine else 17, color.lightened(0.5)))
-		var hearts := HeartRow.new(40.0 if mine else 17.0)
-		col.add_child(hearts)
-		row.add_child(col)
-		_hearts[id] = hearts
-		if mine:
-			_dodge = portrait
-			row.position = Vector2(22, -140)
-			_own.add_child(row)
+	for id: int in Net.players:
+		if id == Net.my_id():
+			_own = HudOwn.new(Net.players[id])
+			_own_spot.add_child(_own)
+			if _belt.is_empty():
+				_build_tray(Net.players[id].loadout.abilities)
 		else:
-			_friends.add_child(row)
+			_friends.add_child(HudFriend.new(id, Net.players[id]))
 
-func _process(_delta: float) -> void:
-	for id in _hearts:
-		if world.players.has(id):
-			_hearts[id].value = world.players[id].hp
+func _process(delta: float) -> void:
+	for friend: HudFriend in _friends.get_children():
+		if world.players.has(friend.id):
+			friend.show_player(world.players[friend.id])
 	var me: Player = world.local_player()
-	if me and is_instance_valid(_dodge):
-		_dodge.ring = 1.0 - me.dodge_cooldown / Player.DODGE_COOLDOWN
+	if me:
+		_show_me(me)
+	var state: Dictionary = world.mission.state
+	_boss.show_boss(world.enemies.get(int(state.get("boss", -1))))
+	_goal.lowered = 84.0 if _boss.active else 0.0
+	_goal.show_state(state, _boss.active)
+	_count_gold(delta)
+	while _items_shown < Profile.run.items.size():
+		_show_card(Profile.run.items[_items_shown])
+		_items_shown += 1
+
+func _show_me(me: Player) -> void:
+	if _own:
+		_own.show_player(me)
+	_down.show_player(me, world)
+	for i in _gadgets.size():
+		var kind: Dictionary = GameData.abilities()[me.abilities[i]]
+		_gadgets[i].show_wait(me.ability_wait[i], kind.cooldown * (1.0 - me.stats.cooldown))
+	for i in _belt.size():
+		_belt[i].show_count(Profile.count(GameData.BELT[i]), me.is_down())
+
+func _count_gold(delta: float) -> void:
+	var goal := float(Profile.run.gold)
+	if _gold == goal:
+		return
+	var before := int(_gold)
+	_gold = move_toward(_gold, goal, delta * maxf(25.0, (goal - _gold) * 4.0))
+	if int(_gold) != before:
+		_purse.text = str(int(_gold))
+		if _purse_icon.scale.is_equal_approx(Vector2.ONE):
+			HudArt.bounce(_purse_icon, 1.3)
+
+## Waits a moment, so the card arrives together with the item that flies to you.
+func _show_card(item: Dictionary) -> void:
+	await get_tree().create_timer(1.3).timeout
+	if _results:
+		return
+	var grade := GameData.rarity(item.rarity)
+	var card := HudArt.panel(HudPlate.Kind.TAG, UiKit.CREAM, Vector2(9, 3))
+	card.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 9)
+	card.add_child(row)
+	row.add_child(IconView.new("item", item.id, 50, item.rarity))
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", -3)
+	col.add_child(UiKit.label(GameData.items()[item.id].name, 19))
+	col.add_child(UiKit.label("%s, level %d" % [grade.name, item.level], 15, Color(grade.color).lerp(UiKit.INK, 0.55)))
+	row.add_child(col)
+	_news.add_child(card)
+	_news.move_child(card, 0)
+	var cards := _news.get_children().filter(func(c): return c.has_meta("card") and not c.is_queued_for_deletion())
+	if cards.size() >= 3:
+		cards.back().queue_free()
+	card.set_meta("card", true)
+	UiKit.pop_in(card)
+	_leave(card, 4.0)
 
 func toast(text: String) -> void:
-	var line := UiKit.sign_text(text, 20, UiKit.GOLD)
-	line.size_flags_horizontal = Control.SIZE_SHRINK_END
-	_toasts.add_child(line)
-	UiKit.pop_in(line)
-	var tw := line.create_tween()
-	tw.tween_interval(3.0)
-	tw.tween_property(line, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(line.queue_free)
+	var tag := HudArt.panel(HudPlate.Kind.TAG, UiKit.GOLD, Vector2(12, 4))
+	tag.size_flags_horizontal = Control.SIZE_SHRINK_END
+	tag.add_child(UiKit.label(text, 18))
+	_toasts.add_child(tag)
+	if _toasts.get_child_count() > 4:
+		_toasts.get_child(0).queue_free()
+	UiKit.pop_in(tag)
+	_leave(tag, 3.5)
 
 func hurt_flash() -> void:
 	_hurt.modulate.a = 1.0
 	create_tween().tween_property(_hurt, "modulate:a", 0.0, 0.6)
 
-## STUB: the HUD agent builds this. Shown when the mission ends.
-func show_results(_victory: bool) -> void:
-	pass
+func toggle_pause() -> void:
+	if _results:
+		return
+	if pause_menu.visible:
+		pause_menu.close()
+	else:
+		pause_menu.open()
+	var me: Player = world.local_player()
+	if me:
+		me.controls_enabled = not pause_menu.visible
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		toggle_pause()
+
+func _input(event: InputEvent) -> void:
+	var pad := event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.4)
+	if pad != HudKeycap.pad and (pad or event is InputEventKey or event is InputEventMouse):
+		HudKeycap.pad = pad
+		get_tree().call_group("hud_keycaps", "refresh")
+		get_tree().call_group("hud_keycaps_mouse", "set_visible", not pad)
+
+func show_results(victory: bool) -> void:
+	if _results:
+		return
+	pause_menu.close()
+	for part: CanvasItem in root.get_children():      # nothing else matters now
+		part.create_tween().tween_property(part, "modulate:a", 0.0, 0.4)
+	_results = HudResults.new(victory)
+	root.add_child(_results)
