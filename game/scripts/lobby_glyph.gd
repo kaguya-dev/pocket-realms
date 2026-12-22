@@ -1,0 +1,89 @@
+class_name LobbyGlyph
+extends Control
+## Small hand-drawn signs (arrows, lock, cog...). Our fonts don't have these characters.
+
+var kind := "":
+	set(value): kind = value; queue_redraw()
+var color := UiKit.INK:
+	set(value): color = value; queue_redraw()
+
+func _init(what: String, size_px := 24.0, tint := UiKit.INK) -> void:
+	kind = what
+	color = tint
+	custom_minimum_size = Vector2.ONE * size_px
+	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func _draw() -> void:
+	var side := minf(size.x, size.y)
+	paint(self, kind, Rect2((size - Vector2.ONE * side) / 2.0, Vector2.ONE * side), color)
+
+## Draws on any canvas item, so buttons can put a sign next to their own text.
+static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void:
+	var at := func(x: float, y: float) -> Vector2: return box.position + Vector2(x, y) * box.size / 24.0
+	var unit := box.size.x / 24.0
+	var line := func(points: Array, width := 4.0) -> void:
+		var out := PackedVector2Array()
+		for p in points:
+			out.append(at.call(p[0], p[1]))
+		on.draw_polyline(out, tint, width * unit, true)
+		for p in out:
+			on.draw_circle(p, width * unit / 2.0, tint, true, -1, true)
+	var shape := func(points: Array, fill := tint) -> void:
+		var out := PackedVector2Array()
+		for p in points:
+			out.append(at.call(p[0], p[1]))
+		on.draw_colored_polygon(out, fill)
+		out.append(out[0])
+		on.draw_polyline(out, fill, 1.5 * unit, true)
+	var dot := func(x: float, y: float, r: float, fill := tint) -> void:
+		on.draw_circle(at.call(x, y), r * unit, fill, true, -1, true)
+	match what:
+		"check": line.call([[4, 13], [10, 19], [20, 6]], 5.0)
+		"cross": line.call([[6, 6], [18, 18]], 5.0); line.call([[18, 6], [6, 18]], 5.0)
+		"plus": line.call([[12, 5], [12, 19]], 5.0); line.call([[5, 12], [19, 12]], 5.0)
+		"minus": line.call([[5, 12], [19, 12]], 5.0)
+		"left": shape.call([[5, 12], [17, 4], [17, 20]])
+		"right": shape.call([[19, 12], [7, 4], [7, 20]])
+		"up": shape.call([[12, 4], [21, 18], [3, 18]])
+		"down": shape.call([[12, 20], [21, 6], [3, 6]])
+		"play": shape.call([[6, 3], [21, 12], [6, 21]])
+		"shield": shape.call([[3, 4], [12, 2], [21, 4], [20, 13], [12, 22], [4, 13]])
+		"star":
+			var points := []
+			for i in 10:
+				var r := 11.0 if i % 2 == 0 else 5.2
+				points.append([12.0 + sin(TAU * i / 10.0) * r, 12.5 - cos(TAU * i / 10.0) * r])
+			shape.call(points)
+		"crown": shape.call([[2, 6], [7.5, 11], [12, 3], [16.5, 11], [22, 6], [20, 20], [4, 20]])
+		"hat":
+			shape.call([[7, 4], [17, 4], [18, 16], [6, 16]])
+			line.call([[3, 18], [21, 18]], 4.5)
+		"bag":
+			on.draw_arc(at.call(12, 8), 4.5 * unit, PI, TAU, 16, tint, 2.6 * unit, true)
+			shape.call([[4, 8], [20, 8], [22, 21], [2, 21]])
+		"lock":
+			on.draw_arc(at.call(12, 9), 5.0 * unit, PI, TAU, 16, tint, 3.2 * unit, true)
+			shape.call([[4, 10], [20, 10], [20, 21], [4, 21]])
+		"cog":
+			for i in 4:
+				var d := Vector2.from_angle(PI * i / 4.0) * 10.5
+				line.call([[12 - d.x, 12 - d.y], [12 + d.x, 12 + d.y]], 4.0)
+			dot.call(12, 12, 7.8)
+			dot.call(12, 12, 3.2, UiKit.SAND if tint.v < 0.5 else UiKit.INK)
+		"door":
+			shape.call([[4, 2], [14, 2], [14, 22], [4, 22]])
+			line.call([[16, 12], [22, 12]], 3.2)
+			line.call([[19, 8.5], [22.4, 12], [19, 15.5]], 3.0)
+			dot.call(11, 12, 1.6, UiKit.SAND)
+		"pencil":
+			shape.call([[3, 21], [5, 14], [16, 3], [21, 8], [10, 19]])
+		"dice":
+			shape.call([[4, 3], [20, 3], [21, 4], [21, 20], [20, 21], [4, 21], [3, 20], [3, 4]])
+			for p in [[8, 8], [16, 16], [12, 12], [16, 8], [8, 16]]:
+				dot.call(p[0], p[1], 1.9, Color.WHITE if tint.v < 0.5 else UiKit.INK)
+		"key":
+			on.draw_arc(at.call(6.5, 8), 4.2 * unit, 0, TAU, 24, tint, 3.4 * unit, true)
+			on.draw_arc(at.call(17.5, 8), 4.2 * unit, 0, TAU, 24, tint, 3.4 * unit, true)
+			line.call([[12, 8], [12, 21]], 4.0)

@@ -1,8 +1,414 @@
 extends Node3D
-## STUB: the lobby agent replaces this file.
+## Where the party lives between missions. Everybody stays connected the whole time.
+## This script holds the screen together; the pages are in lobby_play/gear/build/look/shop.gd.
+
+const TABS := [["play", "Play", "play", "ff6b52"], ["gear", "Gear", "shield", "3f8fe0"], ["build", "Build", "cog", "9a63d8"],
+	["look", "Look", "hat", "f0709f"], ["shop", "Shop", "bag", "2f9e6a"]]
+
+var stage := LobbyStage.new()
+var difficulty := 0            ## the host's choice; guests are told
+var page := ""
+
+var _root := Control.new()
+var _main := Control.new()     # everything a popup covers
+var _pages := {}
+var _tags := {}
+var _plates: Array = []
+var _popup: LobbyPopup
+var _notes := LobbyKit.column(4)
+var _gold: Label
+var _gold_shown := 0.0
+var _level: Label
+var _xp: XpBar
+var _dirty := false
+var _told := []                # guests whose lobby is ready for our messages
+
 func _ready() -> void:
 	Toy.set_world_bend(false)
-	var b := Button.new()
-	b.text = "Start"
-	b.pressed.connect(func(): Net.start_mission(0))
-	add_child(b)
+	RenderingServer.global_shader_parameter_set("hero_pos", Vector3(0, -100, 0))
+	Sound.music("menu")
+	add_child(stage)
+	_build_ui()
+	difficulty = int(Net.mission.difficulty) if Profile.run.xp > 0 or int(Net.mission.difficulty) > 0 else fitting_difficulty()
+	Net.players_changed.connect(_changed)
+	Profile.changed.connect(_changed)
+	Net.notice.connect(note)
+	_gold_shown = Profile.data.gold
+	stage.show_party(Net.players, Net.my_id())
+	open_page("play")
+	Iris.open_on(self)
+	if not Net.is_host() and Net.active:
+		_ask_difficulty.rpc_id(1)
+	_show_gains()
+
+# --- For the pages and the test bot --------------------------------------------------
+
+func open_page(id: String) -> void:
+	if not _pages.has(id) or id == page:
+		return
+	page = id
+	for key in _pages:
+		_pages[key].visible = key == id
+		_tags[key].chosen = key == id
+	var shown: LobbyPage = _pages[id]
+	stage.view(id != "play", 1.0 - (shown.width + 24.0) / _root_width())
+	shown.opened()
+	shown.refresh()
+	shown.position.x += 60.0
+	shown.modulate.a = 0.0
+	var tw := shown.create_tween().set_parallel()
+	tw.tween_property(shown, "position:x", shown.position.x - 60.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(shown, "modulate:a", 1.0, 0.15)
+	_focus_page.call_deferred()
+
+func _focus_page() -> void:
+	var first: Control = _pages[page].first_focus()
+	if first and _popup == null:
+		first.grab_focus(true)     # the ring stays hidden until a key or gamepad is used
+
+func start() -> void:
+	Net.start_mission(difficulty)
+
+func choose_difficulty(value: int) -> void:
+	difficulty = value
+	_changed()
+	for id in _told:
+		if Net.players.has(id):
+			_tell_difficulty.rpc_id(id, difficulty)
+
+## Enemy level goes up by three per step.
+func fitting_difficulty() -> int:
+	return clampi(roundi((Profile.data.level - 1) / 3.0), 0, GameData.DIFFICULTIES.size() - 1)
+
+func mine() -> Dictionary: return Net.players.get(Net.my_id(), {})
+
+func host_name() -> String: return Net.players[1].name if Net.players.has(1) else "The host"
+
+## Names of guests who haven't said they are ready.
+func not_ready() -> Array:
+	return Net.players.keys().filter(func(id): return id != 1 and not Net.players[id].ready).map(func(id): return Net.players[id].name)
+
+func popup(box: LobbyPopup) -> void:
+	if _popup:
+		_popup.close()
+	_popup = box
+	box.closed.connect(func():
+		if _popup == box:
+			_popup = null)
+	box.open(_root, _main)
+
+func note(text: String) -> void:
+	var l := UiKit.sign_text(text, 21, UiKit.GOLD)
+	_notes.add_child(l)
+	UiKit.pop_in(l)
+	var tw := l.create_tween()
+	tw.tween_interval(3.5)
+	tw.tween_property(l, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(l.queue_free)
+
+# --- Telling guests what the host picked ---------------------------------------------
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_difficulty() -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if Net.is_host() and Net.players.has(id):
+		if not id in _told:
+			_told.append(id)
+		_tell_difficulty.rpc_id(id, difficulty)
+
+@rpc("authority", "call_remote", "reliable")
+func _tell_difficulty(value: int) -> void:
+	difficulty = clampi(value, 0, GameData.DIFFICULTIES.size() - 1)
+	_changed()
+
+# --- Input ---------------------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_back()
+	elif _popup == null and event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+		_cycle(-1 if event.button_index == JOY_BUTTON_LEFT_SHOULDER else 1)
+	elif _popup == null and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_Q, KEY_E] and not get_viewport().gui_get_focus_owner() is LineEdit:
+		_cycle(-1 if event.physical_keycode == KEY_Q else 1)
+	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT and page != "play":
+		stage.turn(event.relative.x * 0.012)
+	elif _popup == null and get_viewport().gui_get_focus_owner() == null and _is_steering(event):
+		# The focused thing was hidden or sold: start again from the page's main control.
+		var first: Control = _pages[page].first_focus()
+		if first:
+			first.grab_focus()
+			get_viewport().set_input_as_handled()
+
+func _is_steering(event: InputEvent) -> bool:
+	return ["ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next", "ui_accept"].any(func(a): return event.is_action_pressed(a))
+
+func _cycle(by: int) -> void:
+	var ids := TABS.map(func(t): return t[0])
+	open_page(ids[posmod(ids.find(page) + by, ids.size())])
+	Sound.play("ui_click")
+
+func _back() -> void:
+	Sound.play("ui_back")
+	if _popup:
+		_popup.close()
+	elif page != "play":
+		open_page("play")
+	else:
+		_ask_leave()
+
+func _ask_leave() -> void:
+	var box := LobbyPopup.new("Leave the party?")
+	var alone := Net.players.size() < 2
+	var text := "Your things are safe." if alone else "You host this party, so it ends for everyone." if Net.is_host() else "You can come back any time with Rejoin."
+	var label := LobbyKit.wrapped(UiKit.label(text, 20))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.body.add_child(label)
+	box.buttons([["Stay", UiKit.TEAL, "ui_back", null], ["Leave", UiKit.CORAL, "ui_click", func(): Net.leave()]])
+	popup(box)
+
+# --- Keeping the screen up to date ---------------------------------------------------
+
+## Several changes often arrive together; draw them once.
+func _changed() -> void:
+	if not _dirty:
+		_dirty = true
+		_refresh.call_deferred()
+
+func _refresh() -> void:
+	_dirty = false
+	if not is_inside_tree() or Net.players.is_empty():
+		return
+	stage.show_party(Net.players, Net.my_id())
+	_pages[page].refresh()
+	_refresh_plates()
+
+func _process(delta: float) -> void:
+	var gold: float = Profile.data.gold
+	_gold_shown = move_toward(_gold_shown, gold, maxf(40.0, absf(gold - _gold_shown) * 6.0) * delta)
+	_gold.text = str(roundi(_gold_shown))
+	_level.text = str(Profile.data.level)
+	_xp.show_xp(Profile.data.xp, Profile.xp_needed())
+	_place_plates()
+
+func _root_width() -> float: return get_viewport().get_visible_rect().size.x
+
+# --- Building the screen -------------------------------------------------------------
+
+func _build_ui() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	for node in [_root, _main]:
+		node.set_anchors_preset(Control.PRESET_FULL_RECT)
+		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.theme = LobbyKit.theme()
+	layer.add_child(_root)
+	_root.add_child(_main)
+	_build_plates()
+	_notes.position = Vector2(22, 84)
+	_notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_main.add_child(_notes)
+	for entry in [["play", LobbyPlay.new(), 400.0, "3b7f6e"], ["gear", LobbyGear.new(), 844.0, "3f6f9e"], ["build", LobbyBuild.new(), 844.0, "6d4f9a"],
+			["look", LobbyLook.new(), 470.0, "b04f78"], ["shop", LobbyShop.new(), 844.0, "2f7d5b"]]:
+		_main.add_child(entry[1])
+		entry[1].setup(self, entry[2], Color(entry[3]))
+		entry[1].visible = false
+		_pages[entry[0]] = entry[1]
+	_build_beam()
+	_root.resized.connect(func():
+		stage.view(page != "play", 1.0 - (_pages[page].width + 24.0) / _root_width()) if page != "" else null)
+
+func _build_beam() -> void:
+	var tags := LobbyKit.row(6)
+	_main.add_child(tags)
+	for tab in TABS:
+		var tag := LobbyKit.Tag.new(tab[1], tab[2], Color(tab[3]))
+		tag.pressed.connect(open_page.bind(tab[0]))
+		tags.add_child(tag)
+		_tags[tab[0]] = tag
+	tags.anchor_left = 1.0
+	tags.anchor_right = 1.0
+	tags.offset_right = -136
+	tags.offset_left = -136 - tags.get_combined_minimum_size().x
+	tags.offset_top = 34
+	var beam := LobbyKit.board(LobbyKit.DARK_OAK, 8, 0)
+	_main.add_child(beam)
+	beam.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	beam.offset_left = -8
+	beam.offset_right = 8
+	beam.offset_top = -8
+	beam.offset_bottom = 56
+	beam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_main.move_child(tags, beam.get_index())      # strings hang in front of the beam
+	var line := LobbyKit.row(12)
+	line.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	line.offset_left = 18
+	line.offset_right = -16
+	line.offset_top = 5
+	line.offset_bottom = 53
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_main.add_child(line)
+	line.add_child(_level_badge())
+	_xp = XpBar.new()
+	line.add_child(_xp)
+	line.add_child(LobbyKit.centered(IconView.new("gold", "", 34)))
+	_gold = UiKit.sign_text("0", 28, UiKit.GOLD)
+	line.add_child(_gold)
+	line.add_child(LobbyKit.space())
+	var settings := LobbyKit.sign_button("cog", UiKit.SAND, 48, "Settings")
+	settings.pressed.connect(func(): popup(LobbyPopup.settings()))
+	var door := LobbyKit.sign_button("door", UiKit.SAND, 48, "Leave the party")
+	door.pressed.connect(_ask_leave)
+	line.add_child(settings)
+	line.add_child(door)
+
+func _level_badge() -> Control:
+	var badge := PanelContainer.new()
+	var tin := UiKit.block(UiKit.TEAL, 23, 0, 7)
+	badge.add_theme_stylebox_override("panel", tin)
+	badge.custom_minimum_size = Vector2(48, 48)
+	badge.tooltip_text = "Your level"
+	_level = UiKit.sign_text("1", 24)
+	_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.add_child(_level)
+	return badge
+
+# --- Name plates under each stand ----------------------------------------------------
+
+func _build_plates() -> void:
+	for slot in Net.MAX_PLAYERS:
+		var plate := LobbyKit.paper(LobbyKit.PAPER, 8)
+		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		plate.custom_minimum_size.x = 176
+		var stack := LobbyKit.column(-2)
+		plate.add_child(stack)
+		var name := LobbyKit.title("", 21)
+		var status := LobbyKit.row(5)
+		status.alignment = BoxContainer.ALIGNMENT_CENTER
+		var sign := LobbyGlyph.new("check", 17, LobbyKit.GOOD)
+		var word := UiKit.label("", 17)
+		status.add_child(sign)
+		status.add_child(word)
+		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		stack.add_child(name)
+		stack.add_child(status)
+		LobbyKit.ignore_mouse(plate)
+		_main.add_child(plate)
+		_plates.append({"plate": plate, "name": name, "sign": sign, "word": word})
+	_refresh_plates()
+
+func _refresh_plates() -> void:
+	var by_slot := {}
+	for id in Net.players:
+		by_slot[int(Net.players[id].slot)] = id
+	var invited := false
+	for slot in Net.MAX_PLAYERS:
+		var p: Dictionary = _plates[slot]
+		var style := UiKit.block(LobbyKit.PAPER if by_slot.has(slot) else Color("d9c19a"), 12, 8, 7)
+		if by_slot.has(slot):
+			var id: int = by_slot[slot]
+			var who: Dictionary = Net.players[id]
+			style.border_color = UiKit.INK
+			style.bg_color = LobbyKit.PAPER.lerp(GameData.SLOT_COLORS[slot], 0.3)
+			p.name.text = who.name
+			p.sign.visible = id == 1 or who.ready
+			p.sign.kind = "crown" if id == 1 else "check"
+			p.sign.color = Color("b87a00") if id == 1 else LobbyKit.GOOD
+			var level: int = Profile.data.level if id == Net.my_id() else int(who.loadout.level)
+			p.word.text = "Level %d%s" % [level, ", host" if id == 1 else ", ready" if who.ready else ""]
+		else:
+			p.sign.visible = false
+			p.name.text = "Free spot" if invited else _address()
+			p.word.text = "Room for a friend" if invited else "Friends join here"
+			invited = true
+		p.plate.add_theme_stylebox_override("panel", style)
+
+func _address() -> String:
+	var ips := Net.lan_addresses()
+	if not Net.is_host():
+		return str(Profile.data.last_host.get("ip", ips[0] if ips else "No network"))
+	return ips[0] if ips else "No network"
+
+func _place_plates() -> void:
+	var open: float = _root_width() - _pages[page].width - 24.0
+	for slot in _plates.size():
+		var plate: Control = _plates[slot].plate
+		var at := stage.plate_point(slot)
+		plate.position = Vector2(at.x - plate.size.x / 2, minf(at.y, _root.size.y - plate.size.y - 10))
+		# Close up, only your own plate fits.
+		plate.visible = page == "play" or (slot == int(mine().get("slot", 0)) and at.x + plate.size.x / 2 < open + 20)
+
+# --- What the last mission brought ---------------------------------------------------
+
+func _show_gains() -> void:
+	var run: Dictionary = Profile.run
+	Profile.begin_run()
+	if run.gold == 0 and run.xp == 0 and run.items.is_empty():
+		return
+	var box := LobbyPopup.new("Back at the workshop", 560)
+	var sums := LobbyKit.row(26)
+	sums.alignment = BoxContainer.ALIGNMENT_CENTER
+	sums.add_child(LobbyKit.price(run.gold, 34))
+	sums.add_child(LobbyKit.title("%d XP" % run.xp, 34))
+	box.body.add_child(sums)
+	if Profile.data.level > run.level_before:
+		var up := UiKit.sign_text("Level %d!" % Profile.data.level, 32, UiKit.GOLD)
+		up.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.body.add_child(up)
+	var things := HFlowContainer.new()
+	things.alignment = FlowContainer.ALIGNMENT_CENTER
+	things.add_theme_constant_override("h_separation", 8)
+	things.add_theme_constant_override("v_separation", 8)
+	var best: Array = LobbyItems.sorted(run.items)
+	for item in best.slice(0, 14):
+		var icon := LobbyItems.icon(item, 62)
+		things.add_child(icon)
+		UiKit.pop_in(icon, 0.3 + things.get_child_count() * 0.06)
+	for id in run.consumables:
+		var many := LobbyKit.row(2)
+		many.add_child(IconView.new("consumable", id, 62))
+		many.add_child(LobbyKit.title("x%d" % run.consumables[id], 20))
+		things.add_child(many)
+	if things.get_child_count() > 0:
+		box.body.add_child(things)
+	if best.size() > 14:
+		var more := UiKit.label("and %d more in your bag" % (best.size() - 14), 19, UiKit.MUTED)
+		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.body.add_child(more)
+	var go := [["Nice!", UiKit.TEAL, "ui_click", null]]
+	if best:
+		go.append(["Look in the bag", UiKit.SAND, "ui_click", func(): open_page("gear"); _pages.gear.pick(best[0].uid)])
+	box.buttons(go)
+	popup(box)
+	stage.cheer(int(mine().get("slot", 0)))
+
+## Experience as a filling glass tube.
+class XpBar extends Control:
+	var _have := 0
+	var _need := 1
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(150, 48)
+		tooltip_text = "Experience until your next level"
+
+	func show_xp(have: int, need: int) -> void:
+		if have != _have or need != _need:
+			_have = have
+			_need = need
+			queue_redraw()
+
+	func _draw() -> void:
+		var r := Rect2(0, 10, size.x, 28)
+		draw_style_box(UiKit.block(UiKit.INK.lightened(0.15), 14, 0, 4), r)
+		var part := clampf(float(_have) / _need, 0.0, 1.0)
+		var inner := r.grow(-4)
+		if part > 0.0:
+			var fill := StyleBoxFlat.new()
+			fill.bg_color = Color("8fe07a")
+			fill.set_corner_radius_all(10)
+			draw_style_box(fill, Rect2(inner.position, Vector2(maxf(20.0, inner.size.x * part), inner.size.y)))
+		var text := "%d/%d XP" % [_have, _need]
+		var font := UiKit.title_font()
+		var x := (size.x - font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) / 2
+		draw_string_outline(font, Vector2(x, 30), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 6, UiKit.INK)
+		draw_string(font, Vector2(x, 30), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.CREAM)
