@@ -84,7 +84,7 @@ func refresh() -> void:
 	for i in _rows.size():
 		LobbyKit.recolor(_rows[i], UiKit.GOLD if i == chosen else UiKit.SAND)
 		_rows[i].find_child("Tip", true, false).visible = i == lobby.fitting_difficulty()
-	_hint.text = "%s\nEnemies are about level %d." % [WORDS[chosen], 1 + chosen * 3]
+	_hint.text = LobbyKit.t(WORDS[chosen]) + "\n" + LobbyKit.t("Enemies are about level %d.") % (1 + chosen * 3)
 	_hint.add_theme_color_override("font_color", UiKit.CREAM)
 	var waiting: Array = lobby.not_ready()
 	if waiting.is_empty():
@@ -94,11 +94,11 @@ func refresh() -> void:
 		_big.set_meta("sfx", "ui_start" if waiting.is_empty() or _warned else "ui_error")
 		if _warned:
 			_hint.add_theme_color_override("font_color", UiKit.GOLD)
-			_hint.text = "%s ready yet." % (waiting[0] + " isn't" if waiting.size() == 1 else "%d friends aren't" % waiting.size())
+			_hint.text = LobbyKit.t("%s isn't ready yet.") % waiting[0] if waiting.size() == 1 else LobbyKit.t("%d friends aren't ready yet.") % waiting.size()
 	else:
-		_guest_word.text = "%s picked %s" % [lobby.host_name(), GameData.DIFFICULTIES[chosen]]
+		_guest_word.text = LobbyKit.t("%s picked %s") % [lobby.host_name(), LobbyKit.t(GameData.DIFFICULTIES[chosen])]
 		var ready: bool = lobby.mine().get("ready", false)
 		_big.text = "Ready!" if ready else "I'm ready"
 		LobbyKit.recolor(_big, UiKit.TEAL if ready else UiKit.CORAL)
 		_big.set_meta("sfx", "ui_back" if ready else "ui_ready")
-		_hint.text += "\nWaiting for the host to start." if ready else ""
+		_hint.text += "\n" + LobbyKit.t("Waiting for the host to start.") if ready else ""

@@ -9,6 +9,18 @@ const BAD := Color("cf3a2c")
 
 static var _materials := {}
 
+## Translates a sentence that is about to be filled in with numbers or names.
+static func t(text: String) -> String: return TranslationServer.translate(text)
+
+## For names people typed: never translated.
+static func as_is(l: Label) -> Label:
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return l
+
+static func as_is_button(b: Button) -> Button:
+	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return b
+
 static func surface(kind: String, plank := 0.0) -> ShaderMaterial:
 	var key := "%s%d" % [kind, int(plank)]
 	if not _materials.has(key):
@@ -37,7 +49,10 @@ static func board(color := OAK, pad := 16, radius := 24) -> PanelContainer:
 	return _panel(UiKit.block(color, radius, pad, 13), surface("wood", 46.0))
 
 static func paper(color := PAPER, pad := 14) -> PanelContainer:
-	return _panel(UiKit.block(color, 12, pad, 7), surface("paper"))
+	var style := UiKit.block(color, 12, pad, 7)
+	style.content_margin_left = maxf(pad, 11)
+	style.content_margin_right = maxf(pad, 11)
+	return _panel(style, surface("paper"))
 
 static func _panel(style: StyleBox, material: Material) -> PanelContainer:
 	var p := PanelContainer.new()
@@ -243,10 +258,11 @@ class Tag extends Button:
 		draw_circle(Vector2(w / 2, top + 9), 5.0, UiKit.INK, true, -1, true)
 		var font := UiKit.title_font()
 		var ink := Color.WHITE if chosen else UiKit.INK
-		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		var word := tr(text)
+		var wide := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 		var x := (w - wide - 28.0) / 2.0
 		var y := bottom - 13.0
 		if chosen:
-			draw_string_outline(font, Vector2(x + 28, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 8, UiKit.INK)
-		draw_string(font, Vector2(x + 28, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
+			draw_string_outline(font, Vector2(x + 28, y), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 8, UiKit.INK)
+		draw_string(font, Vector2(x + 28, y), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
 		LobbyGlyph.paint(self, glyph, Rect2(x, y - 18, 21, 21), ink)

@@ -3,11 +3,11 @@ extends Node3D
 ## The toymaker's workbench where the party stands between missions.
 
 const GAP := 2.9
-const FOV := 30.0
+const STAND := 0.62            ## height of a stand
 const PARTY_WIDTH := 12.1      ## stands and name plates of four friends
 
-var cam := Camera3D.new()
-var _toys := {}           ## slot -> {visual, key: what it was built from, sum: whole loadout}
+var cam := LobbyCamera.new()
+var _toys := {}           ## slot -> {visual, key: what it was built from}
 var _stands: Array[Node3D] = []
 var _ghosts: Array[Node3D] = []
 var _globe := Node3D.new()
@@ -15,8 +15,8 @@ var _me := 0
 var _turn := 0.0          ## extra turn of your own toy, from dragging
 var _facing := 0.0
 var _look_back := false
-var _shot := {"focus": Vector3(0, 1.3, 0), "height": 8.6, "free": 0.67, "lift": 2.6}
-var _now := {}
+var _free := 0.67
+var _trying := {}         ## an item from the bag shown on your toy before you equip it
 var _time := 0.0
 
 func _ready() -> void:
@@ -25,17 +25,9 @@ func _ready() -> void:
 	_build_globe()
 	for slot in Net.MAX_PLAYERS:
 		_build_stand(slot)
-	cam.fov = FOV
-	cam.far = 120.0
-	var lens := CameraAttributesPractical.new()
-	lens.dof_blur_far_enabled = true
-	lens.dof_blur_far_transition = 9.0
-	lens.dof_blur_amount = 0.045
-	cam.attributes = lens
 	add_child(cam)
-	_now = _shot.duplicate()
-	_now.height = 13.0       # drifts in when the lobby opens
-	_place()
+	view(false, _free)
+	cam.now.height = 13.0       # drifts in when the lobby opens
 
 func spot(slot: int) -> Vector3:
 	return Vector3((slot - 1.5) * GAP, 0, 0.55 if slot in [1, 2] else 0.0)
@@ -49,7 +41,7 @@ func show_party(players: Dictionary, my_id: int) -> void:
 		seen.append(p.slot)
 		if id == my_id:
 			_me = p.slot
-		_show_toy(p.slot, Loadout.clean(Profile.loadout()) if id == my_id else p.loadout)
+		_show_toy(p.slot, _my_loadout() if id == my_id else p.loadout)
 	for slot: int in _toys.keys():
 		if not slot in seen:
 			Fx.dust(self, _toys[slot].visual.global_position)
@@ -58,24 +50,42 @@ func show_party(players: Dictionary, my_id: int) -> void:
 	for slot in Net.MAX_PLAYERS:
 		_ghosts[slot].visible = not slot in seen
 
+func _my_loadout() -> Dictionary:
+	var mine := Loadout.clean(Profile.loadout())
+	if not _trying.is_empty():
+		var slot := LobbyItems.slot_of(_trying)
+		mine.equip[slot] = _trying
+		mine.look.hide[slot] = false
+	return mine
+
+## Dresses your toy in something from the bag, just to look. {} ends it.
+func try_on(item: Dictionary) -> void:
+	_trying = item
+	if _toys.has(_me):
+		_show_toy(_me, _my_loadout())
+
+func is_trying() -> bool: return not _trying.is_empty()
+
+static func toy_key(loadout: Dictionary) -> String:
+	var worn := []
+	for slot in Profile.SLOTS:
+		worn.append([loadout.equip[slot].get("id"), loadout.equip[slot].get("rarity")])
+	return str(loadout["class"], loadout.look, worn)
+
 func _show_toy(slot: int, loadout: Dictionary) -> void:
-	var weapon: Dictionary = loadout.equip.weapon
-	var key := str(loadout.look, weapon.get("id"), weapon.get("rarity"))
-	var whole := str(loadout.look, loadout.equip)
+	var key := toy_key(loadout)
 	var old: Dictionary = _toys.get(slot, {})
-	if not old.is_empty() and old.whole == whole:
-		return
-	var visual: CharacterVisual = old.get("visual")
-	if old.is_empty() or old.key != key:
-		if visual:
-			visual.queue_free()
-		visual = CharacterVisual.new()
-		_stands[slot].add_child(visual)
-		visual.position.y = 0.62
-		visual.setup_hero(loadout)
-		visual.loop("Idle")
-		visual.rotation.y = _facing_of(slot)
-	_toys[slot] = {"visual": visual, "key": key, "whole": whole}
+	if not old.is_empty():
+		if old.key == key:
+			return
+		old.visual.queue_free()
+	var visual := CharacterVisual.new()
+	_stands[slot].add_child(visual)
+	visual.position.y = STAND
+	visual.setup_hero(loadout)
+	visual.loop("Idle")
+	visual.rotation.y = old.visual.rotation.y if old else cam.facing(spot(slot))
+	_toys[slot] = {"visual": visual, "key": key}
 	hop(slot, old.is_empty())
 
 func hop(slot: int, cheer := false) -> void:
@@ -95,10 +105,7 @@ func look_back(on: bool) -> void:
 	_look_back = on
 	_turn = 0.0
 
-func _facing_of(slot: int) -> float:
-	# Always toward the camera, whatever side it stands on.
-	var to := cam.position - spot(slot)
-	return atan2(to.x, to.z) * 0.8
+func looks_back() -> bool: return _look_back
 
 # --- Camera --------------------------------------------------------------------------
 
@@ -106,43 +113,28 @@ func _facing_of(slot: int) -> float:
 func view(close: bool, free: float) -> void:
 	_turn = 0.0
 	_look_back = false
+	_free = free
 	if close:
-		_shot = {"focus": spot(_me) + Vector3(0, 1.72, 0), "height": 4.9, "free": free, "lift": 0.75}
+		frame("whole")
 	else:
-		_shot = {"focus": Vector3(0, 2.15, 0), "height": PARTY_WIDTH / (free * _aspect()), "free": free, "lift": 2.6}
+		cam.view({"focus": Vector3(0, 2.15, 0), "height": PARTY_WIDTH / (free * cam.aspect()), "free": free, "lift": 2.6})
 
-func jump_to_view() -> void:
-	_now = _shot.duplicate()
-	_place()
-
-func _aspect() -> float:
-	var size := get_viewport().get_visible_rect().size
-	return size.x / size.y
+## Shows one part of your toy; see LobbyCamera.FRAMES.
+func frame(part: String) -> void:
+	cam.view(LobbyCamera.on_toy(spot(_me) + Vector3.UP * STAND, part, _free))
 
 func _process(delta: float) -> void:
 	_time += delta
-	var follow := 1.0 - exp(-5.0 * delta)
-	for key in _shot:
-		_now[key] = lerp(_now[key], _shot[key], follow)
-	_place()
 	_globe.rotation.y += delta * 0.12
 	for slot: int in _toys:
 		var visual: CharacterVisual = _toys[slot].visual
-		var goal := _facing_of(slot)
+		var goal := cam.facing(spot(slot))
 		if slot == _me:
 			goal += _turn + (PI * 0.86 if _look_back else 0.0)
 		visual.rotation.y = lerp_angle(visual.rotation.y, goal, 1.0 - exp(-9.0 * delta))
 	for i in _ghosts.size():
 		_ghosts[i].rotation.y = _time * 0.9 + i
 		_ghosts[i].position.y = 1.55 + sin(_time * 1.6 + i) * 0.1
-
-func _place() -> void:
-	var distance: float = _now.height / 2.0 / tan(deg_to_rad(FOV / 2.0))
-	var half_width: float = _now.height / 2.0 * _aspect()
-	var focus: Vector3 = _now.focus
-	cam.position = focus + Vector3((1.0 - _now.free) * half_width, _now.lift, distance)
-	cam.rotation = Vector3(-atan2(_now.lift, distance), 0, 0)
-	(cam.attributes as CameraAttributesPractical).dof_blur_far_distance = distance + 1.8
 
 ## Where a name plate belongs on screen, just under a stand.
 func plate_point(slot: int) -> Vector2:
@@ -267,24 +259,32 @@ func _build_stand(slot: int) -> void:
 	_cylinder(1.12, 1.12, 0.14, Vector3(0, 0.55, 0), Color("e8b06c"), stand)
 	stand.add_child(_ghost())
 
-## A spare wind-up key turns over every free stand.
 func _ghost() -> Node3D:
+	var key := spare_key()
+	_ghosts.append(key)
+	return key
+
+## A spare wind-up key marks every place that has no toy yet.
+static func spare_key() -> Node3D:
 	var key := Node3D.new()
 	var brass := Color("ffc53d")
-	_cylinder(0.11, 0.11, 1.0, Vector3(0, -0.1, 0), brass, key)
-	_cylinder(0.2, 0.2, 0.14, Vector3(0, 0.3, 0), brass, key)
+	for rod in [[0.11, 1.0, -0.1], [0.2, 0.14, 0.3]]:
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = rod[0]
+		mesh.bottom_radius = rod[0]
+		mesh.height = rod[1]
+		put(mesh, Vector3(0, rod[2], 0), brass, key)
 	for side: float in [-1.0, 1.0]:
 		var ring := TorusMesh.new()
 		ring.inner_radius = 0.17
 		ring.outer_radius = 0.4
-		_put(ring, Vector3(side * 0.33, 0.62, 0), brass, key).rotation.x = PI / 2
-	_ghosts.append(key)
+		put(ring, Vector3(side * 0.33, 0.62, 0), brass, key).rotation.x = PI / 2
 	return key
 
 func _box(size: Vector3, pos: Vector3, color: Color) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = size
-	return _put(mesh, pos, color, self)
+	return put(mesh, pos, color, self)
 
 func _cylinder(top: float, bottom: float, height: float, pos: Vector3, color: Color, parent: Node3D = self) -> MeshInstance3D:
 	var mesh := CylinderMesh.new()
@@ -292,9 +292,9 @@ func _cylinder(top: float, bottom: float, height: float, pos: Vector3, color: Co
 	mesh.bottom_radius = bottom
 	mesh.height = height
 	mesh.radial_segments = 40
-	return _put(mesh, pos, color, parent)
+	return put(mesh, pos, color, parent)
 
-func _put(mesh: Mesh, pos: Vector3, color: Color, parent: Node3D) -> MeshInstance3D:
+static func put(mesh: Mesh, pos: Vector3, color: Color, parent: Node3D) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.position = pos

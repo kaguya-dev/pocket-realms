@@ -15,6 +15,29 @@ static func icon(item: Dictionary, size: float) -> Control:
 
 static func slot_of(item: Dictionary) -> String: return GameData.items()[item.id].slot
 
+## "Masterwork Felt Vest"; other languages may turn the words around.
+static func full_name(item: Dictionary) -> String:
+	var plain := LobbyKit.t(GameData.items()[item.id].name)
+	if item.rarity == 0:
+		return plain
+	return LobbyKit.t("{rarity} {item}").format({"rarity": LobbyKit.t(GameData.rarity(item.rarity).name), "item": plain})
+
+static func grade(item: Dictionary) -> String:
+	return LobbyKit.t("%s, level %d") % [LobbyKit.t(GameData.rarity(item.rarity).name), item.level]
+
+static func describe(stat: String, value: float) -> String:
+	return "%s %s" % [amount(stat, value), LobbyKit.t(GameData.item_rules().stats[stat].name)]
+
+static func amount(stat: String, value: float) -> String:
+	return "%+d%%" % roundi(value * 100.0) if GameData.item_rules().stats[stat].percent else "%+d" % roundi(value)
+
+## What an item does for you, with the bonus for weapons your class loves.
+static func gives(item: Dictionary) -> Dictionary:
+	var out := Stats.of_item(item)
+	if Stats.likes(Profile.data["class"], item):
+		out.power = out.get("power", 0.0) + Stats.FAVORITE_BONUS
+	return out
+
 ## Rarity as text that stays readable on paper.
 static func rarity_ink(item: Dictionary) -> Color:
 	return Color(GameData.rarity(item.rarity).color).darkened(0.42)
@@ -35,18 +58,18 @@ static func stat_line(text: String, size := 18) -> HBoxContainer:
 
 ## Lines for `item`; with `against`, each line also says what would change.
 static func stat_lines(item: Dictionary, against: Variant = null, size := 18) -> Array:
-	var gives := Stats.of_item(item)
-	var other: Dictionary = Stats.of_item(against) if against is Dictionary and not against.is_empty() else {}
+	var given := gives(item)
+	var other: Dictionary = gives(against) if against is Dictionary and not against.is_empty() else {}
 	var out := []
 	for stat in Stats.NAMES:
-		var now: float = gives.get(stat, 0.0)
+		var now: float = given.get(stat, 0.0)
 		var change: float = now - other.get(stat, 0.0)
 		var percent: bool = GameData.item_rules().stats[stat].percent
 		var shown := roundi(now * (100.0 if percent else 1.0))
 		var moved := roundi(change * (100.0 if percent else 1.0))
 		if shown == 0 and (against == null or moved == 0):
 			continue
-		var line := stat_line(Stats.describe(stat, now), size)
+		var line := stat_line(describe(stat, now), size)
 		if against != null and moved != 0:
 			var tint := LobbyKit.GOOD if moved > 0 else LobbyKit.BAD
 			line.add_child(LobbyGlyph.new("up" if moved > 0 else "down", 14, tint))
@@ -66,7 +89,7 @@ class Cell extends Button:
 	func _init(the_item: Dictionary, side: float) -> void:
 		item = the_item
 		custom_minimum_size = Vector2.ONE * side
-		tooltip_text = Stats.item_name(item)
+		tooltip_text = LobbyItems.full_name(item)
 		for state in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:
 			add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		add_theme_stylebox_override("focus", LobbyKit.focus_ring(10))
@@ -83,6 +106,11 @@ class Cell extends Button:
 		add_child(_badge)
 		LobbyKit.fill(_badge, LobbyGlyph.new("check", 16, Color.WHITE), Vector4(4, 4, 4, 4))
 		LobbyKit.ignore_mouse(_badge)
+		if Stats.likes(Profile.data["class"], item):
+			var love := LobbyGlyph.new("heart", 1, UiKit.CORAL)
+			var backing := LobbyGlyph.new("heart", 1, UiKit.INK)
+			LobbyKit.fill(self, backing, Vector4(side - 25, -5, -5, side - 25))
+			LobbyKit.fill(self, love, Vector4(side - 21, -1, -1, side - 21))
 		UiKit.juice(self)
 
 	func _draw() -> void:

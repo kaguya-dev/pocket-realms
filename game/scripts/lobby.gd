@@ -9,6 +9,7 @@ var stage := LobbyStage.new()
 var difficulty := 0            ## the host's choice; guests are told
 var page := ""
 
+var _layer: CanvasLayer
 var _root := Control.new()
 var _main := Control.new()     # everything a popup covers
 var _pages := {}
@@ -22,6 +23,9 @@ var _level: Label
 var _xp: XpBar
 var _dirty := false
 var _told := []                # guests whose lobby is ready for our messages
+var _shelf: LobbyShelf
+var _switch: Button            # "Change toy", under your own plate
+var _language := ""            # what the texts on screen were made in
 
 func _ready() -> void:
 	Toy.set_world_bend(false)
@@ -47,6 +51,7 @@ func open_page(id: String) -> void:
 	if not _pages.has(id) or id == page:
 		return
 	page = id
+	stage.try_on({})
 	for key in _pages:
 		_pages[key].visible = key == id
 		_tags[key].chosen = key == id
@@ -66,6 +71,22 @@ func _focus_page() -> void:
 	if first and _popup == null:
 		first.grab_focus(true)     # the ring stays hidden until a key or gamepad is used
 
+## Opens the shelf of toys. The party stays connected.
+func change_character() -> void:
+	if _shelf:
+		return
+	stage.visible = false
+	_main.visible = false
+	_shelf = LobbyShelf.new()
+	_shelf.done.connect(func():
+		_shelf = null
+		stage.visible = true
+		_main.visible = true
+		_gold_shown = Profile.data.gold
+		_changed()
+		_focus_page.call_deferred())
+	add_child(_shelf)
+
 func start() -> void:
 	Net.start_mission(difficulty)
 
@@ -82,7 +103,7 @@ func fitting_difficulty() -> int:
 
 func mine() -> Dictionary: return Net.players.get(Net.my_id(), {})
 
-func host_name() -> String: return Net.players[1].name if Net.players.has(1) else "The host"
+func host_name() -> String: return Net.players[1].name if Net.players.has(1) else LobbyKit.t("The host")
 
 ## Names of guests who haven't said they are ready.
 func not_ready() -> Array:
@@ -94,8 +115,24 @@ func popup(box: LobbyPopup) -> void:
 	_popup = box
 	box.closed.connect(func():
 		if _popup == box:
-			_popup = null)
+			_popup = null
+			_check_language.call_deferred())
 	box.open(_root, _main)
+
+## Settings may have changed the language: make every text again.
+func _check_language() -> void:
+	if _language == TranslationServer.get_locale() or _popup:
+		return
+	var shown := page
+	page = ""
+	_root.queue_free()
+	_root = Control.new()
+	_main = Control.new()
+	_notes = LobbyKit.column(4)
+	_plates.clear()
+	_build_ui()
+	open_page(shown)
+	_refresh()
 
 func note(text: String) -> void:
 	var l := UiKit.sign_text(text, 21, UiKit.GOLD)
@@ -124,6 +161,8 @@ func _tell_difficulty(value: int) -> void:
 # --- Input ---------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _shelf:
+		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_back()
@@ -196,27 +235,30 @@ func _root_width() -> float: return get_viewport().get_visible_rect().size.x
 # --- Building the screen -------------------------------------------------------------
 
 func _build_ui() -> void:
-	var layer := CanvasLayer.new()
-	add_child(layer)
+	_language = TranslationServer.get_locale()
+	if _layer == null:
+		_layer = CanvasLayer.new()
+		add_child(_layer)
 	for node in [_root, _main]:
 		node.set_anchors_preset(Control.PRESET_FULL_RECT)
 		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.theme = LobbyKit.theme()
-	layer.add_child(_root)
+	_layer.add_child(_root)
 	_root.add_child(_main)
 	_build_plates()
 	_notes.position = Vector2(22, 84)
 	_notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_main.add_child(_notes)
 	for entry in [["play", LobbyPlay.new(), 400.0, "3b7f6e"], ["gear", LobbyGear.new(), 844.0, "3f6f9e"], ["build", LobbyBuild.new(), 844.0, "6d4f9a"],
-			["look", LobbyLook.new(), 470.0, "b04f78"], ["shop", LobbyShop.new(), 844.0, "2f7d5b"]]:
+			["look", LobbyLook.new(), 540.0, "b04f78"], ["shop", LobbyShop.new(), 844.0, "2f7d5b"]]:
 		_main.add_child(entry[1])
 		entry[1].setup(self, entry[2], Color(entry[3]))
 		entry[1].visible = false
 		_pages[entry[0]] = entry[1]
 	_build_beam()
 	_root.resized.connect(func():
-		stage.view(page != "play", 1.0 - (_pages[page].width + 24.0) / _root_width()) if page != "" else null)
+		if page != "":
+			stage.view(page != "play", 1.0 - (_pages[page].width + 24.0) / _root_width()))
 
 func _build_beam() -> void:
 	var tags := LobbyKit.row(6)
@@ -282,9 +324,11 @@ func _build_plates() -> void:
 		plate.custom_minimum_size.x = 176
 		var stack := LobbyKit.column(-2)
 		plate.add_child(stack)
-		var name := LobbyKit.title("", 21)
+		var name := LobbyKit.as_is(LobbyKit.title("", 21))
 		var status := LobbyKit.row(5)
 		status.alignment = BoxContainer.ALIGNMENT_CENTER
+		var kind := LobbyGlyph.new("shield", 18)
+		status.add_child(kind)
 		var sign := LobbyGlyph.new("check", 17, LobbyKit.GOOD)
 		var word := UiKit.label("", 17)
 		status.add_child(sign)
@@ -294,7 +338,10 @@ func _build_plates() -> void:
 		stack.add_child(status)
 		LobbyKit.ignore_mouse(plate)
 		_main.add_child(plate)
-		_plates.append({"plate": plate, "name": name, "sign": sign, "word": word})
+		_plates.append({"plate": plate, "name": name, "sign": sign, "word": word, "kind": kind})
+	_switch = LobbyKit.button("Change toy", UiKit.SAND, 18)
+	_switch.pressed.connect(change_character)
+	_main.add_child(_switch)
 	_refresh_plates()
 
 func _refresh_plates() -> void:
@@ -315,10 +362,15 @@ func _refresh_plates() -> void:
 			p.sign.kind = "crown" if id == 1 else "check"
 			p.sign.color = Color("b87a00") if id == 1 else LobbyKit.GOOD
 			var level: int = Profile.data.level if id == Net.my_id() else int(who.loadout.level)
-			p.word.text = "Level %d%s" % [level, ", host" if id == 1 else ", ready" if who.ready else ""]
+			var line := "Level %d, host" if id == 1 else "Level %d, ready" if who.ready else "Level %d"
+			p.word.text = "Trying it on" if id == Net.my_id() and stage.is_trying() else LobbyKit.t(line) % level
+			p.kind.visible = true
+			p.kind.kind = LobbyClasses.SIGNS.get(who.loadout["class"], "shield")
+			p.kind.color = Color(GameData.classes().get(who.loadout["class"], GameData.classes().guard).color).darkened(0.4)
 		else:
 			p.sign.visible = false
-			p.name.text = "Free spot" if invited else _address()
+			p.kind.visible = false
+			p.name.text = LobbyKit.t("Free spot") if invited else _address()
 			p.word.text = "Room for a friend" if invited else "Friends join here"
 			invited = true
 		p.plate.add_theme_stylebox_override("panel", style)
@@ -326,8 +378,8 @@ func _refresh_plates() -> void:
 func _address() -> String:
 	var ips := Net.lan_addresses()
 	if not Net.is_host():
-		return str(Profile.account.last_host.get("ip", ips[0] if ips else "No network"))
-	return ips[0] if ips else "No network"
+		return str(Profile.account.last_host.get("ip", ips[0] if ips else LobbyKit.t("No network")))
+	return ips[0] if ips else LobbyKit.t("No network")
 
 func _place_plates() -> void:
 	var open: float = _root_width() - _pages[page].width - 24.0
@@ -336,7 +388,11 @@ func _place_plates() -> void:
 		var at := stage.plate_point(slot)
 		plate.position = Vector2(at.x - plate.size.x / 2, minf(at.y, _root.size.y - plate.size.y - 10))
 		# Close up, only your own plate fits.
-		plate.visible = page == "play" or (slot == int(mine().get("slot", 0)) and at.x + plate.size.x / 2 < open + 20)
+		var is_mine: bool = slot == int(mine().get("slot", 0))
+		plate.visible = page == "play" or (is_mine and at.x + plate.size.x / 2 < open + 20)
+		if is_mine:
+			_switch.visible = page == "play"
+			_switch.position = plate.position + Vector2((plate.size.x - _switch.size.x) / 2, plate.size.y + 8)
 
 # --- What the last mission brought ---------------------------------------------------
 
@@ -349,10 +405,10 @@ func _show_gains() -> void:
 	var sums := LobbyKit.row(26)
 	sums.alignment = BoxContainer.ALIGNMENT_CENTER
 	sums.add_child(LobbyKit.price(run.gold, 34))
-	sums.add_child(LobbyKit.title("%d XP" % run.xp, 34))
+	sums.add_child(LobbyKit.title(LobbyKit.t("%d XP") % run.xp, 34))
 	box.body.add_child(sums)
 	if Profile.data.level > run.level_before:
-		var up := UiKit.sign_text("Level %d!" % Profile.data.level, 32, UiKit.GOLD)
+		var up := UiKit.sign_text(LobbyKit.t("Level %d!") % Profile.data.level, 32, UiKit.GOLD)
 		up.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.body.add_child(up)
 	var things := HFlowContainer.new()
@@ -372,7 +428,7 @@ func _show_gains() -> void:
 	if things.get_child_count() > 0:
 		box.body.add_child(things)
 	if best.size() > 14:
-		var more := UiKit.label("and %d more in your bag" % (best.size() - 14), 19, UiKit.MUTED)
+		var more := UiKit.label(LobbyKit.t("and %d more in your bag") % (best.size() - 14), 19, UiKit.MUTED)
 		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.body.add_child(more)
 	var go := [["Nice!", UiKit.TEAL, "ui_click", null]]
@@ -407,7 +463,7 @@ class XpBar extends Control:
 			fill.bg_color = Color("8fe07a")
 			fill.set_corner_radius_all(10)
 			draw_style_box(fill, Rect2(inner.position, Vector2(maxf(20.0, inner.size.x * part), inner.size.y)))
-		var text := "%d/%d XP" % [_have, _need]
+		var text := tr("%d/%d XP") % [_have, _need]
 		var font := UiKit.title_font()
 		var x := (size.x - font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) / 2
 		draw_string_outline(font, Vector2(x, 30), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 6, UiKit.INK)

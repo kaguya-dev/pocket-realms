@@ -1,42 +1,51 @@
 class_name LobbyBuild
 extends LobbyPage
-## Three saved builds: two gadgets, talents, and what it all adds up to.
+## Three saved builds: two gadgets, the ultimate, perks, and what it all adds up to.
 
 const KEYS := ["Q", "E"]
-const SHORT := {"power": "Damage", "max_hp": "Health", "armor": "Protection", "speed": "Move speed", "crit": "Critical hits",
-	"haste": "Attack speed", "lifesteal": "Life on hit", "focus": "Gadget power", "cooldown": "Recharge", "gold_find": "Gold found"}
 
 var _builds: Array = []       # {button, name, box, icons}
 var _sockets: Array = []      # {button, icon, name}
 var _gadgets := {}            # id -> {button, lock}
-var _talents := {}            # id -> {pips, minus, plus}
+var _perks := {}              # id -> {pips, minus, plus}
+var _perks_of := ""           # the class the rows were made for
+var _own_list := LobbyKit.column(6)
+var _shared_list := LobbyKit.column(6)
+var _sum_list := LobbyKit.column(0)
+var _lists := {}              # tab -> list
+var _tabs := {}               # tab -> Button
+var _tab := "own"
+var _scroll := ScrollContainer.new()
 var _totals := {}             # stat -> Label
 var _slot := 0                # gadget slot being filled
 var _about: Label
 var _points: Label
+var _reset: Button
+var _ult_name: Label
+var _ult_text: Label
 
 func build_page() -> void:
-	var stack := LobbyKit.column(10)
+	var stack := LobbyKit.column(9)
 	tray.add_child(stack)
 	var top := LobbyKit.row(10)
 	stack.add_child(top)
 	for i in Profile.BUILDS:
 		top.add_child(_build_card(i))
-	var halves := LobbyKit.row(16)
+	var halves := LobbyKit.row(14)
 	halves.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stack.add_child(halves)
-	var left := LobbyKit.column(8)
-	left.custom_minimum_size.x = 372
+	var left := LobbyKit.column(7)
+	left.custom_minimum_size.x = 344
 	halves.add_child(left)
 	_gadget_side(left)
 	var right := LobbyKit.column(8)
 	LobbyKit.grow(right)
 	halves.add_child(right)
-	_talent_side(right)
+	_perk_side(right)
 
 func _build_card(i: int) -> Control:
 	var b := LobbyKit.button("", UiKit.SAND, 22, "ui_equip")
-	b.custom_minimum_size.y = 96
+	b.custom_minimum_size.y = 92
 	LobbyKit.grow(b)
 	b.pressed.connect(func(): Profile.use_build(i))
 	var inside := LobbyKit.column(4)
@@ -77,7 +86,7 @@ func _gadget_side(left: VBoxContainer) -> void:
 	left.add_child(sockets)
 	for i in 2:
 		var b := LobbyKit.button("", UiKit.SAND)
-		b.custom_minimum_size.y = 74
+		b.custom_minimum_size.y = 64
 		LobbyKit.grow(b)
 		b.pressed.connect(func(): _slot = i; refresh())
 		var line := LobbyKit.row(8)
@@ -87,10 +96,10 @@ func _gadget_side(left: VBoxContainer) -> void:
 		words.alignment = BoxContainer.ALIGNMENT_CENTER
 		LobbyKit.grow(words)
 		line.add_child(words)
-		words.add_child(UiKit.label("Gadget on " + KEYS[i], 15, UiKit.INK.lightened(0.15)))
-		var label := LobbyKit.trimmed(LobbyKit.title("", 18))
+		words.add_child(UiKit.label(LobbyKit.t("Gadget on %s") % KEYS[i], 14, UiKit.INK.lightened(0.15)))
+		var label := LobbyKit.trimmed(LobbyKit.title("", 17))
 		words.add_child(label)
-		LobbyKit.fill(b, line, Vector4(9, 5, 6, 10))
+		LobbyKit.fill(b, line, Vector4(8, 3, 5, 8))
 		sockets.add_child(b)
 		_sockets.append({"button": b, "icon": icon, "name": label})
 	var grid := GridContainer.new()
@@ -101,92 +110,144 @@ func _gadget_side(left: VBoxContainer) -> void:
 	for id in GameData.abilities():
 		var kind: Dictionary = GameData.abilities()[id]
 		var b := LobbyKit.button("", UiKit.SAND, 20, "ui_equip")
-		b.custom_minimum_size.y = 104
+		b.custom_minimum_size.y = 84
 		LobbyKit.grow(b)
-		var inside := LobbyKit.column(2)
+		var inside := LobbyKit.column(-1)
 		inside.alignment = BoxContainer.ALIGNMENT_CENTER
-		inside.add_child(LobbyKit.centered(IconView.new("ability", id, 50)))
-		var label := UiKit.label(kind.name, 15)
+		inside.add_child(LobbyKit.centered(IconView.new("ability", id, 42)))
+		var label := LobbyKit.trimmed(UiKit.label(kind.name, 14))
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		inside.add_child(label)
-		LobbyKit.fill(b, inside, Vector4(3, 6, 3, 11))
+		LobbyKit.fill(b, inside, Vector4(4, 3, 4, 9))
 		var lock := LobbyKit.row(4)
 		lock.alignment = BoxContainer.ALIGNMENT_CENTER
 		lock.add_child(LobbyGlyph.new("lock", 20, UiKit.CREAM))
-		lock.add_child(LobbyKit.centered(UiKit.sign_text("Level %d" % kind.level, 18)))
-		LobbyKit.fill(b, lock, Vector4(3, 6, 3, 32))
+		lock.add_child(LobbyKit.centered(UiKit.sign_text(LobbyKit.t("Level %d") % kind.level, 18)))
+		LobbyKit.fill(b, lock, Vector4(3, 3, 3, 27))
 		b.pressed.connect(_choose.bind(id))
 		b.mouse_entered.connect(_tell.bind(id))
 		b.focus_entered.connect(_tell.bind(id))
 		grid.add_child(b)
 		_gadgets[id] = {"button": b, "lock": lock, "inside": inside}
-	var note := LobbyKit.paper(LobbyKit.PAPER, 9)
-	note.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var note := LobbyKit.paper(LobbyKit.PAPER, 6)
 	left.add_child(note)
-	_about = LobbyKit.wrapped(UiKit.label("", 17))
+	_about = LobbyKit.wrapped(UiKit.label("", 15))
+	_about.add_theme_constant_override("line_spacing", -2)
+	_about.custom_minimum_size.y = 40
 	_about.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	note.add_child(_about)
 
-func _talent_side(right: VBoxContainer) -> void:
-	var line := LobbyKit.row()
-	line.add_child(heading("Talents", 24))
-	line.add_child(LobbyKit.space())
-	_points = heading("", 20)
-	line.add_child(_points)
-	right.add_child(line)
-	for id in Stats.SHARED:
-		var sheet := LobbyKit.paper(LobbyKit.PAPER, 6)
-		right.add_child(sheet)
-		var row := LobbyKit.row(8)
-		sheet.add_child(row)
-		var minus := LobbyKit.sign_button("minus", UiKit.SAND, 42, "One point less", "ui_back")
-		var plus := LobbyKit.sign_button("plus", UiKit.TEAL, 42, "One point more")
-		minus.pressed.connect(func(): Profile.change_talent(id, -1))
-		plus.pressed.connect(func(): Profile.change_talent(id, 1))
-		var words := LobbyKit.column(0)
-		LobbyKit.grow(words)
-		words.alignment = BoxContainer.ALIGNMENT_CENTER
-		var first := LobbyKit.row(8)
-		var label := LobbyKit.title(Stats.SHARED[id].name, 20)
-		label.custom_minimum_size.x = 60
-		first.add_child(label)
-		var pips := Pips.new()
-		first.add_child(LobbyKit.grow(pips))
-		words.add_child(first)
-		words.add_child(LobbyKit.trimmed(UiKit.label(_gives(id), 14, UiKit.INK.lightened(0.2))))
-		sheet.tooltip_text = Stats.SHARED[id].text
-		for b in [minus, words, plus]:
-			if b is Button:
-				b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			row.add_child(b)
-		_talents[id] = {"pips": pips, "minus": minus, "plus": plus}
-	var tape := LobbyKit.paper(Color("ffe39a"), 10)
-	tape.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(tape)
-	var sums := LobbyKit.column(4)
-	sums.alignment = BoxContainer.ALIGNMENT_CENTER
-	tape.add_child(sums)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 22)
-	grid.add_theme_constant_override("v_separation", 3)
-	sums.add_child(LobbyKit.title("Adds up to", 19))
-	sums.add_child(grid)
-	for stat in Stats.NAMES:
-		var entry := LobbyItems.stat_line(SHORT[stat], 16)
-		LobbyKit.grow(entry)
-		var value := LobbyKit.title("", 17)
-		entry.add_child(value)
-		grid.add_child(entry)
-		_totals[stat] = value
+	var prize := LobbyKit.paper(Color("ffe39a"), 7)
+	prize.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.add_child(prize)
+	var line := LobbyKit.row(9)
+	prize.add_child(line)
+	line.add_child(LobbyKit.centered(LobbyClasses.keycap("R")))
+	var words := LobbyKit.column(-2)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	LobbyKit.grow(words)
+	line.add_child(words)
+	_ult_name = LobbyKit.title("", 18)
+	_ult_text = LobbyKit.wrapped(UiKit.label("", 14))
+	_ult_text.add_theme_constant_override("line_spacing", -3)
+	words.add_child(_ult_name)
+	words.add_child(_ult_text)
 
-## "+2% attack speed, +1% move speed" from the talent's own numbers.
-func _gives(id: String) -> String:
-	var parts := []
-	for stat in Stats.SHARED[id].gives:
-		var v: float = Stats.SHARED[id].gives[stat]
-		parts.append(("%+d%% " % roundi(v * 100) if GameData.item_rules().stats[stat].percent else "%+d " % roundi(v)) + (SHORT[stat].to_lower() if stat != "speed" else "speed"))
-	return ", ".join(parts)
+func _perk_side(right: VBoxContainer) -> void:
+	var top := LobbyKit.row(6)
+	right.add_child(top)
+	for entry in [["own", "Class"], ["shared", "Shared"], ["sum", "Totals"]]:
+		var b := LobbyKit.button(entry[1], UiKit.SAND, 17)
+		b.pressed.connect(show_tab.bind(entry[0]))
+		top.add_child(b)
+		_tabs[entry[0]] = b
+	_points = LobbyKit.trimmed(heading("", 18))
+	_points.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_points.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(_points)
+	_reset = LobbyKit.button("Reset", UiKit.SAND, 17, "ui_back")
+	_reset.tooltip_text = "Take every point back, for free"
+	_reset.pressed.connect(Profile.reset_talents)
+	top.add_child(_reset)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.follow_focus = true
+	right.add_child(_scroll)
+	var inset := MarginContainer.new()      # room for buttons that swell
+	inset.add_theme_constant_override("margin_right", 8)
+	inset.add_theme_constant_override("margin_top", 2)
+	LobbyKit.grow(inset)
+	_scroll.add_child(inset)
+	_lists = {"own": _own_list, "shared": _shared_list, "sum": _sum_list}
+	for key in _lists:
+		inset.add_child(_lists[key])
+	for id in Stats.SHARED:
+		_shared_list.add_child(_perk_row(id, Stats.SHARED[id]))
+	_sum_list.add_child(_totals_tape())
+	show_tab(_tab)
+
+func show_tab(id: String) -> void:
+	_tab = id
+	_scroll.scroll_vertical = 0
+	for key in _lists:
+		_lists[key].visible = key == id
+		LobbyKit.recolor(_tabs[key], UiKit.GOLD if key == id else UiKit.SAND)
+
+func _perk_row(id: String, perk: Dictionary) -> Control:
+	var sheet := LobbyKit.paper(LobbyKit.PAPER, 5)
+	var row := LobbyKit.row(8)
+	sheet.add_child(row)
+	var minus := LobbyKit.sign_button("minus", UiKit.SAND, 40, "One point less", "ui_back")
+	var plus := LobbyKit.sign_button("plus", UiKit.TEAL, 40, "One point more", "perk")
+	minus.pressed.connect(func(): Profile.change_talent(id, -1))
+	plus.pressed.connect(func(): Profile.change_talent(id, 1))
+	var words := LobbyKit.column(-1)
+	LobbyKit.grow(words)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	var first := LobbyKit.row(8)
+	first.add_child(LobbyKit.title(perk.name, 18))
+	first.add_child(LobbyKit.space())
+	var pips := Pips.new(int(perk.max))
+	first.add_child(pips)
+	words.add_child(first)
+	var text := LobbyKit.wrapped(UiKit.label(perk.text, 15))
+	text.add_theme_constant_override("line_spacing", -3)
+	words.add_child(text)
+	for part in [minus, words, plus]:
+		if part is Button:
+			part.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(part)
+	_perks[id] = {"pips": pips, "minus": minus, "plus": plus, "max": int(perk.max)}
+	return sheet
+
+func _totals_tape() -> Control:
+	var tape := LobbyKit.paper(Color("ffe39a"), 12)
+	var sums := LobbyKit.column(1)
+	tape.add_child(sums)
+	sums.add_child(LobbyKit.title("Everything together", 20))
+	for stat in Stats.NAMES:
+		var entry := LobbyItems.stat_line(GameData.item_rules().stats[stat].name, 17)
+		var value := LobbyKit.title("", 18)
+		entry.add_child(value)
+		sums.add_child(entry)
+		_totals[stat] = value
+	return tape
+
+## The class can change while the lobby is open, when you switch toys.
+func _fit_class() -> void:
+	var cls: String = Profile.data["class"]
+	if cls == _perks_of:
+		return
+	_perks_of = cls
+	LobbyKit.clear(_own_list)
+	for id in _perks.keys():
+		if not Stats.SHARED.has(id):
+			_perks.erase(id)
+	var kind: Dictionary = GameData.classes().get(cls, {})
+	for id in kind.get("perks", {}):
+		_own_list.add_child(_perk_row(id, kind.perks[id]))
+	_ult_name.text = kind.ultimate.name if kind else ""
+	_ult_text.text = kind.ultimate.text if kind else ""
 
 func first_focus() -> Control: return _builds[Profile.data.build].button
 
@@ -194,9 +255,9 @@ func opened() -> void: _tell(Profile.build().abilities[_slot])
 
 func _tell(id: String) -> void:
 	var kind: Dictionary = GameData.abilities()[id]
-	_about.text = "%s: %s Ready again after %d seconds." % [kind.name, kind.text, kind.cooldown]
+	_about.text = LobbyKit.t("%s: %s Ready again after %d seconds.") % [LobbyKit.t(kind.name), LobbyKit.t(kind.text), kind.cooldown]
 	if kind.level > Profile.data.level:
-		_about.text += " Unlocks at level %d." % kind.level
+		_about.text += " " + LobbyKit.t("Unlocks at level %d.") % kind.level
 
 func _choose(id: String) -> void:
 	_tell(id)
@@ -206,13 +267,14 @@ func _choose(id: String) -> void:
 		Profile.set_ability(_slot, id)
 
 func refresh() -> void:
+	_fit_class()
 	for i in _builds.size():
 		_refresh_card(i)
 	var chosen: Array = Profile.build().abilities
 	for i in 2:
 		var kind: Dictionary = GameData.abilities()[chosen[i]]
 		LobbyKit.clear(_sockets[i].icon)
-		_sockets[i].icon.add_child(IconView.new("ability", chosen[i], 50))
+		_sockets[i].icon.add_child(IconView.new("ability", chosen[i], 44))
 		_sockets[i].name.text = kind.name
 		LobbyKit.recolor(_sockets[i].button, UiKit.GOLD if i == _slot else UiKit.SAND)
 	for id in _gadgets:
@@ -223,17 +285,18 @@ func refresh() -> void:
 		g.button.set_meta("sfx", "ui_error" if locked else "ui_equip")
 		LobbyKit.recolor(g.button, Color("b39a86") if locked else UiKit.GOLD if chosen[_slot] == id else Color("ffe9b8") if id in chosen else UiKit.SAND)
 	var free := Profile.talent_points_free()
-	_points.text = "%d point%s to spend" % [free, "" if free == 1 else "s"] if free > 0 else "All points used" if Profile.data.level > 1 else "Level up for points"
-	_points.add_theme_color_override("font_color", UiKit.GOLD if free > 0 else UiKit.CREAM)
-	for id in _talents:
-		var now := int(Profile.build().talents[id])
-		_talents[id].pips.count = now
-		_talents[id].minus.disabled = now == 0
-		_talents[id].plus.disabled = free <= 0 or now >= 10
+	_points.text = LobbyKit.t("%d to spend") % free if free > 0 else ""
+	_points.add_theme_color_override("font_color", UiKit.GOLD)
+	_reset.disabled = free >= Profile.data.level - 1
+	for id in _perks:
+		var row: Dictionary = _perks[id]
+		var now := Profile.talent(id)
+		row.pips.count = now
+		row.minus.disabled = now == 0
+		row.plus.disabled = free <= 0 or now >= row.max
 	var total := Stats.compute(Profile.loadout())
 	for stat in _totals:
-		var percent: bool = GameData.item_rules().stats[stat].percent
-		_totals[stat].text = "%+d%%" % roundi(total[stat] * 100) if percent else str(roundi(total[stat]))
+		_totals[stat].text = str(roundi(total[stat])) if stat == "max_hp" else LobbyItems.amount(stat, total[stat])
 		_totals[stat].modulate.a = 1.0 if absf(total[stat]) > 0.004 else 0.4
 
 func _refresh_card(i: int) -> void:
@@ -253,19 +316,21 @@ func _refresh_card(i: int) -> void:
 		card.icons.add_child(LobbyKit.centered(IconView.new("ability", id, 38)))
 	LobbyKit.ignore_mouse(card.icons)
 
-## Ten little pegs, filled as you spend points.
+## Little pegs, filled as you spend points.
 class Pips extends Control:
+	const GAP := 17.0
 	var count := 0:
 		set(value): count = value; queue_redraw()
+	var _most := 1
 
-	func _init() -> void:
-		custom_minimum_size = Vector2(120, 20)
+	func _init(most: int) -> void:
+		_most = most
+		custom_minimum_size = Vector2(GAP * most, 18)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
-		var gap := size.x / 10
-		for i in 10:
-			var c := Vector2(gap * (i + 0.5), size.y / 2 + 1)
-			var r := minf(gap * 0.42, 9.0)
-			draw_circle(c, r, UiKit.INK, true, -1, true)
-			draw_circle(c, r - 2.5, UiKit.CORAL if i < count else UiKit.SAND.darkened(0.1), true, -1, true)
+		for i in _most:
+			var c := Vector2(GAP * (i + 0.5), size.y / 2)
+			draw_circle(c, 7.5, UiKit.INK, true, -1, true)
+			draw_circle(c, 5.0, UiKit.CORAL if i < count else UiKit.SAND.darkened(0.1), true, -1, true)
