@@ -32,7 +32,7 @@ var _big: HudBigMap
 var _map_wait := 0.0
 var _aim_hint: Label
 ## Where the maps get their rooms. A dev scene may put a made-up map here.
-var map_source := func() -> Dictionary: return world.mission.map() if world.mission.has_method("map") else {}
+var map_source := func() -> Dictionary: return world.mission.map() if world.mission.world else {}
 
 func setup(the_world: Node) -> void:
 	world = the_world
