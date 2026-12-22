@@ -8,6 +8,7 @@ const UP := GameCamera.YAW + PI          ## the direction that is "up" on screen
 const BRIDGE_HALF := 1.6
 const GATE_INSET := 1.0
 const FIGHTS := 4
+const JUMP := 7.5                        ## Spring Leap covers 6 m, plus a little sliding
 const SHAPES := ["round", "oval", "clover", "square", "star", "pebble"]
 
 const PALETTES := {
@@ -43,7 +44,7 @@ const KINDS := {"m": "minion", "r": "rogue", "d": "mage", "w": "warrior"}
 var rng := RandomNumberGenerator.new()
 var islands: Array = []
 var bridges: Array = []     ## {a, b, from, to, angle}: from/to are world positions
-var gates: Array = []       ## {island, to, pos (world), angle (pointing off the island)}
+var gates: Array = []       ## {island, to, pos (world), angle (pointing off the island), onward}
 var chests: Array = []      ## {island, pos (world), yaw, grand}
 var crates: Array = []      ## {island, pos (world), yaw, look}
 var boss_spot := Vector3.ZERO
@@ -163,11 +164,28 @@ func _attach(a: Dictionary, b: Dictionary, angle: float) -> void:
 	var back := wrapf(angle + PI, -PI, PI)
 	var gap := rng.randf_range(6.5, 9.0)
 	b.center = a.center + toward(angle) * (edge(a, angle) + gap + edge(b, back))
+	# Rims can bulge toward each other beside the bridge. Keep them farther apart than any jump.
+	while rim_gap(a, b, angle) < JUMP:
+		b.center += toward(angle) * 0.5
 	var number := bridges.size()
 	a.exits.append({"angle": angle, "to": b.index, "bridge": number})
 	b.exits.append({"angle": back, "to": a.index, "bridge": number})
 	bridges.append({"a": a.index, "b": b.index, "angle": angle,
 		"from": a.center + rim(a, angle) - toward(angle) * 1.4, "to": b.center + rim(b, back) + toward(angle) * 1.4})
+
+## The narrowest gap between two rims, looking from a toward b.
+static func rim_gap(a: Dictionary, b: Dictionary, angle: float) -> float:
+	var ours := []
+	var theirs := []
+	for i in 19:
+		var off := (i - 9) * 0.13
+		ours.append(a.center + rim(a, angle + off))
+		theirs.append(b.center + rim(b, angle + PI + off))
+	var best := INF
+	for p: Vector3 in ours:
+		for q: Vector3 in theirs:
+			best = minf(best, p.distance_squared_to(q))
+	return sqrt(best)
 
 ## The treasure island hangs off one of the fights, wherever there is room beside the path.
 func _attach_side(host: Dictionary) -> bool:
@@ -199,7 +217,7 @@ func _fits() -> bool:
 			if a.index >= b.index:
 				continue
 			var linked: bool = a.exits.any(func(e): return e.to == b.index)
-			if not linked and a.center.distance_to(b.center) < (a.radius + b.radius) * 1.15 + 5.0:
+			if not linked and a.center.distance_to(b.center) < (a.radius + b.radius) * 1.19 + JUMP:
 				return false
 		for bridge in bridges:
 			if a.index != bridge.a and a.index != bridge.b:
@@ -278,8 +296,9 @@ func _lay_paths(island: Dictionary) -> void:
 		island.paths.append(path)
 		var gate_pos := out * (edge(island, exit.angle) - GATE_INSET)
 		island.keep.append(Vector3(gate_pos.x, gate_pos.z, 2.6))
-		if island.kind == "fight" or (island.kind == "arena" and exit.to == rest):
-			gates.append({"island": island.index, "to": exit.to, "pos": island.center + gate_pos, "angle": exit.angle})
+		var onward: bool = exit.to > island.index and island.kind in ["fight", "rest"]
+		if onward or island.kind in ["fight", "arena"]:
+			gates.append({"island": island.index, "to": exit.to, "pos": island.center + gate_pos, "angle": exit.angle, "onward": onward})
 	var inward := Vector3.ZERO
 	var base := toward(UP + PI) * 2.2
 	if island.exits and island.kind != "start":

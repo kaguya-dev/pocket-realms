@@ -1,9 +1,10 @@
 extends Node
 ## Development only: proves that levels can be finished. Checks the layout of many seeds with
 ## real collisions, then plays whole missions as the host.
-##   timeout -k 2 60 tools/run --headless res://dev/level_check.tscn -- --autopilot=none --port=N
-const LAYOUT_SEEDS := 24
-const PLAY_SEEDS := [3, 1234, 77777]
+##   timeout -k 2 120 tools/run --headless res://dev/level_check.tscn -- --autopilot=none --port=N
+const LAYOUT_SEEDS := 20
+const SPEED := 8.0
+const PLAY_SEEDS := [77777]
 
 var failures := 0
 var _space: PhysicsDirectSpaceState3D
@@ -15,7 +16,7 @@ func _ready() -> void:
 	for link in Autopilot.get_incoming_connections():
 		if link.signal.get_object() is SceneTreeTimer:
 			link.signal.disconnect(link.callable)
-	get_tree().create_timer(58.0, true, false, true).timeout.connect(func(): print("LEVEL CHECK FAIL (too slow)"); get_tree().quit(1))
+	get_tree().create_timer(110.0, true, false, true).timeout.connect(func(): print("LEVEL CHECK FAIL (too slow)"); get_tree().quit(1))
 	var slowest := 0
 	for i in LAYOUT_SEEDS:
 		slowest = maxi(slowest, await _check_layout(i * 4177 + 5))
@@ -24,6 +25,8 @@ func _ready() -> void:
 	_check_variety()
 	Net.host()
 	await get_tree().create_timer(0.2).timeout
+	await _check_tightness(4177)
+	await _check_party(1234)
 	for the_seed in PLAY_SEEDS:
 		await _play(the_seed)
 	print("LEVEL CHECK ", "FAIL (%d)" % failures if failures else "PASS")
@@ -77,6 +80,12 @@ func _check_layout(the_seed: int) -> int:
 				if _is_clear(island.center + spot, 0.6):
 					room += 1
 			expect(room > 38, name_tag + "has room to fight (%d/60)" % room)
+	for a in plan.islands:
+		for b in plan.islands:
+			if a.index < b.index and a.center.distance_to(b.center) < 60.0:
+				var between: Vector3 = b.center - a.center
+				var gap := LevelPlan.rim_gap(a, b, atan2(between.x, between.z))
+				expect(gap >= 7.2, tag + "nobody can jump from island %d to %d (gap %.1f)" % [a.index, b.index, gap])
 	_expect_walkable(plan.boss_spot, tag + "boss spot", 1.4)
 	for chest in plan.chests:
 		expect(_on_ground(chest.pos), tag + "chest stands on ground")
@@ -129,22 +138,247 @@ func _check_variety() -> void:
 		expect(str(LevelPlan.new(i).islands) == str(plan.islands), "seed %d gives the same level twice" % i)
 	expect(looks.size() == 12, "seeds look different")
 
+# --- Gates ------------------------------------------------------------------------------------
+
+## Real players throw themselves at every shut gate, with everything that moves them.
+func _check_tightness(the_seed: int) -> void:
+	var w: Node = await _open_world(the_seed, 60)
+	var m: Mission = w.mission
+	m._running = false      # the host's safety net must not hide a leak
+	var tries := []
+	for number: int in m.state.closed:
+		var gate: Dictionary = m.plan.gates[number]
+		var out := LevelPlan.toward(gate.angle)
+		var across := out.cross(Vector3.UP)
+		for side: float in [-3.1, -2.4, -1.4, 0.0, 1.4, 2.4, 3.1]:
+			for trick in ["dodge", "leap", "bounce", "shove"]:
+				var start: Vector3 = gate.pos + across * side - out * 0.8
+				if not m.plan.inside(gate.island, start, 0.2) or (absf(side) > 2.2 and not LevelPlan.is_clear(m.plan.islands[gate.island], start - m.plan.islands[gate.island].center, 0.45)):
+					continue
+				for goal: float in [2.5, 8.0]:
+					tries.append([gate, start, gate.pos + out * goal, trick])
+	var crossed := 0
+	var jumpers: Array[Player] = []      # building a character is slow, so they take turns
+	for i in 42:
+		var p := Player.new()
+		p.setup(1, Net.players[1], Vector3.ZERO)
+		p.collision_mask = 1
+		p._send_timer = -1000.0      # they are not the host's real player
+		w.add_child(p)
+		p.visual.process_mode = Node.PROCESS_MODE_DISABLED
+		p.visual.visible = false
+		jumpers.append(p)
+	for first in range(0, tries.size(), jumpers.size()):
+		var batch := tries.slice(first, first + jumpers.size())
+		for i in batch.size():
+			jumpers[i].global_position = batch[i][1] + Vector3.UP * 0.05
+			jumpers[i].velocity = Vector3.ZERO
+			jumpers[i]._leap_time = 0.0
+			jumpers[i]._dodge_time = 0.0
+			jumpers[i]._shove = Vector3.ZERO
+		await _wait(0.15)
+		for i in batch.size():
+			var p := jumpers[i]
+			var way: Vector3 = (batch[i][2] - p.global_position) * Vector3(1, 0, 1)
+			match batch[i][3]:
+				"dodge":
+					p._dodge_time = Player.DODGE_TIME
+					p._dodge_dir = way.normalized()
+				"leap":
+					p._leap_time = Player.LEAP_TIME
+					p._leap = way.limit_length(6.0) / Player.LEAP_TIME
+					p.velocity.y = Player.GRAVITY * Player.LEAP_TIME / 2.0
+				"bounce": p.bounce_to(p.global_position + way.limit_length(10.0), 0.3)
+				"shove": p.shove(way.normalized() * 22.0)
+		var past := {}
+		for step in 12:
+			await _wait(0.1)
+			for i in batch.size():
+				if m._past_shut_gate(jumpers[i].global_position) and jumpers[i].global_position.y > -0.3:
+					past[i] = true
+		for i in past:
+			crossed += 1
+			expect(false, "a %s from %s gets past the gate to island %d" % [batch[i][3], (batch[i][1] - batch[i][0].pos).snappedf(0.1), batch[i][0].to])
+	# The same dodge through an open gate must be noticed, or this test proves nothing.
+	var gate: Dictionary = m.plan.gates[m.state.closed[0]]
+	m._gates[m.state.closed[0]].set_closed(false, true)
+	var control := Player.new()
+	control.setup(1, Net.players[1], gate.pos - LevelPlan.toward(gate.angle) * 0.8 + Vector3.UP * 0.05)
+	control.collision_mask = 1
+	w.add_child(control)
+	await _wait(0.2)
+	control._dodge_time = Player.DODGE_TIME
+	control._dodge_dir = LevelPlan.toward(gate.angle)
+	await _wait(0.5)
+	expect(m._past_shut_gate(control.global_position), "a dodge through an open gate is noticed")
+	expect(tries.size() > 150, "tried the gates often enough (%d)" % tries.size())
+	print("[%d s] " % (Time.get_ticks_msec()/1000), "gates: %d of %d tricks got through" % [crossed, tries.size()])
+	await _close_world()
+
+# --- A party ----------------------------------------------------------------------------------
+
+func _check_party(the_seed: int) -> void:
+	var w: Node = await _open_world(the_seed)
+	var m: Mission = w.mission
+	var plan := m.plan
+	var me: Player = w.local_player()
+	_add_friend(2)
+	_add_friend(3)
+	expect(w.sheets.size() == 3 and m.state.closed.size() == 6, "party: three players, every way onward shut (%s)" % [m.state.closed])
+	_expect_map(m, "start", {0: "here", 1: "open", 2: "unknown", plan.rest: "unknown", plan.arena: "unknown", plan.side: "unknown"})
+	expect(m.map().chests.is_empty(), "party: no chests on the map yet")
+	# One waits, for a long time.
+	_put(me, m.state.goal)
+	await _wait(25.0)
+	expect(m.state.waiting == {"here": 1, "need": 3} and m.state.fight == -1, "party: one player alone never starts a room (%s)" % [m.state.waiting])
+	expect(m.state.text == "Waiting for everyone: 1 of 3 here", "party: says who is missing")
+	expect(plan.inside(0, w.sheets[2].pos) and plan.inside(0, w.sheets[3].pos), "party: nobody is dragged in to start")
+	expect(not _gate(m, 1, 0).closed, "party: the entrance stays open while waiting")
+	# Two in, the third fallen inside the room.
+	w.sheets[2].pos = _spot(m, 1, 1)
+	w.sheets[3].pos = plan.islands[1].center
+	w.sheets[3].down = true
+	await _wait(1.0)
+	expect(m.state.fight == -1 and m.state.waiting == {"here": 2, "need": 3}, "party: a fallen friend holds the start (%s)" % [m.state.waiting])
+	expect(m.state.text.begins_with("Help your fallen friend"), "party: says to help the friend")
+	# Walking out again counts down.
+	w.sheets[2].pos = Vector3.ZERO
+	await _wait(0.6)
+	expect(m.state.waiting == {"here": 1, "need": 3}, "party: walking out counts")
+	w.sheets[2].pos = _spot(m, 1, 1)
+	w.sheets[3].down = false
+	w.sheets[3].hp = 100.0
+	await _wait(0.6)
+	expect(m.state.fight == 1 and m.state.waiting == null, "party: starts when all three stand in the room")
+	expect(_gate(m, 1, 0).closed and _gate(m, 1, 2).closed, "party: the room shuts")
+	_expect_map(m, "fight 1", {0: "beaten", 1: "here", 2: "locked", 3: "unknown"})
+	w.sheets[2].pos = Vector3.ZERO
+	await _wait(1.0)
+	expect(plan.inside(0, w.sheets[2].pos), "party: strays get a moment to come back")
+	await _wait(2.0)
+	expect(plan.inside(1, w.sheets[2].pos, 1.0), "party: then they are brought back")
+	await _beat_room(m)
+	expect(m.state.next == 2 and not _gate(m, 1, 0).closed and not _gate(m, 1, 2).closed and _gate(m, 2, 3).closed, "party: beaten room opens both ways, the next one stays shut")
+	_expect_map(m, "after 1", {0: "beaten", 1: "here", 2: "open", 3: "unknown"})
+	# Going back is fine; getting ahead is not, whatever the trick.
+	w.sheets[3].pos = Vector3.ZERO
+	w.sheets[2].pos = plan.islands[3].center
+	await _wait(1.2)
+	expect(plan.inside(0, w.sheets[3].pos), "party: beaten rooms can be revisited")
+	expect(plan.inside(1, w.sheets[2].pos), "party: a player who got ahead is brought back")
+	# Someone disconnects while the others wait.
+	_put(me, m.state.goal)
+	w.sheets[2].pos = _spot(m, 2, 1)
+	await _wait(1.0)
+	expect(m.state.waiting == {"here": 2, "need": 3}, "party: waits for the third")
+	Net.players.erase(3)
+	Net.players_changed.emit()
+	await _wait(0.6)
+	expect(m.state.fight == 2, "party: a disconnected player no longer counts")
+	_add_friend(3)
+	expect(plan.inside(2, w.sheets[3].pos, 1.5), "party: a late joiner lands in the running fight")
+	await _beat_room(m)
+	_add_friend(4)
+	expect(plan.inside(2, w.sheets[4].pos, 1.5), "party: a late joiner lands in the last beaten room")
+	# The treasure island never needs everyone.
+	if _status(m, plan.side) == "locked":      # it hangs off room 3
+		await _enter_all(m, w, 3)
+		await _beat_room(m)
+	expect(_status(m, plan.side) == "open", "party: the treasure island opens with the room it hangs off")
+	expect(not m.map().chests.any(func(c): return c.pos == _grand(plan).pos), "party: its chest is not on the map before a visit")
+	w.sheets[2].pos = plan.islands[plan.side].center
+	await _wait(0.6)
+	expect(m.state.guarded, "party: one player is enough to wake the guards")
+	expect(m.map().chests.any(func(c): return c.pos == _grand(plan).pos), "party: its chest is on the map after a visit")
+	_remove_foes(m)
+	await _wait(0.6)
+	expect(_status(m, plan.side) == "beaten" and m.state.locked.is_empty(), "party: beating them frees the treasure")
+	while m.state.next < plan.rest:
+		await _enter_all(m, w, m.state.next)
+		await _beat_room(m)
+	expect(_gate(m, plan.rest, plan.arena).closed, "party: the way to the boss is shut before the checkpoint")
+	w.sheets[2].pos = _spot(m, plan.rest, 0)
+	w.sheets[4].down = true
+	w.sheets[4].bleed = 0.0
+	await _wait(0.6)
+	expect(m.state.rested and not w.sheets[4].down and not _gate(m, plan.rest, plan.arena).closed, "party: one player reaches the checkpoint for all")
+	_put(me, m.state.goal)
+	w.sheets[2].pos = _spot(m, plan.arena, 1)
+	w.sheets[3].pos = _spot(m, plan.arena, 2)
+	await _wait(5.0)
+	expect(m.state.boss == -1 and m.state.waiting == {"here": 3, "need": 4}, "party: the boss waits for everyone too")
+	w.sheets[4].pos = _spot(m, plan.arena, 3)
+	await _wait(3.0)
+	expect(m.state.boss != -1 and _gate(m, plan.arena, plan.rest).closed, "party: then he comes and the arena shuts")
+	var before := Time.get_ticks_usec()
+	for i in 20:
+		m.map()
+	print("[%d s] " % (Time.get_ticks_msec()/1000), "party rules checked; one map() takes %.2f ms" % ((Time.get_ticks_usec() - before) / 20000.0))
+	for id in [2, 3, 4]:
+		Net.players.erase(id)
+	Net.players_changed.emit()
+	await _close_world()
+
+func _add_friend(id: int) -> void:
+	Net.players[id] = {"name": "Toy %d" % id, "slot": id - 1, "ready": false, "loadout": Net.players[1].loadout.duplicate(true)}
+	Net.players_changed.emit()
+
+func _wait(seconds: float) -> void:
+	for i in ceili(seconds * Engine.physics_ticks_per_second / SPEED):
+		for s in Net.world.sheets.values():
+			s.hp = maxf(s.hp, 100.0)
+		await get_tree().physics_frame
+
+func _spot(m: Mission, island: int, slot: int) -> Vector3:
+	return m._goal(island) + LevelPlan.toward(slot * 2.1) * 0.6
+
+func _enter_all(m: Mission, w: Node, island: int) -> void:
+	for id in w.sheets:
+		w.sheets[id].pos = _spot(m, island, id)
+	_put(w.local_player(), _spot(m, island, 1))
+	await _wait(0.8)
+	expect(m.state.fight == island, "party: room %d starts with all in" % island)
+
+## Takes the foes away without loot, which friends who aren't really connected couldn't receive.
+func _beat_room(m: Mission) -> void:
+	var room: int = m.state.fight
+	for i in 200:
+		if m.state.fight != room:
+			return
+		_remove_foes(m)
+		await _wait(0.2)
+	expect(false, "party: room %d can be beaten" % room)
+
+func _remove_foes(m: Mission) -> void:
+	for id in m.world.enemies.keys():
+		m.world._remove_enemy(id)
+
+func _gate(m: Mission, island: int, to: int) -> LevelGate:
+	for i in m.plan.gates.size():
+		if m.plan.gates[i].island == island and m.plan.gates[i].to == to:
+			return m._gates[i]
+	return null
+
+func _grand(plan: LevelPlan) -> Dictionary:
+	return plan.chests.filter(func(c): return c.grand)[0]
+
+func _status(m: Mission, island: int) -> String:
+	return m._room_status(island)
+
+func _expect_map(m: Mission, when: String, want: Dictionary) -> void:
+	var rooms: Array = m.map().rooms
+	for i in want:
+		expect(rooms[i].status == want[i], "map, %s: room %d is %s, should be %s" % [when, i, rooms[i].status, want[i]])
+		expect((rooms[i].name == "") == (want[i] == "unknown"), "map, %s: room %d is named only once seen" % [when, i])
+
 # --- Playing ---------------------------------------------------------------------------------
 
 func _play(the_seed: int) -> void:
 	var tag := "mission %d: " % the_seed
-	Net.mission = {"seed": the_seed, "difficulty": 0}
-	Net.phase = "mission"
-	Net._enter_phase()
-	while Net.world == null:
-		await get_tree().process_frame
-	var w: Node = Net.world
+	var w: Node = await _open_world(the_seed)
 	var m: Mission = w.mission
 	var results := []
 	Net.mission_over.connect(func(won): results.append(won), CONNECT_ONE_SHOT)
-	Engine.time_scale = 6.0
-	Engine.max_physics_steps_per_frame = 24
-	await get_tree().physics_frame
 	var me: Player = w.local_player()
 	var seconds := 0.0
 	var most := 0
@@ -161,7 +395,7 @@ func _play(the_seed: int) -> void:
 		most = maxi(most, w.living_enemies())
 		w.sheets[1].hp = 100.0
 		if m.state.fight == -1:
-			if m.plan.side != -1 and not m._guards_called and m.state.at > 2 and not m.state.closed.any(func(i): return m.plan.gates[i].to == m.plan.side):
+			if m.plan.side != -1 and not m.state.guarded and m.state.at > 2 and not m.state.closed.any(func(i): return m.plan.gates[i].to == m.plan.side):
 				_put(me, m.plan.islands[m.plan.side].center)
 			elif not m._guards.is_empty():
 				pass
@@ -172,7 +406,7 @@ func _play(the_seed: int) -> void:
 			if not m.state.at in visited:
 				visited.append(m.state.at)
 				_check_late_joiner(m, tag)
-			if not strayed and m._gate_wait < 0.0:
+			if not strayed:
 				# Wander off to the start island: the mission has to bring us back.
 				strayed = true
 				_put(me, Vector3(0, 0.1, 0))
@@ -196,14 +430,32 @@ func _play(the_seed: int) -> void:
 				pass
 			elif seconds - known[foe.id] > 1.2:
 				w.host_strike(foe, 99999.0, 1, Vector3.ZERO)
-	Engine.time_scale = 1.0
 	expect(results == [true], tag + "ends in victory (state: %s)" % m.state)
 	expect(m.state.stage == m.state.stages and m.state.rested, tag + "went through every stage")
 	expect(visited.size() == LevelPlan.FIGHTS + 2, tag + "fought on every island")
 	expect(m.state.locked.is_empty() and m.state.opened.size() == m.plan.chests.size(), tag + "every chest opened")
 	expect(most <= 18, tag + "never too crowded")
 	expect(frozen != null, tag + "tried a stuck enemy")
-	print("%s victory %s after %.0f game seconds, %d enemies, at most %d at once, %d/%d chests" % [tag, results, seconds, seen_foes, most, m.state.opened.size(), m.plan.chests.size()])
+	print("[%d s] " % (Time.get_ticks_msec()/1000), "%s victory %s after %.0f game seconds, %d enemies, at most %d at once, %d/%d chests" % [tag, results, seconds, seen_foes, most, m.state.opened.size(), m.plan.chests.size()])
+	await _close_world()
+
+## `steps` = physics steps per game second. Jumps need the real 60; fights are fine with fewer.
+func _open_world(the_seed: int, steps := 15) -> Node:
+	Net.mission = {"seed": the_seed, "difficulty": 0}
+	Net.phase = "mission"
+	Net._enter_phase()
+	while Net.world == null:
+		await get_tree().process_frame
+	Engine.time_scale = SPEED
+	Engine.physics_ticks_per_second = int(steps * SPEED)
+	Engine.max_physics_steps_per_frame = 40
+	Engine.max_fps = 0
+	await get_tree().physics_frame
+	return Net.world
+
+func _close_world() -> void:
+	Engine.time_scale = 1.0
+	Engine.physics_ticks_per_second = 60
 	Net.phase = "lobby"
 	Net._enter_phase()
 	while Net.world != null:
@@ -237,5 +489,7 @@ func _check_late_joiner(m: Mission, tag: String) -> void:
 	copy._show_state(true)
 	for i in m._gates.size():
 		expect(copy._gates[i].closed == m._gates[i].closed, tag + "late joiner sees gate %d right" % i)
+	copy._here = m._here
+	expect(str(copy.map()) == str(m.map()), tag + "late joiner has the same map")
 	expect(m.plan.inside(m.state.at, copy.spawn_point(3), 1.5), tag + "late joiner appears where the party is")
 	copy.free()

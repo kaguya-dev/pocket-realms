@@ -5,14 +5,18 @@ extends Node3D
 ## whenever it changes, and is enough on its own for a player who joins midway.
 
 const TICK := 0.2
-const ARRIVE := 3.6          ## how far onto an island you walk before its fight starts
+const ARRIVE := 3.6          ## how far onto an island you walk to count as being in the room
+const LEAVE := 2.2           ## and how close to the rim before you don't any more
 const CONFETTI := [Color("ff7eb0"), Color("ffc53d"), Color("2bb8ae"), Color("fff0d2")]
 
 var world: Node
 var plan: LevelPlan
-## text, goal, boss, stage and stages are for the HUD. The rest: `at` = island to appear on,
-## `fight` = island being fought on or -1, `closed` = gates, `opened`/`locked` = chests, `broken` = crates.
-var state := {"text": "", "goal": null, "boss": -1, "stage": 0, "stages": LevelPlan.FIGHTS + 1, "at": 0, "fight": -1,
+## text, goal, boss, stage, stages and waiting are for the HUD; every PC writes `text` in its own
+## language from `say`, [format, values...]. `next` = room the party has to beat or reach,
+## `at` = island to appear on, `fight` = island being fought on or -1, `visited` = islands someone
+## has set foot on, `closed` = gates, `opened`/`locked` = chests, `broken` = crates.
+var state := {"text": "", "say": [], "goal": null, "boss": -1, "stage": 0, "stages": LevelPlan.FIGHTS + 1, "next": 1, "at": 0, "fight": -1,
+	"waiting": null, "fallen": false, "visited": [0], "guarded": false,
 	"wave": 0, "waves": 0, "closed": [], "opened": [], "locked": [], "broken": [], "rested": false}
 
 var _gates: Array[LevelGate] = []
@@ -21,20 +25,21 @@ var _crates: Array[LevelCrate] = []
 var _shrine: Node3D
 var _seen_state := false
 var _boss_music := false
+var _outlines: Array[PackedVector2Array] = []      ## for the map
+var _here := 0                ## the last room the local player stood in
 
 # Host only.
 var _running := false
-var _next := 1                ## island the party has to reach
 var _tick := 0.0
 var _queue: Array = []        ## kinds still to appear in this wave
 var _spawn_wait := 0.0
 var _between := 0.0           ## pause before the next wave
 var _foes := {}               ## id -> true: this fight's enemies
 var _guards := {}             ## the same for the treasure island
-var _guards_called := false
 var _still := {}              ## id -> [position, health, seconds without change]
 var _astray := {}             ## player id -> seconds spent outside a running fight
-var _gate_wait := -1.0
+var _in_room := {}            ## player id -> true: standing in the room that is next
+var _beyond := {}             ## player id -> seconds spent somewhere still locked
 var _later: Array = []        ## [seconds, callable]
 var _last_acts := {}          ## player id -> when they last swung or used a gadget
 
@@ -51,15 +56,20 @@ func setup(the_world: Node) -> void:
 		_crates.append(LevelCrate.new(info))
 		add_child(_crates[-1])
 	_build_shrine()
-	# Ways out of a fight island stay shut until it is cleared.
+	# Ways onward stay shut until the room before them is beaten.
 	for i in plan.gates.size():
-		var gate: Dictionary = plan.gates[i]
-		if gate.to > gate.island and plan.islands[gate.island].kind == "fight":
+		if plan.gates[i].onward:
 			state.closed.append(i)
+	for island in plan.islands:
+		var outline := PackedVector2Array()
+		for i in 48:
+			var p: Vector3 = island.center + LevelPlan.rim(island, TAU * i / 48.0)
+			outline.append(Vector2(p.x, p.z))
+		_outlines.append(outline)
 	for i in plan.chests.size():
 		if plan.chests[i].grand:
 			state.locked.append(i)
-	state.text = "Follow the path to " + plan.islands[1].name
+	_say("Follow the path to %s", [plan.islands[1].name])
 	state.goal = _goal(1)
 	_show_state(true)
 
@@ -102,6 +112,7 @@ func apply_state(new_state: Dictionary) -> void:
 	var first := not _seen_state
 	_seen_state = true
 	state = new_state
+	_write_text()
 	_show_state(first and not Net.is_host())
 	# Someone who joins midway was placed at the start before this message arrived.
 	if first and not Net.is_host() and state.at > 0 and world.local_player():
@@ -110,18 +121,77 @@ func apply_state(new_state: Dictionary) -> void:
 func on_event(kind: String, data: Array) -> void:
 	match kind:
 		"mission_wave":
-			Sound.play("wave_start")
-			world.hud.toast("Last wave!" if data[0] == data[1] else "Wave %d of %d" % data)
+			if data[0] > 1:
+				Sound.play("wave_start")
+			world.hud.toast(tr("Last wave!") if data[0] == data[1] else tr("Wave %d of %d") % data)
+		"mission_room": Sound.play("room_start")
+		"mission_wait": Sound.play("room_wait")
 		"mission_foe":
 			Sound.play("foe_spawn", data[0])
 			Fx.dust(world, data[0], Color("d8c4f0"), 12, 0.5)
 		"mission_clear": _celebrate(data[0])
 		"mission_rest": _show_rest()
 		"mission_crate": _crates[data[0]].smash()
-		"mission_guards": world.hud.toast("The treasure is guarded!")
+		"mission_guards": world.hud.toast(tr("The treasure is guarded!"))
 		"mission_pull":
 			if world.players.has(data[0]):
 				_move_player(world.players[data[0]], data[1])
+
+# --- Everyone: words and map -------------------------------------------------------------------
+
+func _say(format: String, values := []) -> void:
+	state.say = [format] + values
+	_write_text()
+
+func _write_text() -> void:
+	if state.waiting != null:
+		var count := [state.waiting.here, state.waiting.need]
+		state.text = (tr("Help your fallen friend up first: %d of %d here") if state.fallen else tr("Waiting for everyone: %d of %d here")) % count
+	elif state.say:
+		var values: Array = state.say.slice(1).map(func(v): return tr(v) if v is String else v)
+		state.text = tr(state.say[0]) % values if values else tr(state.say[0])
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and plan:
+		_write_text()
+
+## Everything the map shows. Guests know the layout from the seed and the rest from `state`.
+func map() -> Dictionary:
+	var me: Player = world.local_player()
+	if me:
+		for i in plan.islands.size():
+			if plan.inside(i, me.global_position):
+				_here = i
+	var rooms := []
+	for i in plan.islands.size():
+		var status := _room_status(i)
+		rooms.append({"center": plan.islands[i].center, "outline": _outlines[i], "kind": plan.islands[i].kind,
+			"name": tr(_room_name(i)) if status != "unknown" else "", "status": "here" if i == _here else status})
+	var bridges := []
+	for b in plan.bridges:
+		bridges.append({"from": b.from, "to": b.to, "open": not state.closed.any(func(g):
+			return plan.gates[g].island in [b.a, b.b] and plan.gates[g].to in [b.a, b.b])})
+	var chests := []
+	for i in plan.chests.size():
+		if plan.chests[i].island in state.visited:
+			chests.append({"pos": plan.chests[i].pos, "opened": i in state.opened})
+	return {"rooms": rooms, "bridges": bridges, "chests": chests, "goal": state.goal}
+
+func _room_name(island: int) -> String:
+	return plan.islands[island].name if plan.islands[island].name else "Start"
+
+func _room_status(island: int) -> String:
+	if island == plan.side:
+		var host: int = plan.islands[island].exits[0].to
+		if state.guarded and state.locked.is_empty():
+			return "beaten"
+		return "open" if host < state.next else "locked" if host == state.next else "unknown"
+	if island < state.next or state.stage == state.stages:
+		return "beaten"
+	# While a room is being fought in, the one behind it is the next one: seen, but shut.
+	if island == state.next:
+		return "open"
+	return "locked" if island == state.next + 1 and state.fight == state.next else "unknown"
 
 # --- Everyone: showing the state ----------------------------------------------------------------
 
@@ -140,7 +210,7 @@ func _show_state(instant: bool) -> void:
 		Sound.music("boss")
 
 func _celebrate(island: int) -> void:
-	world.hud.toast(plan.islands[island].name + " is clear!")
+	world.hud.toast(tr("%s is clear!") % tr(plan.islands[island].name))
 	for i in plan.gates.size():
 		if plan.gates[i].island != island:
 			continue
@@ -150,7 +220,7 @@ func _celebrate(island: int) -> void:
 
 func _show_rest() -> void:
 	Sound.play("checkpoint", _shrine.global_position)
-	world.hud.toast("All wound up again!")
+	world.hud.toast(tr("All wound up again!"))
 	Fx.ring(world, _shrine.global_position, 7.0, Color("ff9ec4"))
 	Fx.star(world, _shrine.global_position + Vector3.UP * 3.0, 4.5, Color("ffc53d"))
 	var turn: Node3D = _shrine.get_node("Turn")
@@ -202,17 +272,85 @@ func _host_tick() -> void:
 	_forget_lost(_foes)
 	_forget_lost(_guards)
 	_touch_chests()
+	_note_visits()
 	if state.fight == -1:
-		if _next < plan.arena + 1 and _anyone_on(_next, ARRIVE):
-			_arrive(_next)
+		_guard_locked_rooms()
+		_watch_room()
 	else:
-		_gather_party()
+		_bring_back_strays()
 		_run_waves()
 	_watch_guards()
 	_unstick(_foes, state.fight)
 
 func _anyone_on(island: int, margin: float) -> bool:
 	return world.host_targets().any(func(t): return t.pos.y > -1.0 and plan.inside(island, t.pos, margin))
+
+func _note_visits() -> void:
+	for i in plan.islands.size():
+		if not i in state.visited and _anyone_on(i, 1.0):
+			state.visited.append(i)
+			_send()
+
+## A fight begins only when every connected player stands in the room. The checkpoint, which
+## heals and revives, is happy with anyone.
+func _watch_room() -> void:
+	if plan.islands[state.next].kind == "rest":
+		if _anyone_on(state.next, ARRIVE):
+			_arrive(state.next)
+		return
+	var newcomers := false
+	var fallen := false
+	for id in world.sheets:
+		var s: Dictionary = world.sheets[id]
+		fallen = fallen or s.down
+		var there: bool = not s.down and s.pos.y > -1.0 and plan.inside(state.next, s.pos, LEAVE if _in_room.has(id) else ARRIVE)
+		if there and not _in_room.has(id):
+			_in_room[id] = true
+			newcomers = true
+		elif not there:
+			_in_room.erase(id)
+	for id in _in_room.keys():
+		if not world.sheets.has(id):
+			_in_room.erase(id)
+	var here := _in_room.size()
+	var need: int = world.sheets.size()
+	if here == need and need > 0:
+		_in_room.clear()
+		state.waiting = null
+		state.fallen = false
+		_arrive(state.next)
+		return
+	var waiting: Variant = {"here": here, "need": need} if here > 0 else null
+	if waiting != state.waiting or fallen != state.fallen:
+		state.waiting = waiting
+		state.fallen = fallen
+		_write_text()
+		_send()
+		if newcomers:
+			Net.world_event.rpc("mission_wait", [])
+
+## The gates already stop people. This makes sure that whatever trick gets somebody past one,
+## they end up back with the party.
+func _guard_locked_rooms() -> void:
+	for id in world.sheets:
+		var pos: Vector3 = world.sheets[id].pos
+		var wrong := _past_shut_gate(pos)
+		for i in plan.islands.size():
+			if plan.inside(i, pos) and (i > state.next if i != plan.side else _room_status(i) in ["locked", "unknown"]):
+				wrong = true
+		_beyond[id] = _beyond.get(id, 0.0) + TICK if wrong and pos.y > -3.0 else 0.0
+		if _beyond[id] > 0.3:
+			_beyond[id] = 0.0
+			_pull_in(id)
+
+func _past_shut_gate(pos: Vector3) -> bool:
+	for i in state.closed:
+		var gate: Dictionary = plan.gates[i]
+		var off: Vector3 = pos - gate.pos
+		var out := LevelPlan.toward(gate.angle)
+		if off.dot(out) > 0.4 and off.dot(out) < 9.0 and absf(off.dot(out.cross(Vector3.UP))) < 1.7:
+			return true
+	return false
 
 func _arrive(island: int) -> void:
 	state.at = island
@@ -222,12 +360,13 @@ func _arrive(island: int) -> void:
 			state.wave = 0
 			state.waves = plan.islands[island].waves.size()
 			state.goal = null
-			_gate_wait = 3.5
-			_next_wave(1.0)
+			_shut_room()
+			_next_wave(1.2)
 		"rest":
-			_next = plan.arena
+			state.next = plan.arena
 			state.rested = true
-			state.text = "The boss waits ahead. Ready?"
+			_open_room(island)
+			_say("The boss waits ahead. Ready?")
 			state.goal = _goal(plan.arena)
 			for id in world.sheets:
 				if world.sheets[id].down:
@@ -238,37 +377,31 @@ func _arrive(island: int) -> void:
 		"arena":
 			state.fight = island
 			state.goal = null
-			state.text = "Here it comes!"
-			_gate_wait = 3.5
+			_say("Here it comes!")
+			_shut_room()
 			_in(2.0, _call_boss)
 	_send()
 
-## Once everyone is in (or after a few seconds) the gate shuts, and latecomers are brought along.
-func _gather_party() -> void:
-	var outside := []
+func _shut_room() -> void:
+	for i in plan.gates.size():
+		if plan.gates[i].island == state.fight and not i in state.closed:
+			state.closed.append(i)
+	_astray.clear()
+	Net.world_event.rpc("mission_room", [state.fight])
+
+func _open_room(island: int) -> void:
+	state.closed = state.closed.filter(func(i): return plan.gates[i].island != island)
+
+## Once a fight runs, anyone who ends up outside it for a while is brought back in.
+func _bring_back_strays() -> void:
 	for id in world.sheets:
 		var pos: Vector3 = world.sheets[id].pos
-		if plan.inside(state.fight, pos, 1.6) and pos.y > -3.0:
+		# The rim is part of the room; only being off the island counts.
+		if plan.inside(state.fight, pos, -0.3) and pos.y > -3.0 and not _past_shut_gate(pos):
 			_astray.erase(id)
-		else:
-			_astray[id] = _astray.get(id, 0.0) + TICK
-			outside.append(id)
-	if _gate_wait > 0.0:
-		_gate_wait -= TICK
-		if not outside.is_empty() and _gate_wait > 0.0:
-			return
-		_gate_wait = -1.0
-		for i in plan.gates.size():
-			if plan.gates[i].island == state.fight and not i in state.closed:
-				state.closed.append(i)
-		for id in outside:
-			_pull_in(id)
-		_send()
-		return
-	for id in outside:
-		# The rim is part of the arena; only being off the island for a while counts.
-		var on_rim: bool = plan.inside(state.fight, world.sheets[id].pos, -0.3)
-		if _astray[id] > 2.0 and not on_rim:
+			continue
+		_astray[id] = _astray.get(id, 0.0) + TICK
+		if _astray[id] > 2.0:
 			_pull_in(id)
 
 func _pull_in(id: int) -> void:
@@ -283,7 +416,7 @@ func _next_wave(pause: float) -> void:
 	state.wave += 1
 	_between = pause
 	_queue = _wave_kinds(plan.islands[state.fight].waves[state.wave - 1])
-	state.text = "Beat the toys! Wave %d of %d" % [state.wave, state.waves]
+	_say("Beat the toys! Wave %d of %d", [state.wave, state.waves])
 	Net.world_event.rpc("mission_wave", [state.wave, state.waves])
 
 ## Bigger parties face more small foes; their health already grows with the party.
@@ -348,10 +481,10 @@ func _clear_island() -> void:
 	var done: int = state.fight
 	state.fight = -1
 	state.stage += 1
-	state.closed = state.closed.filter(func(i): return plan.gates[i].island != done)
-	_next = done + 1
-	state.goal = _goal(_next)
-	state.text = "Take a breather at %s" % plan.islands[_next].name if _next == plan.rest else "On to " + plan.islands[_next].name
+	_open_room(done)
+	state.next = done + 1
+	state.goal = _goal(state.next)
+	_say("Take a breather at %s" if state.next == plan.rest else "On to %s", [plan.islands[state.next].name])
 	_astray.clear()
 	Net.world_event.rpc("mission_clear", [done])
 	_send()
@@ -391,12 +524,12 @@ func _call_boss() -> void:
 	Net.world_event.rpc("mission_foe", [plan.boss_spot])
 	var boss: Enemy = world.spawn_enemy("boss", plan.boss_spot + Vector3.UP * 0.1)
 	state.boss = boss.id
-	state.text = "Defeat " + str(boss.data.name)
+	_say("Defeat %s", [boss.data.name])
 	_send()
 
 func _win() -> void:
 	state.stage = state.stages
-	state.text = "You did it!"
+	_say("You did it!")
 	_send()
 	# Everyone gets to see the ending: friends stand up, leftover foes fall over.
 	for id in world.sheets:
@@ -424,11 +557,11 @@ func _touch_chests() -> void:
 			_in(0.4 + n * 0.5, func(): world.host_give_loot(info.pos + Vector3.UP * 0.5, func(stats): return Loot.from_chest(world.level, stats.gold_find)))
 
 func _watch_guards() -> void:
-	if plan.side == -1 or (_guards_called and state.locked.is_empty()):
+	if plan.side == -1 or (state.guarded and state.locked.is_empty()):
 		return
-	if not _guards_called:
+	if not state.guarded:
 		if state.fight == -1 and _anyone_on(plan.side, 2.6):
-			_guards_called = true
+			state.guarded = true
 			Net.world_event.rpc("mission_guards", [])
 			for kind in _wave_kinds(plan.islands[plan.side].waves[0]):
 				_guards[_spawn(kind, plan.side).id] = true
