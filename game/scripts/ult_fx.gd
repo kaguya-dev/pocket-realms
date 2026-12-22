@@ -4,7 +4,7 @@ class_name UltFx
 static func show(world: Node, player: Player, cls: String, pos: Vector3, aim: Vector3) -> void:
 	var color := Color(GameData.classes()[cls].color)
 	Fx.star(world, world.bent(pos) + Vector3.UP * 1.4, 5.0, color)
-	Fx.pop_text(world, world.bent(pos) + Vector3.UP, GameData.classes()[cls].ultimate.name + "!", color.lightened(0.3), 92)
+	Fx.pop_text(world, world.bent(pos) + Vector3.UP, TranslationServer.translate(GameData.classes()[cls].ultimate.name) + "!", color.lightened(0.3), 92)
 	world.camera.punch(18.0)
 	match cls:
 		"guard":

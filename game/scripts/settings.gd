@@ -32,6 +32,8 @@ func _ready() -> void:
 		if arg.begins_with("--autopilot="):
 			_keep = false
 	_data = _defaults()
+	if "--portuguese" in OS.get_cmdline_user_args():      # for test pictures
+		_data.language = "pt_BR"
 	if _keep and not _load():
 		_data.merge(PRESETS[_data.preset], true)
 		_adopt_old_volumes()

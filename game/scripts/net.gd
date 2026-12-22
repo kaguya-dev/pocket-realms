@@ -71,7 +71,7 @@ func host() -> String:
 	var peer := ENetMultiplayerPeer.new()
 	# A few spare connections, so a fifth player gets a proper "game is full" message.
 	if peer.create_server(PORT, MAX_PLAYERS + 3) != OK:
-		return "Couldn't host: port %d is already in use on this PC." % PORT
+		return tr("Couldn't host: port %d is already in use on this PC.") % PORT
 	stop_search()
 	multiplayer.multiplayer_peer = peer
 	active = true
@@ -126,7 +126,7 @@ func _on_peer_left(id: int) -> void:
 		var who: String = players[id].name
 		players.erase(id)
 		_sync_players.rpc(players)
-		_notice.rpc(who + " left")
+		_notice.rpc("%s left", who)
 
 static func clean_name(text: String) -> String:
 	var out := ""
@@ -154,7 +154,7 @@ func _register(version: int, player_name: String, loadout: Dictionary) -> void:
 	players[id] = {"name": who, "slot": slot, "ready": false, "loadout": Loadout.clean(loadout)}
 	_set_phase.rpc_id(id, phase, mission)
 	_sync_players.rpc(players)
-	_notice.rpc(who + " joined")
+	_notice.rpc("%s joined", who)
 
 @rpc("authority", "call_remote", "reliable")
 func _reject(reason: String) -> void:
@@ -247,8 +247,8 @@ func _ask_loadouts() -> void:
 	_send_loadout()
 
 @rpc("authority", "call_local", "reliable")
-func _notice(text: String) -> void:
-	notice.emit(text)
+func _notice(format: String, who: String) -> void:
+	notice.emit(tr(format).replace("%s", who))
 
 # --- Gameplay messages ---------------------------------------------------------------
 

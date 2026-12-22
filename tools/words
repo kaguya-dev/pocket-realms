@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""Lists English text in the game that has no Portuguese yet (game/data/pt_BR.json). Some hits are code, not text."""
+import glob, json, os, re
+os.chdir(os.path.join(os.path.dirname(__file__), "..", "game"))
+pt = json.load(open("data/pt_BR.json"))
+code = re.compile(r"^(res://|user://|[a-z_0-9:.%/-]+$|[A-Z][A-Za-z0-9]+(_[A-Za-z0-9]+)+$|[0-9a-f]{6}$)")
+nodes = set("Idle Head Cape Hat Body ArmLeft ArmRight LegLeft LegRight Cloak Hood Player SFX Master Music".split())
+def missing(t): return len(t) > 1 and re.search("[A-Za-z]{2}", t) and t not in pt and not code.match(t) and t not in nodes and not re.fullmatch(r"(?:[A-Z][a-z]+){2,}(3D)?", t)
+for f in ("items", "abilities", "consumables", "classes", "enemies"):
+    def walk(o):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if k in ("name", "text") and isinstance(v, str):
+                    if missing(v): print(f"data/{f}.json: {v}")
+                else: walk(v)
+        elif isinstance(o, list): [walk(v) for v in o]
+    walk(json.load(open(f"data/{f}.json")))
+looks = json.load(open("data/looks.json"))
+for group in ("parts", "colors"):
+    for options in looks[group].values():
+        for o in options:
+            if missing(o[1]): print("data/looks.json:", o[1])
+for f in sorted(glob.glob("scripts/*.gd")):
+    for n, line in enumerate(open(f), 1):
+        line = line.split("##")[0]
+        if re.search(r"push_|print\(|preload|assert|find_children", line): continue
+        for m in re.finditer(r'"((?:[^"\\]|\\.)*)"', line):
+            if missing(m[1]): print(f"{f}:{n}: {m[1]}")

@@ -159,6 +159,10 @@ func _draw_name(room: Dictionary) -> void:
 	var beside := [Vector2(box.end.x + 9, middle.y), Vector2(box.position.x - 9 - wide, middle.y), Vector2(middle.x, box.end.y + 5), Vector2(middle.x, box.position.y - 5 - area.y)]
 	if box.get_center().x > (size.x - LEGEND) / 2.0:
 		beside = [beside[1], beside[0], beside[2], beside[3]]
+	for i in range(1, 6):
+		for by in [i * 14.0, i * -14.0]:
+			beside.append(beside[0] + Vector2(0, by))
+			beside.append(beside[1] + Vector2(0, by))
 	var taken: Array = map.rooms.filter(func(r): return r != room).map(_box_of) + _names
 	var paper := Rect2(16, 16, size.x - LEGEND - 28, size.y - 32)
 	var free := beside.filter(func(at): return paper.encloses(Rect2(at, area)) and not taken.any(func(r): return r.intersects(Rect2(at, area))))
@@ -166,7 +170,7 @@ func _draw_name(room: Dictionary) -> void:
 	for i in words.size():
 		var w := _width(words[i], 16)
 		# Lines lean against their island.
-		var indent := wide - w if at == Vector2(box.position.x - 9 - wide, middle.y) else 0.0
+		var indent := wide - w if is_equal_approx(at.x, box.position.x - 9 - wide) else 0.0
 		_write(self, words[i], Rect2(at + Vector2(indent, i * 18.0), Vector2(w, 18)), 16, UiKit.INK)
 	_names.append(Rect2(at, area))
 

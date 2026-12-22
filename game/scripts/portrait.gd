@@ -54,6 +54,8 @@ func _init(loadout: Dictionary, color: Color, size_px: float) -> void:
 func _settle(visual: CharacterVisual) -> void:
 	await ready
 	for i in 3:
+		if not is_inside_tree():
+			return
 		await get_tree().process_frame
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	visual.process_mode = Node.PROCESS_MODE_DISABLED

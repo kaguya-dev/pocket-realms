@@ -504,7 +504,7 @@ func _player_event(kind: String, player: Player, d: Array) -> void:
 				hud.hurt_flash()
 		"down":
 			Sound.play("down", player.global_position)
-			hud.toast("%s needs winding up!" % Net.players[player.id].name)
+			hud.toast(tr("%s needs winding up!") % Net.players[player.id].name)
 		"revive":
 			Sound.play("revive", player.global_position)
 			Fx.sparkle(self, player.global_position, Color("ffc53d"))

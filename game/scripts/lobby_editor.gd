@@ -12,7 +12,7 @@ const GROUPS := [["face", "Face"], ["clothes", "Clothes"], ["extras", "Extras"],
 const ROWS := {
 	"face": [["hair", "Hair", ["hair_color"]], ["beard", "Beard", []], ["eyes", "Eyes", []], ["mood", "Mood", []], ["", "Skin", ["skin"]]],
 	"clothes": [["hat", "Hat", ["hat_color"]], ["top", "Top", ["top_color"]], ["legs", "Legs", ["legs_color", "boots_color"]], ["cape", "Cape", ["cape_color"]]],
-	"extras": [["face", "Face", []], ["neck", "Neck", []], ["back", "Back", []], ["horns", "Ears", []], ["", "Colour", ["extra_color"]], ["key", "Key", ["key_color"]]],
+	"extras": [["face", "Face", []], ["neck", "Neck", []], ["back", "On the back", []], ["horns", "Ears", []], ["", "Colour", ["extra_color"]], ["key", "Key", ["key_color"]]],
 	"body": [["height", "Height", []], ["shape", "Shape", []], ["head_size", "Head", []]],
 }
 const FRAMES := {"hair": "head", "beard": "head", "eyes": "head", "mood": "head", "skin": "head", "hair_color": "head", "hat": "hat", "hat_color": "hat",
