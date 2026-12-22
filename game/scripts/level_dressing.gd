@@ -69,6 +69,7 @@ func _flush(island: Dictionary, shadows: bool) -> void:
 		node.multimesh = multi
 		node.position = island.center
 		if not shadows:
+			Settings.thin_out(multi)
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		realm.add_child(node)
 	_batches.clear()

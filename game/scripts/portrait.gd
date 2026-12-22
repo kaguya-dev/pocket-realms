@@ -1,6 +1,6 @@
 class_name Portrait
 extends Control
-## A round, live portrait of a hero. The ring around it refills as the dodge winds up.
+## A round portrait of a hero, photographed once. The ring around it refills as the dodge winds up.
 
 const EVERY := 0.05      ## seconds between pictures; an idle face needs no more
 var ring := 1.0
@@ -48,6 +48,15 @@ func _init(loadout: Dictionary, color: Color, size_px: float) -> void:
 	_face.material = ShaderMaterial.new()
 	_face.material.shader = preload("res://shaders/hud_portrait.gdshader")
 	add_child(_face)
+	_settle(visual)
+
+## A second small 3D view costs real time every frame, so the picture stops once the pose is right.
+func _settle(visual: CharacterVisual) -> void:
+	await ready
+	for i in 3:
+		await get_tree().process_frame
+	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	visual.process_mode = Node.PROCESS_MODE_DISABLED
 
 func _process(delta: float) -> void:
 	queue_redraw()

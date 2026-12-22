@@ -29,10 +29,11 @@ func setup(world: Node, id: int, look: String, from: Vector3, dir: Vector3, spee
 	_lob = lob
 	position = from
 	var color := Color(LOOKS[_look][0])
-	var mat: ShaderMaterial = Toy.solid(color, 0.9).duplicate()
-	if _look.begins_with("spark"):
-		mat.set_shader_parameter("glow", 1.4)
-	_ball.mesh = Fx.ball(LOOKS[_look][1], mat)
+	_ball.mesh = Fx._once(["shot", _look], func():
+		var mat: ShaderMaterial = Toy.solid(color, 0.9).duplicate()
+		if _look.begins_with("spark"):
+			mat.set_shader_parameter("glow", 1.4)
+		return Fx.ball(LOOKS[_look][1], mat))
 	add_child(_ball)
 	if _look == "bomb":
 		_ball.add_child(Toy.wind_up_key(Color("ffc53d")))

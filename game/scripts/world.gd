@@ -40,7 +40,7 @@ func _ready() -> void:
 	add_child(mission)
 	add_child(hud)
 	hud.setup(self)
-	Iris.open_on(self)
+	Iris.open_on(self, Warmup.mission.bind(self))
 	Net.players_changed.connect(_match_players)
 	Net.notice.connect(hud.toast)
 	Net.mission_over.connect(_on_mission_over)
@@ -402,7 +402,7 @@ func host_enemy_died(enemy: Enemy) -> void:
 
 func _add_enemy(id: int, kind: String, pos: Vector3) -> Enemy:
 	var info: Dictionary = GameData.enemies()[kind]
-	var enemy: Enemy = load(info.script).new() if info.has("script") else Enemy.new()
+	var enemy: Enemy = Toy.kept(info.script).new() if info.has("script") else Enemy.new()
 	enemy.world = self
 	enemy.setup(id, kind, pos)
 	enemies[id] = enemy

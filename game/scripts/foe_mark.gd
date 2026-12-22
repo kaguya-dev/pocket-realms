@@ -9,6 +9,8 @@ extends Node3D
 const DANGER := Color("ff4b4b")
 const HOT := Color("ffd23f")
 
+static var _made := {}
+
 var _shape := ""
 var _a := 1.0
 var _b := 1.0
@@ -27,6 +29,25 @@ func _init(shape: String, a: float, b: float, seconds: float) -> void:
 func _ready() -> void:
 	position.y += 0.07
 	var frame := MeshInstance3D.new()
+	# Circles and fans come in a few sizes, so they are kept. Every lane has its own length.
+	var key := [_shape, _a, _b]
+	var made: Array = _made.get(key, [])
+	if made.is_empty():
+		made = _build()
+		if _shape != "lane":
+			_made[key] = made
+	frame.mesh = made[0]
+	frame.material_override = Toy.shared_flat(Color.WHITE)
+	add_child(frame)
+	_fill.mesh = made[1]
+	_fill.material_override = _fill_mat
+	add_child(_fill)
+	_grow(0.0)
+	scale = Vector3(0.7, 1, 0.7)
+	create_tween().tween_property(self, "scale", Vector3.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## The frame and the part that fills up.
+func _build() -> Array:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_patch(st, 0.0, 1.0, 0.0, 1.0, Color("ff4460", 0.62))
@@ -34,18 +55,11 @@ func _ready() -> void:
 		_chevrons(st)
 	_border(st, 0.0, 0.2, Color("fff0d2"))
 	_border(st, -0.13, 0.13, Fx.INK)
-	frame.mesh = st.commit()
-	frame.material_override = Toy.flat(Color.WHITE)
-	add_child(frame)
+	var frame := st.commit()
 	st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_patch(st, 0.0, 1.0, 0.0, 1.0, Color.WHITE)
-	_fill.mesh = st.commit()
-	_fill.material_override = _fill_mat
-	add_child(_fill)
-	_grow(0.0)
-	scale = Vector3(0.7, 1, 0.7)
-	create_tween().tween_property(self, "scale", Vector3.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return [frame, st.commit()]
 
 func _process(delta: float) -> void:
 	if _done:

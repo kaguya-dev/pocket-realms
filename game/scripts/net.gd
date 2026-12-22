@@ -49,8 +49,7 @@ func _ready() -> void:
 	multiplayer.server_disconnected.connect(func(): leave("The host closed the game."))
 	multiplayer.peer_disconnected.connect(_on_peer_left)
 
-## Desktops slow hidden windows down to about 1 frame per second through vsync. The host runs
-## the game for everyone, so it must keep its pace while the window is in the background.
+## A hidden window must keep its pace, because the host runs the game for everyone.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		set_background(true)
@@ -58,8 +57,7 @@ func _notification(what: int) -> void:
 		set_background(false)
 
 func set_background(on: bool) -> void:
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if on else DisplayServer.VSYNC_ENABLED)
-	Engine.max_fps = 60 if on else 120
+	Settings.set_background(on)
 
 func is_host() -> bool:
 	return active and multiplayer.is_server()

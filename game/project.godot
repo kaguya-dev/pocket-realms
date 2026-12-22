@@ -6,12 +6,12 @@ config/name="Pocket Realms"
 config/version="0.2.0"
 run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
-run/max_fps=120
 
 [autoload]
 Controls="*res://scripts/controls.gd"
 Words="*res://scripts/words.gd"
 Profile="*res://scripts/profile.gd"
+Settings="*res://scripts/settings.gd"
 Sound="*res://scripts/sound.gd"
 Net="*res://scripts/net.gd"
 Autopilot="*res://dev/autopilot.gd"
@@ -26,6 +26,11 @@ window/stretch/aspect="expand"
 3d_physics/layer_1="world"
 3d_physics/layer_2="players"
 3d_physics/layer_3="enemies"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/max_physics_steps_per_frame=4
 
 [rendering]
 anti_aliasing/quality/msaa_2d=2

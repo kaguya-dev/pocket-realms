@@ -136,6 +136,10 @@ func add_atmosphere(with_clouds := true) -> void:
 	sun.directional_shadow_max_distance = 48.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sun)
+	var dress := func(): Settings.dress_light(env, sun)
+	dress.call()
+	Settings.changed.connect(dress)
+	tree_exited.connect(func(): Settings.changed.disconnect(dress), CONNECT_ONE_SHOT)
 
 	var back := DirectionalLight3D.new()
 	back.rotation_degrees = Vector3(-25, 190, 0)

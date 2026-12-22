@@ -4,31 +4,23 @@ class_name Fx
 const WORDS := ["BOP!", "BONK!", "POW!", "CLONK!", "WHACK!"]
 const INK := Color("3b2140")
 
+static var _meshes := {}     ## shapes stay the same, so they are built once
+
+static func _once(key: Array, build: Callable) -> Mesh:
+	if not _meshes.has(key):
+		_meshes[key] = build.call()
+	return _meshes[key]
+
 static func slash(owner: Node3D, yaw: float, reach: float, arc_deg: float, reverse: bool, delay: float, heavy: bool) -> void:
 	# A fat tapered swoosh with an ink edge, like a brush stroke.
-	var arc := deg_to_rad(arc_deg)
 	var fill := Color("ffc53d") if heavy else Color("fff6df")
 	var root := Node3D.new()
 	root.position.y = 0.95
 	owner.add_child(root)
 	var mats: Array[ShaderMaterial] = []
 	for layer in [[INK, 0.09, 0.0], [fill, 0.0, 0.02]]:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var steps := 24
-		for i in steps:
-			var quad := []
-			for t: float in [float(i) / steps, float(i + 1) / steps]:
-				var a: float = (t - 0.5) * arc * (-1.0 if reverse else 1.0)
-				var dir := Vector3(sin(a), 0, cos(a))
-				var half: float = pow(sin(clampf(t * 0.93, 0.0, 1.0) * PI), 0.8) * lerpf(0.2, 0.5, t) + layer[1]
-				quad.append(dir * (reach * 0.8 - half) + Vector3.UP * layer[2])
-				quad.append(dir * (reach * 0.8 + half) + Vector3.UP * layer[2])
-			for k: int in [0, 1, 2, 2, 1, 3]:
-				st.set_color(Color.WHITE)
-				st.add_vertex(quad[k])
 		var mesh := MeshInstance3D.new()
-		mesh.mesh = st.commit()
+		mesh.mesh = _once(["slash", reach, arc_deg, reverse, layer[1]], _slash_mesh.bind(reach, arc_deg, reverse, layer[1], layer[2]))
 		var mat := Toy.flat(layer[0])
 		mat.render_priority = 1 if layer[2] > 0 else 0
 		mats.append(mat)
@@ -46,11 +38,30 @@ static func slash(owner: Node3D, yaw: float, reach: float, arc_deg: float, rever
 			m.set_shader_parameter("tint", Color(m.get_shader_parameter("tint"), a)), 1.0, 0.0, 0.12)
 	tw.tween_callback(root.queue_free)
 
+static func _slash_mesh(reach: float, arc_deg: float, reverse: bool, extra: float, lift: float) -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps := 24
+	for i in steps:
+		var quad := []
+		for t: float in [float(i) / steps, float(i + 1) / steps]:
+			var a: float = (t - 0.5) * deg_to_rad(arc_deg) * (-1.0 if reverse else 1.0)
+			var dir := Vector3(sin(a), 0, cos(a))
+			var half: float = pow(sin(clampf(t * 0.93, 0.0, 1.0) * PI), 0.8) * lerpf(0.2, 0.5, t) + extra
+			quad.append(dir * (reach * 0.8 - half) + Vector3.UP * lift)
+			quad.append(dir * (reach * 0.8 + half) + Vector3.UP * lift)
+		for k: int in [0, 1, 2, 2, 1, 3]:
+			st.set_color(Color.WHITE)
+			st.add_vertex(quad[k])
+	return st.commit()
+
+static var _shrink: Curve
+
 static func dust(parent: Node, pos: Vector3, color := Color("fff0d2"), amount := 10, size := 0.34) -> void:
 	var p := CPUParticles3D.new()
 	p.one_shot = true
 	p.explosiveness = 0.95
-	p.amount = amount
+	p.amount = maxi(ceili(amount * Settings.get_value("effects")), 1)
 	p.lifetime = 0.55
 	p.direction = Vector3.UP
 	p.spread = 80.0
@@ -59,13 +70,14 @@ static func dust(parent: Node, pos: Vector3, color := Color("fff0d2"), amount :=
 	p.gravity = Vector3(0, -3, 0)
 	p.damping_min = 4.0
 	p.damping_max = 6.0
-	var shrink := Curve.new()
-	shrink.add_point(Vector2(0, 0.6))
-	shrink.add_point(Vector2(0.2, 1))
-	shrink.add_point(Vector2(1, 0))
-	p.scale_amount_curve = shrink
+	if _shrink == null:
+		_shrink = Curve.new()
+		_shrink.add_point(Vector2(0, 0.6))
+		_shrink.add_point(Vector2(0.2, 1))
+		_shrink.add_point(Vector2(1, 0))
+	p.scale_amount_curve = _shrink
 	p.scale_amount_min = 0.5
-	p.mesh = ball(size * 0.5, Toy.solid(color))
+	p.mesh = _once(["ball", size * 0.5, color], ball.bind(size * 0.5, Toy.solid(color)))
 	parent.add_child(p)
 	p.global_position = pos + Vector3.UP * 0.2
 	p.emitting = true
@@ -82,9 +94,7 @@ static func ball(radius: float, material: Material) -> SphereMesh:
 
 static func star(parent: Node, pos: Vector3, size: float, color: Color) -> void:
 	var node := MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE
-	node.mesh = quad
+	node.mesh = _once(["star"], func(): return QuadMesh.new())
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/star.gdshader")
 	mat.set_shader_parameter("tint", color)
@@ -144,12 +154,13 @@ static func key_pop(parent: Node, pos: Vector3, color: Color) -> void:
 ## A flat ring that grows along the ground: shockwaves and landing blasts.
 static func ring(parent: Node, pos: Vector3, radius: float, color: Color) -> void:
 	var node := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.86
-	torus.outer_radius = 1.0
-	torus.rings = 40
-	torus.ring_segments = 6
-	node.mesh = torus
+	node.mesh = _once(["ring"], func():
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.86
+		torus.outer_radius = 1.0
+		torus.rings = 40
+		torus.ring_segments = 6
+		return torus)
 	var mat := Toy.flat(color)
 	node.material_override = mat
 	node.scale = Vector3(0.2, 0.3, 0.2)
@@ -162,8 +173,10 @@ static func ring(parent: Node, pos: Vector3, radius: float, color: Color) -> voi
 
 ## One small ball that shrinks away, for trails.
 static func puff(parent: Node, pos: Vector3, color: Color, size: float) -> void:
+	if randf() > Settings.get_value("effects"):
+		return
 	var node := MeshInstance3D.new()
-	node.mesh = ball(size, Toy.flat(color))
+	node.mesh = _once(["puff", size, color], ball.bind(size, Toy.shared_flat(color)))
 	parent.add_child(node)
 	node.global_position = pos
 	var tw := node.create_tween()

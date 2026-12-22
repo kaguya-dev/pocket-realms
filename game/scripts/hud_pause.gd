@@ -6,6 +6,8 @@ signal closed
 var _card := HudArt.panel(HudPlate.Kind.NOTE, UiKit.CREAM, Vector2(30, 18))
 var _note := UiKit.label("", 17, UiKit.MUTED)
 var _resume: Button
+var _center := CenterContainer.new()
+var _settings: SettingsPopup
 
 func _init() -> void:
 	color = Color(UiKit.INK, 0.5)
@@ -13,11 +15,10 @@ func _init() -> void:
 	visible = false
 
 func _ready() -> void:
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
+	_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_center)
 	_card.custom_minimum_size.x = 430
-	center.add_child(_card)
+	_center.add_child(_card)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 11)
 	_card.add_child(col)
@@ -25,8 +26,7 @@ func _ready() -> void:
 	_line(col, _note)
 	_resume = _add_button(col, "Keep playing", func(): closed.emit(), UiKit.TEAL, 26)
 	_resume.name = "Resume"
-	for bus in [["music", "Music"], ["sfx", "Effects"]]:
-		_add_volume(col, bus[0], bus[1])
+	_add_button(col, "Settings", _open_settings)
 	if Net.is_host():
 		_add_button(col, "Take everyone back to the lobby", func(): Net.return_to_lobby())
 		_add_button(col, "Close game for everyone", func(): Net.leave())
@@ -47,19 +47,9 @@ func _add_button(col: VBoxContainer, words: String, action: Callable, tint := Ui
 	col.add_child(b)
 	return b
 
-func _add_volume(col: VBoxContainer, bus: String, words: String) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	var name_label := UiKit.label(words, 20)
-	name_label.custom_minimum_size.x = 80
-	row.add_child(name_label)
-	var slider := HudSlider.new(float(Profile.account.volume.get(bus, 0.8)))
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.value_changed.connect(func(v: float):
-		Profile.account.volume[bus] = v
-		Sound.set_volume(bus, v))
-	row.add_child(slider)
-	col.add_child(row)
+func _open_settings() -> void:
+	_settings = SettingsPopup.new()
+	_settings.open(self, _center)
 
 func open() -> void:
 	visible = true
@@ -70,4 +60,5 @@ func open() -> void:
 func close() -> void:
 	if visible:
 		visible = false
-		Profile.save()      # keeps the volume
+		if is_instance_valid(_settings):
+			_settings.close()

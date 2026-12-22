@@ -1,0 +1,21 @@
+#!/bin/sh
+# Looks for freezes: plays a mission in a window twice, first with no shader cache at all (like a
+# fresh install), then with the cache the first run left. Takes about four minutes.
+#   tools/smooth [folder for the logs]        SIZE=1920x1080 for a full-size window
+# Everything lives in a throwaway folder; your save and your shader cache are never touched.
+cd "$(dirname "$0")/.." || exit 1
+SIZE=${SIZE:-640x360}; OUT=${1:-$(mktemp -d)}; HOME_DIR=$(mktemp -d); mkdir -p "$OUT"
+exec 9>/tmp/pocketrealms-peek.lock; flock -w 300 9 || exit 1
+Xwayland :78 -geometry $SIZE -noreset >/dev/null 2>&1 9>&- & X=$!
+trap 'kill $X 2>/dev/null; rm -rf "$HOME_DIR"' EXIT
+for _ in 1 2 3 4 5 6 7 8 9 10; do [ -S /tmp/.X11-unix/X78 ] && break; sleep 0.2; done
+export XDG_DATA_HOME="$HOME_DIR/data" XDG_CONFIG_HOME="$HOME_DIR/config" XDG_CACHE_HOME="$HOME_DIR/cache"
+export __GL_SHADER_DISK_CACHE_PATH="$HOME_DIR/driver" MESA_SHADER_CACHE_DIR="$HOME_DIR/driver"
+mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$HOME_DIR/driver"
+for run in cold warm; do
+  # Always silent.
+  DISPLAY=:78 timeout -k 2 200 tools/run --audio-driver Dummy --display-driver x11 --resolution $SIZE --position 0,0 \
+    res://dev/smooth_check.tscn -- --autopilot= --port=25600 >"$OUT/$run.log" 2>&1
+  echo "== $run cache"; grep -E 'SUMMARY|SCRIPT ERROR|ERROR:' "$OUT/$run.log" | sort | uniq -c | sort -rn | head -12
+done
+echo "every slow frame: $OUT/cold.log $OUT/warm.log"

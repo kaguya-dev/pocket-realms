@@ -20,7 +20,7 @@ var _sway := 0.0
 
 func setup(scene_path: String, show_items: Array = [], key_color := Color("ffc53d"), bend := 1.0) -> void:
 	add_child(_body)
-	var model: Node3D = load(scene_path).instantiate()
+	var model: Node3D = Toy.scene(scene_path).instantiate()
 	_body.add_child(model)
 	anim = model.find_child("AnimationPlayer", true, false)
 	anim.animation_finished.connect(func(_n): _end_one_shot())
@@ -64,7 +64,7 @@ func _swap_part(skeleton: Skeleton3D, from: int, body: int, endings: Array, bend
 	for old in _parts(self, endings):
 		old.get_parent().remove_child(old)
 		old.queue_free()
-	var donor: Node = load(GameData.heroes()[from].scene).instantiate()
+	var donor: Node = Toy.scene(GameData.heroes()[from].scene).instantiate()
 	for part: MeshInstance3D in _parts(donor, endings):
 		part.get_parent().remove_child(part)
 		part.owner = null
@@ -81,7 +81,7 @@ func _swap_extra(skeleton: Skeleton3D, from: int, body: int, endings: Array, bon
 		old.queue_free()
 	if from < 0:
 		return
-	var donor: Node = load(GameData.heroes()[from].scene).instantiate()
+	var donor: Node = Toy.scene(GameData.heroes()[from].scene).instantiate()
 	for part: MeshInstance3D in _parts(donor, endings):
 		var spot := part.transform
 		part.get_parent().remove_child(part)
@@ -133,7 +133,7 @@ func hold(item: Dictionary, bend := 1.0) -> void:
 			var holder := BoneAttachment3D.new()
 			holder.bone_name = pair[1]
 			skeleton.add_child(holder)
-			var model: Node3D = load("res://assets/items/%s.gltf" % kind[pair[0]]).instantiate()
+			var model: Node3D = Toy.scene("res://assets/items/%s.gltf" % kind[pair[0]]).instantiate()
 			holder.add_child(model)
 			var mats := Toy.paint(holder, 0.02, bend, 0.0, Color.WHITE.lerp(Color(GameData.rarity(item.rarity).color), 0.35 if item.rarity > 0 else 0.0))
 			for mat in mats:

@@ -23,13 +23,17 @@ var _lens := CameraAttributesPractical.new()
 
 func _ready() -> void:
 	far = 300.0
-	_lens.dof_blur_far_enabled = true
-	_lens.dof_blur_near_enabled = true
 	_lens.dof_blur_far_transition = 9.0
 	_lens.dof_blur_near_transition = 5.0
 	_lens.dof_blur_amount = 0.075
 	attributes = _lens
+	Settings.changed.connect(_show_blur)
+	_show_blur()
 	snap()
+
+func _show_blur() -> void:
+	_lens.dof_blur_far_enabled = Settings.get_value("blur")
+	_lens.dof_blur_near_enabled = Settings.get_value("blur")
 
 func snap() -> void:
 	if target:

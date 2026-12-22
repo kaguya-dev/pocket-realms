@@ -14,7 +14,8 @@ func _init() -> void:
 	fov = FOV
 	far = 120.0
 	var lens := CameraAttributesPractical.new()
-	lens.dof_blur_far_enabled = true
+	lens.dof_blur_far_enabled = Settings.get_value("blur")
+	Settings.changed.connect(func(): lens.dof_blur_far_enabled = Settings.get_value("blur"))
 	lens.dof_blur_far_transition = 9.0
 	lens.dof_blur_amount = 0.045
 	attributes = lens

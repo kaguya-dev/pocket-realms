@@ -35,6 +35,8 @@ func order(id: String) -> void:
 	if not id in _waiting:
 		_waiting.append(id)
 
+func busy() -> bool: return not _waiting.is_empty()
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	while true:
@@ -100,7 +102,7 @@ func _ink(picture: Texture2D) -> SubViewport:
 ## Fits a model into the frame, so short and long things end up about as big.
 func _place(view: SubViewport, model: String, id: String, turn: float, at: Vector3, fit: float) -> void:
 	var tilt := Node3D.new()
-	var thing: Node3D = load("res://assets/items/%s.gltf" % model).instantiate()
+	var thing: Node3D = Toy.scene("res://assets/items/%s.gltf" % model).instantiate()
 	tilt.add_child(thing)
 	var mesh: MeshInstance3D = tilt.find_children("*", "MeshInstance3D", true, false)[0]
 	var box := mesh.get_aabb()

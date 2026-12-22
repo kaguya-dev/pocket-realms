@@ -8,6 +8,8 @@ var _key_row := HBoxContainer.new()
 var _key_label := UiKit.label("", 19)
 var _shade := TextureRect.new()
 var _revive := 0.0
+var _drawn := -1.0
+var _says := ""
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -73,8 +75,14 @@ func show_player(me: Player, world: Node) -> void:
 		_friends.text = "Nobody is left standing, and you have no Spare Key."
 	_key_row.visible = keys > 0
 	_key_label.text = tr("to use a Spare Key (you have %d)") % keys
-	_note.size = Vector2.ZERO
-	queue_redraw()
+	# Measuring and drawing the note is slow, so only when it says something new.
+	var says := _friends.text + str(keys)
+	if says != _says:
+		_says = says
+		_note.size = Vector2.ZERO
+	if _revive != _drawn:
+		_drawn = _revive
+		queue_redraw()
 
 func _draw_ring() -> void:
 	if _revive > 0.02:
