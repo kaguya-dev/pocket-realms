@@ -21,6 +21,8 @@ func _ready() -> void:
 	if active:
 		get_tree().create_timer(55.0).timeout.connect(func(): check(false, "finished in time"); get_tree().quit(1))
 		call_deferred("_run_" + role)
+		if not "--keep-vsync" in OS.get_cmdline_user_args():
+			Net.set_background.call_deferred(true)   # test windows are often hidden
 
 var _last_frame := 0
 

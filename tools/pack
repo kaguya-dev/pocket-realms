@@ -57,4 +57,8 @@ with zipfile.ZipFile(f"{d}.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as 
             info.compress_type = zipfile.ZIP_DEFLATED
             z.writestr(info, f.read_bytes(), compresslevel=9)
 P
-ls -lh "$D.zip" "$D"
+# One-file Linux installer: the script followed by the game as a tarball.
+I=build/PocketRealms-install.sh
+sed "s/@VERSION@/$V/" tools/installer/header.sh > "$I"
+tar -C "$D" -cz PocketRealms.pck licenses -C "$PWD/tools/installer" icon.png >> "$I"
+ls -lh "$D.zip" "$I"
