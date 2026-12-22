@@ -290,14 +290,15 @@ func _signs(island: Dictionary) -> void:
 		root.position = island.center + info[1]
 		root.rotation.y = GameCamera.YAW + rng.randf_range(-0.12, 0.12)
 		realm.add_child(root)
-		var wide: float = 0.55 + info[0].length() * 0.235
+		var words := tr(info[0])
+		var wide := 0.55 + words.length() * 0.235
 		var kit := LevelKit.new()
 		kit.post(0.09, 1.3, Vector3(-wide * 0.3, 0, -0.08), DARK_WOOD)
 		kit.post(0.09, 1.3, Vector3(wide * 0.3, 0, -0.08), DARK_WOOD)
 		kit.box(Vector3(wide, 0.86, 0.16), Vector3(0, 1.35, 0), DARK_WOOD, 0.05)
 		kit.box(Vector3(wide - 0.16, 0.7, 0.1), Vector3(0, 1.35, 0.06), CREAM, 0.04)
 		kit.node(root)
-		_letters(root, info[0], 0.5, Vector3(0, 1.35, 0.13), Color("3b2140"))
+		_letters(root, words, 0.5, Vector3(0, 1.35, 0.13), Color("3b2140"))
 
 func _garlands(island: Dictionary) -> void:
 	var kit := LevelKit.new()
