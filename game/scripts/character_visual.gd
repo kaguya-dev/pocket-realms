@@ -10,6 +10,14 @@ var key_speed := 1.0
 var _body := Node3D.new()  # squashes and waddles; this node itself only turns
 var _materials: Array[ShaderMaterial] = []
 var _held: Array[Node] = []
+static var _rig: PackedScene               # kept, so its animations are loaded only once
+var _skeleton: Skeleton3D
+var _tall := 1.0
+var _bend := 1.0
+var _spinner: Node3D                        # the propeller of a cap
+var _cloth: Array[ShaderMaterial] = []      # materials that know about wind
+var _drag := Vector3.ZERO
+var _last_spot := Vector3.ZERO
 var _loop := ""
 var _busy := false
 var _flash_tween: Tween
@@ -37,87 +45,67 @@ func setup(scene_path: String, show_items: Array = [], key_color := Color("ffc53
 		key.position = Vector3(0, 0.12, -0.72)
 		back.add_child(key)
 
-## Builds a player's toy from mixed parts, and puts their weapon in its hand.
+## Builds a player's toy from its look, class and equipment: {look, equip}. See LookPlan.
 func setup_hero(loadout: Dictionary, bend := 1.0) -> void:
-	var kits := ["knight", "barbarian", "mage", "rogue"]
-	var named: Dictionary = loadout.look
-	var look := {"body": kits.find(named.top), "legs": kits.find(named.legs), "head": kits.find(named.top), "hat": kits.find(named.hat), "cape": kits.find(named.cape)}
-	var heroes := GameData.heroes()
-	setup(heroes[look.body].scene, [], GameData.look_color("key", named.key_color), bend)
-	var skeleton: Skeleton3D = find_child("Skeleton3D", true, false)
-	_swap_part(skeleton, look.head, look.body, ["Head"], bend)
-	_swap_part(skeleton, look.legs, look.body, ["LegLeft", "LegRight"], bend)
-	_swap_extra(skeleton, look.hat, look.body, ["Hat", "Helmet"], "head", bend)
-	_swap_extra(skeleton, look.cape, look.body, ["Cape"], "chest", bend)
+	add_child(_body)
+	var look: Dictionary = loadout.look
+	var plan := LookPlan.new(loadout)
+	if _rig == null:
+		_rig = load("res://assets/looks/rig.scn")
+	var model: Node3D = _rig.instantiate()
+	_body.add_child(model)
+	model.scale = Vector3.ONE * LookBody.tall(look)
+	anim = model.find_child("AnimationPlayer", true, false)
+	anim.animation_finished.connect(func(_n): _end_one_shot())
+	_skeleton = model.find_child("Skeleton3D", true, false)
+	_tall = LookBody.tall(look)
+	_bend = bend
+	var paint := Toy.look(plan.dyes, bend)
+	_keep(paint)
+	var toy := MeshInstance3D.new()
+	toy.mesh = LookParts.mesh(plan.parts, plan.moved)
+	toy.material_override = paint
+	toy.extra_cull_margin = 0.6      # loose cloth and long hats
+	_skeleton.add_child(toy)
+	toy.skin = LookBody.skin(look, _skeleton)
+	toy.skeleton = NodePath("..")
+	_add_key(plan, look)
+	if plan.spins:
+		var head := _ride("head")
+		_spinner = _piece(["spin_cap"], paint)
+		_spinner.position = Vector3(0, 0.56 + 0.70, -0.125) * LookBody.head_size(look)
+		_spinner.rotation.x = deg_to_rad(-10.2)
+		head.add_child(_spinner)
+	if plan.sparkles and bend > 0.0:
+		_body.add_child(Toy.twinkle())
 	hold(loadout.equip.get("weapon", {}), bend)
 
-func _matches(node: Node, endings: Array) -> bool:
-	return endings.any(func(e): return str(node.name).ends_with(e))
+func _add_key(plan: LookPlan, look: Dictionary) -> void:
+	var brass := LookPlan.palette()
+	brass[9] = GameData.look_color("key", look.key_color)
+	key = _piece(["key_" + plan.key_shape], Toy.look(brass, _bend))
+	_keep(key.material_override)
+	key.position = Vector3(0, 0.12, -0.72 * lerpf(1.0, LookBody.wide(look), 0.5) - plan.key_back + (1.0 - plan.key_size) * 0.35)
+	key.scale = Vector3.ONE * plan.key_size
+	_ride("chest").add_child(key)
 
-func _parts(root: Node, endings: Array) -> Array:
-	return root.find_children("*", "MeshInstance3D", true, false).filter(func(m): return _matches(m, endings))
+## One rigid object made of sculpted parts.
+func _piece(parts: Array, paint: ShaderMaterial) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = LookParts.mesh(parts, {}, false)
+	node.material_override = paint
+	return node
 
-## All heroes share one skeleton, so a skinned part fits any of them.
-func _swap_part(skeleton: Skeleton3D, from: int, body: int, endings: Array, bend: float) -> void:
-	if from == body:
-		return
-	for old in _parts(self, endings):
-		old.get_parent().remove_child(old)
-		old.queue_free()
-	var donor: Node = Toy.scene(GameData.heroes()[from].scene).instantiate()
-	for part: MeshInstance3D in _parts(donor, endings):
-		part.get_parent().remove_child(part)
-		part.owner = null
-		skeleton.add_child(part)
-		part.skeleton = NodePath("..")
-		_adopt(part, bend)
-	donor.free()
+## Something that follows a bone.
+func _ride(bone: String) -> BoneAttachment3D:
+	var holder := BoneAttachment3D.new()
+	holder.bone_name = bone
+	_skeleton.add_child(holder)
+	return holder
 
-func _swap_extra(skeleton: Skeleton3D, from: int, body: int, endings: Array, bone: String, bend: float) -> void:
-	if from == body:
-		return
-	for old in _parts(self, endings):
-		old.get_parent().remove_child(old)
-		old.queue_free()
-	if from < 0:
-		return
-	var donor: Node = Toy.scene(GameData.heroes()[from].scene).instantiate()
-	for part: MeshInstance3D in _parts(donor, endings):
-		var spot := part.transform
-		part.get_parent().remove_child(part)
-		part.owner = null
-		var holder := BoneAttachment3D.new()
-		holder.bone_name = bone
-		skeleton.add_child(holder)
-		holder.add_child(part)
-		part.transform = spot
-		if bone == "head":
-			part.scale *= 1.13      # roomy enough for somebody else's hair
-			part.position.y += 0.03
-		_adopt(part, bend)
-	donor.free()
-
-func _adopt(part: Node3D, bend: float) -> void:
-	var box := Node3D.new()      # paint() looks at children
-	var home := part.get_parent()
-	home.remove_child(part)
-	box.add_child(part)
-	_materials.append_array(Toy.paint(box, 0.026, bend))
-	box.remove_child(part)
-	home.add_child(part)
-	box.free()
-
-## Shifts the colours of clothes, never of the face.
-func _dye(shift: float) -> void:
-	if shift == 0.0:
-		return
-	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		var mat := mesh.get_surface_override_material(0) as ShaderMaterial
-		if mat and not _matches(mesh, ["Head"]) and (_matches(mesh, ["Cape", "Hat", "Helmet", "Body", "ArmLeft", "ArmRight", "LegLeft", "LegRight"])):
-			var own: ShaderMaterial = mat.duplicate()
-			own.set_shader_parameter("dye", shift)
-			mesh.set_surface_override_material(0, own)
-			_materials.append(own)
+func _keep(paint: ShaderMaterial) -> void:
+	_materials.append(paint)
+	_cloth.append(paint)
 
 ## Shows the weapon's model in the right hand (and the other one, for pairs).
 func hold(item: Dictionary, bend := 1.0) -> void:
@@ -126,20 +114,32 @@ func hold(item: Dictionary, bend := 1.0) -> void:
 	_held.clear()
 	if item.is_empty():
 		return
-	var kind: Dictionary = GameData.items()[item.id]
-	var skeleton: Skeleton3D = find_child("Skeleton3D", true, false)
-	for pair in [["model", "handslot.r"], ["offhand", "handslot.l"]]:
-		if kind.has(pair[0]):
-			var holder := BoneAttachment3D.new()
-			holder.bone_name = pair[1]
-			skeleton.add_child(holder)
-			var model: Node3D = Toy.scene("res://assets/items/%s.gltf" % kind[pair[0]]).instantiate()
-			holder.add_child(model)
-			var mats := Toy.paint(holder, 0.02, bend, 0.0, Color.WHITE.lerp(Color(GameData.rarity(item.rarity).color), 0.35 if item.rarity > 0 else 0.0))
-			for mat in mats:
-				mat.set_shader_parameter("glow", 0.3)      # blades stay readable in shade
-			_materials.append_array(mats)
-			_held.append(holder)
+	var plan := LookPlan.weapon(item)
+	var paint := Toy.look(plan.dyes, bend, 0.02)
+	paint.set_shader_parameter("glow", 0.10)      # blades stay readable in shade
+	_keep(paint)
+	for hand in [["right", "handslot.r"], ["left", "handslot.l"]]:
+		if plan[hand[0]].is_empty():
+			continue
+		var holder := _ride(hand[1])
+		var node := _piece(plan[hand[0]], paint)
+		node.scale = Vector3.ONE / _tall
+		holder.add_child(node)
+		_held.append(holder)
+
+## Loose cloth trails behind while the toy moves.
+func _blow(delta: float) -> void:
+	if delta <= 0.0 or _cloth.is_empty() or not is_inside_tree():
+		return
+	var speed := (global_position - _last_spot) / delta
+	_last_spot = global_position
+	if speed.length() > 40.0:
+		speed = Vector3.ZERO          # it was placed somewhere, not moved
+	var want := (-speed * 0.040 + Vector3.UP * Vector2(speed.x, speed.z).length() * 0.012).limit_length(0.34)
+	_drag = _drag.lerp(want, 1.0 - exp(-7.0 * delta))
+	for paint in _cloth:
+		paint.set_shader_parameter("drag", _drag)
+		(paint.next_pass as ShaderMaterial).set_shader_parameter("drag", _drag)
 
 func _process(delta: float) -> void:
 	# A springy scale: squash on impact, then wobble back.
@@ -153,6 +153,9 @@ func _process(delta: float) -> void:
 	_body.rotation.z = sin(_step) * 0.10 * _sway
 	if key:
 		key.rotation.z += delta * (1.2 + 9.0 * _sway) * key_speed
+	if _spinner:
+		_spinner.rotate_object_local(Vector3.UP, delta * (3.0 + 16.0 * _sway) * key_speed)
+	_blow(delta)
 
 func squash(amount: float) -> void:
 	_squash_speed += amount * 22.0

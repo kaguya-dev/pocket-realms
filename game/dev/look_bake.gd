@@ -1,0 +1,40 @@
+extends Node
+## Development only: packs what tools/looks/bake.py sculpted into assets/looks/parts.res.
+
+const FOLDER := "res://assets/looks/"
+
+func _ready() -> void:
+	var file := FileAccess.open(FOLDER + "parts.raw", FileAccess.READ)
+	var head: Dictionary = JSON.parse_string(file.get_buffer(file.get_32()).get_string_from_utf8())
+	var start := file.get_position()
+	var out := LookParts.new()
+	if "--add" in OS.get_cmdline_user_args():
+		out = load(FOLDER + "parts.res")
+	out.bones = PackedStringArray(head.bones)
+	for part: String in head.models:
+		var model := {}
+		for key: String in head.models[part]:
+			var spot: Array = head.models[part][key]
+			file.seek(start + int(spot[0]))
+			var raw := file.get_buffer(int(spot[1]))
+			match key:
+				"v", "n": model[key] = raw.to_vector3_array()
+				"s", "l": model[key] = raw.to_vector2_array()
+				"c": model[key] = raw.to_color_array()
+				"b", "i": model[key] = raw.to_int32_array()
+				"w": model[key] = raw.to_float32_array()
+		out.models[part] = model
+	var error := ResourceSaver.save(out, FOLDER + "parts.res", ResourceSaver.FLAG_COMPRESS)
+	print("packed %d parts: %s" % [out.models.size(), error_string(error)])
+	get_tree().quit(maxi(error, _save_rig()))
+
+## The shared skeleton with its animations, without anybody's clothes.
+func _save_rig() -> int:
+	var rig: Node = load("res://assets/heroes/Knight.glb").instantiate()
+	for node in rig.find_children("*", "MeshInstance3D", true, false) + rig.find_children("*", "BoneAttachment3D", true, false):
+		node.free()
+	rig.scene_file_path = ""
+	var scene := PackedScene.new()
+	scene.pack(rig)
+	rig.free()
+	return ResourceSaver.save(scene, FOLDER + "rig.scn", ResourceSaver.FLAG_COMPRESS)

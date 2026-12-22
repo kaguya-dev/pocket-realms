@@ -1,0 +1,167 @@
+class_name LookPlan
+## Decides which sculpted parts a loadout needs, in which colours, and where things go
+## so that hats, hair, capes, backpacks, keys and armour never fight over the same spot.
+
+## Colours an armour or weapon takes as it gets rarer.
+const GEAR := {
+	"felt_vest": ["8fa35c", "3fa389", "4a7bd6", "c44c86"],
+	"button_mail": ["c79d6d", "a9cfe0", "6c86ea", "dd5a4c"],
+	"acorn_plate": ["c07b3c", "a3a848", "b0562f", "a33a3c"],
+	"ribbon_cloak": ["df8f8b", "55bd8c", "479fec", "a35fe6"],
+	"patchwork_robe": ["8d7ba6", "2f9c8c", "4468d8", "8142c9"],
+	"tin_sword": ["8d99a5", "9eabb8", "a9bfd8", "c3d9f2"],
+	"squire_blade": ["7fa6cf", "86b8e8", "8fc4ff", "aee0ff"],
+	"toy_hatchet": ["e0705a", "ea7a54", "f0645e", "ff6d6d"],
+	"crate_cleaver": ["96a0ab", "9fb7a8", "a3b8dc", "f0b46a"],
+	"ruler_greatsword": ["f0c766", "f5cf6a", "ffd86c", "ffe27c"],
+	"letter_openers": ["a9b3bd", "a8d0b8", "a5c6ee", "f3c79a"],
+	"spark_wand": ["a5623c", "8a6fd0", "4a86e0", "e0568c"],
+	"crayon_staff": ["ff8a5c", "5fcf7a", "4fa8ff", "ff5fae"]}
+const WRAP := {"squire_blade": "2f4f9e", "crate_cleaver": "8a3f3a", "ruler_greatsword": "3a78d6", "spark_wand": "f3c04a", "crayon_staff": "6a4fb0"}
+## Plain cord, polished tin, gold, then amber gold. The alpha is how much of it gleams.
+const TRIM := [Color(0.80, 0.64, 0.45, 0.55), Color(0.89, 0.93, 0.97, 1.0), Color(1.0, 0.79, 0.22, 1.0), Color(1.0, 0.70, 0.26, 1.0)]
+const FULL_HATS := ["knight"]     ## no room for hair inside
+const OPEN_HATS := ["none", "crown"]           ## hair stays as it is
+const HORN_LIFT := {"knight": 0.16, "barbarian": 0.12, "beanie": 0.10, "cap": 0.06, "mage": 0.05}
+const ARMOR_BACK := {"felt_vest": 0.05, "button_mail": 0.05, "acorn_plate": 0.10, "ribbon_cloak": 0.13, "patchwork_robe": 0.06}
+## How much a cape is widened to fall over bulky armour: across, and away from the back.
+const CAPE_ROOM := {"felt_vest": Vector2(1.08, 1.22), "button_mail": Vector2(1.12, 1.36), "acorn_plate": Vector2(1.16, 1.42), "patchwork_robe": Vector2(1.22, 1.62)}
+const CHARM_SPOT := {"": Vector3(0.40, 0.56, 0.15), "button_mail": Vector3(0.46, 0.60, 0.17), "acorn_plate": Vector3(0.50, 0.60, 0.18), "patchwork_robe": Vector3(0.55, 0.62, 0.27)}
+
+var parts: Array[String] = ["head"]
+var moved := {}                 ## part -> Transform3D
+var dyes := PackedColorArray()
+var key_shape := ""
+var key_size := 1.0
+var key_back := 0.0             ## how far the key moves out to clear what is under it
+var spins := false              ## wears the propeller
+var sparkles := false
+
+func _init(loadout: Dictionary) -> void:
+	var look: Dictionary = loadout.look
+	var hide: Dictionary = look.get("hide", {})
+	var armor: Dictionary = {} if hide.get("armor", false) else loadout.equip.get("armor", {})
+	var charm: Dictionary = {} if hide.get("charm", false) else loadout.equip.get("charm", {})
+	_color(look, armor)
+	_face(look)
+	_clothes(look, armor)
+	_back(look, armor)
+	if not charm.is_empty():
+		_charm(charm, armor)
+	key_shape = look.key
+	sparkles = armor.get("rarity", 0) == 3 or charm.get("rarity", 0) == 3 or loadout.equip.get("weapon", {}).get("rarity", 0) == 3
+
+## A palette for LookParts slots: fixed, skin, hair, top, legs, boots, hat, cape, extra, trim, gear.
+static func palette() -> PackedColorArray:
+	var out := PackedColorArray()
+	out.resize(11)
+	out.fill(Color(1, 1, 1, 0))
+	return out
+
+func _color(look: Dictionary, armor: Dictionary) -> void:
+	dyes = palette()
+	dyes[1] = GameData.look_color("skin", look.skin)
+	dyes[2] = GameData.look_color("hair", look.hair_color)
+	var slots := {3: "top_color", 4: "legs_color", 5: "boots_color", 6: "hat_color", 7: "cape_color", 8: "extra_color"}
+	for slot: int in slots:
+		if look[slots[slot]] != "own":
+			dyes[slot] = GameData.look_color("cloth", look[slots[slot]])
+	if not armor.is_empty():
+		dyes[9] = TRIM[armor.rarity]
+		dyes[10] = Color(GEAR[armor.id][armor.rarity])
+
+func _face(look: Dictionary) -> void:
+	parts.append("eyes_" + look.eyes)
+	parts.append("mood_" + look.mood)
+	if look.beard != "none":
+		parts.append("beard_" + look.beard)
+	if look.hair != "none" and not look.hat in FULL_HATS:
+		parts.append("hair_" + look.hair + ("" if look.hat in OPEN_HATS else "_hat"))
+	if look.hat != "none":
+		parts.append("hat_" + look.hat)
+		spins = look.hat == "cap"
+	if look.face != "none":
+		parts.append("face_" + look.face)
+	if look.horns != "none":
+		var horns: String = "horns_" + look.horns
+		parts.append(horns)
+		if look.horns != "ram" and HORN_LIFT.has(look.hat):
+			moved[horns] = Transform3D(Basis(), Vector3(0, HORN_LIFT[look.hat], 0))
+
+func _clothes(look: Dictionary, armor: Dictionary) -> void:
+	if armor.is_empty():
+		parts.append_array(["top_" + look.top, "arm_left_" + look.top, "arm_right_" + look.top])
+	else:
+		_ranks("armor_" + armor.id, armor.rarity)
+		if armor.id == "ribbon_cloak" and look.neck == "none":
+			parts.append("armor_ribbon_cloak_bow")
+			if armor.rarity == 3:
+				parts.append("armor_ribbon_cloak_bow_3")
+	parts.append_array(["leg_left_" + look.legs, "leg_right_" + look.legs])
+	if look.neck != "none":
+		parts.append("neck_" + look.neck)
+		if armor.get("id", "") in ["patchwork_robe", "ribbon_cloak"] and look.neck != "scarf":
+			moved["neck_" + look.neck] = Transform3D(Basis.from_scale(Vector3(1.16, 1.0, 1.16)), Vector3(0, 0.02, 0.02))
+
+## A model and everything its rarity adds.
+func _ranks(base: String, rarity: int) -> void:
+	parts.append(base)
+	for rank in range(1, rarity + 1):
+		parts.append("%s_%d" % [base, rank])
+
+func _back(look: Dictionary, armor: Dictionary) -> void:
+	var out: float = ARMOR_BACK.get(armor.get("id", ""), 0.0)
+	if look.cape != "none" and armor.get("id", "") != "ribbon_cloak":
+		var cape: String = "cape_" + look.cape
+		parts.append(cape)
+		if not armor.is_empty():
+			var room: Vector2 = CAPE_ROOM[armor.id]
+			moved[cape] = Transform3D(Basis.from_scale(Vector3(room.x, 1.0, room.y)), Vector3(0, 0.02, -0.02))
+			out += 0.03
+		out += 0.06
+	if look.back != "none":
+		parts.append("back_" + look.back)
+		if out > 0.0:
+			moved["back_" + look.back] = Transform3D(Basis(), Vector3(0, 0, -out))
+		if look.back != "balloon":
+			# Straps stay on the chest, only wider over thick clothes, and never cut through a cape.
+			var strap: String = "strap_" + look.back + ("_front" if parts.has("cape_" + look.cape) else "")
+			parts.append(strap)
+			if not armor.is_empty():
+				var wide: float = 1.04 + ARMOR_BACK[armor.id] * 1.4
+				moved[strap] = Transform3D(Basis.from_scale(Vector3(1.04, 1.0, wide)), Vector3(0, 0.02, 0))
+		key_size = 0.8              # leaves a view of what is worn under it
+		if look.back == "backpack":
+			out += 0.30
+	key_back = out
+
+func _charm(charm: Dictionary, armor: Dictionary) -> void:
+	var spot: Vector3 = CHARM_SPOT.get(armor.get("id", ""), CHARM_SPOT[""])
+	var at := Transform3D(Basis(Vector3.UP, deg_to_rad(58)).scaled(Vector3.ONE * (1.08 + 0.09 * charm.rarity)), spot)
+	var pieces := ["charm_hook", "charm_" + charm.id]
+	for rank in range(1, charm.rarity + 1):
+		pieces.append("charm_%d" % rank)
+	for piece: String in pieces:
+		parts.append(piece)
+		moved[piece] = at
+	if armor.is_empty():
+		dyes[9] = TRIM[charm.rarity]
+
+## Parts and colours for a weapon: {right: [...], left: [...], dyes}
+static func weapon(item: Dictionary) -> Dictionary:
+	var kind: Dictionary = GameData.items()[item.id]
+	var out := {"right": _weapon_parts(item, kind.model), "left": [], "dyes": palette()}
+	if kind.has("offhand"):
+		out.left = _weapon_parts(item, kind.offhand)
+	out.dyes[8] = Color(WRAP[item.id]) if WRAP.has(item.id) else Color(1, 1, 1, 0)
+	out.dyes[9] = TRIM[item.rarity]
+	out.dyes[10] = Color(GEAR[item.id][item.rarity])
+	return out
+
+static func _weapon_parts(item: Dictionary, model: String) -> Array[String]:
+	var out: Array[String] = ["weapon_crayon_staff" if item.id == "crayon_staff" else "weapon_" + model]
+	if item.id == "ruler_greatsword":
+		out.append("weapon_ruler_greatsword")
+	for rank in range(1, item.rarity + 1):
+		out.append("weapon_%s_%d" % [model, rank])
+	return out
