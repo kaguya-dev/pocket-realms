@@ -262,9 +262,9 @@ func _in(seconds: float, act: Callable) -> void:
 	_later.append([seconds, act])
 
 func _goal(island: int) -> Vector3:
-	# Far enough in that reaching the marker always starts what waits there.
+	# Far enough in that a whole party gathered around the marker counts as being in the room.
 	var spot: Vector3 = plan.islands[island].arrivals[0].lerp(plan.islands[island].arrivals[1], 0.5)
-	while not plan.inside(island, spot, ARRIVE + 1.4) and spot.distance_to(plan.islands[island].center) > 0.5:
+	while not plan.inside(island, spot, ARRIVE + 2.6) and spot.distance_to(plan.islands[island].center) > 0.5:
 		spot = spot.move_toward(plan.islands[island].center, 0.5)
 	return spot
 

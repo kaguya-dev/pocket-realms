@@ -36,7 +36,7 @@ func _mission() -> void:
 			info.slot = i + 1
 			info.loadout["class"] = ["puppet", "tinker", "maker"][i]
 			info.loadout.look.top = ["rogue", "mage", "barbarian"][i]
-			info.loadout.look.hat = ["rogue", "mage", "barbarian"][i]
+			info.loadout.look.hat = ["none", "mage", "barbarian"][i]
 			Net.players[i + 2] = info
 		Net.players_changed.emit()
 		for id in world.sheets:

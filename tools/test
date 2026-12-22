@@ -6,7 +6,7 @@ LOG=$(mktemp -d); OUT=$PWD/screenshots; X=:77
 echo "logs: $LOG"
 systemctl --user set-property --runtime pocketrealms.slice MemoryMax=6G
 # Broken scripts should fail in seconds, not after a full run.
-if timeout 20 tools/run --headless --quit-after 5 2>&1 | grep -A1 'Parse Error'; then exit 1; fi
+if timeout 20 tools/run --headless --quit-after 5 -- --autopilot=none 2>&1 | grep -A1 'Parse Error'; then exit 1; fi
 Xwayland $X -geometry 1280x1440 -noreset >"$LOG/x" 2>&1 & XPID=$!
 trap 'kill $XPID 2>/dev/null' EXIT
 for _ in 1 2 3 4 5 6 7 8 9 10; do [ -S /tmp/.X11-unix/X77 ] && break; sleep 0.2; done
