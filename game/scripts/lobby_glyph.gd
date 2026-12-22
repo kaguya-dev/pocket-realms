@@ -83,6 +83,35 @@ static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void
 			shape.call([[4, 3], [20, 3], [21, 4], [21, 20], [20, 21], [4, 21], [3, 20], [3, 4]])
 			for p in [[8, 8], [16, 16], [12, 12], [16, 8], [8, 16]]:
 				dot.call(p[0], p[1], 1.9, Color.WHITE if tint.v < 0.5 else UiKit.INK)
+		"spring":
+			line.call([[5, 21], [19, 17], [5, 13], [19, 9], [5, 5], [19, 2.5]], 3.6)
+		"bolt": shape.call([[14, 1], [4, 13.5], [11, 13.5], [9, 23], [20, 9.5], [13, 9.5]])
+		"mask":
+			shape.call([[2, 5], [8, 4], [12, 6], [16, 4], [22, 5], [21, 14], [16, 18], [12, 14.5], [8, 18], [3, 14]])
+			for x in [7.5, 16.5]:
+				dot.call(x, 10, 2.3, UiKit.SAND if tint.v < 0.5 else UiKit.INK)
+		"note":
+			dot.call(6.5, 18.5, 4.0)
+			dot.call(17.5, 16.5, 4.0)
+			line.call([[9.3, 18], [9.3, 5], [20.3, 3], [20.3, 16]], 2.8)
+		"heart":
+			dot.call(7, 8.5, 5.4)
+			dot.call(17, 8.5, 5.4)
+			shape.call([[2.4, 11.4], [12, 8], [21.6, 11.4], [12, 22]])
+		"eye", "eye_off":
+			var lid := []
+			for i in 12:
+				var a := TAU * i / 12.0
+				lid.append([12 + cos(a) * 11, 12 + sin(a) * absf(sin(a)) * 7.5])
+			shape.call(lid)
+			dot.call(12, 12, 4.2, UiKit.SAND if tint.v < 0.5 else UiKit.INK)
+			dot.call(12, 12, 2.0)
+			if what == "eye_off":
+				line.call([[4, 20], [20, 4]], 3.2)
+		"turn":
+			on.draw_arc(at.call(12, 12), 8.0 * unit, -0.3, PI * 1.35, 28, tint, 3.8 * unit, true)
+			shape.call([[2, 9], [8, 1.5], [12, 9.5]])
+		"back": line.call([[14, 4], [6, 12], [14, 20]], 4.6)
 		"key":
 			on.draw_arc(at.call(6.5, 8), 4.2 * unit, 0, TAU, 24, tint, 3.4 * unit, true)
 			on.draw_arc(at.call(17.5, 8), 4.2 * unit, 0, TAU, 24, tint, 3.4 * unit, true)

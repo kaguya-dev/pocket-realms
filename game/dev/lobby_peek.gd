@@ -14,6 +14,13 @@ func _ready() -> void:
 	if "--big" in OS.get_cmdline_user_args():
 		get_window().size = Vector2i(1920, 1080)
 	Net.my_name = "Wilhelminnaaaa"
+	if _wants("create") or _wants("shelf"):
+		if _wants("create"):
+			await _create()
+		else:
+			await _shelf()
+		get_tree().quit()
+		return
 	Net.host()
 	if _wants("menu"):
 		Profile.account.last_host = {"ip": "192.168.1.30", "name": "Maximilianooooo"}
@@ -79,6 +86,11 @@ func _actions(lobby: Node) -> void:
 	gear.pick(spare.uid)
 	await _wait(1.2)
 	await _shot("compare")
+	_expect(lobby.stage.is_trying(), "picking something tries it on")
+	gear._show_it.pressed.emit()
+	await _wait(0.3)
+	_expect(Profile.data.look.hide.armor, "armour can be hidden")
+	gear._show_it.pressed.emit()
 	var gold: int = Profile.data.gold
 	gear._sell.pressed.emit()
 	await _wait(0.5)
@@ -107,7 +119,7 @@ func _actions(lobby: Node) -> void:
 	lobby.open_page("build")
 	await _wait(0.2)
 	var points := Profile.talent_points_free()
-	lobby._pages.build._talents.vigor.plus.pressed.emit()
+	lobby._pages.build._perks.vigor.plus.pressed.emit()
 	lobby._pages.build._slot = 1
 	lobby._pages.build._gadgets.bomb.button.pressed.emit()
 	lobby._pages.build._builds[0].box.grab_focus()
@@ -124,12 +136,21 @@ func _actions(lobby: Node) -> void:
 	await _wait(0.4)
 	await _shot("focus")
 	lobby.open_page("look")
-	lobby._pages.look._keys[1].pressed.emit()
+	lobby._pages.look._editor.open_group("clothes")
+	await _wait(0.9)
+	await _shot("look_clothes")
+	var look: Control = lobby._pages.look
+	_expect(look.get_child(0).get_combined_minimum_size().y <= look.size.y + 0.5, "clothes fit with armour on")
+	lobby._pages.look._editor.open_group("extras")
+	await _wait(0.9)
+	await _shot("look_extras")
+	lobby._pages.look._editor._pick("key_color", "bubblegum")
 	await _wait(1.0)
+	_expect(Profile.data.look.key_color == "bubblegum" and lobby.stage.looks_back(), "a new key shows its back")
 	await _shot("look_key")
-	for i in 40:
-		lobby._pages.look._step("hat", 1)
-		lobby._pages.look._randomise()
+	for i in 12:
+		lobby._pages.look._editor._step("hat", 1)
+		lobby._pages.look._editor._shuffle()
 	await _wait(0.4)
 	await _key(KEY_ESCAPE)
 	_expect(lobby.page == "play", "escape goes back to the first page")
@@ -168,6 +189,107 @@ func _guest() -> void:
 	await _wait(0.3)
 	await _shot("guest_ready")
 
+## First start: class, look, name.
+func _create() -> void:
+	Profile.account.characters[0] = null
+	await _menu()
+	var shelf: LobbyShelf = _menu_now()._shelf
+	_expect(shelf != null and shelf._create != null, "first start goes straight to making a toy")
+	await _shot("create_class")
+	for cls in ["brawler", "tinker", "puppet", "maker"]:
+		shelf._create._classes.pick(cls)
+		await _wait(0.4)
+		var panel: Control = shelf._create._panel
+		if panel.get_combined_minimum_size().y > get_viewport().get_visible_rect().size.y - 30:
+			print("TOO TALL class ", cls, " ", panel.size.y)
+	await _wait(0.4)
+	await _shot("create_class_maker")
+	shelf._create._next()
+	for group in ["face", "clothes", "extras", "body"]:
+		shelf._create._editor.open_group(group)
+		await _wait(1.1)
+		if shelf._create._panel.get_combined_minimum_size().y > get_viewport().get_visible_rect().size.y - 30:
+			print("TOO TALL group ", group, " ", shelf._create._panel.size.y)
+		await _shot("create_" + group)
+	shelf._create._next()
+	await _wait(0.2)
+	_expect(not Profile.has_character(), "a toy needs a name first")
+	shelf._create._name.text = "Mabel"
+	shelf._create._next()
+	await _wait(1.6)
+	_expect(Profile.has_character() and Profile.data["class"] == "maker" and _menu_now()._shelf == null, "a new toy is ready to play")
+	await _shot("menu_new")
+## An old save, the shelf, throwing away and switching, from the menu and the lobby.
+func _shelf() -> void:
+	var first: Dictionary = Profile.data
+	Profile.account.characters[0] = Profile.fresh("maker", "Mabel", LobbyEditor.random_look())
+	first["class"] = ""
+	first.level = 7
+	first.gold = 640
+	Profile.account.characters[1] = first
+	Profile.account.current = 1
+	Profile.data = first
+	await _menu()
+	var shelf: LobbyShelf = _menu_now()._shelf
+	_expect(shelf != null and shelf._create.only_class, "an old toy is asked for its class")
+	await _shot("old_save")
+	await _key(KEY_ESCAPE)
+	_expect(shelf._create != null, "the class question can't be skipped")
+	shelf._create._classes.pick("puppet")
+	shelf._create._next()
+	await _wait(0.5)
+	await _shot("old_save_sure")
+	shelf._popup.body.get_child(-1).get_child(0).pressed.emit()
+	await _wait(1.5)
+	_expect(Profile.data["class"] == "puppet" and Profile.data.level == 7 and Profile.data.gold == 640, "it keeps its things")
+	Profile.account.characters[3] = Profile.fresh("brawler", "Maximilianoooo", LobbyEditor.random_look())
+	Profile.account.characters[3].level = 30
+	Profile.account.characters[3].gold = 1234567
+	_menu_now().open_shelf()
+	shelf = _menu_now()._shelf
+	await _wait(1.0)
+	await _shot("shelf")
+	shelf.pick(3)
+	await _wait(0.7)
+	await _shot("shelf_picked")
+	shelf._throw.pressed.emit()
+	await _wait(0.5)
+	var field: LineEdit = shelf._popup.body.get_child(2)
+	var sure: Button = shelf._popup.body.get_child(-1).get_child(1)
+	_expect(sure.disabled, "throwing away needs the name")
+	field.text = "maximilianoooo"
+	field.text_changed.emit(field.text)
+	await _shot("throw_away")
+	sure.pressed.emit()
+	await _wait(0.4)
+	_expect(Profile.characters()[3] == null and Profile.characters()[1] != null, "only that toy is gone")
+	shelf.pick(0)
+	shelf._play_picked()
+	await _wait(0.4)
+	_expect(Profile.data.name == "Mabel", "switches toy")
+	# The same shelf from the lobby, with the party still there.
+	_menu_now().host()
+	await _wait(1.4)
+	var lobby: Node = get_tree().current_scene
+	_friends()
+	Net.set_ready(true)
+	await _wait(0.4)
+	lobby.change_character()
+	await _wait(0.8)
+	await _shot("shelf_lobby")
+	_expect(lobby._shelf._throw.disabled, "the toy in the party can't be thrown away")
+	lobby._shelf.pick(1)
+	lobby._shelf._play_picked()
+	await _wait(0.8)
+	_expect(Net.players[1].loadout["class"] == "puppet" and not Net.players[1].ready and Net.players.size() == 4, "the party sees the new toy, not ready yet")
+	await _shot("lobby_switched")
+
+func _menu() -> void:
+	get_tree().change_scene_to_file("res://scenes/menu.tscn")
+	await _wait(1.8)
+
+func _menu_now() -> Node: return get_tree().current_scene
+
 func _wants(what: String) -> bool: return _only == "" or what in _only.split(",")
 
 func _page(id: String, file: String) -> void:
@@ -190,23 +312,26 @@ func _enrich() -> void:
 	Profile.build().equip.armor = best.uid
 	Profile.data.bag[-2] = Loot.make("marble_heart", 3, 12)
 	Profile.build().equip.charm = Profile.data.bag[-2].uid
-	Profile.build().talents.might = 6
+	Profile.build().talents = {"might": 4, "thick_tin": 2, "last_stand": 1}
 	Profile.build().name = "Wobbly Thumper"
-	Profile.data.look.merge({"head": 1, "hat": 2, "cape": 3, "dye": 4}, true)
+	Profile.data.look.merge({"top": "barbarian", "hat": "mage", "cape": "rogue"}, true)
 	Profile.save()
 
 func _friends() -> void:
-	var looks := [{"head": 1, "body": 1, "legs": 1, "hat": 1, "cape": 1, "dye": 2, "key": 1}, {"head": 2, "body": 2, "legs": 2, "hat": 2, "cape": 2, "dye": 0, "key": 2},
-		{"head": 3, "body": 3, "legs": 0, "hat": -1, "cape": 3, "dye": 5, "key": 3}]
+	var looks := [{"top": "barbarian", "legs": "barbarian", "hat": "barbarian", "cape": "barbarian"}, {"top": "mage", "legs": "mage", "hat": "mage", "cape": "mage"},
+		{"top": "rogue", "cape": "rogue", "key_color": "sky"}]
+	var classes := ["brawler", "tinker", "puppet"]
 	var guns := ["crate_cleaver", "crayon_staff", "letter_openers"]
 	for i in 3:
 		Net.players[i + 2] = {"name": ["Maximilianoooo", "Bia", "Rui Pedro"][i], "slot": i + 1, "ready": i != 1,
-			"loadout": Loadout.clean({"look": looks[i], "level": 3 + i * 4, "equip": {"weapon": Loot.make(guns[i], i, 4)}})}
+			"loadout": Loadout.clean({"class": classes[i], "look": looks[i], "level": 3 + i * 4, "equip": {"weapon": Loot.make(guns[i], i, 4)}})}
 	Net.players_changed.emit()
 
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 
 func _shot(file: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_dir.path_join(file + ".png"))

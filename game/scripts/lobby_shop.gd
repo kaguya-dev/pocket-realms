@@ -57,7 +57,7 @@ func _good(id: String, key: int) -> Control:
 	words.add_child(LobbyKit.title(kind.name, 22))
 	var owned := UiKit.label("", 17, UiKit.MUTED)
 	words.add_child(owned)
-	var text := LobbyKit.wrapped(UiKit.label("%s Use with key %d." % [kind.text, key], 17))
+	var text := LobbyKit.wrapped(UiKit.label(LobbyKit.t("%s Use with key %d.") % [LobbyKit.t(kind.text), key], 17))
 	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stack.add_child(text)
 	var buy := _price_button()
@@ -94,7 +94,7 @@ func refresh() -> void:
 		var kind: Dictionary = GameData.consumables()[id]
 		var have := Profile.count(id)
 		var full: bool = have >= kind.stack
-		_goods[id].owned.text = "You have %d of %d" % [have, kind.stack]
+		_goods[id].owned.text = LobbyKit.t("You have %d of %d") % [have, kind.stack]
 		_set_price(_goods[id].buy, "Full" if full else "Buy", 0 if full else int(kind.price), not full and Profile.data.gold >= kind.price)
 	var room: bool = Profile.data.bag.size() < Profile.BAG_SIZE
 	_set_price(_crate_buy, "Open", Profile.mystery_price(), room and Profile.data.gold >= Profile.mystery_price())
@@ -172,7 +172,7 @@ class Reveal extends LobbyPopup:
 		icon.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 		UiKit.pop_in(icon)
 		var name := LobbyKit.title(GameData.items()[_item.id].name, 28)
-		var grade := UiKit.label("%s, level %d" % [GameData.rarity(_item.rarity).name, _item.level], 20, LobbyItems.rarity_ink(_item))
+		var grade := UiKit.label(LobbyItems.grade(_item), 20, LobbyItems.rarity_ink(_item))
 		var lines := LobbyKit.column(2)
 		for line in LobbyItems.stat_lines(_item):
 			line.get_child(0).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -18,6 +18,9 @@ var _equip: Button
 var _sell: Button
 var _why: Label
 var _sure := false
+var _stats := LobbyKit.column(3)
+var _show_it: Button
+var _hidden := {}             # slot -> the closed eye on its card
 
 func build_page() -> void:
 	var stack := LobbyKit.column(12)
@@ -44,6 +47,9 @@ func build_page() -> void:
 		words.add_child(label)
 		LobbyKit.fill(b, line, Vector4(12, 6, 8, 11))
 		top.add_child(b)
+		_hidden[slot] = LobbyGlyph.new("eye_off", 24)
+		_hidden[slot].visible = false
+		line.add_child(_hidden[slot])
 		_slots[slot] = {"button": b, "icon": icon, "name": label}
 
 	var halves := LobbyKit.row(16)
@@ -81,8 +87,22 @@ func build_page() -> void:
 	halves.add_child(sheet)
 	var right := LobbyKit.column(8)
 	sheet.add_child(right)
-	_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(_card)
+	var window := ScrollContainer.new()       # two masterworks can differ in a dozen ways
+	window.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	window.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(window)
+	var clear := MarginContainer.new()       # keeps numbers clear of the scroll bar
+	clear.add_theme_constant_override("margin_right", 10)
+	LobbyKit.grow(clear)
+	clear.add_child(_stats)
+	window.add_child(clear)
+	_show_it = LobbyKit.button("", UiKit.SAND, 18, "ui_equip")
+	_show_it.custom_minimum_size.y = 46
+	_show_it.pressed.connect(func():
+		var slot := LobbyItems.slot_of(Profile.find(_picked))
+		Profile.set_hidden(slot, not Profile.data.look.hide[slot]))
+	right.add_child(_show_it)
 	_why = LobbyKit.wrapped(UiKit.label("", 16, UiKit.MUTED))
 	right.add_child(_why)
 	var actions := LobbyKit.row(8)
@@ -118,18 +138,30 @@ func _pick_slot(slot: String) -> void:
 	_picked = Profile.build().equip.get(slot, "")
 	_sure = false
 	refresh()
+	_try_picked()
 
 func pick(uid: String) -> void:
 	_picked = uid
 	_sure = false
 	refresh()
+	_try_picked()
+
+## The toy in front of you puts it on right away, so you see it before you decide.
+func _try_picked() -> void:
+	var item := Profile.find(_picked)
+	var worn: bool = not item.is_empty() and Profile.build().equip.get(LobbyItems.slot_of(item), "") == _picked
+	lobby.stage.try_on({} if worn else item)
+	lobby._refresh_plates()
 
 func refresh() -> void:
+	if not visible:
+		return
 	for slot in _slots:
 		var worn := Profile.equipped(slot)
 		LobbyKit.clear(_slots[slot].icon)
 		_slots[slot].icon.add_child(LobbyItems.icon(worn, 58))
-		_slots[slot].name.text = Stats.item_name(worn) if worn else "Nothing yet"
+		_slots[slot].name.text = LobbyItems.full_name(worn) if worn else "Nothing yet"
+		_hidden[slot].visible = Profile.data.look.hide.get(slot, false) and not worn.is_empty()
 		LobbyKit.recolor(_slots[slot].button, UiKit.GOLD if _filter == slot else UiKit.SAND)
 	for key in _filters:
 		LobbyKit.recolor(_filters[key], UiKit.GOLD if key == _filter else UiKit.SAND)
@@ -160,10 +192,12 @@ func _fill_grid() -> void:
 
 func _fill_card() -> void:
 	LobbyKit.clear(_card)
+	LobbyKit.clear(_stats)
 	var item := Profile.find(_picked)
 	_equip.visible = not item.is_empty()
 	_sell.visible = not item.is_empty()
 	_why.text = ""
+	_show_it.visible = not item.is_empty() and LobbyItems.slot_of(item) != "weapon"
 	if item.is_empty():
 		_card.add_child(LobbyKit.title("Nothing here yet", 24))
 		_card.add_child(LobbyKit.wrapped(UiKit.label("Pick something from your bag. Missions, chests and the shop have more.", 18, UiKit.MUTED)))
@@ -179,17 +213,32 @@ func _fill_card() -> void:
 	var label := LobbyKit.wrapped(LobbyKit.title(GameData.items()[item.id].name, 23))
 	label.add_theme_constant_override("line_spacing", -4)
 	names.add_child(label)
-	names.add_child(UiKit.label("%s, level %d" % [GameData.rarity(item.rarity).name, item.level], 17, LobbyItems.rarity_ink(item)))
+	names.add_child(UiKit.label(LobbyItems.grade(item), 17, LobbyItems.rarity_ink(item)))
 	top.add_child(names)
 	_card.add_child(top)
-	_card.add_child(LobbyKit.wrapped(UiKit.label(GameData.items()[item.id].text, 16, UiKit.MUTED)))
+	if slot == "weapon" or is_worn:      # comparing armour needs the room for numbers
+		_card.add_child(LobbyKit.wrapped(UiKit.label(GameData.items()[item.id].text, 16, UiKit.MUTED)))
 	var lines := LobbyItems.stat_lines(item, null if is_worn else worn)
 	for line in lines:
-		_card.add_child(line)
+		_stats.add_child(line)
+	if Stats.likes(Profile.data["class"], item):
+		var love := LobbyKit.row(6)
+		love.add_child(LobbyGlyph.new("heart", 18, UiKit.CORAL))
+		love.add_child(LobbyKit.wrapped(UiKit.label("Your class loves this: 10% more damage, already counted.", 15, UiKit.CORAL.darkened(0.3))))
+		_card.add_child(love)
+	if slot != "weapon":
+		var hidden: bool = Profile.data.look.hide[slot]
+		LobbyKit.clear(_show_it)
+		var line := LobbyKit.row(8)
+		line.alignment = BoxContainer.ALIGNMENT_CENTER
+		line.add_child(LobbyGlyph.new("eye_off" if hidden else "eye", 24))
+		line.add_child(LobbyKit.title("Hidden on my toy" if hidden else "Shown on my toy", 17))
+		LobbyKit.recolor(_show_it, UiKit.SAND if hidden else UiKit.GOLD)
+		LobbyKit.fill(_show_it, line, Vector4(8, 2, 8, 7))
 	if lines.is_empty():
-		_card.add_child(UiKit.label("No bonuses.", 18))
+		_stats.add_child(UiKit.label("No bonuses.", 18))
 	if not is_worn and not worn.is_empty():
-		_why.text = "Arrows: compared with your %s." % GameData.items()[worn.id].name
+		_why.text = "Compared with what you wear."
 	_buttons(item, slot, is_worn)
 
 func _buttons(item: Dictionary, slot: String, is_worn: bool) -> void:
@@ -201,12 +250,12 @@ func _buttons(item: Dictionary, slot: String, is_worn: bool) -> void:
 		if item.uid in b.equip.values():
 			users.append(b.name)
 	_sell.disabled = not users.is_empty()
-	_sell.text = "Sell: %d" % Stats.sell_value(item)
+	_sell.text = LobbyKit.t("Sell: %d") % Stats.sell_value(item)
 	if users and not is_worn:
-		_why.text = "Used in " + ", ".join(users) + ", so it can't be sold."
+		_why.text = LobbyKit.t("Used in %s, so it can't be sold.") % ", ".join(users)
 	elif _sure:
 		_sell.text = "Really sell"
-		_why.text = "%s things are rare. Sell for %d gold?" % [GameData.rarity(item.rarity).name, Stats.sell_value(item)]
+		_why.text = LobbyKit.t("%s things are rare. Sell for %d gold?") % [LobbyKit.t(GameData.rarity(item.rarity).name), Stats.sell_value(item)]
 	LobbyKit.recolor(_sell, UiKit.CORAL if _sure else UiKit.SAND)
 	_sell.set_meta("sfx", "ui_click" if item.rarity >= 2 and not _sure else "ui_sell")
 
@@ -216,6 +265,7 @@ func _equip_picked() -> void:
 	if Profile.build().equip.get(slot, "") == _picked:
 		Profile.unequip(slot)
 	else:
+		lobby.stage.try_on({})
 		Profile.equip(_picked)
 
 func _sell_picked() -> void:
@@ -233,3 +283,4 @@ func _sell_picked() -> void:
 		_picked = _cells[place + 1 if place + 1 < _cells.size() else place - 1].item.uid
 	_sure = false
 	Profile.sell(sold)
+	_try_picked()
