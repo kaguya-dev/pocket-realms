@@ -9,6 +9,8 @@ func _ready() -> void:
 	Net.start_mission(1)
 	await get_tree().create_timer(2.0).timeout
 	print("world ", Net.world != null, " enemies ", Net.world.enemies.size(), " hp ", Net.world.local_player().hp)
+	Net.world.local_player().global_position = Net.world.mission.state.goal + Vector3.UP * 0.3
+	await get_tree().create_timer(4.5).timeout
 	for a in ["attack", "ability_1", "ability_2", "belt_1", "belt_2"]:
 		await Autopilot.tap(a)
 		await get_tree().create_timer(0.8).timeout

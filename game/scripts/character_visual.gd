@@ -134,7 +134,10 @@ func hold(item: Dictionary, bend := 1.0) -> void:
 			skeleton.add_child(holder)
 			var model: Node3D = load("res://assets/items/%s.gltf" % kind[pair[0]]).instantiate()
 			holder.add_child(model)
-			_materials.append_array(Toy.paint(holder, 0.02, bend, 0.0, Color.WHITE.lerp(Color(GameData.rarity(item.rarity).color), 0.35 if item.rarity > 0 else 0.0)))
+			var mats := Toy.paint(holder, 0.02, bend, 0.0, Color.WHITE.lerp(Color(GameData.rarity(item.rarity).color), 0.35 if item.rarity > 0 else 0.0))
+			for mat in mats:
+				mat.set_shader_parameter("glow", 0.3)      # blades stay readable in shade
+			_materials.append_array(mats)
 			_held.append(holder)
 
 func _process(delta: float) -> void:
