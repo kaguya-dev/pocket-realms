@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.3.0: classes, characters and a calmer game
+
+**New**
+- **Five classes:** Tin Guard, Spring Brawler, Spark Tinker, Shadow Puppet and Music Maker. Each has a favourite weapon type, six perks of its own and an ultimate that charges while you fight (press R).
+- **Five characters:** each with its own class, name, look, level, items, builds and gold. Switch in the menu or the lobby.
+- **Make a real character:** hairstyles, beards, eyes, moods, skin and hair colours, separate colours for each piece of clothing, body shapes, hats, glasses, scarves, backpacks, horns and wind-up keys.
+- **Your gear shows:** wear the Patchwork Robe and you see the robe. Armour, charms and weapons all change your toy, look fancier when rarer, and can be hidden piece by piece.
+- **A map:** a small one in the corner and a big one on M, with friends, chests, the next goal and rooms you haven't found yet.
+- **English and Português (Brasil):** pick one in Settings.
+- **Graphics settings:** Low, Medium and High, or set resolution, shadows, edge smoothing, blur, grass, effects, frame limit, V-Sync and fullscreen yourself.
+
+**Changed**
+- **Rooms:** a fight, or the boss, starts only when everyone is in the room and standing. The way forward stays locked until you beat it. Nobody gets teleported in any more.
+- **Aiming:** wands and staves shoot where the mouse points. Swords, axes and daggers swing the way you move.
+- **Sound:** redone to be much softer, shorter and rarer. Steps, swings and hovering over buttons are silent, and the music is calmer.
+- **Far fewer freezes:** enemies, effects and models are prepared before the mission starts. The 120 frames limit is gone.
+- Perk points can be taken back for free at any time.
+
+**Your progress is kept**
+- A 0.2.0 save becomes your first character with its level, gold, items and builds. You pick its class once. A copy of the old save is kept beside it.
+
+**Good to know**
+- Everyone in a party needs 0.3.0. It can't play together with older versions.
+- A class can't be changed later, but you have five characters.
+- Class balance is a first guess. Tell us what feels too strong or too weak.
+
 ## 0.2.0: the playable preview
 
 **New**

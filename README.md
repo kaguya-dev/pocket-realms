@@ -11,9 +11,11 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 
 - `tools/peek <scene>`: run one scene in a small window, for screenshots
 - `tools/smooth [logdir]`: play a whole mission in a window, silently, and list every freeze, with a cold and a warm shader cache
+- `tools/words`: list English text that has no Portuguese yet (`game/data/pt_BR.json`)
+- `tools/looks/bake.py`: rebuild the character parts
 - `tools/make_audio.py`: regenerates every sound and tune
 - Headless checks: `tools/run --headless res://dev/<name>.tscn -- --autopilot=none` with
-  `rules_check` (combat, builds, saving) and `level_check` (24 level seeds); `foe_check` (enemies, boss) with `--autopilot=`
+  `rules_check` (combat, classes, saving), `look_check` (every outfit) and `level_check` (24 level seeds); `foe_check` (enemies, boss) with `--autopilot=`
 
 ## Layout
 - `game/data/`: enemies, items, gadgets, consumables, looks and weapon combos (JSON). Tune the feel here.
@@ -23,6 +25,9 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - `player.gd`, `enemy.gd`, `foe_*.gd`, `boss_winder.gd`: characters
 - `profile.gd`, `stats.gd`, `loot.gd`, `loadout.gd`: saved character, builds, drops, checking other players' data
 - `lobby*.gd`, `menu.gd`, `hud*.gd`, `icon_view.gd`: interface
+- `perks.gd`, `ultimates.gd`, `ult_fx.gd`, `data/classes.json`: the classes
+- `character_visual.gd`, `look_*.gd`: how characters and their gear look
+- `words.gd`: Portuguese
 - `sound.gd`: effects and music
 - `settings.gd`, `settings_popup.gd`: picture, sound and language, for this PC (`settings.json` beside the saves)
 - `warmup.gd`: draws one of everything behind the closed iris, so nothing has to load mid-fight

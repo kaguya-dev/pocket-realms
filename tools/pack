@@ -40,7 +40,7 @@ The party stays together between missions, so you only connect once.
 If it isn't listed, type the address shown in the host's lobby (or pause menu).
 The host's firewall must allow UDP ports 24565 and 24566.
 
-Move WASD   Attack click   Dodge space   Gadgets Q E   Belt 1-4   Menu esc   (gamepads work too)
+Move WASD   Attack click   Dodge space   Gadgets Q E   Ultimate R   Belt 1-4   Map M   Menu esc   (gamepads work too)
 
 Art: KayKit by Kay Lousberg (CC0). Sound and music: made for this game. Fonts: Lilita One and Fredoka (SIL OFL).
 Made with Godot Engine (MIT), godotengine.org/license
