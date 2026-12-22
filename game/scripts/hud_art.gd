@@ -93,6 +93,12 @@ static func text(node: CanvasItem, words: String, at: Vector2, size: int, color 
 		node.draw_string_outline(font, pos, words, HORIZONTAL_ALIGNMENT_LEFT, -1, size, int(size * 0.4), UiKit.INK)
 	node.draw_string(font, pos, words, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
+## A player's name. Never translated, even if somebody is called "Map".
+static func name_sign(words: String, size: int, color: Color) -> Label:
+	var label := UiKit.sign_text(words, size, color)
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return label
+
 ## A quick bounce around the control's middle.
 static func bounce(node: Control, from := 1.3) -> void:
 	node.pivot_offset = node.size / 2.0

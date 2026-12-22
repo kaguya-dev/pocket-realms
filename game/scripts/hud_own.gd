@@ -27,8 +27,9 @@ func _init(info: Dictionary) -> void:
 	var top := HBoxContainer.new()
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_theme_constant_override("separation", 6)
-	top.add_child(UiKit.sign_text(info.name, 25, color.lightened(0.5)))
-	for buff in [[Player.OVERWIND, "ability", "overwind"], [Player.CANDY, "consumable", "candy"]]:
+	top.add_child(HudArt.name_sign(info.name, 25, color.lightened(0.5)))
+	for buff in [[Player.OVERWIND, "ability", "overwind"], [Player.CANDY, "consumable", "candy"],
+			[Player.MOMENTUM, "perk", "momentum"], [Player.PUPPETS, "ultimate", "puppet"], [Player.CONCERT, "ultimate", "maker"]]:
 		var icon := IconView.new(buff[1], buff[2], 34)
 		icon.visible = false
 		_buffs[buff[0]] = icon

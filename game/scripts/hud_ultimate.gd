@@ -1,0 +1,66 @@
+class_name HudUltimate
+extends Control
+## The big button in the corner. Colour rises in it while you fight; a full one is ringed in
+## gold, and breathes slowly until you use it.
+
+const SIZE := 108.0
+var _icon: IconView
+var _behind := Control.new()
+var _shade := Control.new()
+var _part := -1.0
+var _pop := 0.0
+
+func _init(cls: String) -> void:
+	custom_minimum_size = Vector2(SIZE, SIZE + 12)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_behind.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_behind.draw.connect(_draw_glow)
+	add_child(_behind)
+	_icon = IconView.new("ultimate", cls, SIZE)
+	_icon.size = Vector2.ONE * SIZE
+	add_child(_icon)
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shade.draw.connect(_draw_shade)
+	add_child(_shade)
+	var key := HudKeycap.new("ultimate", 19)
+	key.position = Vector2(SIZE / 2.0 - key.size.x / 2.0, SIZE - 16)
+	add_child(key)
+
+func show_charge(part: float) -> void:
+	if part >= 1.0 and _part >= 0.0 and _part < 1.0:
+		HudArt.bounce(_icon, 1.25)
+		_pop = 1.0
+	elif part < _part - 0.5:
+		HudArt.bounce(_icon, 0.75)
+	if not is_equal_approx(part, _part):
+		_part = part
+		_shade.queue_redraw()
+	_pop = move_toward(_pop, 0.0, get_process_delta_time() * 1.6)
+	if part >= 1.0 or _pop > 0.0 or _behind.visible:
+		_behind.visible = part >= 1.0
+		_behind.queue_redraw()
+
+func _middle() -> Vector2:
+	return Vector2(SIZE * 0.5, SIZE * 0.48)
+
+func _draw_glow() -> void:
+	var ci := _behind.get_canvas_item()
+	var breath := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0025)
+	HudArt.disc(ci, _middle(), SIZE * (0.55 + 0.025 * breath + 0.12 * _pop), UiKit.INK)
+	HudArt.disc(ci, _middle(), SIZE * (0.522 + 0.025 * breath + 0.12 * _pop), UiKit.GOLD.lerp(Color("fff0b0"), breath * 0.6))
+
+## Darkens what is still missing, from the top down to a wavy edge.
+func _draw_shade() -> void:
+	if _part >= 1.0:
+		return
+	var ci := _shade.get_canvas_item()
+	var face := HudArt.wavy(_middle(), SIZE * 0.45, 14, 0.92, false)
+	var level := _middle().y + SIZE * 0.45 * (1.0 - 2.0 * maxf(_part, 0.0))
+	var dark := PackedVector2Array([Vector2(SIZE, -4), Vector2(0, -4)])
+	for i in 13:
+		dark.append(Vector2(SIZE * i / 12.0, level + sin(i * 1.05) * 3.0))
+	HudArt.fill_inside(ci, face, dark, Color(Color("2a1838"), 0.68))
+	if _part > 0.03:
+		var edge := dark.slice(2)
+		for line in Geometry2D.intersect_polyline_with_polygon(edge, face):
+			_shade.draw_polyline(line, Color("fff0b0"), 3.0, true)

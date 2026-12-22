@@ -32,7 +32,7 @@ func _ready() -> void:
 		_add_button(col, "Close game for everyone", func(): Net.leave())
 		var ips := Net.lan_addresses()
 		if ips:
-			_line(col, UiKit.label("Friends can join at " + ips[0], 17, UiKit.MUTED))
+			_line(col, UiKit.label(tr("Friends can join at %s") % ips[0], 17, UiKit.MUTED))
 	else:
 		_add_button(col, "Leave party", func(): Net.leave())
 	_line(col, UiKit.label("Everything you found is already saved.", 17, UiKit.MUTED))

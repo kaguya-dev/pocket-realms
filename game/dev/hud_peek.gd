@@ -1,5 +1,5 @@
 extends Node
-## Development only: fakes HUD states and saves a picture. --state=icons|play|boss|down|win|lose|pause --out=/abs.png
+## Development only: fakes HUD states and saves a picture. --state=icons|perks|play|map|wait|boss|down|help|win|lose|guest|pause --out=/abs.png [--long]
 var state := "play"
 var out := ""
 
@@ -7,9 +7,14 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--state="): state = arg.get_slice("=", 1)
 		elif arg.begins_with("--out="): out = arg.get_slice("=", 1)
+		elif arg == "--long":       # stands in for a wordier language
+			ProjectSettings.set_setting("internationalization/pseudolocalization/expansion_ratio", 0.3)
+			TranslationServer.pseudolocalization_enabled = true
+			TranslationServer.reload_pseudolocalization()
 	await get_tree().process_frame
-	if state == "icons":
-		_icons()
+	if state in ["icons", "perks"]:
+		if state == "icons": _icons()
+		else: _perks()
 		await wait(1.5)
 		await shot()
 	else:
@@ -19,7 +24,6 @@ func _ready() -> void:
 
 func _mission() -> void:
 	Net.my_name = "Enzo Mendonca"
-	Profile.data.look = {"head": 0, "body": 0, "legs": 0, "hat": 0, "cape": 0, "dye": 3, "key": 0}
 	Net.host()
 	await wait(0.6)
 	Net.start_mission(1)
@@ -30,7 +34,9 @@ func _mission() -> void:
 			var info: Dictionary = Net.players[1].duplicate(true)
 			info.name = ["Maximiliana WW", "Rui", "Bartholomew Gw"][i]
 			info.slot = i + 1
-			info.loadout.look = {"head": 3 - i, "body": 3 - i, "legs": i, "hat": 3 - i, "cape": 3 - i, "dye": i, "key": i}
+			info.loadout["class"] = ["puppet", "tinker", "maker"][i]
+			info.loadout.look.top = ["rogue", "mage", "barbarian"][i]
+			info.loadout.look.hat = ["rogue", "mage", "barbarian"][i]
 			Net.players[i + 2] = info
 		Net.players_changed.emit()
 		for id in world.sheets:
@@ -42,7 +48,10 @@ func _mission() -> void:
 				world.players[id].position = Vector3(2.0 * id - 6.0, 0.1, 1.0)
 				world.sheets[id].pos = world.players[id].position
 	var me: Player = world.local_player()
-	world.mission.state = {"text": "Wind the three big springs", "boss": -1, "stage": 1, "stages": 4, "goal": Vector3(60, 0, -20)}
+	world.hud.map_source = _fake_map.bind(world)
+	world.sheets[1].ult = 0.62
+	if world.sheets.has(3): world.sheets[3].ult = 1.0
+	world.mission.state.merge({"text": "Wind the three big springs", "boss": -1, "stage": 1, "stages": 4, "goal": Vector3(60, 0, -20)}, true)
 	Profile.data.consumables = {"oil_can": 3, "firecracker": 9, "candy": 0, "spare_key": 1}
 	Profile.data.xp = 38
 	if state in ["win", "lose", "guest"]:
@@ -63,7 +72,7 @@ func _mission() -> void:
 		return
 	if state == "boss":
 		var boss: Enemy = world.spawn_enemy("boss", Vector3(-2, 0, -3))
-		world.mission.state = {"text": "Stop the Grand Winder", "boss": boss.id, "stage": 3, "stages": 4}
+		world.mission.state.merge({"text": "Stop the Grand Winder", "boss": boss.id, "stage": 3, "stages": 4}, true)
 		await wait(2.0)
 		world.host_strike(boss, boss.max_hp * 0.2, 1, Vector3.ZERO)
 		await wait(0.3)
@@ -73,7 +82,30 @@ func _mission() -> void:
 		await wait(0.3)
 		await shot()
 		return
+	world.mission._running = false
 	for foe in world.enemies.values(): foe.gone = true
+	if state in ["map", "wait"]:
+		var plan: LevelPlan = world.realm.plan
+		var next: Vector3 = plan.islands[2].center
+		world.sheets[1].ult = 1.0
+		for id in world.sheets:
+			var at: Vector3 = (next if id != 3 else plan.islands[1].center) + Vector3(id * 1.5 - 3, 0.1, 2)
+			world.sheets[id].pos = at
+			world.players[id].position = at
+		world.camera.snap()
+		if state == "wait": 
+			await wait(1.0)
+			world.mission.state.waiting = {"here": 3, "need": 4}
+			world.mission.state.text = "Waiting for everyone: 3 of 4 here"
+		await wait(5.5)
+		if state == "map":
+			var key := InputEventKey.new()
+			key.physical_keycode = KEY_M
+			key.pressed = true
+			Input.parse_input_event(key)
+			await wait(1.0)
+		await shot()
+		return
 	if state in ["down", "help"]:
 		var who := 1 if state == "down" else 3
 		world.sheets[who].down = true
@@ -96,6 +128,8 @@ func _mission() -> void:
 	world.sheets[1].shield = 45.0
 	world.sheets[1].candy_until = 1e9
 	world.sheets[1].overwind_until = 1e9
+	world.sheets[1].concert_until = 1e9
+	world.sheets[1].puppets_until = 1e9
 	await wait(1.2)
 	Profile.collect({"gold": 134, "xp": 14, "items": [Loot.make("ruler_greatsword", 3, 3), Loot.make("lucky_coin", 1, 2)], "consumables": ["candy"]})
 	me.ability_wait[0] = 6.5
@@ -105,6 +139,44 @@ func _mission() -> void:
 	await shot("_early")
 	await wait(4.0)
 	await shot()
+
+## The real level with invented progress: two rooms beaten, one open, the rest ahead.
+func _fake_map(world: Node) -> Dictionary:
+	var plan: LevelPlan = world.realm.plan
+	var out := {"rooms": [], "bridges": [], "chests": [], "goal": plan.islands[2].center}
+	for i in plan.islands.size():
+		var island: Dictionary = plan.islands[i]
+		var outline := PackedVector2Array()
+		for a in 24:
+			var p := island.center + LevelPlan.rim(island, a * TAU / 24.0) as Vector3
+			outline.append(Vector2(p.x, p.z))
+		var status := "beaten" if i == 0 else "here" if i == 1 else "open" if i == 2 else "locked" if i == 3 or island.kind == "side" else "unknown"
+		out.rooms.append({"center": island.center, "outline": outline, "kind": island.kind, "name": island.name, "status": status})
+	for bridge in plan.bridges:
+		out.bridges.append({"from": bridge.from, "to": bridge.to, "open": maxi(bridge.a, bridge.b) <= 2})
+	for chest in plan.chests.slice(0, 2):
+		out.chests.append({"pos": chest.pos, "opened": out.chests.is_empty()})
+	return out
+
+func _perks() -> void:
+	var back := ColorRect.new()
+	back.color = UiKit.CREAM
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(back)
+	var col := VBoxContainer.new()
+	col.position = Vector2(16, 10)
+	add_child(col)
+	for cls in GameData.classes():
+		var row := HBoxContainer.new()
+		col.add_child(row)
+		row.add_child(IconView.new("class", cls, 96))
+		row.add_child(IconView.new("ultimate", cls, 104))
+		for big in [96, 48]:
+			for id in GameData.classes()[cls].perks: row.add_child(IconView.new("perk", id, big))
+	var row := HBoxContainer.new()
+	col.add_child(row)
+	for big in [96, 48]:
+		for id in Stats.SHARED.keys() + ["not_a_perk"]: row.add_child(IconView.new("perk", id, big))
 
 func wait(s: float) -> void: await get_tree().create_timer(s).timeout
 

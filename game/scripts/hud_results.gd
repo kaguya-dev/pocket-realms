@@ -6,7 +6,7 @@ const COLUMNS := 7
 const CELL := 106.0
 var _card := HudArt.panel(HudPlate.Kind.NOTE, UiKit.CREAM, Vector2(28, 40))
 var _gold := UiKit.sign_text("+0", 40, UiKit.GOLD)
-var _tape := HudTape.new(300, 24)
+var _tape := HudTape.new(220, 24)
 var _badge := HudBadge.new(1, 58)
 var _xp_note := UiKit.label("", 18, UiKit.MUTED)
 var _prizes: Array[Control] = []
@@ -57,8 +57,17 @@ func _score_row() -> Control:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 12)
+	var cls: String = Profile.data["class"]
+	row.add_child(IconView.new("class", cls, 66))
+	var who := VBoxContainer.new()
+	who.alignment = BoxContainer.ALIGNMENT_CENTER
+	who.add_theme_constant_override("separation", -4)
+	who.custom_minimum_size.x = 150
+	who.add_child(HudArt.name_sign(Profile.data.name, 24, UiKit.CREAM))
+	who.add_child(UiKit.label(GameData.classes().get(cls, {}).get("name", ""), 17, UiKit.MUTED))
+	row.add_child(who)
 	row.add_child(IconView.new("gold", "", 62))
-	_gold.custom_minimum_size.x = 120
+	_gold.custom_minimum_size.x = 112
 	row.add_child(_gold)
 	_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_badge)
@@ -185,7 +194,7 @@ func _set_xp(t: float) -> void:
 	var at := lerpf(level + start, now + end, t)
 	_badge.number = mini(int(at), now)
 	_tape.part = at - floorf(at) if at < now + end or end < 1.0 else 1.0
-	_xp_note.text = "+%d experience%s" % [Profile.run.xp, "   Level up!" if now > level and t >= 1.0 else ""]
+	_xp_note.text = tr("+%d experience") % Profile.run.xp if now == level or t < 1.0 else tr("+%d experience. Level up!") % Profile.run.xp
 
 func _start_part() -> float:
 	var total: int = Profile.data.xp

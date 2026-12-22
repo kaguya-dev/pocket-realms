@@ -20,11 +20,19 @@ var _purse := UiKit.sign_text("0", 28, UiKit.GOLD)
 var _purse_icon := IconView.new("gold", "", 44)
 var _gold := 0.0
 var _goal := HudGoal.new()
+var _waiting: HudWaiting
 var _boss := HudBoss.new()
 var _down := HudDown.new()
 var _pointers: HudPointers
 var _items_shown := 0
 var _results: HudResults
+var _ultimate: HudUltimate
+var _mini: HudMiniMap
+var _big: HudBigMap
+var _map_wait := 0.0
+var _aim_hint: Label
+## Where the maps get their rooms. A dev scene may put a made-up map here.
+var map_source := func() -> Dictionary: return world.mission.map() if world.mission.has_method("map") else {}
 
 func setup(the_world: Node) -> void:
 	world = the_world
@@ -38,14 +46,18 @@ func setup(the_world: Node) -> void:
 	_pointers = HudPointers.new(world)
 	root.add_child(_pointers)
 	root.add_child(_down)
+	_big = HudBigMap.new(world)
+	root.add_child(_big)
 	_build_corners()
-	for part: Control in [_goal, _boss]:
+	_waiting = HudWaiting.new(world)
+	for part: Control in [_waiting, _goal, _boss]:
 		root.add_child(part)
 		part.anchor_left = 0.5
 		part.anchor_right = 0.5
 	pause_menu.closed.connect(toggle_pause)
 	root.add_child(pause_menu)
 	_build_hints()
+	HudIconStudio.prepare()
 
 func _build_hurt() -> void:
 	# Red at the screen edges only, so the middle stays readable.
@@ -72,6 +84,12 @@ func _build_corners() -> void:
 	_own_spot.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_own_spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_own_spot)
+	_mini = HudMiniMap.new(world)
+	root.add_child(_mini)
+	_mini.anchor_top = 1.0
+	_mini.anchor_bottom = 1.0
+	_mini.position = Vector2(EDGE, root.size.y - 328)
+	_mini.visible = false
 
 	var right := VBoxContainer.new()
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -86,7 +104,7 @@ func _build_corners() -> void:
 
 	var corner := VBoxContainer.new()
 	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	corner.add_theme_constant_override("separation", 14)
+	corner.add_theme_constant_override("separation", 20)
 	root.add_child(corner)
 	corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 	corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -110,7 +128,7 @@ func _build_purse() -> Control:
 	return tag
 
 ## Belt and gadgets need to know your build, so they appear together with you.
-func _build_tray(abilities: Array) -> void:
+func _build_tray(abilities: Array, cls: String) -> void:
 	for i in GameData.BELT.size():
 		var slot := HudBeltSlot.new(GameData.BELT[i], "belt_%d" % (i + 1))
 		slot.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -119,7 +137,10 @@ func _build_tray(abilities: Array) -> void:
 	for i in 2:
 		var gadget := HudGadget.new(abilities[i], "ability_%d" % (i + 1))
 		_gadgets.append(gadget)
+		gadget.size_flags_vertical = Control.SIZE_SHRINK_END
 		_tray.add_child(gadget)
+	_ultimate = HudUltimate.new(cls)
+	_tray.add_child(_ultimate)
 
 ## The controls on a paper note. It leaves once you've had time to read it.
 func _build_hints() -> void:
@@ -130,8 +151,15 @@ func _build_hints() -> void:
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	grid.add_theme_constant_override("h_separation", 9)
 	grid.add_theme_constant_override("v_separation", 5)
-	note.add_child(grid)
-	for pair in [["move", "Move"], ["gadgets", "Gadgets"], ["attack", "Attack"], ["belt", "Belt"], ["dodge", "Dodge"], ["pause", "Menu"]]:
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(grid)
+	note.add_child(col)
+	if Profile.data.wins == 0:
+		_aim_hint = UiKit.label(_aim_words(), 17, UiKit.CORAL.lerp(UiKit.INK, 0.35))
+		_aim_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(_aim_hint)
+	for pair in [["move", "Move"], ["gadgets", "Gadgets"], ["attack", "Attack"], ["belt", "Belt"], ["dodge", "Dodge"], ["map", "Map"], ["ultimate", "Ultimate"], ["pause", "Menu"]]:
 		var cap := HudKeycap.new(pair[0], 15)
 		cap.size_flags_horizontal = Control.SIZE_SHRINK_END
 		grid.add_child(cap)
@@ -140,6 +168,13 @@ func _build_hints() -> void:
 	UiKit.pop_in(note, 1.5)
 	_leave(note, 16.0)
 
+## Blades follow your feet, sparks follow your pointer. Worth saying once.
+func _aim_words() -> String:
+	var moves: Array = GameData.combat().moves[GameData.items()[Profile.equipped("weapon").id].moves]
+	if not moves[0].has("bolt"):
+		return "You swing the way you move."
+	return "Shots go where the right stick points." if HudKeycap.pad else "Shots go to your mouse pointer."
+
 func _leave(node: Control, after: float) -> void:
 	var tw := node.create_tween()
 	tw.tween_interval(after)
@@ -147,7 +182,7 @@ func _leave(node: Control, after: float) -> void:
 	tw.tween_callback(node.queue_free)
 
 func refresh_party() -> void:
-	var party := str(Net.players.keys().map(func(id): return [id, Net.players[id].name, Net.players[id].slot, Net.players[id].loadout.look]))
+	var party := str(Net.players.keys().map(func(id): return [id, Net.players[id].name, Net.players[id].slot, Net.players[id].loadout]))
 	if party == _party:
 		return
 	_party = party
@@ -159,7 +194,7 @@ func refresh_party() -> void:
 			_own = HudOwn.new(Net.players[id])
 			_own_spot.add_child(_own)
 			if _belt.is_empty():
-				_build_tray(Net.players[id].loadout.abilities)
+				_build_tray(Net.players[id].loadout.abilities, Net.players[id].loadout["class"])
 		else:
 			_friends.add_child(HudFriend.new(id, Net.players[id]))
 
@@ -174,12 +209,42 @@ func _process(delta: float) -> void:
 	_boss.show_boss(world.enemies.get(int(state.get("boss", -1))))
 	_goal.lowered = 84.0 if _boss.active else 0.0
 	_goal.show_state(state, _boss.active)
+	_waiting.show_state(null if _big.visible else state.get("waiting"), str(state.get("text", "")), _mini.map, _goal.bottom() + 16.0)
 	_count_gold(delta)
+	_refresh_map(delta)
 	while _items_shown < Profile.run.items.size():
 		_show_card(Profile.run.items[_items_shown])
 		_items_shown += 1
 
+## Twice a second is plenty for rooms; the maps move the players themselves.
+func _refresh_map(delta: float) -> void:
+	_map_wait -= delta
+	if _map_wait > 0.0:
+		return
+	_map_wait = 0.5
+	var map := HudMap.flatten(map_source.call())
+	var known: bool = not map.rooms.is_empty()
+	_mini.map = map
+	_mini.visible = known and not _big.visible
+	if _big.visible:
+		_big.map = map
+
+func _toggle_map(on: bool) -> void:
+	if on and (pause_menu.visible or _results):
+		return
+	if on:
+		_map_wait = 0.0
+		_big.visible = true
+		_refresh_map(0.0)
+		_big.visible = not _mini.map.rooms.is_empty()
+		if _big.visible:
+			_big.open()
+	else:
+		_big.close()
+		_mini.visible = true
+
 func _show_me(me: Player) -> void:
+	_ultimate.show_charge(me.ult)
 	if _own:
 		_own.show_player(me)
 	_down.show_player(me, world)
@@ -217,7 +282,7 @@ func _show_card(item: Dictionary) -> void:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", -3)
 	col.add_child(UiKit.label(GameData.items()[item.id].name, 19))
-	col.add_child(UiKit.label("%s, level %d" % [grade.name, item.level], 15, Color(grade.color).lerp(UiKit.INK, 0.55)))
+	col.add_child(UiKit.label(tr("%s, level %d") % [tr(grade.name), item.level], 15, Color(grade.color).lerp(UiKit.INK, 0.55)))
 	row.add_child(col)
 	_news.add_child(card)
 	_news.move_child(card, 0)
@@ -254,8 +319,14 @@ func toggle_pause() -> void:
 		me.controls_enabled = not pause_menu.visible
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause"):
-		toggle_pause()
+	if event.is_action_pressed("map"):
+		_toggle_map(not _big.visible)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("pause"):
+		if _big.visible:
+			_toggle_map(false)
+		else:
+			toggle_pause()
 
 func _input(event: InputEvent) -> void:
 	var pad := event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.4)
@@ -263,11 +334,14 @@ func _input(event: InputEvent) -> void:
 		HudKeycap.pad = pad
 		get_tree().call_group("hud_keycaps", "refresh")
 		get_tree().call_group("hud_keycaps_mouse", "set_visible", not pad)
+		if is_instance_valid(_aim_hint):
+			_aim_hint.text = _aim_words()
 
 func show_results(victory: bool) -> void:
 	if _results:
 		return
 	pause_menu.close()
+	_big.close()
 	for part: CanvasItem in root.get_children():      # nothing else matters now
 		part.create_tween().tween_property(part, "modulate:a", 0.0, 0.4)
 	_results = HudResults.new(victory)
