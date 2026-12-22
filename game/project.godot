@@ -10,6 +10,7 @@ run/max_fps=120
 
 [autoload]
 Controls="*res://scripts/controls.gd"
+Words="*res://scripts/words.gd"
 Profile="*res://scripts/profile.gd"
 Sound="*res://scripts/sound.gd"
 Net="*res://scripts/net.gd"

@@ -68,11 +68,13 @@ static func _add(total: Dictionary, gives: Dictionary, times := 1.0) -> void:
 static func describe(stat: String, value: float) -> String:
 	var info: Dictionary = GameData.item_rules().stats[stat]
 	var number := "%+d%%" % roundi(value * 100.0) if info.percent else "%+d" % roundi(value)
-	return number + " " + info.name
+	return number + " " + _tr(info.name)
 
 static func item_name(item: Dictionary) -> String:
-	var base: String = GameData.items()[item.id].name
-	return base if item.rarity == 0 else GameData.rarity(item.rarity).name + " " + base
+	var base := _tr(GameData.items()[item.id].name)
+	return base if item.rarity == 0 else _tr("{rarity} {item}").format({"rarity": _tr(GameData.rarity(item.rarity).name), "item": base})
+
+static func _tr(text: String) -> String: return TranslationServer.translate(text)
 
 static func sell_value(item: Dictionary) -> int:
 	return int(GameData.rarity(item.rarity).value * (1.0 + 0.15 * (item.level - 1)))
