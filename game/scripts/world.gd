@@ -174,7 +174,8 @@ func host_player_state(id: int, pos: Vector3, yaw: float, state: int) -> void:
 	if sheets.has(id):
 		sheets[id].pos = pos
 		sheets[id].yaw = yaw
-		sheets[id].state = state
+		# Only the host decides who is down; an old message must not undo a revive.
+		sheets[id].state = Player.State.IDLE if state == Player.State.DOWN else state
 
 func _haste(s: Dictionary) -> float:
 	return 1.0 + s.stats.haste + (0.5 if now() < s.overwind_until else 0.0)

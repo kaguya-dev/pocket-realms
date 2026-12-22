@@ -90,6 +90,9 @@ func _swap_extra(skeleton: Skeleton3D, from: int, body: int, endings: Array, bon
 		skeleton.add_child(holder)
 		holder.add_child(part)
 		part.transform = spot
+		if bone == "head":
+			part.scale *= 1.13      # roomy enough for somebody else's hair
+			part.position.y += 0.03
 		_adopt(part, bend)
 	donor.free()
 

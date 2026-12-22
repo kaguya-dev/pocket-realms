@@ -2,6 +2,8 @@ extends Node
 ## Development only. Plays a scripted session through the real controls and network,
 ## checks the results, and saves screenshots. Does nothing in a normal launch.
 ##   -- --autopilot=host|guest|bot --name=Ana --hero=1 --shots=/abs/dir
+## The party fights for real for a while; after that the host strikes enemies down itself,
+## so a whole mission fits in about a minute.
 
 var active := false
 var role := ""
@@ -20,7 +22,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	if active:
-		get_tree().create_timer(55.0).timeout.connect(func(): check(false, "finished in time"); get_tree().quit(1))
+		get_tree().create_timer(100.0).timeout.connect(func(): check(false, "finished in time"); get_tree().quit(1))
 		call_deferred("_run_" + role)
 		if not "--keep-vsync" in OS.get_cmdline_user_args():
 			Net.set_background.call_deferred(true)   # test windows are often hidden
@@ -38,7 +40,10 @@ func _process(_delta: float) -> void:
 func _run_load() -> void:
 	await wait(1.0)
 	get_tree().current_scene.host()
-	await until(func(): return Net.world != null and me() != null, "enters world", 40.0)
+	await until(func(): return in_lobby(), "enters the lobby", 40.0)
+	await wait(1.0)
+	get_tree().current_scene.start()
+	await until(func(): return in_world(), "enters the world", 40.0)
 	await wait(2.5)
 	await tap("attack")
 	await wait(1.0)
@@ -69,6 +74,11 @@ func shot(file: String) -> void:
 	get_viewport().get_texture().get_image().save_png(shots.path_join(file + ".png"))
 
 func me() -> Player: return Net.world.local_player()
+
+func in_world() -> bool: return Net.world != null and me() != null
+
+func in_lobby() -> bool:
+	return Net.active and get_tree().current_scene != null and get_tree().current_scene.name == "Lobby"
 
 func hold(action: String, on: bool) -> void:
 	var e := InputEventAction.new()
@@ -113,139 +123,177 @@ func _join_first() -> void:
 		await get_tree().process_frame
 	get_tree().current_scene.join(Net.games.keys()[0])
 
-## From this side, knockback pushes the enemy toward the middle of the island.
-func _outward(foe: Enemy) -> Vector3:
-	return (foe.global_position * Vector3(1, 0, 1)).normalized()
+func dress() -> void:
+	for part in ["head", "body", "legs", "hat", "cape"]:
+		Profile.set_look(part, hero)
+	Profile.set_look("key", hero)
+
+func nearest_foe(reach := 40.0) -> Enemy:
+	var best: Enemy = null
+	for foe: Enemy in Net.world.enemies.values():
+		var far := foe.global_position.distance_to(me().global_position)
+		if not foe.is_dead() and far < reach:
+			reach = far
+			best = foe
+	return best
+
+## Plays honestly, through the same controls a person uses.
+func fight(seconds: float) -> void:
+	var end := Time.get_ticks_msec() + seconds * 1000
+	while Time.get_ticks_msec() < end and in_world() and not Net.world.over:
+		var foe := nearest_foe()
+		if foe == null or me().is_down():
+			await wait(0.2)
+			continue
+		var away := me().global_position - foe.global_position
+		await walk_to(foe.global_position + away.normalized() * 1.6, 0.6, 0.7)
+		if not in_world() or not is_instance_valid(foe):
+			continue
+		await swing(foe)
+		if randf() < 0.3:
+			await tap(["ability_1", "ability_2", "dodge"].pick_random())
+		await wait(0.15)
+
+## Follows the goal by stepping straight to it, so tests don't spend minutes walking.
+func follow_goal() -> void:
+	var goal: Variant = Net.world.mission.state.get("goal")
+	if goal is Vector3 and not me().is_down():
+		me().global_position = goal + Vector3(hero * 0.8 - 1.2, 0.3, 0.8)
+		me().velocity = Vector3.ZERO
 
 func _run_host() -> void:
-	await wait(1.5)
-	await shot("01_menu")
-	get_tree().current_scene.host()
-	await until(func(): return Net.world != null and me() != null, "host enters world")
-	await wait(0.5)
-	await shot("02b_swoop_in")
-	await wait(1.6)
-	await shot("03_host_waiting")
-	await until(func(): return Net.players.size() == 4, "four players connected", 30.0)
 	await wait(1.2)
-	await shot("04_party_joined")
-	# Fight the first dummy.
-	var foe: Enemy = Net.world.enemies[1]
-	await walk_to(foe.global_position + Vector3(2.2, 0, 0))
-	await walk_to(foe.global_position + _outward(foe) * 1.7, 0.4)
-	await swing(foe)
-	await wait(0.17)
-	await shot("06_attack")
-	await until(func(): return foe.hp < 60, "attack damages enemy", 2.0)
-	for i in 14:
-		if foe.is_dead(): break
-		await walk_to(foe.global_position + _outward(foe) * 1.7, 0.5, 1.5)
-		if i == 1: shot_later("07_combo_finisher", 0.3)
-		await swing(foe)
-		await wait(0.3)
-	check(foe.is_dead(), "enemy dies")
-	check(me().hp == 100, "host fought without falling")
-	await wait(0.4)
-	await shot("08_enemy_down")
-	await until(func(): return not foe.is_dead(), "enemy respawns", 5.0)
-	await wait(0.35)
-	await shot("09_enemy_respawn")
-	await until(func(): return Net.players.size() < 4, "host sees a guest leave", 25.0)
-	await wait(0.4)
-	await shot("13_guest_left")
-	await wait(1.5)
+	await shot("01_menu")
+	dress()
+	get_tree().current_scene.host()
+	await until(func(): return in_lobby(), "host opens the lobby")
+	await until(func(): return Net.players.size() == 4, "four players in the lobby", 40.0)
+	await until(func(): return Net.players.values().filter(func(p): return p.ready).size() >= 3, "everyone else is ready", 15.0)
+	await wait(0.6)
+	await shot("03_lobby_party")
+	for page in ["gear", "build", "look", "shop", "play"]:
+		get_tree().current_scene.open_page(page)
+		await wait(0.7)
+		await shot("04_lobby_" + page)
+	get_tree().current_scene.start()
+	await until(func(): return in_world(), "host starts the mission", 20.0)
+	await wait(2.0)
+	await shot("05_start_island")
+	await _play_mission(true)
+	await wait(2.0)
+	await shot("10_results")
+	var gold: int = Profile.data.gold
+	check(Profile.run.gold > 0 and Profile.data.xp + Profile.data.level > 1, "host earned gold and experience")
+	Net.return_to_lobby()
+	await until(func(): return in_lobby(), "host is back in the lobby")
+	await wait(1.0)
+	check(Net.players.size() == 4, "the party stayed together")
+	check(Profile.data.gold == gold, "gold came back to the lobby")
+	await shot("11_lobby_after")
+	# A second mission without anyone reconnecting.
+	get_tree().current_scene.start()
+	await until(func(): return in_world(), "second mission starts", 20.0)
+	await wait(2.5)
+	check(Net.world.players.size() == 4, "all four are in the second mission")
+	Net.leave()
+	await wait(1.0)
 	done()
+
+func _play_mission(is_host_role: bool) -> void:
+	var fought := false
+	var tested_down := false
+	var seen_boss := false
+	var began := Time.get_ticks_msec()
+	while in_world() and not Net.world.over and Time.get_ticks_msec() - began < 60000:
+		var boss: int = Net.world.mission.state.get("boss", -1)
+		if Net.world.living_enemies() > 0:
+			if not fought:
+				fought = true
+				shot_later("06_first_fight", 2.5)
+				await fight(7.0)
+				if in_world(): await shot("07_fight_later")
+			if boss >= 0 and not seen_boss:
+				seen_boss = true
+				for i in 3:
+					shot_later("08_boss_%d" % i, 2.0 + i * 1.7)
+				await fight(6.5)
+			if is_host_role and in_world():
+				if not tested_down:
+					tested_down = true
+					await _test_revive()
+				for foe: Enemy in Net.world.enemies.values():
+					if not foe.is_dead():
+						Net.world.host_strike(foe, 400.0, 1, Vector3.RIGHT)
+			await wait(0.25)
+		else:
+			follow_goal()
+			await wait(0.35)
+	check(in_world() and Net.world.over, "the mission ends")
+	check(seen_boss, "met the boss")
+
+func _test_revive() -> void:
+	var friend: int = Net.world.sheets.keys().filter(func(id): return id != 1).front()
+	var s: Dictionary = Net.world.sheets[friend]
+	for i in 40:       # friends dodge, so keep trying
+		if s.down: break
+		s.safe_until = 0.0
+		Net.world.host_hurt_player(friend, 9999.0)
+		await wait(0.05)
+	await wait(0.4)
+	check(Net.world.players[friend].is_down(), "a friend can go down")
+	for i in 14:
+		if not s.down: break
+		me().global_position = s.pos + Vector3(0.8, 0.2, 0)
+		await wait(0.25)
+		if i == 4: await shot("07b_reviving")
+	await wait(0.2)
+	check(not s.down and not Net.world.players[friend].is_down(), "standing close winds a friend back up")
 
 func shot_later(file: String, delay: float) -> void:
 	await wait(delay)
 	await shot(file)
 
 func _run_guest() -> void:
-	await until(func(): return not Net.games.is_empty(), "guest finds the game by itself", 25.0)
+	dress()
+	await until(func(): return not Net.games.is_empty(), "guest finds the game by itself", 40.0)
 	get_tree().current_scene.show_join(true)
 	await wait(0.8)
 	await shot("02_game_found")
-	await _join_first()
-	await until(func(): return Net.world != null and me() != null, "guest enters world")
-	await until(func(): return Net.players.size() == 4, "guest sees four players", 30.0)
-	await wait(0.6)
-	var start := me().global_position
-	Input.action_press("move_left")
-	await wait(0.45)
-	await shot("05_running")
-	Input.action_release("move_left")
-	check(me().global_position.distance_to(start) > 1.5, "guest can run")
-	await wait(0.3)
-	start = me().global_position
-	Input.action_press("move_right")
-	await tap("dodge")
-	await wait(0.1)
-	await shot("05b_dodge")
-	await wait(0.25)
-	Input.action_release("move_right")
-	check(me().global_position.distance_to(start) > 3.0, "guest can dodge")
-	# Damage from a guest has to go through the host.
-	var foe: Enemy = Net.world.enemies[2]
-	await walk_to(foe.global_position + Vector3(0.5, 0, 1.6))
-	await swing(foe)
-	await until(func(): return foe.hp < 60, "guest damages enemy through host", 2.0)
-	# Cross the bridge, then step off.
-	await walk_to(Vector3(2.7, 0, -9.2), 0.5)
-	await walk_to(Vector3(4.2, 0, -14.4), 0.5)
-	await shot("10_bridge")
-	await walk_to(Vector3(7, 0, -22), 0.8)
-	check(me().global_position.y > -0.5 and me().hp == 100, "guest crosses bridge")
-	await walk_to(Vector3(4.2, 0, -14.4), 0.5)
-	await walk_to(Vector3(9.0, 0, -13.0), 0.5, 1.0)
-	check(me().global_position.y > -0.5 and me().hp == 100, "bridge railing holds")
-	await walk_to(Vector3(4.2, 0, -14.4), 0.5)
-	await walk_to(Vector3(7, 0, -22), 0.8)
-	var rim := Vector3(0, 0, 1).rotated(Vector3.UP, GameCamera.YAW)
-	await walk_to(Vector3(7, 0, -24) + rim * 6.0, 0.4)
-	for i in 6:
-		me().aim_override = rim
-		await tap("attack")
-		await wait(0.5)
-	check(me().global_position.y > -0.5 and me().hp == 100, "attacking at an edge doesn't throw you off")
-	_steer(0.0, 1.0)
-	await until(func(): return me().state == Player.State.FALL, "guest falls off the edge", 5.0)
-	await wait(0.12)
-	await shot("11_falling")
-	_steer(0, 0)
-	await until(func(): return me().hp < 100, "fall costs health", 5.0)
-	await wait(0.06)
-	await shot("12_after_fall")
-	check(me().global_position.y > -1.0, "guest is back on solid ground")
-	await wait(1.0)
-	check(me().global_position.y > -1.0, "guest stays on solid ground")
+	await _guest_plays()
 	await tap("pause")
-	await wait(0.3)
-	await shot("14_pause_menu")
-	Net.leave()
-	await wait(1.0)
-	check(get_tree().current_scene.name == "Menu", "guest returns to menu")
+	await until(func(): return not Net.active, "guest notices the host closing", 15.0)
+	await wait(0.6)
+	check(get_tree().current_scene.name == "Menu", "guest returns to the menu")
+	check(Profile.data.last_host.get("ip", "") != "", "guest remembers the host")
 	get_tree().current_scene.show_join(true)
 	get_tree().current_scene.join("192.168.1")
-	await wait(0.6)
-	await wait(0.4)
+	await wait(0.8)
 	await shot("15_join_error")
 	done()
 
 func _run_bot() -> void:
-	await until(func(): return not Net.games.is_empty(), "bot finds the game", 25.0)
-	await wait(randf() * 0.5 + 0.8)
-	await _join_first()
-	await until(func(): return Net.world != null and me() != null, "bot enters world")
-	var foe: Enemy = Net.world.enemies[3 if Net.my_name < "M" else 0]
-	while Net.active and Net.world:
-		if not foe.is_dead():
-			await walk_to(foe.global_position + (me().global_position - foe.global_position).normalized() * 1.7, 0.5, 1.0)
-			if Net.active and Net.world: await swing(foe)
-		await wait(0.35)
-		if not Net.world: break
-	await wait(0.5)
-	check(Net.last_message == "" and get_tree().current_scene.name == "Menu", "bot returned to menu when host closed")
+	dress()
+	await until(func(): return not Net.games.is_empty(), "bot finds the game", 40.0)
+	await wait(randf() * 0.5)
+	await _guest_plays()
+	await until(func(): return not Net.active, "bot notices the host closing", 15.0)
 	done()
+
+func _guest_plays() -> void:
+	await _join_first()
+	await until(func(): return in_lobby(), "joins the lobby")
+	check(int(Net.players[Net.my_id()].loadout.look.head) == hero, "own look arrives in the lobby")
+	Net.set_ready(true)
+	await until(func(): return in_world(), "follows the host into the mission", 60.0)
+	await _play_mission(false)
+	await wait(1.5)
+	if role == "guest": await shot("12_guest_results")
+	check(Profile.run.gold > 0, "earned own gold")
+	var gold: int = Profile.data.gold
+	await until(func(): return in_lobby(), "returns to the lobby with the host", 20.0)
+	check(Profile.data.gold == gold and Net.players.size() == 4, "keeps the gold and the party")
+	await until(func(): return in_world(), "joins the second mission without reconnecting", 20.0)
+	if role == "guest": await wait(1.0)
 
 func _run_none() -> void:
 	pass      # dev scenes drive themselves

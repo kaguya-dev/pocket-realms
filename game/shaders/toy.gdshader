@@ -49,7 +49,12 @@ void fragment() {
 	}
 	vec3 c = tint.rgb;
 	if (has_texture) c *= texture(albedo_tex, UV).rgb;
-	if (dye > 0.0) c = shift_hue(c, dye);
+	if (dye > 0.0) {
+		// Bare hands keep their colour: skin is the bright, warm, soft part of the palette.
+		vec3 g = pow(max(c, vec3(0.0)), vec3(0.4545));
+		float skin = 1.0 - smoothstep(0.10, 0.17, distance(g / max(g.r, 0.01), vec3(1.0, 0.80, 0.68)));
+		c = mix(shift_hue(c, dye), c, skin * smoothstep(0.75, 0.85, g.r));
+	}
 	if (leaves.a > 0.0) {
 		float green = smoothstep(1.05, 1.5, c.g / max(max(c.r, c.b), 0.01));
 		c = mix(c, leaves.rgb * clamp(c.g * 2.6, 0.45, 1.25), green * leaves.a);
