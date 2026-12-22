@@ -17,6 +17,7 @@ const OVERWIND := 1          ## bits in `buffs`
 const CANDY := 2
 
 var id := 0
+var slot := 0
 var is_local := false
 var hp := 100.0
 var max_hp := 100.0
@@ -54,6 +55,7 @@ var _step_sound := 0.0
 
 func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	id = peer_id
+	slot = info.slot
 	is_local = id == Net.my_id()
 	name = "Player%d" % id
 	position = spawn

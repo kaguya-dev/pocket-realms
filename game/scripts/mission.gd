@@ -5,6 +5,7 @@ extends Node3D
 ## whenever it changes, and is enough on its own for a player who joins midway.
 
 const TICK := 0.2
+const ARRIVE := 3.6          ## how far onto an island you walk before its fight starts
 const CONFETTI := [Color("ff7eb0"), Color("ffc53d"), Color("2bb8ae"), Color("fff0d2")]
 
 var world: Node
@@ -191,14 +192,18 @@ func _in(seconds: float, act: Callable) -> void:
 	_later.append([seconds, act])
 
 func _goal(island: int) -> Vector3:
-	return plan.islands[island].arrivals[0].lerp(plan.islands[island].arrivals[1], 0.5)
+	# Far enough in that reaching the marker always starts what waits there.
+	var spot: Vector3 = plan.islands[island].arrivals[0].lerp(plan.islands[island].arrivals[1], 0.5)
+	while not plan.inside(island, spot, ARRIVE + 1.4) and spot.distance_to(plan.islands[island].center) > 0.5:
+		spot = spot.move_toward(plan.islands[island].center, 0.5)
+	return spot
 
 func _host_tick() -> void:
 	_forget_lost(_foes)
 	_forget_lost(_guards)
 	_touch_chests()
 	if state.fight == -1:
-		if _next < plan.arena + 1 and _anyone_on(_next, 3.6):
+		if _next < plan.arena + 1 and _anyone_on(_next, ARRIVE):
 			_arrive(_next)
 	else:
 		_gather_party()

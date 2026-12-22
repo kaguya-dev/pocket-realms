@@ -353,7 +353,7 @@ func _send_snapshot() -> void:
 	for id in sheets:
 		var s: Dictionary = sheets[id]
 		var buffs := (1 if now() < s.overwind_until else 0) + (2 if now() < s.candy_until else 0)
-		player_rows.append_array([id, s.pos.x, s.pos.y, s.pos.z, s.yaw, Player.State.DOWN if s.down else s.state, s.hp, s.stats.max_hp, s.shield, buffs, s.revive])
+		player_rows.append_array([players[id].slot, s.pos.x, s.pos.y, s.pos.z, s.yaw, Player.State.DOWN if s.down else s.state, s.hp, s.stats.max_hp, s.shield, buffs, s.revive])
 	var enemy_rows := PackedFloat32Array()
 	for e: Enemy in enemies.values():
 		var p := e.global_position
@@ -380,11 +380,19 @@ func _remove_enemy(id: int) -> void:
 	enemies[id].queue_free()
 	enemies.erase(id)
 
+func _in_slot(slot: int) -> Player:
+	for player: Player in players.values():
+		if player.slot == slot:
+			return player
+	return null
+
 func apply_snapshot(player_rows: PackedFloat32Array, enemy_rows: PackedFloat32Array) -> void:
 	for i in range(0, player_rows.size(), PLAYER_ROW):
 		var r := player_rows.slice(i, i + PLAYER_ROW)
-		if players.has(int(r[0])):
-			players[int(r[0])].push_state(Vector3(r[1], r[2], r[3]), r[4], int(r[5]), r[6], r[7], r[8], int(r[9]), r[10])
+		# Slots, not network ids: those are too big for 32-bit floats and would get rounded.
+		var player := _in_slot(int(r[0]))
+		if player:
+			player.push_state(Vector3(r[1], r[2], r[3]), r[4], int(r[5]), r[6], r[7], r[8], int(r[9]), r[10])
 	var seen := {}
 	for i in range(0, enemy_rows.size(), ENEMY_ROW):
 		var r := enemy_rows.slice(i, i + ENEMY_ROW)

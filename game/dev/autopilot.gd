@@ -22,7 +22,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	if active:
-		get_tree().create_timer(100.0).timeout.connect(func(): check(false, "finished in time"); get_tree().quit(1))
+		get_tree().create_timer(100.0, true, false, true).timeout.connect(func(): check(false, "finished in time"); get_tree().quit(1))
 		call_deferred("_run_" + role)
 		if not "--keep-vsync" in OS.get_cmdline_user_args():
 			Net.set_background.call_deferred(true)   # test windows are often hidden
@@ -201,10 +201,14 @@ func _run_host() -> void:
 
 func _play_mission(is_host_role: bool) -> void:
 	var fought := false
-	var tested_down := false
+	var last := ""
 	var seen_boss := false
 	var began := Time.get_ticks_msec()
 	while in_world() and not Net.world.over and Time.get_ticks_msec() - began < 60000:
+		var stage := "%s %s/%s" % [Net.world.mission.state.text, Net.world.mission.state.get("wave"), Net.world.mission.state.get("waves")]
+		if is_host_role and stage != last:
+			last = stage
+			print("[host] %d s: %s" % [(Time.get_ticks_msec() - began) / 1000, stage])
 		var boss: int = Net.world.mission.state.get("boss", -1)
 		if Net.world.living_enemies() > 0:
 			if not fought:
@@ -212,24 +216,30 @@ func _play_mission(is_host_role: bool) -> void:
 				shot_later("06_first_fight", 2.5)
 				await fight(7.0)
 				if in_world(): await shot("07_fight_later")
+				if is_host_role: await _test_revive()
+				Engine.time_scale = 2.5      # hurry through the middle, on every PC alike
 			if boss >= 0 and not seen_boss:
 				seen_boss = true
+				Engine.time_scale = 1.0
 				for i in 3:
 					shot_later("08_boss_%d" % i, 2.0 + i * 1.7)
 				await fight(6.5)
 			if is_host_role and in_world():
-				if not tested_down:
-					tested_down = true
-					await _test_revive()
 				for foe: Enemy in Net.world.enemies.values():
 					if not foe.is_dead():
-						Net.world.host_strike(foe, 400.0, 1, Vector3.RIGHT)
+						Net.world.host_strike(foe, 400.0 if foe.id == boss else 9999.0, 1, Vector3.RIGHT)
 			await wait(0.25)
 		else:
 			follow_goal()
 			await wait(0.35)
+	Engine.time_scale = 1.0
 	check(in_world() and Net.world.over, "the mission ends")
 	check(seen_boss, "met the boss")
+	if in_world():
+		var apart := 0
+		for p: Player in Net.world.players.values():
+			if not p.is_local and p.max_hp == 100.0: apart += 1
+		check(apart == 0, "sees everyone's real health")
 
 func _test_revive() -> void:
 	var friend: int = Net.world.sheets.keys().filter(func(id): return id != 1).front()
@@ -240,7 +250,7 @@ func _test_revive() -> void:
 		Net.world.host_hurt_player(friend, 9999.0)
 		await wait(0.05)
 	await wait(0.4)
-	check(Net.world.players[friend].is_down(), "a friend can go down")
+	check(Net.world.players[friend].is_down(), "a friend can go down (state %d, hp %d, down %s)" % [s.state, s.hp, s.down])
 	for i in 14:
 		if not s.down: break
 		me().global_position = s.pos + Vector3(0.8, 0.2, 0)
