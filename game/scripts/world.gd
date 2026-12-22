@@ -517,7 +517,7 @@ func _show_hit(enemy_id: int, damage: int, attacker: int, heavy: bool, killed: b
 	var at := bent(enemy.global_position)
 	Fx.pop_text(self, at, str(damage) + ("!" if crit else ""), Color("ffc53d") if heavy or crit else Color("fff6df"), 92 if heavy or crit else 60)
 	Fx.star(self, at + Vector3.UP * 1.1, 3.2 if heavy or crit else 1.8, Color("ff7a45") if heavy or crit else Color("ffc53d"))
-	Sound.play("crit" if crit else "hit_heavy" if heavy else "hit", enemy.global_position)
+	Sound.play("crit" if crit else "hit_heavy" if heavy else "hit", enemy.global_position, 1.0 if attacker == Net.my_id() else 0.4)
 	if killed:
 		Fx.pop_text(self, at + Vector3.UP * 0.9, Fx.WORDS.pick_random(), Color("ff7eb0"), 84)
 		Fx.dust(self, enemy.global_position, Color("fff0d2"), 18, 0.6)
