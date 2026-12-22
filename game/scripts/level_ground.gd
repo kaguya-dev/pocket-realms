@@ -1,0 +1,247 @@
+class_name LevelGround
+extends RefCounted
+## One island's ground: a faceted mesh and a texture with its light, paths and colors painted in.
+## compute() is plain number work, so several islands can be done at once on worker threads.
+
+const SPAN := 2.5          ## the painted texture covers this many radii
+
+var island: Dictionary
+var _rng := RandomNumberGenerator.new()
+var _noise := FastNoiseLite.new()
+var _verts := PackedVector3Array()
+var _normals := PackedVector3Array()
+var _colors := PackedColorArray()
+var _uvs := PackedVector2Array()
+var _solid := PackedVector3Array()
+var _image: Image
+var _edges := PackedFloat32Array()
+
+func _init(the_island: Dictionary, the_seed: int) -> void:
+	island = the_island
+	_rng.seed = hash([the_seed, island.index])
+	_noise.seed = the_seed + island.index
+	_noise.frequency = 0.09
+
+func compute() -> void:
+	for i in 361:
+		_edges.append(LevelPlan.edge(island, TAU * i / 360.0))
+	_build_mesh()
+	_paint()
+
+## Puts the finished ground in the scene. Main thread only.
+func add_to(parent: Node3D) -> void:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _verts
+	arrays[Mesh.ARRAY_NORMAL] = _normals
+	arrays[Mesh.ARRAY_COLOR] = _colors
+	arrays[Mesh.ARRAY_TEX_UV] = _uvs
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mat := ShaderMaterial.new()
+	mat.shader = Toy.TOY
+	mat.set_shader_parameter("vertex_tint", true)
+	mat.set_shader_parameter("rim", 0.15)
+	mat.set_shader_parameter("has_baked", true)
+	mat.set_shader_parameter("path_color", Color(LevelPlan.PALETTES[island.palette].path))
+	mat.set_shader_parameter("baked", ImageTexture.create_from_image(_image))
+	mesh.surface_set_material(0, mat)
+	LevelKit.place(parent, mesh, island.center)
+
+	var body := StaticBody3D.new()
+	body.position = island.center
+	var ground := CollisionShape3D.new()
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(_solid)
+	ground.shape = shape
+	body.add_child(ground)
+	for s: Vector3 in island.solids:
+		if island.loose.has(s):
+			continue
+		var post := CollisionShape3D.new()
+		var cylinder := CylinderShape3D.new()
+		cylinder.radius = s.z
+		cylinder.height = 4.0
+		post.shape = cylinder
+		post.position = Vector3(s.x, 2.0, s.y)
+		body.add_child(post)
+	parent.add_child(body)
+
+# --- Mesh ------------------------------------------------------------------------------
+
+func _build_mesh() -> void:
+	var colors: Dictionary = LevelPlan.PALETTES[island.palette]
+	var seg := 48 if island.radius < 10.0 else 64
+	var rings := 8 if island.radius < 10.0 else 11
+	var grass := Color(colors.grass)
+	for r in rings:
+		for s in seg:
+			var a0 := TAU * s / seg
+			var a1 := TAU * (s + 1) / seg
+			_quad(_rim(a0, float(r) / rings), _rim(a1, float(r) / rings), _rim(a0, float(r + 1) / rings), _rim(a1, float(r + 1) / rings),
+				Vector3.UP, grass, 0.03, true)
+	# Sides: a grass lip that drips like icing, soil, then rock narrowing to a point.
+	var lip := Color(colors.lip)
+	var layers := [[0.0, 1.0, lip], [-0.28, 1.03, lip], [-0.6, 1.035, lip.darkened(0.16)], [-0.7, 0.975, Color(colors.soil[0])],
+		[-1.9, 0.94, Color(colors.soil[1])], [-3.3, 0.8, Color("a9677a")], [-5.5, 0.58, Color("8a5a86")], [-8.0, 0.32, Color("6c4c86")], [-11.0, 0.04, Color("513f7a")]]
+	var deep := clampf(island.radius / 13.0, 0.75, 1.15)
+	var points := []
+	for l in layers.size():
+		var row := []
+		for s in seg:
+			var jitter := 1.0 if l < 3 else _rng.randf_range(0.94, 1.06)
+			var p := _rim(TAU * s / seg, layers[l][1] * jitter)
+			p.y = layers[l][0] * (deep if l > 3 else 1.0) + (_rng.randf_range(-0.35, 0.35) if l > 4 else 0.0)
+			if l == 2:
+				p.y -= [0.0, 0.45, 0.1, 0.7][s % 4] * _rng.randf_range(0.5, 1.0)
+			row.append(p)
+		points.append(row)
+	for l in layers.size() - 1:
+		for s in seg:
+			var n := (s + 1) % seg
+			var out: Vector3 = points[l][s] + points[l][n]
+			out.y = 0
+			_quad(points[l][s], points[l][n], points[l + 1][s], points[l + 1][n], out, layers[l + 1][2], 0.04, false)
+	# Walking only needs the flat top and a short wall below it.
+	for s in seg:
+		var a := _rim(TAU * s / seg, 1.0)
+		var b := _rim(TAU * (s + 1) / seg, 1.0)
+		var down := Vector3.DOWN * 3.0
+		_solid.append_array([Vector3.ZERO, b, a, a, b, a * 0.94 + down, b, b * 0.94 + down, a * 0.94 + down])
+
+func _rim(angle: float, scale_by: float) -> Vector3:
+	return LevelPlan.rim(island, angle, scale_by)
+
+func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, out: Vector3, color: Color, vary: float, top: bool) -> void:
+	_tri(a, b, c, out, color, vary, top)
+	_tri(b, d, c, out, color, vary, top)
+
+func _tri(a: Vector3, b: Vector3, c: Vector3, out: Vector3, color: Color, vary: float, top: bool) -> void:
+	var normal := Plane(a, b, c).normal
+	if normal == Vector3.ZERO:
+		return
+	if normal.dot(out) < 0.0:
+		var swap := b
+		b = c
+		c = swap
+		normal = -normal
+	var shade := _rng.randf_range(-vary, vary)
+	var tinted := color.lightened(shade) if shade > 0 else color.darkened(-shade)
+	for v: Vector3 in [a, b, c]:
+		_verts.append(v)
+		_normals.append(normal)
+		_colors.append(tinted)
+		# Only the top reads the painted texture; -1 tells the shader to skip it.
+		_uvs.append(Vector2(v.x, v.z) / (island.radius * SPAN) + Vector2.ONE * 0.5 if top else Vector2(-1, -1))
+
+# --- Paint -----------------------------------------------------------------------------
+
+## Paints soft light into the ground once, while the level loads: cool contact shade under
+## trees and rocks, warm pools around lamps, a bright rim, color patches and worn paths.
+## Levels come from a seed, so this replaces lightmap files made in the editor.
+func _paint() -> void:
+	var r: float = island.radius
+	var size := int(clampf(r * 20.0, 160.0, 336.0))
+	var texel := r * SPAN / size
+	var colors: Dictionary = LevelPlan.PALETTES[island.palette]
+	# The texture multiplies the grass, so a patch is stored as "how to get there from grass".
+	var grass := Color(colors.grass).srgb_to_linear()
+	var other := Color(colors.patch).srgb_to_linear()
+	var patch := Color(other.r / grass.r, other.g / grass.g, other.b / grass.b)
+	var shade := _stamp(size, texel, _shadow_spots(), 1.0)
+	var glow := _stamp(size, texel, island.lights, 1.0)
+	var path := _stamp_paths(size, texel)
+	_stamp_motif(path, size, texel)
+	var data := PackedByteArray()
+	data.resize(size * size * 4)
+	data.fill(128)
+	var rough := 0.12 if island.kind == "arena" else 0.55      # the stage was painted with care
+	for y in size:
+		for x in size:
+			var i := y * size + x
+			var px := (x + 0.5 - size * 0.5) * texel
+			var pz := (y + 0.5 - size * 0.5) * texel
+			var from_center := sqrt(px * px + pz * pz)
+			if from_center > r * 1.24:
+				continue
+			var out := from_center / _edges[int(fposmod(rad_to_deg(atan2(px, pz)), 360.0))]
+			if out > 1.08:
+				continue
+			var wobble := _noise.get_noise_2d(px * 3.0, pz * 3.0)
+			var warm := smoothstep(-0.15, 0.35, _noise.get_noise_2d(px * 0.8 + 40.0, pz * 0.8))
+			var worn := smoothstep(0.35, 0.65, path[i] + wobble * rough)
+			var light := Color(0.80, 0.90, 0.98).lerp(Color(1.12, 1.05, 0.86), warm)
+			# Two-tone patches with a clear edge, as if dabbed on with a wide brush.
+			var dab := smoothstep(0.10, 0.15, _noise.get_noise_2d(px * 1.5 - 90.0, pz * 1.5) + wobble * 0.12) * 0.55 * (1.0 - worn)
+			light = light * Color.WHITE.lerp(patch, dab)
+			light = light.lerp(Color(1.18, 1.14, 0.90), smoothstep(0.9, 1.0, out) * 0.7)
+			# A darker line where the path meets the grass.
+			light = light * (1.0 - 0.22 * smoothstep(0.05, 0.4, worn) * smoothstep(0.95, 0.6, worn))
+			light = light.lerp(Color(0.34, 0.36, 0.66), shade[i] * 0.9)
+			light = light.lerp(Color(1.75, 1.35, 0.85), glow[i] * 0.55)
+			data[i * 4] = clampi(int(light.r * 127.5), 0, 255)
+			data[i * 4 + 1] = clampi(int(light.g * 127.5), 0, 255)
+			data[i * 4 + 2] = clampi(int(light.b * 127.5), 0, 255)
+			data[i * 4 + 3] = clampi(int(worn * 235.0), 0, 255)
+	_image = Image.create_from_data(size, size, false, Image.FORMAT_RGBA8, data)
+
+func _shadow_spots() -> Array:
+	var spots := []
+	for s: Vector3 in island.solids:
+		spots.append(Vector3(s.x, s.y, s.z * 1.5 + 0.35))
+	for tree in island.trees:
+		spots.append(Vector3(tree.pos.x, tree.pos.z, tree.size * 0.58))
+	for bush in island.bushes:
+		spots.append(Vector3(bush.pos.x, bush.pos.z, bush.size * 1.1))
+	return spots
+
+## Soft round spots, strongest in the middle: x, z, radius.
+func _stamp(size: int, texel: float, spots: Array, strength: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(size * size)
+	for spot: Vector3 in spots:
+		var cx := spot.x / texel + size * 0.5
+		var cy := spot.y / texel + size * 0.5
+		var reach := spot.z / texel
+		for y in range(maxi(int(cy - reach), 0), mini(int(cy + reach) + 1, size)):
+			for x in range(maxi(int(cx - reach), 0), mini(int(cx + reach) + 1, size)):
+				var d := 1.0 - Vector2(x + 0.5 - cx, y + 0.5 - cy).length() / reach
+				if d > 0.0:
+					out[y * size + x] = maxf(out[y * size + x], d * d * strength)
+	return out
+
+func _stamp_paths(size: int, texel: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(size * size)
+	var reach := 1.9 / texel
+	for path: PackedVector2Array in island.paths:
+		for i in path.size() - 1:
+			var a := path[i] / texel + Vector2.ONE * size * 0.5
+			var b := path[i + 1] / texel + Vector2.ONE * size * 0.5
+			for y in range(maxi(int(minf(a.y, b.y) - reach), 0), mini(int(maxf(a.y, b.y) + reach) + 1, size)):
+				for x in range(maxi(int(minf(a.x, b.x) - reach), 0), mini(int(maxf(a.x, b.x) + reach) + 1, size)):
+					var p := Vector2(x + 0.5, y + 0.5)
+					var d := 1.0 - p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) / reach
+					if d > 0.0:
+						out[y * size + x] = maxf(out[y * size + x], minf(d * 1.9, 1.0))
+	return out
+
+## The clearing in the middle: a round square, or the painted stage of the arena.
+func _stamp_motif(path: PackedFloat32Array, size: int, texel: float) -> void:
+	var r: float = island.radius
+	for y in size:
+		for x in size:
+			var p := Vector2(x + 0.5 - size * 0.5, y + 0.5 - size * 0.5) * texel
+			var d := p.length()
+			var v := 0.0
+			match island.kind:
+				"arena":
+					# A big star inside a ring, like the lid of a music box.
+					var points := 0.5 + 0.5 * cos(p.angle() * 8.0)
+					v = maxf(1.0 - absf(d - r * 0.68) * 0.8, 1.0 - 1.4 * (d / (r * lerpf(0.2, 0.52, points)) - 0.75))
+				"home": v = 1.45 - d / 5.0
+				"start": v = 1.5 - d / 3.6
+				"rest": v = 1.5 - d / 3.4
+				"side": v = 1.4 - d / 3.0
+				_: v = 1.4 - d / (r * 0.27)
+			path[y * size + x] = maxf(path[y * size + x], clampf(v, 0.0, 1.0))
