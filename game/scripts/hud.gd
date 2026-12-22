@@ -209,7 +209,7 @@ func _process(delta: float) -> void:
 	_boss.show_boss(world.enemies.get(int(state.get("boss", -1))))
 	_goal.lowered = 84.0 if _boss.active else 0.0
 	_goal.show_state(state, _boss.active)
-	_waiting.show_state(null if _big.visible else state.get("waiting"), str(state.get("text", "")), _mini.map, _goal.bottom() + 16.0)
+	_waiting.show_state(null if _big.unrolled else state.get("waiting"), str(state.get("text", "")), _mini.map, _goal.bottom() + 16.0)
 	_count_gold(delta)
 	_refresh_map(delta)
 	while _items_shown < Profile.run.items.size():
@@ -225,23 +225,17 @@ func _refresh_map(delta: float) -> void:
 	var map := HudMap.flatten(map_source.call())
 	var known: bool = not map.rooms.is_empty()
 	_mini.map = map
-	_mini.visible = known and not _big.visible
+	_mini.visible = known and not _big.unrolled
 	if _big.visible:
 		_big.map = map
 
 func _toggle_map(on: bool) -> void:
-	if on and (pause_menu.visible or _results):
-		return
-	if on:
-		_map_wait = 0.0
-		_big.visible = true
-		_refresh_map(0.0)
-		_big.visible = not _mini.map.rooms.is_empty()
-		if _big.visible:
-			_big.open()
-	else:
+	if not on:
 		_big.close()
-		_mini.visible = true
+	elif not (pause_menu.visible or _results or _mini.map.is_empty() or _mini.map.rooms.is_empty()):
+		_big.open()
+	_map_wait = 0.0
+	_refresh_map(0.0)
 
 func _show_me(me: Player) -> void:
 	_ultimate.show_charge(me.ult)
@@ -320,10 +314,10 @@ func toggle_pause() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("map"):
-		_toggle_map(not _big.visible)
+		_toggle_map(not _big.unrolled)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("pause"):
-		if _big.visible:
+		if _big.unrolled:
 			_toggle_map(false)
 		else:
 			toggle_pause()

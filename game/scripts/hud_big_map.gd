@@ -14,6 +14,7 @@ var _pawns := Control.new()          # redrawn every frame, the paper only when 
 var _put := Transform2D.IDENTITY
 var _names: Array[Rect2] = []        # room names, so player names keep off them
 var _move: Tween
+var unrolled := false                ## false already while it rolls itself up
 
 func _init(the_world: Node) -> void:
 	world = the_world
@@ -33,15 +34,16 @@ func _init(the_world: Node) -> void:
 
 func open() -> void:
 	visible = true
+	unrolled = true
 	Sound.play("map_open")
 	pivot_offset = size / 2.0
 	_unroll(Vector2(1.0, 0.05), Vector2.ONE, Tween.EASE_OUT)
 
 func close() -> void:
-	if visible and not (_move and _move.is_running() and _move.has_meta("closing")):
+	if unrolled:
+		unrolled = false
 		Sound.play("map_close")
 		_unroll(scale, Vector2(1.0, 0.05), Tween.EASE_IN)
-		_move.set_meta("closing", true)
 		_move.tween_callback(hide)
 
 func _unroll(from: Vector2, to: Vector2, ease_as: Tween.EaseType) -> void:
