@@ -92,7 +92,7 @@ func now() -> float:
 
 # --- Host: things level and enemy code can use ----------------------------------------
 
-## Adds an enemy. opts: {hp: multiplier, damage: multiplier, scale: size}
+## Adds an enemy. opts: {hp: multiplier, damage: multiplier}
 func spawn_enemy(kind: String, pos: Vector3, opts := {}) -> Enemy:
 	var enemy := _add_enemy(_next_enemy, kind, pos)
 	_next_enemy += 1
@@ -223,7 +223,12 @@ func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heav
 		amount *= randf_range(0.9, 1.1) * (2.0 if crit else 1.0)
 		if s.stats.lifesteal > 0.0 and not s.down:
 			s.hp = minf(s.hp + amount * s.stats.lifesteal, s.stats.max_hp)
+	var before := enemy.hp
 	var killed := enemy.host_damage(amount, push)
+	if not killed:
+		amount = before - enemy.hp
+	if amount <= 0.0:
+		return      # it can't be hurt right now
 	Net.world_event.rpc("hit", [enemy.id, roundi(amount), owner_id, heavy, killed, crit])
 
 func host_blast(pos: Vector3, radius: float, amount: float, owner_id: int, push := 12.0) -> void:

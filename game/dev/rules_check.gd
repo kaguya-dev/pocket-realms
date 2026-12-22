@@ -39,7 +39,7 @@ func _profile_rules() -> void:
 	Profile.begin_run()
 	var gold: int = Profile.data.gold
 	var item := Loot.make("ruby_gear", 3, 5)
-	Profile.collect({"gold": 77, "xp": 70, "items": [item], "consumables": ["candy"]})
+	Profile.collect({"gold": 77, "xp": 130, "items": [item], "consumables": ["candy"]})
 	Profile.equip(item.uid)
 	Profile._load()
 	ok(Profile.data.gold == gold + 77, "gold is saved at once")

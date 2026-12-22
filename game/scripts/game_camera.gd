@@ -8,6 +8,8 @@ const DISTANCE := 17.5
 const FOV := 38.0
 
 var target: Player
+var pull_back := 0.0      ## extra distance, for things too big for the normal view
+var _pulled := 0.0
 var _focus := Vector3.ZERO
 var _last := Vector3.ZERO
 var _lead := Vector3.ZERO
@@ -65,6 +67,7 @@ func _process(delta: float) -> void:
 		var sideways := speed.dot(Vector3.RIGHT.rotated(Vector3.UP, YAW))
 		_roll = lerpf(_roll, -sideways * 0.0042, 1.0 - exp(-4.0 * delta))
 		RenderingServer.global_shader_parameter_set("hero_pos", target.global_position)
+	_pulled = lerpf(_pulled, pull_back, 1.0 - exp(-2.0 * delta))
 	_kick_speed += (-_kick * 260.0 - _kick_speed * 20.0) * delta
 	_kick += _kick_speed * delta
 	_shake = move_toward(_shake, 0.0, delta * 1.6)
@@ -73,7 +76,7 @@ func _process(delta: float) -> void:
 
 func _place() -> void:
 	var idle_zoom := smoothstep(4.0, 9.0, _still) * 4.0
-	var distance := DISTANCE - _kick - idle_zoom + _intro * 48.0
+	var distance := DISTANCE - _kick - idle_zoom + _intro * 48.0 + _pulled
 	fov = FOV
 	rotation = Vector3(PITCH - _intro * 0.35, YAW + _intro * 0.9, _roll)
 	position = _focus + Vector3.UP * 1.1 + basis.z * distance

@@ -68,7 +68,8 @@ static func disc(ci: RID, at: Vector2, radius: float, color: Color) -> void:
 ## Only the part of `points` that lies inside `area`.
 static func fill_inside(ci: RID, points: PackedVector2Array, area: PackedVector2Array, color: Color) -> void:
 	for part in Geometry2D.intersect_polygons(points, area):
-		fill(ci, part, color)
+		if not Geometry2D.triangulate_polygon(part).is_empty():      # skip slivers with no area
+			fill(ci, part, color)
 
 ## An enamel badge: ink edge with a thick bottom, a light rim and a flat face.
 static func enamel(ci: RID, points: PackedVector2Array, color: Color, line := 4.0, depth := 4.0) -> void:

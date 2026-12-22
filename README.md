@@ -9,15 +9,24 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - `tools/pack`: build the release files in `build/` (compact zip and one-file Linux installer)
 - `tools/test`: four real game processes play together; checks results and refreshes `screenshots/`
 
+- `tools/peek <scene>`: run one scene in a small window, for screenshots
+- `tools/make_audio.py`: regenerates every sound and tune
+- Headless checks: `tools/run --headless res://dev/<name>.tscn -- --autopilot=none` with
+  `rules_check` (combat, builds, saving) and `level_check` (24 level seeds); `foe_check` (enemies, boss) with `--autopilot=`
+
 ## Layout
-- `game/data/`: heroes, enemies and combat numbers (JSON). Tune the feel here.
-- `game/scripts/net.gd`: hosting, joining, discovery and all network messages
-- `game/scripts/world.gd`: game rules (run by the host only) and showing their results
-- `game/scripts/player.gd`, `enemy.gd`: characters
-- `game/scripts/realm.gd`: builds islands, bridges and scenery from a seed
-- `game/shaders/`, `toy.gd`, `fx.gd`: the toy look (curved world, clay shading, outlines, impact stars)
-- `ui_kit.gd`, `hud.gd`, `menu.gd`: interface
-- `game/dev/`: scripted test player, inactive in normal play
+- `game/data/`: enemies, items, gadgets, consumables, looks and weapon combos (JSON). Tune the feel here.
+- `game/scripts/net.gd`: the party, joining, discovery and all network messages
+- `game/scripts/world.gd`: mission rules (run by the host only) and showing their results
+- `mission.gd`, `level_*.gd`, `realm.gd`: waves, gates, chests and the level built from a seed
+- `player.gd`, `enemy.gd`, `foe_*.gd`, `boss_winder.gd`: characters
+- `profile.gd`, `stats.gd`, `loot.gd`, `loadout.gd`: saved character, builds, drops, checking other players' data
+- `lobby*.gd`, `menu.gd`, `hud*.gd`, `icon_view.gd`: interface
+- `sound.gd`: effects and music
+- `game/shaders/`, `toy.gd`, `fx.gd`: the toy look
+- `game/dev/`: scripted test player and checks, inactive in normal play
+
+Saves live in Godot's user folder (`~/.local/share/godot/app_userdata/Pocket Realms/profile.json` on Linux).
 
 ## Network
 UDP 24565 (game) and 24566 (finding games) must be open on the host.

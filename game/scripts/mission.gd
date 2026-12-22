@@ -407,7 +407,7 @@ func _win() -> void:
 		if not foe.is_dead() and foe.id != state.boss:
 			_in(wait, func(): if is_instance_valid(foe) and not foe.is_dead(): foe._host_die())
 			wait += 0.12
-	_in(4.0, func(): world.host_finish(true))
+	_in(6.0, func(): world.host_finish(true))      # let him finish falling apart
 
 # --- Host: treasure ---------------------------------------------------------------------------------------
 

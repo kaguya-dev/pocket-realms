@@ -125,7 +125,7 @@ func loadout() -> Dictionary:
 
 # --- Gold, items, experience ---------------------------------------------------------
 
-func xp_needed(level: int = data.level) -> int: return 60 + 45 * (level - 1)
+func xp_needed(level: int = data.level) -> int: return 120 + 110 * (level - 1)
 
 func begin_run() -> void:
 	run = {"gold": 0, "xp": 0, "items": [], "consumables": {}, "level_before": data.level}

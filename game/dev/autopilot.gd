@@ -9,6 +9,7 @@ var active := false
 var role := ""
 var shots := ""
 var hero := 0
+var called := "Player"
 var failures := 0
 
 func _enter_tree() -> void:
@@ -16,12 +17,13 @@ func _enter_tree() -> void:
 		var value := arg.get_slice("=", 1)
 		if arg.begins_with("--autopilot="): role = value
 		elif arg.begins_with("--shots="): shots = value
-		elif arg.begins_with("--name="): Net.my_name = value
+		elif arg.begins_with("--name="): called = value
 		elif arg.begins_with("--hero="): hero = int(value)
 	active = role != ""
 
 func _ready() -> void:
 	if active:
+		Net.my_name = called
 		get_tree().create_timer(100.0, true, false, true).timeout.connect(func(): check(false, "finished in time"); get_tree().quit(1))
 		call_deferred("_run_" + role)
 		if not "--keep-vsync" in OS.get_cmdline_user_args():
