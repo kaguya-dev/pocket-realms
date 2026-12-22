@@ -1,6 +1,9 @@
 class_name IconView
 extends Control
-## STUB: the HUD agent replaces the drawing. Shows an item, ability, consumable or gold.
+## A toy token showing an item, gadget, consumable or gold.
+## Better items sit on fancier tokens: square, eight-sided, flower, then a sunburst. The studs
+## along the bottom count the same thing, so rarity never depends on colour alone.
+
 var kind := "item"       ## "item" | "ability" | "consumable" | "gold"
 var id := ""
 var rarity := 0
@@ -11,7 +14,61 @@ func _init(icon_kind := "item", icon_id := "", size_px := 56.0, icon_rarity := 0
 	rarity = icon_rarity
 	custom_minimum_size = Vector2.ONE * size_px
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	resized.connect(queue_redraw)
+
+func _is_weapon() -> bool:
+	return kind == "item" and GameData.items().get(id, {}).get("slot") == "weapon"
+
+func _enter_tree() -> void:
+	if _is_weapon() and HudIconStudio.photo(id) == null:
+		var studio := HudIconStudio.open()
+		if studio:
+			studio.order(id)
+			if not studio.photo_taken.is_connected(_on_photo):
+				studio.photo_taken.connect(_on_photo)
+
+func _on_photo(done: String) -> void:
+	if done == id:
+		queue_redraw()
 
 func _draw() -> void:
-	draw_style_box(UiKit.block(Color(GameData.rarity(rarity).color), 12, 0, 6), Rect2(Vector2.ZERO, size))
-	draw_string(UiKit.title_font(), Vector2(size.x * 0.3, size.y * 0.65), id.left(1).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(size.y * 0.5), UiKit.INK)
+	var s := minf(size.x, size.y)
+	var c := size / 2.0 - Vector2(0, s * 0.02)
+	var ci := get_canvas_item()
+	match kind:
+		"ability": _token(ci, HudArt.ellipse(c, s * 0.435, s * 0.435, 40), Color(GameData.abilities().get(id, {}).get("color", "c9b79a")).darkened(0.12), s)
+		"consumable": _token(ci, HudArt.rounded(Rect2(c - Vector2.ONE * s * 0.4, Vector2.ONE * s * 0.8), s * 0.22), Color(GameData.consumables().get(id, {}).get("color", "c9b79a")).lerp(UiKit.CREAM, 0.6), s)
+		"item": _token(ci, _rarity_shape(c, s), Color(GameData.rarity(rarity).color), s)
+	if _is_weapon() and HudIconStudio.photo(id):
+		var side := s * 0.86
+		draw_texture_rect(HudIconStudio.photo(id), Rect2(c - Vector2.ONE * side / 2.0, Vector2.ONE * side), false)
+	else:
+		var art := "gold" if kind == "gold" else "weapon" if _is_weapon() else id
+		var reach := s * (0.5 if kind == "gold" else 0.315 if kind == "ability" else 0.33)
+		for part in HudIconArt.parts(art):
+			HudArt.fill(ci, HudArt.moved(part[0], c, reach), part[1])
+	if kind == "item":
+		_studs(ci, c, s)
+
+func _token(ci: RID, shape: PackedVector2Array, color: Color, s: float) -> void:
+	HudArt.enamel(ci, shape, color, s * 0.05, s * 0.035)
+	# A slanted shine across the upper left, like polished enamel.
+	var shine := PackedVector2Array([Vector2(0, s * 0.5), Vector2(0, s * 0.24), Vector2(s * 0.24, 0), Vector2(s * 0.5, 0)])
+	HudArt.fill_inside(ci, HudArt.moved(shine, size / 2.0 - Vector2.ONE * s / 2.0), HudArt.grown(shape, -s * 0.05), Color(1, 1, 1, 0.3))
+
+func _rarity_shape(c: Vector2, s: float) -> PackedVector2Array:
+	match rarity:
+		0: return HudArt.rounded(Rect2(c - Vector2.ONE * s * 0.4, Vector2.ONE * s * 0.8), s * 0.13)
+		1:
+			var out := PackedVector2Array()
+			for i in 8:
+				out.append(c + Vector2.from_angle(TAU * (i + 0.5) / 8.0) * s * 0.45)
+			return out
+		2: return HudArt.wavy(c, s * 0.445, 8, 0.86, false)
+	return HudArt.wavy(c, s * 0.46, 12, 0.82, true)
+
+func _studs(ci: RID, c: Vector2, s: float) -> void:
+	for i in rarity:
+		var at := c + Vector2((i - (rarity - 1) / 2.0) * s * 0.17, s * 0.39)
+		HudArt.disc(ci, at, s * 0.085, UiKit.INK)
+		HudArt.disc(ci, at, s * 0.052, Color("fff6c8"))
