@@ -15,7 +15,7 @@ static func show(world: Node, player: Player, cls: String, pos: Vector3, aim: Ve
 			player.visual.once("Spellcast_Raise", 0.9)
 			Fx.ring(world, pos + aim, 5.0, color)
 		"puppet":
-			player.visual.once("Taunt", 0.7)
+			player.visual.once("Spellcast_Long", 0.8)
 			for side in [-1.0, 1.0]:
 				world.add_child(Shadow.new(player, side))
 		"maker":
