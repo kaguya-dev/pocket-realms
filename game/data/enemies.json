@@ -12,7 +12,14 @@
     ],
     "xp": 6,
     "item_chance": 0.03,
-    "consumable_chance": 0.04
+    "consumable_chance": 0.04,
+    "script": "res://scripts/foe_minion.gd",
+    "look": {
+      "size": 0.95,
+      "key": "ff7eb0",
+      "cloth": "ff8fb8",
+      "right": "Skeleton_Blade"
+    }
   },
   "rogue": {
     "name": "Snip",
@@ -27,7 +34,16 @@
     ],
     "xp": 8,
     "item_chance": 0.05,
-    "consumable_chance": 0.05
+    "consumable_chance": 0.05,
+    "script": "res://scripts/foe_rogue.gd",
+    "look": {
+      "size": 0.95,
+      "key": "ffd23f",
+      "cloth": "ffcf3a",
+      "right": "Skeleton_Blade",
+      "left": "Skeleton_Blade",
+      "walk": "Running_A"
+    }
   },
   "mage": {
     "name": "Doodler",
@@ -42,7 +58,14 @@
     ],
     "xp": 10,
     "item_chance": 0.06,
-    "consumable_chance": 0.08
+    "consumable_chance": 0.08,
+    "script": "res://scripts/foe_mage.gd",
+    "look": {
+      "size": 1.05,
+      "key": "b9e35a",
+      "cloth": "9a5cf0",
+      "right": "Skeleton_Staff"
+    }
   },
   "warrior": {
     "name": "Tin Brute",
@@ -57,12 +80,20 @@
     ],
     "xp": 24,
     "item_chance": 0.22,
-    "consumable_chance": 0.15
+    "consumable_chance": 0.15,
+    "script": "res://scripts/foe_brute.gd",
+    "look": {
+      "size": 1.55,
+      "key": "5fd0e8",
+      "cloth": "5fc6e6",
+      "right": "Skeleton_Axe",
+      "left": "Skeleton_Shield_Large_A"
+    }
   },
   "boss": {
     "name": "The Grand Winder",
     "scene": "res://assets/enemies/Skeleton_Warrior.glb",
-    "hp": 1500,
+    "hp": 2200,
     "damage": 20,
     "speed": 3.0,
     "knockback": 0.0,
@@ -73,6 +104,12 @@
     "xp": 150,
     "item_chance": 0,
     "consumable_chance": 1,
-    "sure_items": 2
+    "sure_items": 2,
+    "script": "res://scripts/boss_winder.gd",
+    "look": {
+      "size": 2.25,
+      "key": "ffc53d",
+      "cloth": "ff5a5f"
+    }
   }
 }
