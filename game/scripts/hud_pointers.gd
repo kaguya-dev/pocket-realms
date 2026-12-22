@@ -60,7 +60,7 @@ func _draw_goal(goal: Vector3) -> void:
 
 ## A point on an oval around the middle, clear of every panel.
 func _edge(dir: Vector2) -> Vector2:
-	return size / 2.0 + dir * Vector2(size.y * 0.47, size.y * 0.29)
+	return size / 2.0 + dir * Vector2(size.y * 0.44, size.y * 0.29)
 
 func _arrow(at: Vector2, angle: float, color: Color, scale_by: float) -> void:
 	var ci := get_canvas_item()
@@ -72,7 +72,7 @@ func _draw_fallen(player: Player, taken: Array[Vector2]) -> void:
 	var at := _spot(player.global_position + Vector3.UP * 1.9)
 	if _on_screen(at):
 		_revive_ring(at, player.revive, "")
-		HudArt.text(self, "Winding..." if player.revive > 0.02 else "Stand here!", at + Vector2(88, 0), 19, UiKit.GOLD)
+		HudArt.text(self, tr("Winding...") if player.revive > 0.02 else tr("Stand here!"), at + Vector2(88, 0), 19, UiKit.GOLD)
 		return
 	var dir := (at - size / 2.0).normalized()
 	var spot := _edge(dir)

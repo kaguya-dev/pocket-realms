@@ -2,6 +2,7 @@ class_name Portrait
 extends Control
 ## A round, live portrait of a hero. The ring around it refills as the dodge winds up.
 
+const EVERY := 0.05      ## seconds between pictures; an idle face needs no more
 var ring := 1.0
 var down := false:            ## wound down: grey, and the ring shows the rescue instead
 	set(value):
@@ -10,6 +11,7 @@ var down := false:            ## wound down: grey, and the ring shows the rescue
 var _face := TextureRect.new()
 var _color: Color
 var _view := SubViewport.new()
+var _wait := randf() * EVERY      # so several portraits take turns
 
 func _init(loadout: Dictionary, color: Color, size_px: float) -> void:
 	_color = color
@@ -19,6 +21,7 @@ func _init(loadout: Dictionary, color: Color, size_px: float) -> void:
 	_view.transparent_bg = true
 	_view.size = Vector2i(160, 160)
 	_view.msaa_3d = Viewport.MSAA_4X
+	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(_view)
 	var visual := CharacterVisual.new()
 	_view.add_child(visual)
@@ -46,8 +49,12 @@ func _init(loadout: Dictionary, color: Color, size_px: float) -> void:
 	_face.material.shader = preload("res://shaders/hud_portrait.gdshader")
 	add_child(_face)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	queue_redraw()
+	_wait -= delta
+	if _wait <= 0.0 and is_visible_in_tree():
+		_wait = EVERY
+		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func _draw() -> void:
 	var c := size / 2

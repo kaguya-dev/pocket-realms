@@ -3,7 +3,7 @@ extends Control
 ## A little key with the button to press on it. Switches to gamepad names when one is used.
 
 const KEYS := {"move": ["WASD", "Stick"], "attack": ["Click", "X"], "dodge": ["Space", "A"], "ability_1": ["Q", "Y"], "ability_2": ["E", "B"],
-	"belt_1": ["1", "^"], "belt_2": ["2", ">"], "belt_3": ["3", "v"], "belt_4": ["4", "<"], "pause": ["Esc", "Start"], "gadgets": ["Q E", "Y B"], "belt": ["1-4", "D-pad"]}
+	"belt_1": ["1", "^"], "belt_2": ["2", ">"], "belt_3": ["3", "v"], "belt_4": ["4", "<"], "pause": ["Esc", "Start"], "ultimate": ["R", "RB"], "map": ["M", "Back"], "gadgets": ["Q E", "Y B"], "belt": ["1-4", "D-pad"]}
 
 static var pad := false
 var _action := ""
@@ -17,7 +17,7 @@ func _init(action: String, font_size := 15) -> void:
 	refresh()
 
 static func label(action: String) -> String:
-	return KEYS[action][1 if pad else 0]
+	return TranslationServer.translate(KEYS[action][1 if pad else 0])
 
 func refresh() -> void:
 	var words := label(_action)

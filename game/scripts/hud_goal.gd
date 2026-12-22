@@ -4,7 +4,7 @@ extends Control
 
 const WIDEST := 380.0
 var _sign := HudArt.panel(HudPlate.Kind.TIN, HudArt.TIN, Vector2(30, 7))
-var _label := UiKit.sign_text("", 26)
+var _label := UiKit.sign_text("", 26)      # filled with text that is translated already
 var _pips := Control.new()
 var _text := ""
 var _stage := 0
@@ -22,6 +22,7 @@ func _init() -> void:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_theme_constant_override("separation", 1)
 	_sign.add_child(col)
+	_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(_label)
 	_pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -30,9 +31,11 @@ func _init() -> void:
 	_sign.position.y = -140
 
 func show_state(state: Dictionary, quiet: bool) -> void:
-	var text := str(state.get("text", ""))
+	var text := tr(str(state.get("text", "")))
 	var stage := int(state.get("stage", 0))
 	var stages := int(state.get("stages", 0))
+	if state.get("waiting") != null:      # that gets its own tag; the goal itself has not changed
+		text = _text
 	if text != _text or stage != _stage or stages != _stages:
 		_text = text
 		_stage = stage
@@ -40,6 +43,10 @@ func show_state(state: Dictionary, quiet: bool) -> void:
 		_announce(quiet)
 	_sign.position.x = -_sign.size.x / 2.0
 	queue_redraw()
+
+## Where the space under the sign begins.
+func bottom() -> float:
+	return maxf(_sign.position.y + _sign.size.y, lowered)
 
 func _announce(quiet: bool) -> void:
 	if _move:

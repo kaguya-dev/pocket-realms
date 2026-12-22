@@ -1,10 +1,10 @@
 class_name IconView
 extends Control
-## A toy token showing an item, gadget, consumable or gold.
+## A toy token showing an item, gadget, consumable, gold, class emblem, ultimate or perk.
 ## Better items sit on fancier tokens: square, eight-sided, flower, then a sunburst. The studs
 ## along the bottom count the same thing, so rarity never depends on colour alone.
 
-var kind := "item"       ## "item" | "ability" | "consumable" | "gold"
+var kind := "item"       ## "item" | "ability" | "consumable" | "gold" | "class" | "ultimate" | "perk"
 var id := ""
 var rarity := 0
 
@@ -38,13 +38,16 @@ func _draw() -> void:
 	match kind:
 		"ability": _token(ci, HudArt.ellipse(c, s * 0.435, s * 0.435, 40), Color(GameData.abilities().get(id, {}).get("color", "c9b79a")).darkened(0.12), s)
 		"consumable": _token(ci, HudArt.rounded(Rect2(c - Vector2.ONE * s * 0.4, Vector2.ONE * s * 0.8), s * 0.22), Color(GameData.consumables().get(id, {}).get("color", "c9b79a")).lerp(UiKit.CREAM, 0.6), s)
+		"class": _token(ci, _crest(c, s), _class_color(id).lightened(0.12), s)
+		"ultimate": _token(ci, HudArt.wavy(c, s * 0.45, 14, 0.92, false), _class_color(id).darkened(0.08), s)
+		"perk": _token(ci, _patch(c, s), _perk_color().lerp(UiKit.CREAM, 0.3), s)
 		"item": _token(ci, _rarity_shape(c, s), Color(GameData.rarity(rarity).color), s)
 	if _is_weapon() and HudIconStudio.photo(id):
 		var side := s * 0.86
 		draw_texture_rect(HudIconStudio.photo(id), Rect2(c - Vector2.ONE * side / 2.0, Vector2.ONE * side), false)
 	else:
-		var art := "gold" if kind == "gold" else "weapon" if _is_weapon() else id
-		var reach := s * (0.5 if kind == "gold" else 0.315 if kind == "ability" else 0.33)
+		var art := "gold" if kind == "gold" else "weapon" if _is_weapon() else kind + "_" + id if kind in ["class", "ultimate", "perk"] else id
+		var reach: float = s * {"gold": 0.5, "ability": 0.315, "class": 0.31, "ultimate": 0.34}.get(kind, 0.33)
 		for part in HudIconArt.parts(art):
 			HudArt.fill(ci, HudArt.moved(part[0], c, reach), part[1])
 	if kind == "item":
@@ -55,6 +58,32 @@ func _token(ci: RID, shape: PackedVector2Array, color: Color, s: float) -> void:
 	# A slanted shine across the upper left, like polished enamel.
 	var shine := PackedVector2Array([Vector2(0, s * 0.5), Vector2(0, s * 0.24), Vector2(s * 0.24, 0), Vector2(s * 0.5, 0)])
 	HudArt.fill_inside(ci, HudArt.moved(shine, size / 2.0 - Vector2.ONE * s / 2.0), HudArt.grown(shape, -s * 0.05), Color(1, 1, 1, 0.3))
+
+func _class_color(cls: String) -> Color:
+	return Color(GameData.classes().get(cls, {}).get("color", "c9b79a"))
+
+## A class's own perks wear its colour; the ones everybody shares are sand.
+func _perk_color() -> Color:
+	for cls in GameData.classes():
+		if GameData.classes()[cls].perks.has(id):
+			return _class_color(cls)
+	return Color("d9b98a")
+
+## A crest: flat top, pointed bottom.
+func _crest(c: Vector2, s: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p: Vector2 in [Vector2(-0.4, -0.3), Vector2(-0.3, -0.41), Vector2(0.3, -0.41), Vector2(0.4, -0.3), Vector2(0.4, 0.16), Vector2(0.24, 0.36), Vector2(0, 0.46), Vector2(-0.24, 0.36), Vector2(-0.4, 0.16)]:
+		out.append(c + p * s)
+	return out
+
+## A cloth patch with bitten corners.
+func _patch(c: Vector2, s: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for corner in 4:
+		var at := Vector2(0.41, 0.41).rotated(corner * PI / 2.0)
+		for i in 5:
+			out.append(c + (at + Vector2.from_angle(corner * PI / 2.0 - PI / 2.0 - i * PI / 8.0) * 0.13) * s)
+	return out
 
 func _rarity_shape(c: Vector2, s: float) -> PackedVector2Array:
 	match rarity:

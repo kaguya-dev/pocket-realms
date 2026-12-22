@@ -72,7 +72,7 @@ func show_player(me: Player, world: Node) -> void:
 	else:
 		_friends.text = "Nobody is left standing, and you have no Spare Key."
 	_key_row.visible = keys > 0
-	_key_label.text = "to use a Spare Key (you have %d)" % keys
+	_key_label.text = tr("to use a Spare Key (you have %d)") % keys
 	_note.size = Vector2.ZERO
 	queue_redraw()
 

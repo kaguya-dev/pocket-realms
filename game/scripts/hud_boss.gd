@@ -24,7 +24,7 @@ func show_boss(boss: Enemy) -> void:
 		active = alive
 		if alive:
 			visible = true
-			_name = boss.data.name
+			_name = tr(boss.data.name)
 			_part = 0.0
 			_trail = 0.0
 		var tw := create_tween()

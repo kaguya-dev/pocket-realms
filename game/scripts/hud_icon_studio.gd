@@ -24,6 +24,13 @@ static func open() -> HudIconStudio:
 		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(_studio)
 	return _studio
 
+## Photographs every weapon now, so that loot in the middle of a fight costs nothing.
+static func prepare() -> void:
+	var studio := open()
+	for id in GameData.items():
+		if studio and GameData.items()[id].slot == "weapon" and photo(id) == null:
+			studio.order(id)
+
 func order(id: String) -> void:
 	if not id in _waiting:
 		_waiting.append(id)
