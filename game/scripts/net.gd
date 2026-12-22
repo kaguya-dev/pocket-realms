@@ -364,7 +364,7 @@ func _search(delta: float) -> void:
 			if ip in lan_addresses():
 				ip = "127.0.0.1"
 			games[ip] = {"name": clean_name(str(info.name)), "players": int(info.players),
-				"max": int(info.max), "v": int(info.v), "seen": Time.get_ticks_msec()}
+				"max": int(info.max), "v": int(info.v), "phase": str(info.get("phase", "lobby")), "seen": Time.get_ticks_msec()}
 			changed = true
 	for ip in games.keys():
 		if Time.get_ticks_msec() - games[ip].seen > 3500:

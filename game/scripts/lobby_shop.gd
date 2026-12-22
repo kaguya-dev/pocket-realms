@@ -164,7 +164,7 @@ class Reveal extends LobbyPopup:
 		_show_item()
 
 	func _show_item() -> void:
-		Sound.play("item_drop" if _item.rarity < 2 else "level_up")
+		Sound.play("item" if _item.rarity < 2 else "level_up")
 		var rays := Rays.new(Color(GameData.rarity(_item.rarity).color))
 		body.add_child(rays)
 		var icon := IconView.new("item", _item.id, 110, int(_item.rarity))
