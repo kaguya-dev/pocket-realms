@@ -326,7 +326,7 @@ func _refresh_plates() -> void:
 func _address() -> String:
 	var ips := Net.lan_addresses()
 	if not Net.is_host():
-		return str(Profile.data.last_host.get("ip", ips[0] if ips else "No network"))
+		return str(Profile.account.last_host.get("ip", ips[0] if ips else "No network"))
 	return ips[0] if ips else "No network"
 
 func _place_plates() -> void:

@@ -126,9 +126,12 @@ func _join_first() -> void:
 	get_tree().current_scene.join(Net.games.keys()[0])
 
 func dress() -> void:
-	for part in ["head", "body", "legs", "hat", "cape"]:
-		Profile.set_look(part, hero)
-	Profile.set_look("key", hero)
+	var kit: String = ["knight", "barbarian", "mage", "rogue"][hero]
+	Profile.data["class"] = ["guard", "brawler", "tinker", "puppet"][hero]
+	Profile.set_look("top", kit)
+	Profile.set_look("legs", kit)
+	Profile.set_look("hat", ["knight", "barbarian", "mage", "none"][hero])
+	Profile.set_look("cape", kit)
 
 func nearest_foe(reach := 40.0) -> Enemy:
 	var best: Enemy = null
@@ -276,7 +279,7 @@ func _run_guest() -> void:
 	await until(func(): return not Net.active, "guest notices the host closing", 15.0)
 	await wait(0.6)
 	check(get_tree().current_scene.name == "Menu", "guest returns to the menu")
-	check(Profile.data.last_host.get("ip", "") != "", "guest remembers the host")
+	check(Profile.account.last_host.get("ip", "") != "", "guest remembers the host")
 	get_tree().current_scene.show_join(true)
 	get_tree().current_scene.join("192.168.1")
 	await wait(0.8)
@@ -294,7 +297,7 @@ func _run_bot() -> void:
 func _guest_plays() -> void:
 	await _join_first()
 	await until(func(): return in_lobby(), "joins the lobby")
-	check(int(Net.players[Net.my_id()].loadout.look.head) == hero, "own look arrives in the lobby")
+	check(Net.players[Net.my_id()].loadout.look.top == Profile.data.look.top, "own look arrives in the lobby")
 	Net.set_ready(true)
 	await until(func(): return in_world(), "follows the host into the mission", 60.0)
 	await _play_mission(false)

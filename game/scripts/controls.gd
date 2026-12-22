@@ -14,6 +14,12 @@ func _enter_tree() -> void:
 	right.button_index = MOUSE_BUTTON_RIGHT
 	_add("ability_1", [_key(KEY_Q), right, _pad(JOY_BUTTON_Y)])
 	_add("ability_2", [_key(KEY_E), _pad(JOY_BUTTON_B)])
+	_add("ultimate", [_key(KEY_R), _pad(JOY_BUTTON_RIGHT_SHOULDER)])
+	_add("map", [_key(KEY_M), _key(KEY_TAB), _pad(JOY_BUTTON_BACK)])
+	_add("aim_left", [_axis(JOY_AXIS_RIGHT_X, -1)])
+	_add("aim_right", [_axis(JOY_AXIS_RIGHT_X, 1)])
+	_add("aim_up", [_axis(JOY_AXIS_RIGHT_Y, -1)])
+	_add("aim_down", [_axis(JOY_AXIS_RIGHT_Y, 1)])
 	for i in 4:
 		_add("belt_%d" % (i + 1), [_key((KEY_1 + i) as Key), _pad([JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT][i])])
 	_add("pause", [_key(KEY_ESCAPE), _pad(JOY_BUTTON_START)])

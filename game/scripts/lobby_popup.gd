@@ -81,7 +81,7 @@ class Slide extends HSlider:
 		min_value = 0.0
 		max_value = 1.0
 		step = 0.05
-		value = Profile.data.volume.get(bus, 0.8)
+		value = Profile.account.volume.get(bus, 0.8)
 		custom_minimum_size = Vector2(0, 52)
 		var blank := StyleBoxEmpty.new()
 		for style in ["slider", "grabber_area", "grabber_area_highlight", "focus"]:
@@ -96,7 +96,7 @@ class Slide extends HSlider:
 		tree_exiting.connect(func(): Profile.save())
 
 	func _moved(v: float) -> void:
-		Profile.data.volume[_bus] = v
+		Profile.account.volume[_bus] = v
 		Sound.set_volume(_bus, v)
 		if _bus == "sfx":
 			Sound.play("ui_click")

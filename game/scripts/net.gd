@@ -13,7 +13,7 @@ signal join_failed(reason: String)
 signal notice(text: String)
 signal mission_over(victory: bool)
 
-const PROTOCOL := 2
+const PROTOCOL := 3
 const MAX_PLAYERS := 4
 const QUERY := "POCKET_REALMS?"
 const JOIN_TIMEOUT := 6.0
@@ -176,7 +176,7 @@ func _sync_players(list: Dictionary) -> void:
 		active = true
 		_join_timer = 0.0
 		stop_search()
-		Profile.data.last_host = {"ip": _joining_ip, "name": list[1].name}
+		Profile.account.last_host = {"ip": _joining_ip, "name": list[1].name}
 		Profile.save()
 		_enter_phase()
 	players_changed.emit()
@@ -233,7 +233,7 @@ func _mission_over(victory: bool) -> void:
 	if victory:
 		Profile.data.wins += 1
 		Profile.data.best = maxi(Profile.data.best, int(mission.difficulty) + 1)
-		Profile.save()
+	Profile.save(true)
 	mission_over.emit(victory)
 
 ## Host only: takes the whole party back to the lobby, still connected.
@@ -285,6 +285,12 @@ func submit_ability(slot: int, pos: Vector3, yaw: float, aim: Vector3) -> void:
 	var id := _sender()
 	if _accepts(id) and pos.is_finite() and is_finite(yaw) and aim.is_finite():
 		world.host_ability(id, clampi(slot, 0, 1), pos, yaw, aim)
+
+@rpc("any_peer", "call_local", "reliable")
+func submit_ultimate(pos: Vector3, aim: Vector3) -> void:
+	var id := _sender()
+	if _accepts(id) and pos.is_finite() and aim.is_finite():
+		world.ults.host_use(id, pos, aim)
 
 @rpc("any_peer", "call_local", "reliable")
 func submit_consumable(item: String, pos: Vector3, aim: Vector3) -> void:

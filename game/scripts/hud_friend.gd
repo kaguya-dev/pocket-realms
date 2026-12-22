@@ -12,7 +12,7 @@ func _init(peer_id: int, info: Dictionary) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 8)
 	var color := GameData.SLOT_COLORS[info.slot]
-	_portrait = Portrait.new(info.loadout.look, color, 56.0)
+	_portrait = Portrait.new(info.loadout, color, 56.0)
 	_portrait.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	add_child(_portrait)
 	var col := VBoxContainer.new()

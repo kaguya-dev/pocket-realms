@@ -53,10 +53,10 @@ func _add_volume(col: VBoxContainer, bus: String, words: String) -> void:
 	var name_label := UiKit.label(words, 20)
 	name_label.custom_minimum_size.x = 80
 	row.add_child(name_label)
-	var slider := HudSlider.new(float(Profile.data.volume.get(bus, 0.8)))
+	var slider := HudSlider.new(float(Profile.account.volume.get(bus, 0.8)))
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.value_changed.connect(func(v: float):
-		Profile.data.volume[bus] = v
+		Profile.account.volume[bus] = v
 		Sound.set_volume(bus, v))
 	row.add_child(slider)
 	col.add_child(row)

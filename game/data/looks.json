@@ -1,4 +1,27 @@
 {
-  "dyes": [["Original", 0.0], ["Moss", 0.28], ["Teal", 0.45], ["Ocean", 0.58], ["Grape", 0.72], ["Rose", 0.88], ["Coral", 0.05], ["Honey", 0.12]],
-  "keys": [["Brass", "ffc53d"], ["Bubblegum", "ff7eb0"], ["Mint", "7fe0b8"], ["Sky", "6fc3ff"], ["Ruby", "ff5a4d"]]
+  "parts": {
+    "hair": [["none", "Bald"], ["short", "Short"], ["swept", "Swept back"], ["bob", "Bob"], ["long", "Long"], ["ponytail", "Ponytail"], ["bun", "Bun"], ["curly", "Curly"], ["mohawk", "Mohawk"], ["spiky", "Spiky"], ["pigtails", "Pigtails"]],
+    "beard": [["none", "None"], ["stubble", "Stubble"], ["moustache", "Moustache"], ["goatee", "Goatee"], ["full", "Full beard"], ["long", "Long beard"]],
+    "eyes": [["dots", "Dots"], ["round", "Round"], ["sleepy", "Sleepy"], ["sharp", "Sharp"], ["sparkle", "Sparkle"], ["button", "Buttons"]],
+    "mood": [["calm", "Calm"], ["happy", "Happy"], ["grumpy", "Grumpy"], ["surprised", "Surprised"], ["cheeky", "Cheeky"]],
+    "top": [["knight", "Tin coat"], ["barbarian", "Fur vest"], ["mage", "Star robe"], ["rogue", "Forest tunic"]],
+    "legs": [["knight", "Tin boots"], ["barbarian", "Fur boots"], ["mage", "Tall boots"], ["rogue", "Soft boots"]],
+    "hat": [["none", "None"], ["knight", "Helmet"], ["barbarian", "Bear hood"], ["mage", "Wizard hat"], ["top_hat", "Top hat"], ["beanie", "Beanie"], ["crown", "Paper crown"], ["cap", "Propeller cap"], ["straw", "Straw hat"], ["chef", "Chef's hat"]],
+    "cape": [["none", "None"], ["knight", "Royal cape"], ["barbarian", "Fur cape"], ["mage", "Star cape"], ["rogue", "Travel cloak"]],
+    "face": [["none", "None"], ["round_glasses", "Round glasses"], ["square_glasses", "Square glasses"], ["monocle", "Monocle"], ["eye_patch", "Eye patch"], ["mask", "Party mask"]],
+    "neck": [["none", "None"], ["scarf", "Scarf"], ["bow_tie", "Bow tie"], ["bell", "Bell"], ["ruff", "Ruffled collar"]],
+    "back": [["none", "None"], ["backpack", "Backpack"], ["quiver", "Quiver"], ["wings", "Paper wings"], ["balloon", "Balloon"]],
+    "horns": [["none", "None"], ["ram", "Ram horns"], ["antlers", "Antlers"], ["bunny", "Bunny ears"], ["antenna", "Antenna"]],
+    "key": [["classic", "Classic"], ["heart", "Heart"], ["star", "Star"], ["clover", "Clover"], ["cog", "Cog"]],
+    "height": [["short", "Short"], ["regular", "Regular"], ["tall", "Tall"]],
+    "shape": [["slim", "Slim"], ["regular", "Regular"], ["chunky", "Chunky"]],
+    "head_size": [["small", "Small"], ["regular", "Regular"], ["big", "Big"]]
+  },
+  "colors": {
+    "skin": [["porcelain", "Porcelain", "f7d9c4"], ["peach", "Peach", "f0bd98"], ["honey", "Honey", "d99a68"], ["chestnut", "Chestnut", "a5683f"], ["cocoa", "Cocoa", "6f4328"], ["mint", "Mint", "9ed8b4"], ["sky", "Sky", "9cc4ee"], ["lilac", "Lilac", "c3a8e6"], ["tin", "Tin", "b3bcc9"]],
+    "hair": [["ink", "Ink", "33283f"], ["brown", "Brown", "6b4028"], ["auburn", "Auburn", "a94f2c"], ["ginger", "Ginger", "e07a35"], ["blond", "Blond", "efc566"], ["silver", "Silver", "c9ccd6"], ["white", "White", "f5f0e8"], ["pink", "Pink", "f583b4"], ["teal", "Teal", "2fb8ae"], ["blue", "Blue", "4a83e0"], ["violet", "Violet", "8d5fd3"]],
+    "cloth": [["own", "Original", ""], ["cream", "Cream", "f3e2bd"], ["red", "Red", "d9433f"], ["coral", "Coral", "ff8a5c"], ["honey", "Honey", "f3b13c"], ["moss", "Moss", "6fae3f"], ["forest", "Forest", "2f7d55"], ["teal", "Teal", "2bb8ae"], ["ocean", "Ocean", "3a78d6"], ["navy", "Navy", "2f3f78"], ["grape", "Grape", "8450c8"], ["rose", "Rose", "ee6fa3"], ["chocolate", "Chocolate", "7a4a30"], ["charcoal", "Charcoal", "453b52"]],
+    "key": [["brass", "Brass", "ffc53d"], ["bubblegum", "Bubblegum", "ff7eb0"], ["mint", "Mint", "7fe0b8"], ["sky", "Sky", "6fc3ff"], ["ruby", "Ruby", "ff5a4d"], ["silver", "Silver", "d5dbe6"], ["violet", "Violet", "a77bff"]]
+  },
+  "color_slots": {"skin": "skin", "hair_color": "hair", "top_color": "cloth", "legs_color": "cloth", "boots_color": "cloth", "hat_color": "cloth", "cape_color": "cloth", "extra_color": "cloth", "key_color": "key"}
 }

@@ -16,8 +16,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	get_tree().current_scene = null      # so changing scenes keeps this script alive
 	_profile_rules()
-	Profile.data = Profile._fresh()
-	Profile.data.level = 10
+	Profile.data = Profile.fresh("guard")
+	Profile.data.level = 30
 	Net.host()
 	await wait(0.6)
 	Net.start_mission(1)
@@ -28,6 +28,8 @@ func _ready() -> void:
 	w.mission.set_physics_process(false)
 	w.mission.set_process(false)
 	await _combat()
+	await _ultimates()
+	await _perks()
 	await _going_down()
 	print("DONE failures=%d" % failures)
 	get_tree().quit(1 if failures else 0)
@@ -35,39 +37,92 @@ func _ready() -> void:
 func _profile_rules() -> void:
 	ok(Profile._path == "", "tests never touch the real save")
 	Profile._path = "user://rules_check.json"
-	Profile.data = Profile._fresh()
+	_remove_files()
+	Profile._load()
+	ok(not Profile.has_character(), "a new player starts without a character")
+	ok(Profile.create_character(0, "guard", "Ana", {"hair": "bob", "skin": "mint"}), "a character can be created")
 	Profile.begin_run()
 	var gold: int = Profile.data.gold
 	var item := Loot.make("ruby_gear", 3, 5)
 	Profile.collect({"gold": 77, "xp": 130, "items": [item], "consumables": ["candy"]})
 	Profile.equip(item.uid)
+	Profile.flush()
 	Profile._load()
-	ok(Profile.data.gold == gold + 77, "gold is saved at once")
+	ok(Profile.data.gold == gold + 77, "gold is saved")
 	ok(Profile.find(item.uid).affixes.size() == 3 and Profile.equipped("charm").id == "ruby_gear", "items and equipment survive a restart")
 	ok(Profile.data.level == 2 and Profile.data.xp == 10 and Profile.count("candy") == 1, "levels and consumables survive a restart")
+	ok(Profile.data.look.hair == "bob" and Profile.data.look.skin == "mint" and Profile.data["class"] == "guard", "class and look survive a restart")
 	ok(not Profile.sell(item.uid), "can't sell equipped items")
 	Profile.change_talent("might", 1)
-	Profile.change_talent("might", 1)
-	ok(Profile.build().talents.might == 1, "talent points are limited by level")
-	ok(Profile.data.builds[1].talents.might == 0, "builds are separate")
+	Profile.change_talent("spiky_shell", 1)
+	ok(Profile.talent("might") == 1 and Profile.talent("spiky_shell") == 0, "perk points are limited by level")
+	ok(Profile.data.builds[1].talents.is_empty(), "builds are separate")
+	Profile.reset_talents()
+	Profile.change_talent("piercing", 1)
+	ok(Profile.talent("piercing") == 0, "other classes' perks can't be taken")
+	Profile.change_talent("spiky_shell", 1)
+	ok(Profile.talent("spiky_shell") == 1, "own class perks can, after a free reset")
 	Profile.set_ability(0, "bubble")
 	ok("bubble" not in Profile.build().abilities, "locked gadgets stay locked")
 	Profile.set_ability(0, "leap")
 	ok(Profile.build().abilities == ["leap", "whirl"], "choosing the other slot's gadget swaps them")
+	ok(Profile.create_character(1, "tinker", "Bia", {}), "a second character can be created")
+	ok(Profile.data.gold == 30 and Profile.data.level == 1 and Profile.find(item.uid).is_empty(), "characters share no gold, levels or items")
+	ok(not Profile.create_character(1, "guard", "Leo", {}), "a used slot can't be overwritten")
+	Profile._load()
+	ok(Profile.data.name == "Bia" and Profile.characters()[0].name == "Ana" and Profile.characters()[0].gold == gold + 77, "all characters are saved")
+	Profile.use_character(0)
 	for i in 80:
 		Profile.collect({"gold": 0, "xp": 0, "items": [Loot.item(3)], "consumables": []})
 	ok(Profile.data.bag.size() == Profile.BAG_SIZE, "a full bag turns extras into gold")
-	var file := FileAccess.open(Profile._path, FileAccess.WRITE)
-	file.store_string("{ broken")
-	file.close()
+	Profile.delete_character(0)
+	ok(Profile.data.name == "Bia" and Profile.characters()[0] == null, "deleting one leaves the others")
+	_old_save()
+	_write("{ broken")
 	Profile._load()
-	ok(Profile.data.gold == 30 and FileAccess.file_exists(Profile._path + ".broken"), "a damaged save is kept aside")
-	DirAccess.remove_absolute(Profile._path)
-	DirAccess.remove_absolute(Profile._path + ".broken")
+	ok(not Profile.has_character() and _copies("unreadable") == 1, "a damaged save is kept aside")
+	_write(JSON.stringify({"v": 99, "characters": [{"name": "Future"}]}))
+	Profile._load()
+	ok(_copies("unreadable") >= 1, "a save from a newer game is kept aside")
+	_remove_files()
 	Profile._path = ""
-	var junk := Loadout.clean({"look": {"head": 99, "dye": "x"}, "equip": {"weapon": {"id": "felt_vest"}, "charm": {"id": "ruby_gear", "rarity": 9, "affixes": [{"stat": "power", "value": 1e9}, 4]}}, "abilities": [1, "no"], "talents": 7})
-	ok(junk.look.head == 3 and junk.equip.weapon.id == "tin_sword" and junk.equip.charm.affixes[0].value < 1.0, "bad data from the network is cleaned")
-	ok(Stats.compute(junk).max_hp == 100.0, "cleaned loadouts still work")
+	var junk := Loadout.clean({"class": "wizard", "look": {"hair": 99, "skin": "x", "hide": 3}, "equip": {"weapon": {"id": "felt_vest"}, "charm": {"id": "ruby_gear", "rarity": 9, "affixes": [{"stat": "power", "value": 1e9}, 4]}}, "abilities": [1, "no"], "talents": {"might": 500, "piercing": 1}, "level": 3})
+	ok(junk.look == Loadout.default_look() and junk.equip.weapon.id == "tin_sword" and junk.equip.charm.affixes[0].value < 1.0, "bad data from the network is cleaned")
+	ok(junk["class"] == "guard" and junk.talents.might == 2 and not junk.talents.has("piercing"), "cheated perks are cut to the level")
+	ok(Stats.compute(Loadout.clean({})).max_hp == 125.0, "an empty loadout still works")
+
+## A save exactly as version 0.2.0 wrote it.
+func _old_save() -> void:
+	var sword := Loot.make("squire_blade", 2, 6)
+	_write(JSON.stringify({"v": 1, "name": "Enzo", "gold": 635, "xp": 390, "level": 4, "wins": 1, "best": 1,
+		"look": {"head": 1, "body": 2, "legs": 3, "hat": 3, "cape": -1, "dye": 3, "key": 2}, "bag": [sword],
+		"builds": [{"name": "Mine", "equip": {"weapon": sword.uid, "armor": "", "charm": ""}, "abilities": ["bomb", "leap"], "talents": {"might": 2, "vigor": 1, "tempo": 0}}],
+		"build": 0, "consumables": {"oil_can": 4}, "last_host": {"ip": "192.168.1.9", "name": "Leo"}, "volume": {"music": 0.0, "sfx": 0.0}}))
+	Profile._load()
+	var d: Dictionary = Profile.data
+	ok(d.name == "Enzo" and d.gold == 635 and d.level == 4 and d.xp == 390 and d.wins == 1, "an old save keeps gold, level and wins")
+	ok(d.bag.size() == 1 and Profile.equipped("weapon").id == "squire_blade" and Profile.build().name == "Mine" and Profile.talent("might") == 2, "an old save keeps items and builds")
+	ok(d.look.top == "mage" and d.look.legs == "rogue" and d.look.top_color == "ocean" and d.look.key_color == "mint", "an old look becomes the closest new one")
+	ok(Profile.account.volume.sfx == 0.0 and Profile.account.last_host.name == "Leo", "an old save keeps its settings")
+	ok(Profile.needs_class() and _copies("before-v2") == 1, "it is backed up, and asks for a class once")
+	Profile.choose_class("puppet")
+	Profile._load()
+	ok(Profile.data["class"] == "puppet" and not Profile.needs_class() and Profile.data.gold == 635, "the converted save loads again")
+	Profile.choose_class("guard")
+	ok(Profile.data["class"] == "puppet", "a class is permanent")
+
+func _write(text: String) -> void:
+	var file := FileAccess.open(Profile._path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+func _copies(why: String) -> int:
+	return Array(DirAccess.get_files_at("user://")).filter(func(f): return f.begins_with("rules_check." + why)).size()
+
+func _remove_files() -> void:
+	for file in DirAccess.get_files_at("user://"):
+		if file.begins_with("rules_check"):
+			DirAccess.remove_absolute("user://" + file)
 
 func _dummy(offset: Vector3, hp := 1000.0) -> Enemy:
 	var e: Enemy = w.spawn_enemy("minion", w.local_player().global_position + offset)
@@ -119,6 +174,85 @@ func _combat() -> void:
 	var before: float = s.hp
 	w.host_hurt_player(1, 30.0)
 	ok(s.hp >= before, "dodging avoids damage")
+
+func _as(cls: String, talents := {}) -> Dictionary:
+	var s: Dictionary = w.sheets[1]
+	s["class"] = cls
+	s.talents = talents
+	s.perk = {}
+	s.ult = 1.0
+	s.ult_rest = 0.0
+	s.hp = s.stats.max_hp
+	s.safe_until = 0.0
+	s.shield = 0.0
+	s.state = 0
+	return s
+
+func _ultimates() -> void:
+	var me: Player = w.local_player()
+	var here := me.global_position
+	for cls in GameData.classes():
+		me.global_position = here
+		await wait(0.15)
+		var s := _as(cls)
+		var foe := _dummy(Vector3(0, 0, 2.5), 5000.0)
+		if cls == "maker": s.hp = 20.0
+		w.ults.host_use(1, s.pos, Vector3(0, 0, 2.5))
+		ok(s.ult == 0.0, "%s ultimate is spent" % cls)
+		if cls == "puppet":
+			w.host_strike(foe, 100.0, 1, Vector3.ZERO)
+		await wait(1.6)
+		match cls:
+			"guard":
+				var before: float = s.hp
+				s.shield = 0.0
+				s.safe_until = 0.0
+				w.host_hurt_player(1, 40.0)
+				ok(before - s.hp < 12.0, "a fortress stops most damage")
+			"maker": ok(s.hp > 25.0, "a concert heals")
+			"puppet": ok(foe.hp < 5000.0 - 150.0, "shadows repeat hits")
+			_: ok(foe.hp < 4900.0, "%s ultimate hurts enemies" % cls)
+		if cls == "brawler": await wait(1.2)
+		w._remove_enemy(foe.id)
+	w.ults._forts.clear()
+	me.global_position = here
+	await wait(0.2)
+	var s := _as("guard")
+	s.ult = 0.0
+	var foe := _dummy(Vector3(0, 0, 2), 5000.0)
+	w.host_strike(foe, 300.0, 1, Vector3.ZERO)
+	ok(s.ult > 0.1 and s.ult < 1.0, "fighting charges the ultimate")
+	w._remove_enemy(foe.id)
+
+func _perks() -> void:
+	var foe := _dummy(Vector3(0, 0, 2), 100000.0)
+	var s := _as("guard", {"last_stand": 1})
+	w.host_hurt_player(1, 9999.0)
+	ok(not s.down and s.hp >= 1.0, "last stand saves you once")
+	s = _as("brawler", {"heavy_hands": 3, "momentum": 3, "bounce_back": 1})
+	ok(is_equal_approx(w.perks.dealt(1, foe, true, false), 1.3), "heavy hands counts for heavy hits")
+	s.hp = 10.0
+	w.perks.beat(1, foe, false, false)
+	ok(w.perks.dealt(1, foe, false, false) > 1.3, "momentum and bounce back add up")
+	s = _as("puppet", {"smoke_step": 1, "finisher": 1})
+	w.perks.dodged(1)
+	ok(w.perks.sure_crit(1) and not w.perks.sure_crit(1), "smoke step works once per dodge")
+	foe.hp = 10000.0
+	ok(w.perks.dealt(1, foe, false, false) > 1.35, "finisher hurts weak enemies more")
+	s = _as("tinker", {"overclock": 1, "big_sparks": 3})
+	w.perks.used_gadget(1)
+	ok(w._haste(s) > 1.2 and w.perks.dealt(1, foe, false, true) > 1.2, "overclock and big sparks work")
+	s = _as("maker", {"soft_landing": 1, "encore": 1})
+	w.perks.used_gadget(1)
+	ok(s.shield > 0.0, "encore heals, and soft landing turns the rest into a shield")
+	w._remove_enemy(foe.id)
+	_as("guard")
+	var me: Player = w.local_player()
+	me.aim_override = Vector3.ZERO
+	Input.action_press("move_right")
+	ok(me._swing_direction().distance_to(Vector3(1, 0, 0).rotated(Vector3.UP, GameCamera.YAW)) < 0.01, "swings follow your movement")
+	Input.action_release("move_right")
+	ok(me._swing_direction() == me.visual.basis.z, "standing still, swings go where you face")
 
 func _going_down() -> void:
 	var s: Dictionary = w.sheets[1]

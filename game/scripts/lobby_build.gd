@@ -134,7 +134,7 @@ func _talent_side(right: VBoxContainer) -> void:
 	_points = heading("", 20)
 	line.add_child(_points)
 	right.add_child(line)
-	for id in Stats.TALENTS:
+	for id in Stats.SHARED:
 		var sheet := LobbyKit.paper(LobbyKit.PAPER, 6)
 		right.add_child(sheet)
 		var row := LobbyKit.row(8)
@@ -147,14 +147,14 @@ func _talent_side(right: VBoxContainer) -> void:
 		LobbyKit.grow(words)
 		words.alignment = BoxContainer.ALIGNMENT_CENTER
 		var first := LobbyKit.row(8)
-		var label := LobbyKit.title(Stats.TALENTS[id].name, 20)
+		var label := LobbyKit.title(Stats.SHARED[id].name, 20)
 		label.custom_minimum_size.x = 60
 		first.add_child(label)
 		var pips := Pips.new()
 		first.add_child(LobbyKit.grow(pips))
 		words.add_child(first)
 		words.add_child(LobbyKit.trimmed(UiKit.label(_gives(id), 14, UiKit.INK.lightened(0.2))))
-		sheet.tooltip_text = Stats.TALENTS[id].text
+		sheet.tooltip_text = Stats.SHARED[id].text
 		for b in [minus, words, plus]:
 			if b is Button:
 				b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -183,8 +183,8 @@ func _talent_side(right: VBoxContainer) -> void:
 ## "+2% attack speed, +1% move speed" from the talent's own numbers.
 func _gives(id: String) -> String:
 	var parts := []
-	for stat in Stats.TALENTS[id].gives:
-		var v: float = Stats.TALENTS[id].gives[stat]
+	for stat in Stats.SHARED[id].gives:
+		var v: float = Stats.SHARED[id].gives[stat]
 		parts.append(("%+d%% " % roundi(v * 100) if GameData.item_rules().stats[stat].percent else "%+d " % roundi(v)) + (SHORT[stat].to_lower() if stat != "speed" else "speed"))
 	return ", ".join(parts)
 
@@ -229,7 +229,7 @@ func refresh() -> void:
 		var now := int(Profile.build().talents[id])
 		_talents[id].pips.count = now
 		_talents[id].minus.disabled = now == 0
-		_talents[id].plus.disabled = free <= 0 or now >= Stats.TALENT_MAX
+		_talents[id].plus.disabled = free <= 0 or now >= 10
 	var total := Stats.compute(Profile.loadout())
 	for stat in _totals:
 		var percent: bool = GameData.item_rules().stats[stat].percent
@@ -263,8 +263,8 @@ class Pips extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
-		var gap := size.x / Stats.TALENT_MAX
-		for i in Stats.TALENT_MAX:
+		var gap := size.x / 10
+		for i in 10:
 			var c := Vector2(gap * (i + 0.5), size.y / 2 + 1)
 			var r := minf(gap * 0.42, 9.0)
 			draw_circle(c, r, UiKit.INK, true, -1, true)

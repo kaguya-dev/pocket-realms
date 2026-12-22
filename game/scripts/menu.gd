@@ -179,7 +179,7 @@ func _build_main_page() -> void:
 	var host_button := LobbyKit.button("Host a party", UiKit.CORAL, 34)
 	host_button.pressed.connect(host)
 	_main_page.add_child(host_button)
-	var last: Dictionary = Profile.data.last_host
+	var last: Dictionary = Profile.account.last_host
 	if last.get("ip", "") != "":
 		var again := LobbyKit.button("Rejoin " + str(last.get("name", "")), UiKit.GOLD, 24)
 		again.pressed.connect(join.bind(str(last.ip)))

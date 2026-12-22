@@ -16,7 +16,7 @@ func _ready() -> void:
 	Net.my_name = "Wilhelminnaaaa"
 	Net.host()
 	if _wants("menu"):
-		Profile.data.last_host = {"ip": "192.168.1.30", "name": "Maximilianooooo"}
+		Profile.account.last_host = {"ip": "192.168.1.30", "name": "Maximilianooooo"}
 		Net.leave()
 		await _wait(1.6)
 		await _shot("menu")

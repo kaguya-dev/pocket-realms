@@ -2,14 +2,8 @@ class_name Loadout
 ## Checks a loadout that arrived over the network, so bad data can't break the host.
 
 static func clean(raw: Dictionary) -> Dictionary:
-	var out := {"look": {}, "equip": {}, "abilities": ["whirl", "leap"], "talents": {}, "level": _int(raw.get("level"), 1, 30)}
-	var look: Dictionary = raw.look if raw.get("look") is Dictionary else {}
-	for part in ["head", "body", "legs"]:
-		out.look[part] = _int(look.get(part), 0, 3)
-	for part in ["hat", "cape"]:
-		out.look[part] = _int(look.get(part), -1, 3)
-	out.look.dye = _int(look.get("dye"), 0, GameData.looks().dyes.size() - 1)
-	out.look.key = _int(look.get("key"), 0, GameData.looks().keys.size() - 1)
+	var cls: String = raw["class"] if raw.get("class") is String and GameData.classes().has(raw["class"]) else "guard"
+	var out := {"class": cls, "look": look(raw.get("look")), "equip": {}, "abilities": ["whirl", "leap"], "talents": {}, "level": _int(raw.get("level"), 1, 30)}
 	var equip: Dictionary = raw.equip if raw.get("equip") is Dictionary else {}
 	for slot in Profile.SLOTS:
 		out.equip[slot] = _item(equip.get(slot), slot)
@@ -20,9 +14,33 @@ static func clean(raw: Dictionary) -> Dictionary:
 			if raw.abilities[i] is String and GameData.abilities().has(raw.abilities[i]):
 				out.abilities[i] = raw.abilities[i]
 	var talents: Dictionary = raw.talents if raw.get("talents") is Dictionary else {}
-	for id in Stats.TALENTS:
-		out.talents[id] = _int(talents.get(id), 0, Stats.TALENT_MAX)
+	var points: int = out.level - 1
+	var known := Stats.perks(cls)
+	for id in known:
+		out.talents[id] = mini(_int(talents.get(id), 0, known[id].max), points)
+		points -= out.talents[id]
 	return out
+
+## A complete look: unknown or missing choices fall back to defaults. Also used for old saves.
+static func look(raw: Variant) -> Dictionary:
+	var out := default_look()
+	if raw is Dictionary:
+		for part in out:
+			if part == "hide":
+				continue
+			var choices: Array = GameData.looks().parts[part] if GameData.looks().parts.has(part) else GameData.looks().colors[GameData.looks().color_slots[part]]
+			if raw.get(part) is String and choices.any(func(c): return c[0] == raw[part]):
+				out[part] = raw[part]
+		if raw.get("hide") is Dictionary:
+			for slot in out.hide:
+				out.hide[slot] = raw.hide.get(slot) == true
+	return out
+
+static func default_look() -> Dictionary:
+	return {"hair": "short", "beard": "none", "eyes": "dots", "mood": "calm", "top": "knight", "legs": "knight", "hat": "none", "cape": "none",
+		"face": "none", "neck": "none", "back": "none", "horns": "none", "key": "classic", "height": "regular", "shape": "regular", "head_size": "regular",
+		"skin": "peach", "hair_color": "brown", "top_color": "own", "legs_color": "own", "boots_color": "own", "hat_color": "own", "cape_color": "own",
+		"extra_color": "own", "key_color": "brass", "hide": {"armor": false, "charm": false}}
 
 static func _int(value: Variant, low: int, high: int) -> int:
 	return clampi(int(value), low, high) if value is int or value is float else clampi(0, low, high)

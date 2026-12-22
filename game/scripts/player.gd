@@ -15,6 +15,9 @@ const SEND_RATE := 1.0 / 30.0
 const LEAP_TIME := 0.55
 const OVERWIND := 1          ## bits in `buffs`
 const CANDY := 2
+const MOMENTUM := 4
+const PUPPETS := 8
+const CONCERT := 16
 
 var id := 0
 var slot := 0
@@ -23,6 +26,8 @@ var hp := 100.0
 var max_hp := 100.0
 var shield := 0.0
 var buffs := 0
+var ult := 0.0               ## 0..1, the ultimate is ready at 1
+var cls := ""
 var revive := 0.0            ## 0..1 while a friend winds you back up
 var stats := {}              ## see Stats.compute
 var moves: Array = []        ## the weapon's combo
@@ -72,6 +77,7 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	shape.position.y = 0.9
 	add_child(shape)
 
+	cls = info.loadout["class"]
 	stats = Stats.compute(info.loadout)
 	max_hp = stats.max_hp
 	hp = max_hp
@@ -118,7 +124,10 @@ func _build_bubble() -> void:
 	_bubble.visible = false
 	add_child(_bubble)
 
-func push_state(pos: Vector3, yaw: float, new_state: int, new_hp: float, new_max: float, new_shield: float, new_buffs: int, new_revive: float) -> void:
+func push_state(pos: Vector3, yaw: float, new_state: int, new_hp: float, new_max: float, new_shield: float, new_buffs: int, new_revive: float, new_ult: float) -> void:
+	if is_local and ult < 1.0 and new_ult >= 1.0:
+		Sound.play("ult_ready")
+	ult = new_ult
 	hp = new_hp
 	max_hp = new_max
 	shield = new_shield
@@ -137,11 +146,24 @@ func push_state(pos: Vector3, yaw: float, new_state: int, new_hp: float, new_max
 func is_down() -> bool:
 	return state == State.DOWN
 
+## How long a dodge takes to recharge, compared to normal.
+func dodge_part() -> float:
+	return 1.0 - stats.dodge
+
+## The ultimate that bounces you to a spot. The host picks the spots.
+func bounce_to(spot: Vector3, time: float) -> void:
+	visual.once("Jump_Full_Short", time * 1.1)
+	visual.squash(-1.2)
+	if is_local:
+		_leap_time = time
+		_leap = (spot - global_position) * Vector3(1, 0, 1) / time
+		velocity.y = GRAVITY * time / 2.0
+
 func haste() -> float:
-	return 1.0 + stats.haste + (0.5 if buffs & OVERWIND else 0.0)
+	return 1.0 + stats.haste + (0.5 if buffs & OVERWIND else 0.0) + (0.2 if buffs & CONCERT else 0.0)
 
 func top_speed() -> float:
-	return SPEED * (1.0 + stats.speed + (0.35 if buffs & OVERWIND else 0.0) + (0.3 if buffs & CANDY else 0.0))
+	return SPEED * (1.0 + stats.speed + (0.35 if buffs & OVERWIND else 0.0) + (0.3 if buffs & CANDY else 0.0) + (0.25 if buffs & CONCERT else 0.0))
 
 func play_attack(step: int) -> void:
 	var move: Dictionary = moves[clampi(step, 0, moves.size() - 1)]
@@ -151,7 +173,7 @@ func play_attack(step: int) -> void:
 	visual.squash(-0.9 if heavy else -0.5)
 	Sound.play("swing_heavy" if heavy else "swing", global_position)
 	if not move.has("bolt"):
-		Fx.slash(self, visual.rotation.y, move.range, move.arc, step % 2 == 1, move.windup / fast, heavy)
+		Fx.slash(self, visual.rotation.y, move.range * (1.0 + stats.range), move.arc, step % 2 == 1, move.windup / fast, heavy)
 
 func play_ability(ability: String, pos: Vector3, yaw: float, aim: Vector3) -> void:
 	var color := Color(GameData.abilities()[ability].color)
@@ -248,6 +270,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	for i in 2:
 		if event.is_action_pressed("ability_%d" % (i + 1)):
 			_use_ability(i)
+	if event.is_action_pressed("ultimate") and ult >= 1.0 and not is_down() and is_on_floor():
+		Net.submit_ultimate.rpc_id(1, global_position, _aim_offset())
 	for i in GameData.BELT.size():
 		if event.is_action_pressed("belt_%d" % (i + 1)):
 			_use_consumable(GameData.BELT[i])
@@ -289,7 +313,7 @@ func _physics_process(delta: float) -> void:
 	_lunge = _lunge.move_toward(Vector3.ZERO, 40.0 * delta)
 
 	if can_act and Input.is_action_just_pressed("dodge") and _leap_time <= 0.0 and dodge_cooldown <= 0.0 and is_on_floor():
-		dodge_cooldown = DODGE_COOLDOWN
+		dodge_cooldown = DODGE_COOLDOWN * dodge_part()
 		_dodge_time = DODGE_TIME
 		_dodge_dir = wish.normalized() if wish.length() > 0.1 else visual.basis.z
 		visual.rotation.y = atan2(_dodge_dir.x, _dodge_dir.z)
@@ -354,11 +378,20 @@ func _start_attack() -> void:
 	var move: Dictionary = combo[_combo_step]
 	_attack_time = move.time / fast
 	_combo_window = move.time + 0.35
-	var aim := _aim_direction()
+	# Shots go to the mouse; swings follow your feet.
+	var aim := _aim_direction() if move.has("bolt") else _swing_direction()
 	visual.rotation.y = atan2(aim.x, aim.z)
 	_lunge = aim * move.lunge
 	play_attack(_combo_step)
 	Net.submit_attack.rpc_id(1, _combo_step, global_position, visual.rotation.y)
+
+func _swing_direction() -> Vector3:
+	if aim_override != Vector3.ZERO:
+		return aim_override.normalized()
+	var stick := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if stick.length() > 0.1:
+		return Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW).normalized()
+	return visual.basis.z
 
 func _aim_direction() -> Vector3:
 	return _aim_offset().normalized()
@@ -377,6 +410,9 @@ func _aim_offset() -> Vector3:
 			dir.y = 0
 			if dir.length() > 0.2:
 				return dir
+	var stick := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
+	if stick.length() > 0.2:
+		return Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW) * 8.0
 	return visual.basis.z * 4.0
 
 ## Remembers the last spot with solid ground all around it, so falls return you there.

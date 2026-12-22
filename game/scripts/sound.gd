@@ -114,12 +114,12 @@ func _make_buses() -> void:
 	AudioServer.add_bus_effect(0, limiter)
 
 func set_volume(bus: String, value: float) -> void:
-	Profile.data.volume[bus] = clampf(value, 0.0, 1.0)
+	Profile.account.volume[bus] = clampf(value, 0.0, 1.0)
 	_apply_volume(bus)
 	_save_timer.start(0.4)      # a dragged slider calls this many times a second
 
 func _apply_volume(bus: String) -> void:
-	var value := float(Profile.data.volume.get(bus, 0.8))
+	var value := float(Profile.account.volume.get(bus, 0.8))
 	var index := AudioServer.get_bus_index("Music" if bus == "music" else "SFX")
 	AudioServer.set_bus_volume_db(index, linear_to_db(maxf(value, 0.0001)) + (_duck if bus == "music" else 0.0))
 	AudioServer.set_bus_mute(index, value <= 0.0)

@@ -20,4 +20,12 @@ static func items() -> Dictionary: return item_rules().items
 static func rarity(index: int) -> Dictionary: return item_rules().rarities[clampi(index, 0, 3)]
 static func abilities() -> Dictionary: return _load("abilities.json")
 static func consumables() -> Dictionary: return _load("consumables.json")
+static func classes() -> Dictionary: return _load("classes.json")
+## The colour with this id in a palette of looks.json ("skin", "hair", "cloth", "key").
+static func look_color(palette: String, id: String) -> Color:
+	for entry in looks().colors[palette]:
+		if entry[0] == id and entry[2] != "":
+			return Color(entry[2])
+	return Color.WHITE
+
 static func looks() -> Dictionary: return _load("looks.json")

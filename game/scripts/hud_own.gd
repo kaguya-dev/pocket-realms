@@ -11,7 +11,7 @@ var _buffs := {}           # bit -> IconView
 func _init(info: Dictionary) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var color := GameData.SLOT_COLORS[info.slot]
-	_portrait = Portrait.new(info.loadout.look, color, 112.0)
+	_portrait = Portrait.new(info.loadout, color, 112.0)
 	_portrait.position = Vector2(18, -132)
 	_portrait.size = Vector2.ONE * 112
 	add_child(_portrait)

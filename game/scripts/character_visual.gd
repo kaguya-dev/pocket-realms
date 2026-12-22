@@ -39,15 +39,16 @@ func setup(scene_path: String, show_items: Array = [], key_color := Color("ffc53
 
 ## Builds a player's toy from mixed parts, and puts their weapon in its hand.
 func setup_hero(loadout: Dictionary, bend := 1.0) -> void:
-	var look: Dictionary = loadout.look
+	var kits := ["knight", "barbarian", "mage", "rogue"]
+	var named: Dictionary = loadout.look
+	var look := {"body": kits.find(named.top), "legs": kits.find(named.legs), "head": kits.find(named.top), "hat": kits.find(named.hat), "cape": kits.find(named.cape)}
 	var heroes := GameData.heroes()
-	setup(heroes[look.body].scene, [], Color(GameData.looks().keys[look.key][1]), bend)
+	setup(heroes[look.body].scene, [], GameData.look_color("key", named.key_color), bend)
 	var skeleton: Skeleton3D = find_child("Skeleton3D", true, false)
 	_swap_part(skeleton, look.head, look.body, ["Head"], bend)
 	_swap_part(skeleton, look.legs, look.body, ["LegLeft", "LegRight"], bend)
 	_swap_extra(skeleton, look.hat, look.body, ["Hat", "Helmet"], "head", bend)
 	_swap_extra(skeleton, look.cape, look.body, ["Cape"], "chest", bend)
-	_dye(float(GameData.looks().dyes[look.dye][1]))
 	hold(loadout.equip.get("weapon", {}), bend)
 
 func _matches(node: Node, endings: Array) -> bool:

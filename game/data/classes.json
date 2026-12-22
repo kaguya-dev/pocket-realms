@@ -1,0 +1,57 @@
+{
+  "guard": {"name": "Tin Guard", "color": "4fb8ff", "text": "A tough protector who keeps friends safe.", "favorite": "sword",
+    "stats": {"max_hp": 25, "armor": 0.05}, "weapons": ["tin_sword", "crate_cleaver", "tin_sword"],
+    "ultimate": {"name": "Toy Fortress", "text": "Build a ring of blocks for 8 seconds. It pushes enemies out, stops their shots and protects everyone inside."},
+    "perks": {
+      "thick_tin": {"name": "Thick Tin", "max": 3, "text": "+5% protection per point.", "gives": {"armor": 0.05}},
+      "spiky_shell": {"name": "Spiky Shell", "max": 3, "text": "Enemies that hurt you up close take damage back. More per point."},
+      "shield_bash": {"name": "Shield Bash", "max": 3, "text": "Heavy hits give you a small shield. More per point."},
+      "bodyguard": {"name": "Bodyguard", "max": 1, "text": "Friends near you take 15% less damage."},
+      "rooted": {"name": "Rooted", "max": 1, "text": "Nothing can throw you around."},
+      "last_stand": {"name": "Last Stand", "max": 1, "text": "Survive a hit that would knock you out. Works once a minute."}
+    }},
+  "brawler": {"name": "Spring Brawler", "color": "ff8a5c", "text": "Fast feet, heavy hits, no patience.", "favorite": "heavy",
+    "stats": {"max_hp": 10, "haste": 0.05}, "weapons": ["crate_cleaver", "crate_cleaver", "tin_sword"],
+    "ultimate": {"name": "Unsprung", "text": "Bounce from enemy to enemy, slamming each one. Nothing can hurt you while you bounce."},
+    "perks": {
+      "heavy_hands": {"name": "Heavy Hands", "max": 3, "text": "Heavy hits deal 10% more damage per point."},
+      "momentum": {"name": "Momentum", "max": 3, "text": "Each enemy beaten adds 3% damage per point for 6 seconds. Stacks five times."},
+      "long_springs": {"name": "Long Springs", "max": 3, "text": "Swings reach 7% further per point.", "gives": {"range": 0.07}},
+      "shock_absorber": {"name": "Shock Absorber", "max": 3, "text": "Take 7% less damage per point for a moment after you land a hit."},
+      "bounce_back": {"name": "Bounce Back", "max": 1, "text": "Deal 25% more damage while below 40% health."},
+      "rubble": {"name": "Rubble", "max": 1, "text": "Enemies beaten by a heavy hit burst and hurt others nearby."}
+    }},
+  "tinker": {"name": "Spark Tinker", "color": "ffc53d", "text": "Ranged magic and clever gadgets.", "favorite": "wand",
+    "stats": {"focus": 0.15}, "weapons": ["spark_wand", "spark_wand", "tin_sword"],
+    "ultimate": {"name": "Fireworks", "text": "Rockets rain down where you point."},
+    "perks": {
+      "big_sparks": {"name": "Big Sparks", "max": 3, "text": "Sparks deal 8% more damage per point."},
+      "batteries": {"name": "Batteries", "max": 3, "text": "+7% gadget power per point.", "gives": {"focus": 0.07}},
+      "static": {"name": "Static", "max": 3, "text": "Sparks have a 12% chance per point to jump to another enemy."},
+      "piercing": {"name": "Piercing Sparks", "max": 1, "text": "Sparks pass through the first enemy they hit."},
+      "overclock": {"name": "Overclock", "max": 1, "text": "Using a gadget makes you attack 25% faster for 4 seconds."},
+      "goggles": {"name": "Safety Goggles", "max": 1, "text": "Deal 15% more damage while no enemy is close to you."}
+    }},
+  "puppet": {"name": "Shadow Puppet", "color": "b58cff", "text": "Quick, sneaky and full of critical hits.", "favorite": "daggers",
+    "stats": {"crit": 0.08, "speed": 0.03}, "weapons": ["letter_openers", "letter_openers", "tin_sword"],
+    "ultimate": {"name": "Puppet Show", "text": "Two shadow copies join you for 8 seconds and repeat every hit you land."},
+    "perks": {
+      "sharp_scissors": {"name": "Sharp Scissors", "max": 3, "text": "+4% critical hits per point.", "gives": {"crit": 0.04}},
+      "deep_cuts": {"name": "Deep Cuts", "max": 3, "text": "Critical hits deal 20% more damage per point."},
+      "light_feet": {"name": "Light Feet", "max": 3, "text": "+3% move speed and 6% faster dodge recharge per point.", "gives": {"speed": 0.03, "dodge": 0.06}},
+      "smoke_step": {"name": "Smoke Step", "max": 1, "text": "Your first hit after a dodge is always critical."},
+      "finisher": {"name": "Finisher", "max": 1, "text": "Deal 40% more damage to enemies below 30% health."},
+      "loose_strings": {"name": "Loose Strings", "max": 1, "text": "Beating an enemy refreshes your dodge."}
+    }},
+  "maker": {"name": "Music Maker", "color": "ff7eb0", "text": "Keeps the party healthy and in rhythm.", "favorite": "wand",
+    "stats": {"max_hp": 10, "healing": 0.15}, "weapons": ["spark_wand", "tin_sword", "spark_wand"],
+    "ultimate": {"name": "Grand Concert", "text": "Play for 8 seconds: fallen friends get up, and everyone nearby heals and moves faster."},
+    "perks": {
+      "soothing": {"name": "Soothing Tunes", "max": 3, "text": "Your healing is 12% stronger per point.", "gives": {"healing": 0.12}},
+      "duet": {"name": "Duet", "max": 3, "text": "You and friends near you deal 4% more damage per point."},
+      "high_note": {"name": "High Note", "max": 3, "text": "Your critical hits heal the party a little. More per point."},
+      "encore": {"name": "Encore", "max": 1, "text": "Using any gadget also heals friends near you."},
+      "quick_tune": {"name": "Quick Tune", "max": 1, "text": "You revive friends twice as fast."},
+      "soft_landing": {"name": "Soft Landing", "max": 1, "text": "Healing beyond full health becomes a shield."}
+    }}
+}

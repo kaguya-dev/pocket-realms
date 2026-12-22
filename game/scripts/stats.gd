@@ -1,14 +1,28 @@
 class_name Stats
 ## Turns a build (equipment and talents) into numbers. Used by the host's rules and by the UI.
 
-const NAMES := ["power", "max_hp", "armor", "speed", "crit", "haste", "lifesteal", "focus", "cooldown", "gold_find"]
-const TALENTS := {
-	"might": {"name": "Might", "text": "+3% damage and +1% critical hits per point", "gives": {"power": 0.03, "crit": 0.01}},
-	"vigor": {"name": "Vigor", "text": "+6 health and +1% protection per point", "gives": {"max_hp": 6, "armor": 0.01}},
-	"tempo": {"name": "Tempo", "text": "+2% attack speed, +1% move speed and +2% gadget recharge per point", "gives": {"haste": 0.02, "speed": 0.01, "cooldown": 0.02}},
+const NAMES := ["power", "max_hp", "armor", "speed", "crit", "haste", "lifesteal", "focus", "cooldown", "gold_find", "dodge", "range", "healing", "ult"]
+## Perks every class can take. Each class adds its own in data/classes.json.
+const SHARED := {
+	"might": {"name": "Might", "max": 10, "text": "+3% damage and +1% critical hits per point.", "gives": {"power": 0.03, "crit": 0.01}},
+	"vigor": {"name": "Vigor", "max": 10, "text": "+6 health and +1% protection per point.", "gives": {"max_hp": 6, "armor": 0.01}},
+	"tempo": {"name": "Tempo", "max": 10, "text": "+2% attack speed, +1% move speed and +2% gadget recharge per point.", "gives": {"haste": 0.02, "speed": 0.01, "cooldown": 0.02}},
+	"quick_roll": {"name": "Quick Roll", "max": 5, "text": "Dodge recharges 6% faster per point.", "gives": {"dodge": 0.06}},
+	"warm_up": {"name": "Warm-up", "max": 5, "text": "Your ultimate charges 6% faster per point.", "gives": {"ult": 0.06}},
+	"mending": {"name": "Mending", "max": 5, "text": "+1% life on hit per point.", "gives": {"lifesteal": 0.01}},
+	"treasure_nose": {"name": "Treasure Nose", "max": 5, "text": "+8% gold found per point.", "gives": {"gold_find": 0.08}},
 }
-const TALENT_MAX := 10
-const CAPS := {"armor": 0.6, "speed": 0.4, "crit": 0.75, "haste": 0.8, "lifesteal": 0.2, "cooldown": 0.5}
+const FAVORITE_BONUS := 0.10
+const CAPS := {"armor": 0.6, "speed": 0.4, "crit": 0.75, "haste": 0.8, "lifesteal": 0.2, "cooldown": 0.5, "dodge": 0.6, "range": 0.4}
+
+## Every perk this class can take: its own first, then the shared ones.
+static func perks(cls: String) -> Dictionary:
+	var out: Dictionary = GameData.classes().get(cls, {}).get("perks", {}).duplicate()
+	out.merge(SHARED)
+	return out
+
+static func likes(cls: String, item: Dictionary) -> bool:
+	return not item.is_empty() and GameData.items()[item.id].get("moves", "") == GameData.classes().get(cls, {}).get("favorite", "-")
 
 ## What one item gives, affixes included.
 static func of_item(item: Dictionary) -> Dictionary:
@@ -25,24 +39,31 @@ static func of_item(item: Dictionary) -> Dictionary:
 		out[affix.stat] = out.get(affix.stat, 0.0) + affix.value
 	return out
 
-## loadout: {equip: {weapon, armor, charm}, talents: {might, vigor, tempo}}
+## loadout: {class, equip: {weapon, armor, charm}, talents: {perk id: points}}
 static func compute(loadout: Dictionary) -> Dictionary:
 	var total := {}
 	for stat in NAMES:
 		total[stat] = 0.0
 	total.max_hp = float(GameData.combat().base_hp)
+	var cls: String = loadout.get("class", "")
+	_add(total, GameData.classes().get(cls, {}).get("stats", {}))
 	for slot in loadout.equip:
 		var item: Variant = loadout.equip[slot]
 		if item is Dictionary and not item.is_empty():
-			var gives := of_item(item)
-			for stat in gives:
-				total[stat] += gives[stat]
-	for talent in TALENTS:
-		for stat in TALENTS[talent].gives:
-			total[stat] += TALENTS[talent].gives[stat] * loadout.talents.get(talent, 0)
+			_add(total, of_item(item))
+	if likes(cls, loadout.equip.get("weapon", {})):
+		total.power += FAVORITE_BONUS
+	var known := perks(cls)
+	for perk in loadout.talents:
+		if known.has(perk):
+			_add(total, known[perk].get("gives", {}), loadout.talents[perk])
 	for stat in CAPS:
 		total[stat] = minf(total[stat], CAPS[stat])
 	return total
+
+static func _add(total: Dictionary, gives: Dictionary, times := 1.0) -> void:
+	for stat in gives:
+		total[stat] += gives[stat] * times
 
 static func describe(stat: String, value: float) -> String:
 	var info: Dictionary = GameData.item_rules().stats[stat]

@@ -11,7 +11,7 @@ var _face := TextureRect.new()
 var _color: Color
 var _view := SubViewport.new()
 
-func _init(look: Dictionary, color: Color, size_px: float) -> void:
+func _init(loadout: Dictionary, color: Color, size_px: float) -> void:
 	_color = color
 	custom_minimum_size = Vector2.ONE * size_px
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -22,7 +22,7 @@ func _init(look: Dictionary, color: Color, size_px: float) -> void:
 	add_child(_view)
 	var visual := CharacterVisual.new()
 	_view.add_child(visual)
-	visual.setup_hero({"look": look, "equip": {}}, 0.0)
+	visual.setup_hero(loadout, 0.0)
 	visual.loop("Idle")
 	visual.rotation.y = 0.35
 	var sun := DirectionalLight3D.new()

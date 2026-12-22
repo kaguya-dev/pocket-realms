@@ -2,7 +2,7 @@ class_name Shot
 extends Node3D
 ## Anything that flies: sparks, thorns, acorns, bombs. Every PC shows it; only the host's copy hits.
 
-const LOOKS := {"spark": ["6fe3ff", 0.2], "spark_big": ["ff8bd0", 0.36], "thorn": ["b9e35a", 0.22], "acorn": ["c98a4e", 0.4], "bomb": ["4a3a5e", 0.42]}
+const LOOKS := {"spark": ["6fe3ff", 0.2], "spark_big": ["ff8bd0", 0.36], "thorn": ["b9e35a", 0.22], "acorn": ["c98a4e", 0.4], "bomb": ["4a3a5e", 0.42], "rocket": ["ff7eb0", 0.3]}
 
 var _world: Node
 var _id := 0
@@ -68,9 +68,13 @@ func _host_step() -> bool:
 	if _opts.team == "player":
 		for enemy: Enemy in _world.enemies.values():
 			var to: Vector3 = (enemy.global_position - global_position) * Vector3(1, 0, 1)
-			if not enemy.is_dead() and to.length() < _opts.radius + enemy.body_radius * 0.8:
+			if not _already.has(enemy.id) and not enemy.is_dead() and to.length() < _opts.radius + enemy.body_radius * 0.8:
 				if _opts.get("splash", 0.0) <= 0.0:
-					_world.host_strike(enemy, _opts.damage, _opts.owner, _dir * _opts.get("push", 3.0), _opts.get("heavy", false))
+					_world.host_strike(enemy, _opts.damage, _opts.owner, _dir * _opts.get("push", 3.0), _opts.get("heavy", false), _opts.get("spark", false))
+					if _opts.get("pierce", 0) > 0:
+						_opts.pierce -= 1
+						_already[enemy.id] = true
+						continue
 				_host_end()
 				return true
 	else:
@@ -81,6 +85,14 @@ func _host_step() -> bool:
 				_host_end()
 				return true
 	return false
+
+## A shot stopped by something other than its target.
+func host_stop() -> void:
+	_opts.splash = 0.0
+	_host_end()
+
+func is_foes() -> bool:
+	return _opts.get("team", "") == "foe"
 
 func _host_end() -> void:
 	var splash: float = _opts.get("splash", 0.0)
