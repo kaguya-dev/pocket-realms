@@ -1,11 +1,15 @@
 class_name CharacterVisual
 extends Node3D
 ## A toy character: animations, held items, wind-up key, waddle, squash and hit flash.
+## Heroes also have a LookLife: a face with feelings, glances and habits.
+
+static var around: Array[CharacterVisual] = []      ## every toy in the game, so toys can notice each other
 
 var anim: AnimationPlayer
 var key: Node3D
 var waddle := 0.0          ## 0 = still, 1 = full waddle
 var key_speed := 1.0
+var life: LookLife         ## only heroes have one
 
 var _body := Node3D.new()  # squashes and waddles; this node itself only turns
 var _materials: Array[ShaderMaterial] = []
@@ -17,6 +21,10 @@ var _bend := 1.0
 var _spinner: Node3D                        # the propeller of a cap
 var _cloth: Array[ShaderMaterial] = []      # materials that know about wind
 var _drag := Vector3.ZERO
+var _drag_speed := Vector3.ZERO
+var _speed := Vector3.ZERO
+var _lean := Vector2.ZERO                   # forward, sideways
+var _last_yaw := 0.0
 var _last_spot := Vector3.ZERO
 var _loop := ""
 var _busy := false
@@ -25,6 +33,13 @@ var _squash := 0.0
 var _squash_speed := 0.0
 var _step := 0.0
 var _sway := 0.0
+
+func _enter_tree() -> void:
+	around.append(self)
+	_last_spot = global_position
+
+func _exit_tree() -> void:
+	around.erase(self)
 
 func setup(scene_path: String, show_items: Array = [], key_color := Color("ffc53d"), bend := 1.0) -> void:
 	add_child(_body)
@@ -69,6 +84,8 @@ func setup_hero(loadout: Dictionary, bend := 1.0) -> void:
 	_skeleton.add_child(toy)
 	toy.skin = LookBody.skin(look, _skeleton)
 	toy.skeleton = NodePath("..")
+	life = LookLife.new(self, paint, look)
+	_skeleton.add_child(life)
 	_add_key(plan, look)
 	if plan.spins:
 		var head := _ride("head")
@@ -127,19 +144,36 @@ func hold(item: Dictionary, bend := 1.0) -> void:
 		holder.add_child(node)
 		_held.append(holder)
 
-## Loose cloth trails behind while the toy moves.
+## Loose cloth and hair trail behind while the toy moves, and swing on when it stops.
 func _blow(delta: float) -> void:
 	if delta <= 0.0 or _cloth.is_empty() or not is_inside_tree():
 		return
-	var speed := (global_position - _last_spot) / delta
+	var moved := (global_position - _last_spot) / delta
 	_last_spot = global_position
-	if speed.length() > 40.0:
-		speed = Vector3.ZERO          # it was placed somewhere, not moved
-	var want := (-speed * 0.040 + Vector3.UP * Vector2(speed.x, speed.z).length() * 0.012).limit_length(0.34)
-	_drag = _drag.lerp(want, 1.0 - exp(-7.0 * delta))
+	if moved.length_squared() > 1600.0:
+		moved = Vector3.ZERO          # it was placed somewhere, not moved
+	var before := _speed
+	_speed = _speed.lerp(moved, 1.0 - exp(-16.0 * delta))
+	_lean_into((_speed - before) / delta, delta)
+	var step := minf(delta, 0.03)
+	var want := (-_speed * 0.040 + Vector3.UP * (Vector2(_speed.x, _speed.z).length() * 0.012 + _squash * 0.25)).limit_length(0.34)
+	_drag_speed += ((want - _drag) * 95.0 - _drag_speed * 10.0) * step
+	var old := _drag
+	_drag += _drag_speed * step
+	if _drag.distance_squared_to(old) < 0.0000004:
+		return
 	for paint in _cloth:
-		paint.set_shader_parameter("drag", _drag)
-		(paint.next_pass as ShaderMaterial).set_shader_parameter("drag", _drag)
+		paint.set_shader_parameter(&"drag", _drag)
+		(paint.next_pass as ShaderMaterial).set_shader_parameter(&"drag", _drag)
+
+## Leans into starting, stopping and turning.
+func _lean_into(push: Vector3, delta: float) -> void:
+	var turn := angle_difference(_last_yaw, global_rotation.y) / delta
+	_last_yaw = global_rotation.y
+	var ahead := global_basis.z.normalized()
+	var fast := Vector2(_speed.x, _speed.z).length()
+	var want := Vector2(clampf(ahead.dot(push) * 0.0045 + ahead.dot(_speed) * 0.006, -0.16, 0.16), clampf(-turn * fast * 0.0035, -0.13, 0.13))
+	_lean = _lean.lerp(want, 1.0 - exp(-9.0 * delta))
 
 func _process(delta: float) -> void:
 	# A springy scale: squash on impact, then wobble back.
@@ -150,12 +184,38 @@ func _process(delta: float) -> void:
 	_sway = lerpf(_sway, waddle, 1.0 - exp(-12.0 * delta))
 	_step += delta * 13.0
 	_body.position.y = absf(sin(_step)) * 0.16 * _sway
-	_body.rotation.z = sin(_step) * 0.10 * _sway
+	_body.rotation.x = _lean.x
+	_body.rotation.z = sin(_step) * 0.10 * _sway + _lean.y
+	var wind := key_speed
+	if life:
+		wind += life.key_boost
+		life.resting = _loop == "Idle" and _sway < 0.05
+		life.lying = _loop == "Lie_Idle"
+		life.busy = _busy
 	if key:
-		key.rotation.z += delta * (1.2 + 9.0 * _sway) * key_speed
+		key.rotation.z += delta * (1.2 + 9.0 * _sway) * wind
 	if _spinner:
 		_spinner.rotate_object_local(Vector3.UP, delta * (3.0 + 16.0 * _sway) * key_speed)
 	_blow(delta)
+
+## Shows a feeling on the face for a while. See LookLife.FACES.
+func feel(feeling: String, seconds := 1.0) -> void:
+	if life:
+		life.feel(feeling, seconds)
+
+## The feeling that goes with a move.
+func _feel_move(animation: String, seconds: float) -> void:
+	if life == null:
+		return
+	life.stir()
+	if animation == "Cheer":
+		life.feel("joy", seconds + 1.2)
+	elif animation == "Use_Item":
+		life.feel("happy", seconds + 0.5)
+	elif animation == "Jump_Land":
+		life.feel("surprised", seconds)
+	elif "Attack" in animation or "Throw" in animation or "Dodge" in animation or "Spellcast" in animation:
+		life.feel("effort", seconds + 0.15)
 
 func squash(amount: float) -> void:
 	_squash_speed += amount * 22.0
@@ -183,6 +243,7 @@ func _play_loop(speed := 1.0) -> void:
 ## Plays once, squeezed or stretched to last `seconds`.
 func once(animation: String, seconds: float, hold := false) -> void:
 	_busy = true
+	_feel_move(animation, seconds)
 	anim.stop(true)
 	anim.play(animation, 0.05, anim.get_animation(animation).length / seconds)
 	if hold:
@@ -194,6 +255,8 @@ func _end_one_shot() -> void:
 		_play_loop()
 
 func flash(color := Color.WHITE, time := 0.16) -> void:
+	if color.r > 0.9 and color.g < 0.45:
+		feel("hurt", 0.55)
 	if _flash_tween:
 		_flash_tween.kill()
 	_flash_tween = create_tween()

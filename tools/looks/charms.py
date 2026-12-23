@@ -136,14 +136,12 @@ def thick_at(name, x, y):
 
 
 def weapon_1(m, name):
-    """Polished rings and a tassel."""
+    """Polished rings and a pommel."""
     w = WEAPONS[name]
     for y, r in w["rings"]:
         m.add(mesh(ring((0, y, 0), r, 0.024), (-0.13, y - 0.04, -0.13), (0.13, y + 0.04, 0.13), 0.022, 0.6), "dfe7f0", "trim", line=0.6, shine=0.9, **RIGID)
-    y = w["end"] + 0.02
-    for s in (-1, 1):
-        path = [(0, y, 0), (s * 0.03, y - 0.09, 0.012), (s * 0.055, y - 0.21, 0.0)]
-        m.add(tube(path, [0.022, 0.036, 0.042], 6, 7, 0.28, up=(0, 0, 1)), "ff7f9f", "trim", line=0.6, sway=lambda v: np.clip((y - v[:, 1]) * 2.2, 0, 0.5), **RIGID)
+    y = w["end"]
+    m.add(placed(lathe([(0, -0.085), (0.034, -0.078), (0.056, -0.050), (0.056, -0.028), (0.034, 0.0), (0.030, 0.012), (0, 0.012)], 14, 60), (0, y, 0)), "dfe7f0", "trim", line=0.6, shine=0.9, **RIGID)
 
 
 def weapon_2(m, name):

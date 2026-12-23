@@ -4,7 +4,7 @@ extends Resource
 ## Plain arrays join into one mesh in a moment, without asking the graphics card for anything.
 
 @export var bones: PackedStringArray
-@export var models := {}      ## name -> {v, n, c, s, l, b, w, i}
+@export var models := {}      ## name -> {v, n, o, c, s, l, b, w, i}; o = the smooth normals of the ink line
 
 const KEEP := 24              ## joined meshes remembered, enough for a full lobby
 
@@ -35,6 +35,8 @@ static func mesh(parts: Array, moved := {}, skinned := true) -> ArrayMesh:
 static func join(parts: Array, moved := {}, skinned := true) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
+	var o := PackedFloat32Array()
+	var rest := PackedVector3Array()          # where a point sat before anything moved it, for patterns and faces
 	var c := PackedColorArray()
 	var s := PackedVector2Array()
 	var l := PackedVector2Array()
@@ -48,9 +50,12 @@ static func join(parts: Array, moved := {}, skinned := true) -> ArrayMesh:
 			var to: Transform3D = moved[part]
 			v.append_array(to * (m.v as PackedVector3Array))
 			n.append_array(Transform3D(to.basis.orthonormalized(), Vector3.ZERO) * (m.n as PackedVector3Array))
+			o.append_array(_turned(m.o, to.basis.orthonormalized()))
 		else:
 			v.append_array(m.v)
 			n.append_array(m.n)
+			o.append_array(m.o)
+		rest.append_array(m.v)
 		c.append_array(m.c)
 		s.append_array(m.s)
 		l.append_array(m.l)
@@ -65,7 +70,9 @@ static func join(parts: Array, moved := {}, skinned := true) -> ArrayMesh:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = v
 	arrays[Mesh.ARRAY_NORMAL] = n
+	arrays[Mesh.ARRAY_TANGENT] = o
 	arrays[Mesh.ARRAY_COLOR] = c
+	arrays[Mesh.ARRAY_CUSTOM0] = rest.to_byte_array().to_float32_array()
 	arrays[Mesh.ARRAY_TEX_UV] = s
 	arrays[Mesh.ARRAY_TEX_UV2] = l
 	if skinned:
@@ -73,5 +80,14 @@ static func join(parts: Array, moved := {}, skinned := true) -> ArrayMesh:
 		arrays[Mesh.ARRAY_WEIGHTS] = w
 	arrays[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	return mesh
+
+static func _turned(from: PackedFloat32Array, by: Basis) -> PackedFloat32Array:
+	var out := from.duplicate()
+	for i in range(0, out.size(), 4):
+		var line := by * Vector3(out[i], out[i + 1], out[i + 2])
+		out[i] = line.x
+		out[i + 1] = line.y
+		out[i + 2] = line.z
+	return out

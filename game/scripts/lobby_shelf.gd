@@ -246,6 +246,7 @@ func _put_toy(slot: int, loadout: Dictionary) -> void:
 	_boxes[slot].add_child(visual)
 	visual.position.y = FLOOR
 	visual.setup_hero(loadout)
+	visual.life.watch_pointer = true
 	visual.loop("Idle")
 	visual.squash(-0.9)
 	if old:

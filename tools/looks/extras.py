@@ -1,6 +1,6 @@
 """Glasses, scarves, things on the back, capes and wind-up keys."""
 import numpy as np
-from face import X, Y, decal, front, oval, reach, skull, stroke
+from face import X, Y, decal, front, oval, reach, skull
 from kaykit import Hero
 from model import body_weights, mix, recipe, KNIGHT
 from shapes import *
@@ -158,8 +158,12 @@ def straps(m, kind, front_only):
     """Over the shoulders and under the arms. Under a cape only the front shows."""
     sides, color = STRAPS[kind]
     for side in sides:
-        path = [(side * 0.20, 1.18, -0.35), (side * 0.22, 1.315, -0.16), (side * 0.215, 1.30, 0.10), (side * 0.215, 1.12, 0.315), (side * 0.25, 0.92, 0.345), (side * 0.36, 0.80, 0.18), (side * 0.385, 0.76, -0.08), (side * 0.26, 0.78, -0.35)]
-        m.add(tube(path[1:-1] if front_only else path, [0.040, 0.040], 6, 26, 0.5, up=(1, 0, 0)), color, "fixed", "chest", line=0.7)
+        path = [(side * 0.20, 1.16, -0.27), (side * 0.22, 1.315, -0.16), (side * 0.215, 1.30, 0.10), (side * 0.215, 1.12, 0.315), (side * 0.25, 0.92, 0.345), (side * 0.36, 0.80, 0.18), (side * 0.375, 0.77, -0.08), (side * 0.18, 0.80, -0.20)]
+        if kind == "quiver":          # one strap around the body, from the quiver and back to it
+            path[0], path[-1:] = (-0.02, 1.13, -0.34), [(0.22, 0.79, -0.31), (-0.05, 0.84, -0.40)]
+        if front_only:
+            path = [(side * 0.21, 1.22, -0.16)] + path[2:6] + [(side * 0.35, 0.755, -0.05), (side * 0.22, 0.77, -0.12)]
+        m.add(tube(path, [0.040, 0.040], 6, 26, 0.5, up=(1, 0, 0)), color, "fixed", "chest", line=0.7)
 
 
 for kind in STRAPS:
@@ -184,11 +188,11 @@ def backpack(m):
 
 @recipe("back_quiver")
 def quiver(m):
-    tilt = dict(by=(-0.17, 0.98, -0.43), turn=(0, 0, 24))
+    tilt = dict(by=(-0.15, 0.95, -0.45), turn=(-7, 0, 27))
     m.add(placed(lathe([(0, -0.36), (0.085, -0.35), (0.115, -0.30), (0.135, 0.27), (0.125, 0.29), (0.10, 0.28), (0.0, 0.22)], 18, 45), **tilt), "a5623c", "extra", "chest", shade=(0.82, 1.05))
     for y, r in ((0.22, 0.140), (-0.26, 0.126)):
         m.add(placed(lathe([(r - 0.03, y - 0.04), (r + 0.010, y - 0.03), (r + 0.010, y + 0.03), (r - 0.03, y + 0.04)], 18, 40), **tilt), "6d3a24", bone="chest", line=0.7)
-    for k, (x, z, h, color) in enumerate(((-0.05, 0.03, 0.62, "ff6f5e"), (0.05, 0.035, 0.68, "ffd04f"), (0.0, -0.05, 0.58, "62b6f0"))):
+    for k, (x, z, h, color) in enumerate(((-0.05, 0.03, 0.50, "ff6f5e"), (0.05, 0.035, 0.56, "ffd04f"), (0.0, -0.05, 0.47, "62b6f0"))):
         m.add(placed(tube([(x, 0.1, z), (x * 1.3, h, z * 1.3)], [0.016, 0.016], 6), **tilt), "e8c98e", bone="chest", line=0.5)
         for turn in (0, 90):
             feather = slab([(0.0, -0.13), (0.055, -0.07), (0.06, 0.05), (0.0, 0.0), (-0.06, 0.05), (-0.055, -0.07)], 0.008, 0.004)
@@ -244,12 +248,47 @@ def cape_weights(v):
 CAPES = {"knight": ("Knight", {(0, 1): "cape"}), "barbarian": ("Barbarian", {(7, 0): "cape"}), "mage": ("Mage", {(2, 1): "cape"}), "rogue": ("Rogue", {(1, 1): "cape"})}
 
 
+def finer(v, tri):
+    """Every triangle cut in four."""
+    edges = np.sort(np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]), 1)
+    keys, back = np.unique(edges, axis=0, return_inverse=True)
+    e = back.reshape(3, -1).T + len(v)
+    out = np.concatenate([np.column_stack([tri[:, 0], e[:, 0], e[:, 2]]), np.column_stack([e[:, 0], tri[:, 1], e[:, 1]]), np.column_stack([e[:, 2], e[:, 1], tri[:, 2]]), e])
+    return np.concatenate([v, (v[keys[:, 0]] + v[keys[:, 1]]) / 2]), out
+
+
+def folds(v):
+    """Deep soft folds that open toward the hem."""
+    low = np.clip((1.10 - v[:, 1]) / 0.9, 0, 1)
+    return low ** 1.2 * (0.034 * np.sin(v[:, 0] * 21 + 1.6) + 0.010 * np.sin(v[:, 0] * 47 + 1.3) - 0.036)
+
+
 def kit_cape(m, kit):
+    """The kit's cape, cut finer, with folds pressed in and a darker hem."""
     name, slots = CAPES[kit]
     part = (KNIGHT if name == "Knight" else Hero(name)).part(f"{name}_Cape")
-    m.raw(part, slots, sway=lambda v: np.clip((1.05 - v[:, 1]) / 0.95, 0, 1) ** 1.4)
-    piece = list(m.pieces[-1])
-    piece[9] = cape_weights(piece[0]); m.pieces[-1] = tuple(piece)
+    spots, back = np.unique(np.round(part["v"], 4), axis=0, return_inverse=True)
+    tri = back.ravel()[part["i"]]
+    cell = np.floor(part["uv"] * [8, 4]).astype(int)
+    main = next(iter(slots))
+    looks = [(part["c"][(cell == c).all(1)][0], slots.get(tuple(c), "fixed"), (cell[part["i"][:, 0]] == c).all(1)) for c in np.unique(cell, axis=0)]
+    for color, slot, mine in looks:
+        v, t = spots, tri[mine]
+        used, b = np.unique(t, return_inverse=True)
+        v, t = v[used], b.reshape(-1, 3)
+        for _ in range(2):
+            v, t = finer(v, t)
+        v = v + np.column_stack([0 * v[:, 0], 0 * v[:, 0], folds(v)])
+        # Two layers and a rim, so the ink line goes all the way around.
+        _, up, order = soften(v, t, 180)
+        flat = np.zeros_like(v); flat[t.ravel()] = up[order.ravel()]
+        sides = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+        seen = set(map(tuple, sides.tolist()))
+        rim = [x for a_, b_ in sides.tolist() if (b_, a_) not in seen for x in ((b_, a_, a_ + len(v)), (b_, a_ + len(v), b_ + len(v)))]
+        q, n, i = soften(np.concatenate([v + flat * 0.011, v - flat * 0.011]), np.concatenate([t, t[:, ::-1] + len(v), np.array(rim)]), 60)
+        hem = np.clip((0.33 - q[:, 1]) / 0.05, 0, 1)
+        tone = np.interp(q[:, 1], [0.1, 1.2], [0.86, 1.04]) + (folds(q) + 0.03) * -2.6 - 0.10 * hem
+        m.add((q, n, i), color, slot, cape_weights, shade=tone, sway=lambda p: np.clip((1.05 - p[:, 1]) / 0.95, 0, 1) ** 1.4)
 
 
 for kit in CAPES:
@@ -265,7 +304,7 @@ def key(m, *lobes, bend=0.0):
         m.add(piece, GOLD, "trim", shine=0.9, shade=(0.92, 1.06))
 
 
-def cookie(f, reach_, h=0.030, keep=0.7):
+def cookie(f, reach_, h=0.026, keep=0.9):
     return mesh(f, (-reach_, -reach_, -0.08), (reach_, reach_, 0.08), h, keep)
 
 

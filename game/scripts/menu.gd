@@ -130,6 +130,7 @@ func _refresh_hero() -> void:
 	_hero = CharacterVisual.new()
 	_hero_spot.add_child(_hero)
 	_hero.setup_hero(Loadout.clean(Profile.loadout()))
+	_hero.life.watch_pointer = true
 	for part: MeshInstance3D in _hero.find_children("*", "MeshInstance3D", true, false):
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_hero.loop("Idle")

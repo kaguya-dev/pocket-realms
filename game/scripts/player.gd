@@ -135,6 +135,7 @@ func push_state(pos: Vector3, yaw: float, new_state: int, new_hp: float, new_max
 	revive = new_revive
 	_bubble.visible = shield > 0.5
 	visual.key_speed = 4.0 if buffs & OVERWIND else 1.0
+	visual.life.worried = hp < max_hp * 0.3
 	if not is_local:
 		_interp.push(pos, yaw)
 		_set_state(new_state)

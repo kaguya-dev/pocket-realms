@@ -21,8 +21,9 @@ const WRAP := {"squire_blade": "2f4f9e", "crate_cleaver": "8a3f3a", "ruler_great
 ## Plain cord, polished tin, gold, then amber gold. The alpha is how much of it gleams.
 const TRIM := [Color(0.80, 0.64, 0.45, 0.55), Color(0.89, 0.93, 0.97, 1.0), Color(1.0, 0.79, 0.22, 1.0), Color(1.0, 0.70, 0.26, 1.0)]
 const FULL_HATS := ["knight"]     ## no room for hair inside
-const OPEN_HATS := ["none", "crown"]           ## hair stays as it is
 const HORN_LIFT := {"knight": 0.16, "barbarian": 0.12, "beanie": 0.10, "cap": 0.06, "mage": 0.05}
+## How far things on the back move out for big hair.
+const HAIR_BACK := {"curly": 0.09, "bob": 0.05, "spiky": 0.05}
 const ARMOR_BACK := {"felt_vest": 0.05, "button_mail": 0.05, "acorn_plate": 0.10, "ribbon_cloak": 0.13, "patchwork_robe": 0.06}
 ## How much a cape is widened to fall over bulky armour: across, and away from the back.
 const CAPE_ROOM := {"felt_vest": Vector2(1.08, 1.22), "button_mail": Vector2(1.12, 1.36), "acorn_plate": Vector2(1.16, 1.42), "patchwork_robe": Vector2(1.22, 1.62)}
@@ -71,12 +72,10 @@ func _color(look: Dictionary, armor: Dictionary) -> void:
 		dyes[10] = Color(GEAR[armor.id][armor.rarity])
 
 func _face(look: Dictionary) -> void:
-	parts.append("eyes_" + look.eyes)
-	parts.append("mood_" + look.mood)
-	if look.beard != "none":
+	if not look.beard in ["none", "stubble"]:       # stubble is painted; see LookLife
 		parts.append("beard_" + look.beard)
 	if look.hair != "none" and not look.hat in FULL_HATS:
-		parts.append("hair_" + look.hair + ("" if look.hat in OPEN_HATS else "_hat"))
+		parts.append("hair_" + _hair(look))
 	if look.hat != "none":
 		parts.append("hat_" + look.hat)
 		spins = look.hat == "cap"
@@ -87,6 +86,11 @@ func _face(look: Dictionary) -> void:
 		parts.append(horns)
 		if look.horns != "ram" and HORN_LIFT.has(look.hat):
 			moved[horns] = Transform3D(Basis(), Vector3(0, HORN_LIFT[look.hat], 0))
+
+## Which cut of the hair fits: under a brim, inside a crown, or away from things on the back.
+func _hair(look: Dictionary) -> String:
+	var tucked: String = "_tucked" if look.hair == "long" and look.back in ["backpack", "quiver", "wings"] else ""
+	return look.hair + tucked + {"none": "", "crown": "_crown"}.get(look.hat, "_hat")
 
 func _clothes(look: Dictionary, armor: Dictionary) -> void:
 	if armor.is_empty():
@@ -119,6 +123,8 @@ func _back(look: Dictionary, armor: Dictionary) -> void:
 			moved[cape] = Transform3D(Basis.from_scale(Vector3(room.x, 1.0, room.y)), Vector3(0, 0.02, -0.02))
 			out += 0.03
 		out += 0.06
+	if look.back in ["quiver", "backpack"] and look.hat != "knight":
+		out += HAIR_BACK.get(look.hair, 0.0)
 	if look.back != "none":
 		parts.append("back_" + look.back)
 		if out > 0.0:

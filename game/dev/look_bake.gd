@@ -22,7 +22,7 @@ func _ready() -> void:
 				"s", "l": model[key] = raw.to_vector2_array()
 				"c": model[key] = raw.to_color_array()
 				"b", "i": model[key] = raw.to_int32_array()
-				"w": model[key] = raw.to_float32_array()
+				"w", "o": model[key] = raw.to_float32_array()
 		out.models[part] = model
 	var error := ResourceSaver.save(out, FOLDER + "parts.res", ResourceSaver.FLAG_COMPRESS)
 	print("packed %d parts: %s" % [out.models.size(), error_string(error)])
