@@ -40,7 +40,7 @@ func _ready() -> void:
 	Sound.music("menu")
 	add_child(stage)
 	_build_ui()
-	difficulty = int(Net.mission.difficulty) if Profile.run.xp > 0 or int(Net.mission.difficulty) > 0 else fitting_difficulty()
+	difficulty = usual_difficulty() if Net.is_host() else int(Net.mission.difficulty)
 	if Net.is_host():
 		Net.mission.world = Globes.last_chosen()      # friends who join get it with their welcome
 	world_id = Net.mission.world
@@ -97,17 +97,22 @@ func change_character() -> void:
 		return
 	stage.visible = false
 	_main.visible = false
+	var before := Profile.data
 	_shelf = LobbyShelf.new()
 	_shelf.done.connect(func():
 		_shelf = null
 		stage.visible = true
 		_main.visible = true
 		_gold_shown = Profile.data.gold
+		if Net.is_host() and not is_same(before, Profile.data):
+			choose_difficulty(usual_difficulty())      # a new toy shouldn't meet the old one's enemies
 		_changed()
 		_focus_page.call_deferred())
 	add_child(_shelf)
 
 func start() -> void:
+	Profile.data.difficulty = difficulty
+	Profile.save()
 	Net.start_mission(difficulty, world_id)
 
 func choose_difficulty(value: int) -> void:
@@ -132,6 +137,10 @@ func _tell_friends() -> void:
 func fitting_difficulty() -> int:
 	return clampi(roundi((Profile.data.level - 1) / 3.0), 0, GameData.DIFFICULTIES.size() - 1)
 
+## How hard this toy played last time, or what fits it.
+func usual_difficulty() -> int:
+	return clampi(int(Profile.data.get("difficulty", fitting_difficulty())), 0, GameData.DIFFICULTIES.size() - 1)
+
 func mine() -> Dictionary: return Net.players.get(Net.my_id(), {})
 
 func host_name() -> String: return Net.players[1].name if Net.players.has(1) else LobbyKit.t("The host")
@@ -154,7 +163,7 @@ func _wanted() -> Array: return [TranslationServer.get_locale(), LobbyKit.tap(),
 
 ## Settings may have changed the language or the size: make every page again.
 func _check_made() -> void:
-	if _made_for == _wanted() or _popup or _shelf:
+	if not is_inside_tree() or _made_for == _wanted() or _popup or _shelf:
 		return
 	var shown := page
 	page = ""
@@ -252,8 +261,8 @@ func _back() -> void:
 		_ask_leave()
 
 func _ask_leave() -> void:
-	var box := LobbyPopup.new("Leave the party?")
 	var alone := Net.players.size() < 2
+	var box := LobbyPopup.new("Back to the title screen?" if alone else "Leave the party?")
 	var text := "Your things are safe." if alone else "You host this party, so it ends for everyone." if Net.is_host() else "You can come back any time with Rejoin."
 	var label := LobbyKit.wrapped(UiKit.label(text, 20))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -291,7 +300,7 @@ func _process(delta: float) -> void:
 
 ## Numbers on the tags: something waits for you there.
 func _refresh_badges() -> void:
-	_tags.gear.count = LobbyItems.stronger().size()
+	_tags.gear.count = LobbyItems.slots_to_improve()
 	_tags.build.count = maxi(Profile.talent_points_free(), 0)
 
 ## Too narrow for everything: signs have to do where there were words.
@@ -423,7 +432,8 @@ func _build_plates() -> void:
 		LobbyKit.ignore_mouse(plate)
 		_main.add_child(plate)
 		_plates.append({"plate": plate, "name": name, "sign": sign, "word": word, "kind": kind})
-	_switch = LobbyKit.button("Change toy", UiKit.SAND, 18)
+	_switch = LobbyKit.button("Change" if _is_narrow() else "Change toy", UiKit.SAND, 18)
+	_switch.tooltip_text = "Change toy"
 	_switch.custom_minimum_size.y = LobbyKit.tap()
 	_switch.pressed.connect(change_character)
 	_main.add_child(_switch)
@@ -480,7 +490,7 @@ func _place_plates() -> void:
 			var fits := at.x + plate.size.x / 2 < open + 20
 			plate.visible = page == "play" or fits and stage.is_trying()
 			_switch.visible = page == "play" or at.x + _switch.size.x / 2 < open and not stage.is_trying()
-			_switch.position.x = plate.position.x + (plate.size.x - _switch.size.x) / 2
+			_switch.position.x = maxf(8.0, plate.position.x + (plate.size.x - _switch.size.x) / 2)
 			_switch.position.y = plate.position.y + plate.size.y + 8 if page == "play" else minf(at.y, floor - _switch.size.y) - _main.position.y
 
 # --- What the last mission brought ---------------------------------------------------

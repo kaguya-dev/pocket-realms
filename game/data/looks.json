@@ -13,7 +13,7 @@
     "back": [["none", "None"], ["backpack", "Backpack"], ["quiver", "Quiver"], ["wings", "Paper wings"], ["balloon", "Balloon"]],
     "horns": [["none", "None"], ["ram", "Ram horns"], ["antlers", "Antlers"], ["bunny", "Bunny ears"], ["antenna", "Antenna"]],
     "key": [["classic", "Classic"], ["heart", "Heart"], ["star", "Star"], ["clover", "Clover"], ["cog", "Cog"]],
-    "height": [["short", "Short"], ["regular", "Regular"], ["tall", "Tall"]],
+    "height": [["short", "Little"], ["regular", "Regular"], ["tall", "Tall"]],
     "shape": [["slim", "Slim"], ["regular", "Regular"], ["chunky", "Chunky"]],
     "head_size": [["small", "Small"], ["regular", "Regular"], ["big", "Big"]]
   },

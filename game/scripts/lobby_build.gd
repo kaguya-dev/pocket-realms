@@ -259,19 +259,21 @@ func refresh() -> void:
 		_refresh_card(i)
 	_refresh_gadgets()
 	var free := Profile.talent_points_free()
-	_points.text = "" if free <= 0 else LobbyKit.t("1 point to spend") if free == 1 else LobbyKit.t("%d points to spend") % free
+	_points.text = _next_point() if free <= 0 else LobbyKit.t("1 point to spend") if free == 1 else LobbyKit.t("%d points to spend") % free
 	LobbyKit.enable(_reset, free < Profile.data.level - 1)
 	for id in _perks:
 		var row: Dictionary = _perks[id]
 		var now := Profile.talent(id)
 		row.count.text = "%d/%d" % [now, row.max]
-		row.count.modulate.a = 1.0 if now > 0 else 0.6
+		row.count.modulate.a = 1.0 if now > 0 else 0.75
 		_allow(row.minus, now > 0)
 		_allow(row.plus, free > 0 and now < row.max)
 	var total := Stats.compute(Profile.loadout())
 	for stat in _totals:
 		_totals[stat].text = str(roundi(total[stat])) if stat == "max_hp" else LobbyItems.amount(stat, total[stat])
 		_totals[stat].get_parent().modulate.a = 1.0 if absf(total[stat]) > 0.004 else 0.5
+
+func _next_point() -> String: return LobbyKit.t("Next point at level %d") % (Profile.data.level + 1) if Profile.data.level < 30 else ""
 
 func _allow(b: Button, on: bool) -> void:
 	b.disabled = not on
@@ -292,11 +294,16 @@ func _refresh_gadgets() -> void:
 		g.button.set_meta("sfx", "ui_error" if locked else "ui_equip")
 		LobbyKit.recolor(g.button, Color("b39a86") if locked else UiKit.GOLD if chosen[_slot] == id else UiKit.SAND)
 
+## A build you never named is called after its number, in your language.
+static func shown_name(i: int) -> String:
+	var called: String = Profile.data.builds[i].name
+	return LobbyKit.t("Build %d") % (i + 1) if called == "Build %d" % (i + 1) else called
+
 func _refresh_card(i: int) -> void:
 	var card: Dictionary = _builds[i]
 	var build: Dictionary = Profile.data.builds[i]
 	LobbyKit.recolor(card.button, UiKit.GOLD if i == Profile.data.build else UiKit.SAND)
-	card.name.text = build.name
+	card.name.text = shown_name(i)
 	LobbyKit.clear(card.icons)
 	for slot in Profile.SLOTS:
 		card.icons.add_child(LobbyItems.icon(Profile.find(build.equip.get(slot, "")), 30 if is_short() else 34))
@@ -311,7 +318,7 @@ class Rename extends LobbyPopup:
 	func _init() -> void:
 		super("Name this build", 420)
 		box.max_length = 14
-		box.text = Profile.build().name
+		box.text = LobbyBuild.shown_name(Profile.data.build)
 		box.custom_minimum_size.y = LobbyKit.tap(56)
 		box.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_theme_font_override("font", UiKit.title_font())

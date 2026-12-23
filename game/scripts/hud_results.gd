@@ -37,13 +37,20 @@ func _init(victory: bool) -> void:
 	_card.add_child(_col)
 	_add_title(victory)
 	_col.add_child(_centred(_where(), UiKit.BODY, UiKit.MUTED))
-	_verdict = _centred("Every toy made it home with full pockets." if victory else "Nobody could wind the last spring. Try again, or pick an easier mission!", UiKit.BODY)
+	_verdict = _centred(_words(victory), UiKit.BODY)
 	_col.add_child(_verdict)
 	_col.add_child(_score_row())
 	_add_prizes()
 	_add_notes()
 	_col.add_child(_buttons())
 	_center.resized.connect(_fit)
+
+func _words(victory: bool) -> String:
+	if victory:
+		return "Every toy made it home with full pockets."
+	if int(Net.mission.difficulty) == 0:      # there is nothing easier
+		return "It happens to every toy. New gear and perks will help next time!"
+	return "It happens to every toy. Try again, or pick an easier mission!"
 
 ## The world and how hard it was.
 func _where() -> String:

@@ -18,6 +18,7 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - Headless checks: `tools/run --headless res://dev/<name>.tscn -- --autopilot=none` with
   `rules_check` (combat, classes, saving), `look_check` (every outfit) and `level_check` (24 level seeds); `foe_check` (enemies, boss) with `--autopilot=`
 
+- `first_steps_peek` (with `tools/peek`): a newcomer's first quarter of an hour with a real mouse, one picture per step
 - `touch_peek` (with `tools/peek`): plays with real touch events. `--touch` forces touch controls on a PC,
   `--phone` the phone settings, `--safe=110,0,60,45` a notch, `--rendering-method mobile` the phone renderer
 - `away_check`: a guest whose phone shows another app for 35 seconds stays in the party (see the file)

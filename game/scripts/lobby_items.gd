@@ -90,6 +90,13 @@ static func stronger() -> Dictionary:
 			_strong[item.uid] = Profile.gain(item)
 	return _strong
 
+## How many of the three places have something better waiting. Counting every item only made noise.
+static func slots_to_improve() -> int:
+	var slots := {}
+	for uid in stronger():
+		slots[slot_of(Profile.find(uid))] = true
+	return slots.size()
+
 ## A bag square. Everything on it is drawn, so 60 of them stay cheap.
 ## Top left: a tick for what you wear, an arrow for what is stronger. Bottom left: a lock or a "new" dot.
 class Cell extends Button:
