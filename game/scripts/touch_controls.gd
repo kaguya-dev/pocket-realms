@@ -79,6 +79,10 @@ func _place(what: String, at: Vector2, r: float, node: Control, drawn := 0.0, th
 func spot(what: String) -> Vector2:
 	return get_global_transform() * Vector2(_buttons[what].at)
 
+## Where a button begins, in the frame's own units.
+func left_of(what: String) -> float:
+	return _buttons[what].at.x - _buttons[what].r
+
 func radius(what: String) -> float:
 	return _buttons[what].r
 

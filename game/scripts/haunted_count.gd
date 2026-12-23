@@ -58,11 +58,14 @@ func _build_visual() -> void:
 	_parts.hang(self)
 	visual.rotation.y = GameCamera.YAW
 	visual.loop("Jump_Idle")
-	_bubble = HauntedKit.put(self, HauntedKit.once("count_bubble", func(): return HauntedKit.new().ball(4.0, Color.WHITE).mesh()), Toy.flat(Color("c9a8ff", 0.2)), Vector3.UP * 3.2, false)
+	_bubble = HauntedKit.put(self, HauntedKit.once("count_bubble", bubble), Toy.flat(Color("c9a8ff", 0.2)), Vector3.UP * 3.2, false)
 	_bubble.visible = false
-	world.camera.set("pull_back", 7.0)
+	world.camera.watch_boss(self, 6.0, 7.0)
 	_lift = 24.0
 	_move_to(HANG, 0.55, 1.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+
+static func bubble() -> Mesh:
+	return HauntedKit.new().ball(4.0, Color.WHITE).mesh()
 
 # --- Everyone: hanging on strings ------------------------------------------------------------
 
@@ -77,8 +80,9 @@ func _show_state(new_state: int) -> void:
 		visual.loop("Sit_Floor_Idle" if _limp else "Jump_Idle")
 	visual.waddle = 0.0
 
+## Paler than other enemies' flash: four friends hit it all the time.
 func show_hit() -> void:
-	visual.flash(Color.WHITE, 0.12)
+	visual.flash(Color(1, 1, 1, 0.4), 0.12)
 	visual.squash(0.12)
 	_lean += Vector3(randf_range(-0.12, 0.12), 0, randf_range(-0.12, 0.12))
 
@@ -218,7 +222,7 @@ func _snap_web(from: Vector3, yaw: float, length: float) -> void:
 
 ## His strings snap one by one, and he falls into a heap.
 func _show_death() -> void:
-	world.camera.set("pull_back", 0.0)
+	world.camera.forget_boss()
 	_bubble.visible = false
 	_hide_away(false)
 	_parts.set_ghost(false)

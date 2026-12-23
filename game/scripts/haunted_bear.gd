@@ -27,7 +27,7 @@ func on_show(what: String, d: Array) -> void:
 	_strip.rotation.y = d[0]
 	var mat := FoeFx.ink_ball(Color.WHITE, 0.05)
 	mat.set_shader_parameter("vertex_tint", true)
-	var band := HauntedKit.put(_strip, HauntedKit.once("lash", _build_strip), mat)
+	var band := HauntedKit.put(_strip, HauntedKit.once("lash", strip), mat)
 	band.scale.z = 0.05
 	var tw := _strip.create_tween()
 	tw.tween_property(band, "scale:z", d[1], 0.09)
@@ -36,7 +36,7 @@ func on_show(what: String, d: Array) -> void:
 	tw.tween_callback(_strip.hide)
 
 ## One metre of bandage in many pieces, because the world curves under it.
-func _build_strip() -> Mesh:
+static func strip() -> Mesh:
 	return HauntedKit.new().sheet(func(u: float, v: float) -> Vector3: return Vector3((0.5 - u) * 0.62, sin(v * 26.0) * 0.07, v),
 		func(_u: float, v: float) -> Color: return HauntedBearLook.WRAP if int(v * 16.0) % 2 else HauntedBearLook.WRAP_SHADE, 2, 32).mesh()
 
