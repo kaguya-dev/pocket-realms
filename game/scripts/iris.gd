@@ -30,9 +30,9 @@ static func open_on(scene: Node, first := Callable(), sign := "") -> void:
 	tw.tween_callback(layer.queue_free)
 
 static func _add_sign(layer: CanvasLayer, text: String) -> Label:
-	var words := UiKit.sign_text(text, 60, UiKit.GOLD)
+	var words := UiKit.sign_text(text, 52, UiKit.GOLD)
 	words.set_anchors_preset(Control.PRESET_FULL_RECT)
-	words.anchor_bottom = 0.62      # above the toy in the middle
+	words.anchor_top = 0.4      # below the toy in the middle: the signs to read stand above it
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE

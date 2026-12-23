@@ -125,6 +125,8 @@ static func pop_text(parent: Node, pos: Vector3, text: String, color: Color, siz
 	label.render_priority = 5
 	label.outline_render_priority = 4
 	parent.add_child(label)
+	if size >= 120:
+		pos.y -= _too_high(label, pos + Vector3.UP * 3.1)
 	label.global_position = pos + Vector3(randf_range(-0.5, 0.5), 2.0, randf_range(-0.5, 0.5))
 	label.scale = Vector3.ONE * 0.2
 	var top := label.global_position.y + 1.1
@@ -134,6 +136,16 @@ static func pop_text(parent: Node, pos: Vector3, text: String, color: Color, siz
 	tw.tween_interval(0.12)
 	tw.tween_property(label, "scale", Vector3.ONE * 0.01, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.tween_callback(label.queue_free)
+
+## How far a boss's big words must come down to stay clear of its health bar at the top of the screen.
+static func _too_high(node: Node3D, at: Vector3) -> float:
+	var camera := node.get_viewport().get_camera_3d()
+	var down := 0.0
+	if camera and not camera.is_position_behind(at):
+		var highest := node.get_viewport().get_visible_rect().size.y * 0.19
+		while down < 5.0 and camera.unproject_position(at + Vector3.DOWN * down).y < highest:
+			down += 0.25
+	return down
 
 ## A broken toy loses its key.
 static func key_pop(parent: Node, pos: Vector3, color: Color) -> void:
