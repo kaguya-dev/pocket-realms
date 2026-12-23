@@ -33,7 +33,7 @@ static func look(raw: Variant) -> Dictionary:
 				out[part] = raw[part]
 		if raw.get("hide") is Dictionary:
 			for slot in out.hide:
-				out.hide[slot] = raw.hide.get(slot) == true
+				out.hide[slot] = raw.hide.get(slot) is bool and raw.hide[slot]
 	return out
 
 static func default_look() -> Dictionary:
@@ -43,15 +43,15 @@ static func default_look() -> Dictionary:
 		"extra_color": "own", "key_color": "brass", "hide": {"armor": false, "charm": false}}
 
 static func _int(value: Variant, low: int, high: int) -> int:
-	return clampi(int(value), low, high) if value is int or value is float else clampi(0, low, high)
+	return clampi(int(value), low, high) if value is int or (value is float and is_finite(value)) else clampi(0, low, high)
 
 static func _item(raw: Variant, slot: String) -> Dictionary:
 	if not raw is Dictionary or not raw.get("id") is String or not GameData.items().has(raw.id) or GameData.items()[raw.id].slot != slot:
 		return {}
-	var out := {"id": raw.id, "rarity": _int(raw.get("rarity"), 0, 3), "level": _int(raw.get("level"), 1, 30), "affixes": [], "uid": str(raw.get("uid", ""))}
+	var out := {"id": raw.id, "rarity": _int(raw.get("rarity"), 0, 3), "level": _int(raw.get("level"), 1, 30), "affixes": [], "uid": str(raw.get("uid", "")).left(40)}
 	if raw.get("affixes") is Array:
 		for affix in raw.affixes.slice(0, 3):
-			if affix is Dictionary and affix.get("stat") is String and affix.stat in Stats.NAMES and (affix.get("value") is float or affix.get("value") is int):
+			if affix is Dictionary and affix.get("stat") is String and affix.stat in Stats.NAMES and (affix.get("value") is float or affix.get("value") is int) and is_finite(affix.value):
 				var top: float = GameData.item_rules().affixes[affix.stat][1] * 2.2
 				out.affixes.append({"stat": affix.stat, "value": clampf(affix.value, 0.0, top)})
 	return out

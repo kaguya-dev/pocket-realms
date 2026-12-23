@@ -13,11 +13,17 @@
 - **Larger interface:** a new setting that makes all text and buttons bigger.
 
 **Changed**
-@MENUS@
-@CHARS@
+- **Every menu is new:** clearer pages, bigger text, one teal button for the next step, and a question before anything you can't undo.
+- **Gear:** stronger items come first with a green arrow, favourites can be locked so they are never sold, and Tidy up sells the weak ones in one go.
+- **Settings** are sorted into Game, Picture, Sound and Controls.
+- **Characters look better up close and feel alive:** clean outlines, real hands, painted faces, softer hair and cloth. They blink, look around, breathe, and show joy, effort, pain and worry.
+- **Bosses:** the camera makes room so the health bar no longer covers their faces, and they flash less when hit.
 
 **Fixed**
-@FIXED@
+- **Safer saves:** the game now keeps a backup, and goes back to it by itself if the save file is damaged.
+- A friend whose game crashes no longer blocks the party for 40 seconds.
+- Joining with a different version now says so, instead of blaming the firewall.
+- Fewer small freezes when bosses and new effects appear.
 
 **Good to know**
 - Everyone in a party needs 0.4.0. It can't play together with older versions.

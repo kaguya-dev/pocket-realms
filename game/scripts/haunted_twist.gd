@@ -15,6 +15,7 @@ const GLOW := Color("7ff5e0")
 var world: Node
 var _wait := FIRST                      ## host only
 var _spots := []                        ## host only: where wisps still are; null = caught
+var _until := 0.0                       ## host only: when the moon comes back
 var _wisps := []
 var _lights := {}                       ## light -> its normal strength
 var _dimmer: Tween
@@ -52,7 +53,8 @@ func _physics_process(delta: float) -> void:
 		var spots := _pick_spots()
 		if spots:
 			_spots = spots
-			Net.world_event.rpc("twist_moon", [spots])
+			_until = world.now() + DARK_FOR
+			Net.world_event.rpc("twist_moon", [spots, DARK_FOR])
 			get_tree().create_timer(DARK_FOR).timeout.connect(func(): _spots = [])
 	for i in _spots.size():
 		if _spots[i] != null:
@@ -67,6 +69,13 @@ func _look_for_a_catch(i: int) -> void:
 			world.host_heal(t.id, HEAL)
 			Net.world_event.rpc("twist_caught", [i])
 			return
+
+## Someone who arrives in the dark gets to see it too. Caught wisps stay in the list as null, because
+## everyone counts them the same way.
+func host_greet(id: int) -> void:
+	var left: float = _until - world.now()
+	if left > 2.0 and _spots.any(func(spot): return spot != null):
+		Net.world_event.rpc_id(id, "twist_moon", [_spots, left])
 
 ## One or two near every player, a few steps away on open ground.
 func _pick_spots() -> Array:
@@ -91,7 +100,7 @@ func _pick_spots() -> Array:
 
 func on_event(kind: String, d: Array) -> void:
 	match kind:
-		"twist_moon": _hide_moon(d[0])
+		"twist_moon": _hide_moon(d[0], d[1])
 		"twist_caught":
 			if d[0] < _wisps.size() and is_instance_valid(_wisps[d[0]]):
 				var wisp: Node3D = _wisps[d[0]]
@@ -99,7 +108,7 @@ func on_event(kind: String, d: Array) -> void:
 				Sound.play("bubble", wisp.global_position, 0.5)
 				_blow_out(wisp)
 
-func _hide_moon(spots: Array) -> void:
+func _hide_moon(spots: Array, seconds: float) -> void:
 	if not _told:
 		_told = true
 		world.hud.toast(tr("The moon is hiding. Catch a wisp for a sweet boost!"))
@@ -110,13 +119,13 @@ func _hide_moon(spots: Array) -> void:
 		_dimmer.kill()
 	_dimmer = create_tween()
 	_dimmer.tween_method(_shine, 1.0, DIM, 1.6).set_trans(Tween.TRANS_SINE)
-	_dimmer.tween_interval(DARK_FOR - 1.6)
+	_dimmer.tween_interval(maxf(seconds - 1.6, 0.1))
 	_dimmer.tween_callback(func():
 		for wisp in _wisps:
 			if is_instance_valid(wisp):
 				_blow_out(wisp))
 	_dimmer.tween_method(_shine, DIM, 1.0, 2.0).set_trans(Tween.TRANS_SINE)
-	_wisps = spots.map(_light_wisp)
+	_wisps = spots.map(func(spot): return _light_wisp(spot) if spot != null else null)
 
 func _shine(part: float) -> void:
 	for light in _lights:

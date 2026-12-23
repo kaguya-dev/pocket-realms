@@ -25,6 +25,8 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
   `--keyboard=500` an open keyboard. `--menus` and `--round` (title to results and back) play other parts
 - `pad_peek` (with `tools/peek`): the whole game with only a gamepad; something must always be lit up
 - `cost_check` (with `tools/peek`): what a frame costs in each world and for each picture preset
+- `net_check`: separate processes; guests join, leave and crash at every moment of a mission. `save_check`: killed while
+  saving, damaged, old and newer saves. Both with `--autopilot= --port=N`; the other cases are listed in the files
 - `away_check`: a guest whose phone shows another app for 35 seconds stays in the party (see the file)
 
 ## Phones
