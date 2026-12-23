@@ -2,6 +2,17 @@
 
 Co-op action RPG for 1-4 players on a local network. Godot 4.8, GDScript.
 
+## Install
+Download the file for your device from the release. Everyone in a party needs the same version and the same network (Wi-Fi or cable).
+- **Windows:** unzip `PocketRealms-<version>-windows.zip` and open `PocketRealms.exe`. If Windows doesn't know the app: More info, then Run anyway.
+  When it asks about the network, allow it on private networks.
+- **Linux (64-bit):** in the folder of the download, run `sh PocketRealms-<version>-linux-install.sh`, then open Pocket Realms from the app menu.
+  Run the new installer to update, or add `--uninstall` to remove the game. Both keep your characters.
+- **Android 7 or newer:** open `PocketRealms-<version>-android.apk` on the phone and allow installing from that app when asked.
+
+One player presses Play, the others press Join a friend. If the party isn't listed, type the address shown in the host's lobby.
+
+## Development
 Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x86_64`
 (from the official Godot releases), then run `tools/run --headless --import` once.
 
@@ -60,4 +71,5 @@ UDP 24565 (game) and 24566 (finding games) must be open on the host.
 The host decides damage, health and enemies. Players control their own movement.
 
 Art: KayKit by Kay Lousberg (CC0), www.kaylousberg.com
-Fonts: Lilita One and Fredoka (SIL OFL), licences in `game/assets/fonts/`
+Fonts: Lilita One and Fredoka (SIL OFL), licences in `game/assets/fonts/`  
+Engine: Godot (MIT), licences in `game/assets/LICENSE-Godot.txt`

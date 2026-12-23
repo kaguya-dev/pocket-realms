@@ -58,9 +58,11 @@ static func pie(center: Vector2, radius: float, part: float) -> PackedVector2Arr
 
 # --- Brushes --------------------------------------------------------------------------
 
+## Shapes with no area, such as a clock that has just run out, are skipped.
 static func fill(ci: RID, points: PackedVector2Array, color: Color) -> void:
-	if points.size() > 2:
-		RenderingServer.canvas_item_add_polygon(ci, points, PackedColorArray([color]))
+	var corners := Geometry2D.triangulate_polygon(points)
+	if corners:
+		RenderingServer.canvas_item_add_triangle_array(ci, corners, points, PackedColorArray([color]))
 
 static func disc(ci: RID, at: Vector2, radius: float, color: Color) -> void:
 	fill(ci, ellipse(at, radius, radius, 28), color)
@@ -68,8 +70,7 @@ static func disc(ci: RID, at: Vector2, radius: float, color: Color) -> void:
 ## Only the part of `points` that lies inside `area`.
 static func fill_inside(ci: RID, points: PackedVector2Array, area: PackedVector2Array, color: Color) -> void:
 	for part in Geometry2D.intersect_polygons(points, area):
-		if not Geometry2D.triangulate_polygon(part).is_empty():      # skip slivers with no area
-			fill(ci, part, color)
+		fill(ci, part, color)
 
 ## An enamel badge: ink edge with a thick bottom, a light rim and a flat face.
 static func enamel(ci: RID, points: PackedVector2Array, color: Color, line := 4.0, depth := 4.0) -> void:

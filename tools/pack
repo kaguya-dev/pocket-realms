@@ -13,7 +13,8 @@ cp game/assets/LICENSE-* game/assets/fonts/LICENSE-* "$D/licenses/"
 cat > "$D/README.txt" <<'S'
 POCKET REALMS
 
-Unzip the folder and open PocketRealms.exe. There is nothing to install.
+Unzip the whole folder first, then open PocketRealms.exe. There is nothing to install.
+Updating from an older version? Just use this folder instead. Your characters are kept.
 If Windows says it doesn't know the app: More info, then Run anyway. (The game isn't signed by a company.)
 
 Everyone must be on the same network. One player hosts a party, the others join it.
@@ -24,7 +25,7 @@ Phones, Windows and Linux can all play together, with the same version of the ga
 Move WASD   Attack click   Dodge space   Gadgets Q E   Ultimate R   Belt 1-4   Map M   Menu esc   (gamepads work too)
 
 Art: KayKit by Kay Lousberg (CC0). Sound and music: made for this game. Fonts: Lilita One and Fredoka (SIL OFL).
-Made with Godot Engine (MIT), godotengine.org/license
+Made with Godot Engine (MIT). All licences are in the licenses folder.
 S
 sed -i 's/$/\r/' "$D/README.txt"
 python3 - "$D" "$R/PocketRealms-$V-windows.zip" <<'P' &

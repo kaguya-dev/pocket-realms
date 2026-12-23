@@ -23,7 +23,7 @@ func _ready() -> void:
 	get_tree().quit()
 
 func _mission() -> void:
-	Net.my_name = "Enzo Mendonca"
+	Net.my_name = "Ana Fernandes"
 	Net.host()
 	await wait(0.6)
 	Net.start_mission(1)

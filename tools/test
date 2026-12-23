@@ -18,7 +18,7 @@ game() { log=$1; shift; timeout 150 tools/run "$@" $EXTRA >"$LOG/$log" 2>&1; }
 game bot1 --headless -- --autopilot=bot --name=Bia --hero=1 & A=$!
 game bot2 --headless -- --autopilot=bot --name=Rui --hero=3 & B=$!
 DISPLAY=$X game guest --display-driver x11 --resolution 1280x720 --position 0,720 -- --autopilot=guest --name=Leo --hero=2 --shots="$OUT" & G=$!
-DISPLAY=$X game host --display-driver x11 --resolution 1280x720 --position 0,0 -- --autopilot=host --name=Enzo --hero=0 --shots="$OUT"
+DISPLAY=$X game host --display-driver x11 --resolution 1280x720 --position 0,0 -- --autopilot=host --name=Ana --hero=0 --shots="$OUT"
 wait $A $B $G
 cat "$LOG/host" "$LOG/guest" "$LOG/bot1" "$LOG/bot2" | grep -vE '^$|^Godot|^OpenGL'
 if grep -qE 'FAIL|SCRIPT ERROR' "$LOG"/host "$LOG"/guest "$LOG"/bot1 "$LOG"/bot2; then exit 1; fi

@@ -19,7 +19,7 @@ func _ready() -> void:
 	get_tree().quit(1 if failures else 0)
 
 func _mission() -> void:
-	Net.my_name = "Enzo"
+	Net.my_name = "Ana"
 	Profile.data.abilities = ["bomb", "leap"]
 	for build in Profile.data.builds: build.abilities = ["bomb", "leap"]
 	var wand: String = GameData.items().keys().filter(func(id): return GameData.items()[id].get("moves") == "wand")[0]

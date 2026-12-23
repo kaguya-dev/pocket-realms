@@ -297,7 +297,7 @@ func _build_join_page() -> void:
 	_by_address.add_child(LobbyKit.wrapped(UiKit.label("Your friend finds it in the pause menu of their game, or in the lobby.", UiKit.BODY, UiKit.MUTED)))
 	var line := LobbyKit.row(12)
 	_by_address.add_child(line)
-	_ip_box.placeholder_text = "192.168.1.30"
+	_ip_box.placeholder_text = "192.168.0.10"
 	_ip_box.text = str(Profile.account.last_host.get("ip", ""))
 	_ip_box.custom_minimum_size.y = LobbyKit.tap(52)
 	_ip_box.add_theme_font_size_override("font_size", UiKit.BUTTON)

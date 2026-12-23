@@ -560,7 +560,7 @@
  "Couldn't reach that game.": "Não foi possível alcançar esse jogo.",
  "The host closed the game.": "O anfitrião fechou o jogo.",
  "Couldn't host: port %d is already in use on this PC.": "Não deu para criar: a porta %d já está em uso neste PC.",
- "That isn't a valid IP address. It should look like 192.168.1.30": "Esse IP não é válido. Ele deve ser parecido com 192.168.1.30",
+ "That isn't a valid IP address. It should look like 192.168.0.10": "Esse IP não é válido. Ele deve ser parecido com 192.168.0.10",
  "Couldn't start the connection.": "Não foi possível iniciar a conexão.",
  "Your game and the host's are different versions. Everyone needs the same one.": "O seu jogo e o do anfitrião são de versões diferentes. Todos precisam da mesma.",
  "Your save was damaged, so the last backup was loaded.": "Seu jogo salvo estava danificado, então a última cópia de segurança foi carregada.",

@@ -170,13 +170,13 @@ func _bag_rules() -> void:
 ## A save exactly as version 0.2.0 wrote it.
 func _old_save() -> void:
 	var sword := Loot.make("squire_blade", 2, 6)
-	_write(JSON.stringify({"v": 1, "name": "Enzo", "gold": 635, "xp": 390, "level": 4, "wins": 1, "best": 1,
+	_write(JSON.stringify({"v": 1, "name": "Ana", "gold": 635, "xp": 390, "level": 4, "wins": 1, "best": 1,
 		"look": {"head": 1, "body": 2, "legs": 3, "hat": 3, "cape": -1, "dye": 3, "key": 2}, "bag": [sword],
 		"builds": [{"name": "Mine", "equip": {"weapon": sword.uid, "armor": "", "charm": ""}, "abilities": ["bomb", "leap"], "talents": {"might": 2, "vigor": 1, "tempo": 0}}],
 		"build": 0, "consumables": {"oil_can": 4}, "last_host": {"ip": "192.168.1.9", "name": "Leo"}, "volume": {"music": 0.0, "sfx": 0.0}}))
 	Profile._load()
 	var d: Dictionary = Profile.data
-	ok(d.name == "Enzo" and d.gold == 635 and d.level == 4 and d.xp == 390 and d.wins == 1, "an old save keeps gold, level and wins")
+	ok(d.name == "Ana" and d.gold == 635 and d.level == 4 and d.xp == 390 and d.wins == 1, "an old save keeps gold, level and wins")
 	ok(d.bag.size() == 1 and Profile.equipped("weapon").id == "squire_blade" and Profile.build().name == "Mine" and Profile.talent("might") == 2, "an old save keeps items and builds")
 	ok(d.look.top == "mage" and d.look.legs == "rogue" and d.look.top_color == "ocean" and d.look.key_color == "mint", "an old look becomes the closest new one")
 	ok(Profile.account.volume.sfx == 0.0 and Profile.account.last_host.name == "Leo", "an old save keeps its settings")

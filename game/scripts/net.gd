@@ -129,7 +129,7 @@ func host() -> String:
 func join(ip: String) -> void:
 	ip = ip.strip_edges()
 	if not ip.is_valid_ip_address():
-		join_failed.emit("That isn't a valid IP address. It should look like 192.168.1.30")
+		join_failed.emit("That isn't a valid IP address. It should look like 192.168.0.10")
 		return
 	var peer := ENetMultiplayerPeer.new()
 	if peer.create_client(ip, PORT) != OK:

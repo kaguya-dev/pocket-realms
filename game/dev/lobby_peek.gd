@@ -24,11 +24,11 @@ func _ready() -> void:
 		return
 	Net.host()
 	if _wants("menu"):
-		Profile.account.last_host = {"ip": "192.168.1.30", "name": "Maximilianooooo"}
+		Profile.account.last_host = {"ip": "192.168.0.10", "name": "Maximilianooooo"}
 		Net.leave()
 		await _wait(1.6)
 		await _shot("menu")
-		Net.games["192.168.1.30"] = {"name": "Maximilianoooooo", "players": 2, "max": 4, "v": Net.PROTOCOL, "seen": Time.get_ticks_msec() + 9000, "phase": "mission"}
+		Net.games["192.168.0.10"] = {"name": "Maximilianoooooo", "players": 2, "max": 4, "v": Net.PROTOCOL, "seen": Time.get_ticks_msec() + 9000, "phase": "mission"}
 		Net.games["192.168.1.31"] = {"name": "Bia", "players": 4, "max": 4, "v": Net.PROTOCOL, "seen": Time.get_ticks_msec() + 9000}
 		Net.games_changed.emit()
 		await _wait(0.6)
