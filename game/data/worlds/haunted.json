@@ -4,22 +4,22 @@
 	"boss": "boss",
 	"music": "forest",
 	"boss_music": "boss",
-	"accent": "7fc646",
+	"accent": "ff8f3a",
 	"main": [
-		"meadow",
-		"honey",
-		"mint",
-		"blossom"
+		"midnight",
+		"witchmoss",
+		"harvest",
+		"moonstone"
 	],
 	"rest": [
-		"blossom",
-		"mint"
+		"candle",
+		"midnight"
 	],
-	"arena": "dusk",
+	"arena": "eclipse",
 	"rooms": {
-		"rest": "Winding Rest",
-		"arena": "Grand Winder's Stage",
-		"side": "Treasure Nook"
+		"rest": "Candlelight Rest",
+		"arena": "Midnight Stage",
+		"side": "Trick-or-Treat Nook"
 	},
 	"kinds": {
 		"m": "minion",
@@ -28,182 +28,201 @@
 		"w": "warrior"
 	},
 	"landmarks": {
-		"windmill": {
-			"name": "Windmill Hill",
-			"size": 2.5
-		},
-		"blocks": {
-			"name": "Building Block Yard",
-			"size": 2.6
-		},
-		"mushrooms": {
-			"name": "Mushroom Ring",
-			"size": 2.9
-		},
-		"tower": {
-			"name": "Broken Tower",
+		"dollhouse": {
+			"name": "Crooked Dollhouse",
 			"size": 2.8
 		},
-		"camp": {
-			"name": "Skeleton Camp",
+		"jack": {
+			"name": "Grinning Jack",
 			"size": 2.7
 		},
-		"top": {
-			"name": "Spinning Top Green",
+		"graveyard": {
+			"name": "Sleepy Graveyard",
+			"size": 2.9
+		},
+		"cauldron": {
+			"name": "Bubbling Cauldron",
+			"size": 2.4
+		},
+		"clock": {
+			"name": "Thirteen O'Clock",
 			"size": 1.9
+		},
+		"carousel": {
+			"name": "Ghost Carousel",
+			"size": 3.0
 		}
 	},
 	"palettes": {
-		"meadow": {
-			"grass": "7fc646",
-			"lip": "a8e04c",
-			"patch": "c4e070",
-			"tuft": "b4e052",
-			"path": "eabb7a",
+		"midnight": {
+			"grass": "65589a",
+			"lip": "9b8ad4",
+			"patch": "7565aa",
+			"tuft": "8f80c4",
+			"path": "a893a0",
 			"soil": [
-				"c98a4e",
-				"b8743f"
+				"6d5296",
+				"573f80"
 			],
 			"leaves": [
-				"ff7fa6",
-				"ffb02e",
-				"2fc49a",
-				"8ed13f",
-				"2fc49a"
+				"f07a2a",
+				"2fa592",
+				"8f66d0",
+				"f07a2a"
 			],
 			"flowers": [
-				"fff3b0",
-				"ff7eb0"
+				"ffd0f0",
+				"8fe0ff"
 			]
 		},
-		"honey": {
-			"grass": "d9b440",
-			"lip": "f6d85c",
-			"patch": "f0a94a",
-			"tuft": "ffe27a",
-			"path": "f3d6a0",
+		"witchmoss": {
+			"grass": "3a8078",
+			"lip": "74c4a8",
+			"patch": "529680",
+			"tuft": "74c0a4",
+			"path": "b0a48c",
 			"soil": [
-				"c9764e",
-				"a85c46"
+				"5f6a94",
+				"4c4f80"
 			],
 			"leaves": [
-				"ff7a3d",
-				"e2574c",
-				"ffb02e",
-				"ff9a3d"
+				"8f66d0",
+				"f07a2a",
+				"cc5c98",
+				"8f66d0"
 			],
 			"flowers": [
-				"fff6df",
-				"e2574c"
+				"d8ffb0",
+				"ffc0ea"
 			]
 		},
-		"mint": {
-			"grass": "43bd92",
-			"lip": "86e6b4",
-			"patch": "7ad69a",
-			"tuft": "9ff0c0",
-			"path": "f0cf96",
+		"harvest": {
+			"grass": "94743e",
+			"lip": "d8a85c",
+			"patch": "a88444",
+			"tuft": "d4a852",
+			"path": "c0a888",
 			"soil": [
-				"b98a62",
-				"a07058"
+				"8a5a6e",
+				"6c4668"
 			],
 			"leaves": [
-				"8f7be8",
-				"2f9fd0",
-				"ff8bb8",
-				"b06fe0"
+				"f07a2a",
+				"8f66d0",
+				"e0603a",
+				"2fa592"
+			],
+			"flowers": [
+				"fff0c0",
+				"c8a0ff"
+			]
+		},
+		"moonstone": {
+			"grass": "54719c",
+			"lip": "90b0d8",
+			"patch": "6885ae",
+			"tuft": "86a6d0",
+			"path": "b0a8ac",
+			"soil": [
+				"62609c",
+				"4c4884"
+			],
+			"leaves": [
+				"cc5c98",
+				"f07a2a",
+				"2fa592",
+				"8f66d0"
 			],
 			"flowers": [
 				"ffffff",
-				"ffd84a"
+				"ffd88a"
 			]
 		},
-		"blossom": {
-			"grass": "a4cc58",
-			"lip": "d2ea78",
-			"patch": "c8dc7c",
-			"tuft": "d6ee86",
-			"path": "f8dcae",
+		"candle": {
+			"grass": "8a5c88",
+			"lip": "cc92bc",
+			"patch": "9c6e94",
+			"tuft": "c088b4",
+			"path": "c8a48c",
 			"soil": [
-				"d08a70",
-				"b56a66"
+				"7a5490",
+				"634278"
 			],
 			"leaves": [
-				"ff8fb4",
-				"ffb0c8",
-				"ff6f9c",
-				"ff9a7a"
+				"f07a2a",
+				"f0a030",
+				"8f66d0"
 			],
 			"flowers": [
-				"ff7eb0",
-				"ffffff"
+				"ffe0a0",
+				"ffb0d8"
 			]
 		},
-		"dusk": {
-			"grass": "9a86d6",
-			"lip": "c9b4f4",
-			"patch": "b492e2",
-			"tuft": "c8b4f6",
-			"path": "f2c79c",
+		"eclipse": {
+			"grass": "56497e",
+			"lip": "9680cc",
+			"patch": "67588f",
+			"tuft": "8373b4",
+			"path": "7ea692",
 			"soil": [
-				"8f6aa8",
-				"7a5596"
+				"5c4690",
+				"483678"
 			],
 			"leaves": [
-				"ff6f8e",
-				"ff9a5c",
-				"e05a9c"
+				"f07a2a",
+				"8f66d0",
+				"2fa592"
 			],
 			"flowers": [
-				"ffd84a",
-				"ff9ecb"
+				"9affd0",
+				"ffd0f0"
 			]
 		}
 	},
 	"ground": {
 		"rock": [
-			"a9677a",
-			"8a5a86",
-			"6c4c86",
-			"513f7a"
+			"7a5a94",
+			"644a88",
+			"4e3c78",
+			"3a2f68"
 		],
 		"cool": [
-			0.8,
-			0.9,
-			0.98
+			0.84,
+			0.92,
+			1.08
 		],
 		"warm": [
-			1.12,
-			1.05,
-			0.86
+			1.06,
+			1.0,
+			0.98
 		],
 		"rim": [
 			1.18,
-			1.14,
-			0.9
+			1.2,
+			1.24
 		],
 		"shade": [
-			0.34,
-			0.36,
-			0.66
+			0.42,
+			0.4,
+			0.72
 		],
 		"glow": [
-			1.75,
-			1.35,
+			1.95,
+			1.4,
 			0.85
 		]
 	},
 	"gate": {
-		"foot": "8a5a86",
-		"light": "fff0d2",
-		"stripe": "d9573f",
-		"cap": "ffc53d",
-		"ball": "ff7eb0"
+		"foot": "5d5288",
+		"light": "f3e6d8",
+		"stripe": "8a62d0",
+		"cap": "ffb52e",
+		"ball": "ff8a2e"
 	},
 	"chest": {
-		"plain": "2bb8ae",
-		"grand": "a24fd0",
-		"trim": "ffc53d"
+		"plain": "8a5ad8",
+		"grand": "ff7a2e",
+		"trim": "ffd45a"
 	},
 	"scripts": {
 		"dressing": "res://scripts/haunted_dressing.gd",
