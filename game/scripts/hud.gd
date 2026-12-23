@@ -29,6 +29,7 @@ var _bag_told := false
 var _results: HudResults
 var _frame := Control.new()            # the part of the screen no notch covers
 var _right := VBoxContainer.new()      # gold and toasts
+var _beside := VBoxContainer.new()     # touch only: toasts and item cards, left of the buttons
 var _touch: TouchControls              # only while fingers are used
 var ultimate: HudUltimate
 var mini: HudMiniMap
@@ -110,6 +111,13 @@ func _build_corners() -> void:
 	_toasts.add_theme_constant_override("separation", 12)
 	_right.add_child(_toasts)
 
+	_beside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_beside.add_theme_constant_override("separation", 12)
+	_frame.add_child(_beside)
+	_beside.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_beside.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_frame.resized.connect(_place_beside)
+
 	var corner := VBoxContainer.new()
 	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	corner.add_theme_constant_override("separation", 20)
@@ -189,13 +197,21 @@ func input_mode_changed() -> void:
 		mini.position = Vector2(EDGE, _frame.size.y - 328)
 		_right.offset_top = EDGE
 		big.set_room()
-	# Item cards queue up under the toasts, clear of both thumbs.
-	_news.reparent(_right if _touch else _tray.get_parent(), false)
-	if not _touch:
+	# With fingers, words and item cards hang left of the buttons, under the map.
+	_toasts.reparent(_beside if _touch else _right, false)
+	_news.reparent(_beside if _touch else _tray.get_parent(), false)
+	if _touch:
+		_place_beside()
+	else:
 		_news.get_parent().move_child(_news, 0)
 	var me: Player = world.local_player()
 	if me:
 		me.touch_aim = _touch.aim if _touch else Callable()
+
+func _place_beside() -> void:
+	if _touch:
+		_beside.offset_right = _touch.left_of("ultimate") - _frame.size.x - 14.0
+		_beside.offset_top = mini.position.y + mini.size.y + 12.0
 
 func showing_results() -> bool:
 	return _results != null
@@ -293,7 +309,7 @@ func _process(delta: float) -> void:
 	var state: Dictionary = world.mission.state
 	_boss.show_boss(world.enemies.get(int(state.get("boss", -1))))
 	_goal.lowered = 84.0 if _boss.active else 0.0
-	_goal.show_state(state, _boss.active)
+	_goal.show_state(state, int(state.get("boss", -1)) != -1)
 	_waiting.show_state(null if big.unrolled else state.get("waiting"), str(state.get("text", "")), mini.map, _goal.bottom() + 16.0)
 	_count_gold(delta)
 	_refresh_map(delta)

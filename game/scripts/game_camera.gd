@@ -6,10 +6,15 @@ const YAW := PI / 4.0
 const PITCH := deg_to_rad(-41.0)
 const DISTANCE := 17.5
 const FOV := 38.0
+const BAR := 0.15         ## the boss's health bar covers this share of the screen, from the top
+const SLIDE := 3.6        ## never further than this, or your own toy would sit too low
 
 var target: Player
 var pull_back := 0.0      ## extra distance, for things too big for the normal view
 var _pulled := 0.0
+var _boss: Node3D         ## while it stands far up the screen, the picture slides down to show its face
+var _boss_tall := 0.0
+var _slide := 0.0
 var _focus := Vector3.ZERO
 var _last := Vector3.ZERO
 var _lead := Vector3.ZERO
@@ -47,6 +52,16 @@ func swoop() -> void:
 	var tw := create_tween()
 	tw.tween_property(self, "_intro", 0.0, 1.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
+## A boss needs more room on screen, and its face must not hide behind its own health bar.
+func watch_boss(boss: Node3D, tall: float, extra: float) -> void:
+	_boss = boss
+	_boss_tall = tall
+	pull_back = extra
+
+func forget_boss() -> void:
+	_boss = null
+	pull_back = 0.0
+
 func shake(amount: float) -> void:
 	_shake = maxf(_shake, amount)
 
@@ -72,18 +87,30 @@ func _process(delta: float) -> void:
 		_roll = lerpf(_roll, -sideways * 0.0042, 1.0 - exp(-4.0 * delta))
 		RenderingServer.global_shader_parameter_set("hero_pos", target.global_position)
 	_pulled = lerpf(_pulled, pull_back, 1.0 - exp(-2.0 * delta))
+	_slide = lerpf(_slide, _slide_for_boss(), 1.0 - exp(-3.0 * delta))
 	_kick_speed += (-_kick * 260.0 - _kick_speed * 20.0) * delta
 	_kick += _kick_speed * delta
 	_shake = move_toward(_shake, 0.0, delta * 1.6)
 	RenderingServer.global_shader_parameter_set("bend_center", _focus)
 	_place()
 
+## How far the camera moves up, in metres, so the top of the boss stays under the bar.
+func _slide_for_boss() -> float:
+	if not is_instance_valid(_boss) or _intro > 0.05:
+		return 0.0
+	var top := _boss.global_position * Vector3(1, 0, 1) + Vector3.UP * _boss_tall
+	top.y -= Toy.drop(top, _focus)
+	var from_middle := (top - (_focus + Vector3.UP * 1.1)).dot(basis.y)
+	var depth := maxf((position - top).dot(basis.z), 1.0)
+	var half := depth * tan(deg_to_rad(FOV) / 2.0)
+	return clampf(from_middle - half * (1.0 - 2.0 * BAR), 0.0, SLIDE)
+
 func _place() -> void:
 	var idle_zoom := smoothstep(4.0, 9.0, _still) * 4.0
 	var distance := DISTANCE - _kick - idle_zoom + _intro * 48.0 + _pulled
 	fov = FOV
 	rotation = Vector3(PITCH - _intro * 0.35, YAW + _intro * 0.9, _roll)
-	position = _focus + Vector3.UP * 1.1 + basis.z * distance
+	position = _focus + Vector3.UP * 1.1 + basis.z * distance + basis.y * _slide
 	_lens.dof_blur_far_distance = distance + 6.5
 	_lens.dof_blur_near_distance = maxf(distance - 6.0, 0.5)
 	if _shake > 0.0:

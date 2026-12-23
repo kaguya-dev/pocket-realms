@@ -67,15 +67,16 @@ func _show_state(new_state: int) -> void:
 		visual.loop(SPIN if _spinning else "2H_Melee_Idle")
 	visual.waddle *= 0.6
 
+## Paler than other enemies' flash: four friends hit it all the time.
 func show_hit() -> void:
-	visual.flash(Color.WHITE, 0.12)
+	visual.flash(Color(1, 1, 1, 0.4), 0.12)
 	visual.squash(0.12)
 
 # --- Everyone: his big moments -------------------------------------------------------
 
 ## Falls out of the sky onto the middle of the arena.
 func _drop_in() -> void:
-	world.camera.set("pull_back", 6.0)      # the arena and its king need more room on screen
+	world.camera.watch_boss(self, 5.6, 6.0)
 	visual.position.y = 26.0
 	visual.once("Jump_Idle", 1.3, true)
 	var tw := create_tween()
@@ -166,7 +167,7 @@ func _loose_gear(from_height: float) -> void:
 
 ## He sputters, bursts, and his key shoots into the sky.
 func _show_death() -> void:
-	world.camera.set("pull_back", 0.0)
+	world.camera.forget_boss()
 	_bubble.visible = false
 	_parts.set_ghost(false)
 	visual.waddle = 0.0

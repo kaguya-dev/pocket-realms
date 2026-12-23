@@ -300,7 +300,7 @@ func _pinwheel(pos: Vector3) -> void:
 
 ## Signs are little lit screens on two legs.
 func _signs(island: Dictionary) -> void:
-	for info in [["This way!", island.signs[0]], ["Space = dodge", island.signs[1]]]:
+	for info in [[sign_words()[0], island.signs[0]], [sign_words()[1], island.signs[1]]]:
 		var root := Node3D.new()
 		root.position = island.center + info[1]
 		root.rotation.y = GameCamera.YAW + rng.randf_range(-0.12, 0.12)

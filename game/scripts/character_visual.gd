@@ -263,4 +263,4 @@ func flash(color := Color.WHITE, time := 0.16) -> void:
 	_flash_tween = create_tween()
 	_flash_tween.tween_method(func(a: float):
 		for m in _materials:
-			m.set_shader_parameter("flash", Color(color, a)), 0.9, 0.0, time)
+			m.set_shader_parameter("flash", Color(color, a)), 0.9 * color.a, 0.0, time)

@@ -28,18 +28,20 @@ func setup(world: Node, id: int, look: String, from: Vector3, dir: Vector3, spee
 	_life = life
 	_lob = lob
 	position = from
-	var color := Color(LOOKS[_look][0])
-	_ball.mesh = Fx._once(["shot", _look], func():
-		var mat: ShaderMaterial = Toy.solid(color, 0.9).duplicate()
-		if _look.begins_with("spark"):
-			mat.set_shader_parameter("glow", 1.4)
-		return Fx.ball(LOOKS[_look][1], mat))
+	_ball.mesh = ball(_look)
 	add_child(_ball)
 	if _look == "bomb":
 		_ball.add_child(Toy.wind_up_key(Color("ffc53d")))
 		Sound.play("bomb_tick", from)
 	elif _look.begins_with("spark"):
 		Sound.play("bolt", from)
+
+static func ball(look: String) -> Mesh:
+	return Fx._once(["shot", look], func():
+		var mat: ShaderMaterial = Toy.solid(Color(LOOKS[look][0]), 0.9).duplicate()
+		if look.begins_with("spark"):
+			mat.set_shader_parameter("glow", 1.4)
+		return Fx.ball(LOOKS[look][1], mat))
 
 func arm(opts: Dictionary) -> void:
 	_opts = opts

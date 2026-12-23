@@ -234,10 +234,15 @@ func music(track: String) -> void:
 	if track == "":
 		return
 	_deck = 1 - _deck
-	_decks[_deck].stream = load(FOLDER + "music_" + track + ".ogg")
+	_decks[_deck].stream = Toy.kept(FOLDER + "music_" + track + ".ogg")
 	_decks[_deck].volume_db = -36.0
 	_decks[_deck].play()
 	_fade(_deck, 0.0, 2.0)
+
+## Reads a tune while the level loads, so that it can start in the middle of a fight.
+func prepare_music(track: String) -> void:
+	if track in TRACKS:
+		Toy.kept(FOLDER + "music_" + track + ".ogg")
 
 func _fade(deck: int, db: float, seconds: float) -> void:
 	if _deck_tweens[deck]:

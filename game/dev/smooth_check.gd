@@ -9,6 +9,7 @@ const SLOW := 25.0          ## milliseconds
 const SPIKE := 1.8          ## a freeze also takes this many times longer than the frames around it
 const COUNTERS := [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH,
 	Performance.PIPELINE_COMPILATIONS_SURFACE, Performance.PIPELINE_COMPILATIONS_DRAW, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION]
+## The Grand Winder's. Newer bosses list their own moves in MOVES.
 const BOSS_MOVES := ["slam", "rows", "charge", "marbles", "summon", "spiral", "hop", "rings", "run_down"]
 
 var _doing := "start"
@@ -145,6 +146,7 @@ func _mission() -> void:
 	await _wait(1.5)
 	await Autopilot.fight(9.0)
 	await _kinds()
+	await _twist()
 	await _gadgets()
 	await _loot()
 	await _reach_boss()
@@ -164,13 +166,34 @@ func _strike_all() -> void:
 			Net.world.host_strike(foe, 9999.0, 1, Vector3.RIGHT)
 
 func _kinds() -> void:
-	for kind in ["minion", "rogue", "mage", "warrior"]:
+	for letter in ["m", "r", "d", "w"]:
+		var kind: String = Net.world.realm.plan.world.kinds[letter]
 		_doing = "game: enemy " + kind
 		for i in 2:
 			Net.world.spawn_enemy(kind, me().global_position + Vector3(4.0, 0.2, i * 2.0 - 1.0))
-		await _wait(5.0 if kind == "mage" else 3.5)
+		await _wait(5.0 if letter == "d" else 3.5)
 		_strike_all()
 		await _wait(0.4)
+
+## The world's own trick: a hidden moon with wisps to catch, or arrow pads to run over.
+func _twist() -> void:
+	var twist: Node = Net.world.twist
+	if twist == null:
+		return
+	_doing = "game: twist"
+	if "_wait" in twist:
+		twist._wait = 0.0
+		await _wait(2.5)
+		for spot in twist._spots.duplicate():
+			if spot != null:
+				me().global_position = spot + Vector3.UP * 0.2
+				await _wait(0.5)
+	elif "_pads" in twist:
+		for pad: Node3D in twist._pads.slice(0, 2):
+			me().global_position = pad.global_position + Vector3.UP * 0.2
+			await _wait(1.0)
+		Autopilot.follow_goal()
+		await _wait(0.5)
 
 func _gadgets() -> void:
 	var sheet: Dictionary = Net.world.sheets[1]
@@ -223,21 +246,29 @@ func _boss() -> void:
 	_doing = "game: boss arrives"
 	while boss._safe:
 		await get_tree().process_frame
-	for move in BOSS_MOVES:
+	var moves := {}
+	for list: Array in ([BOSS_MOVES] if boss.kind == "boss" else boss.MOVES):
+		for move in list:
+			moves[move] = true
+	for move: String in moves:
 		_doing = "game: boss " + move
 		boss._drop_plan()
-		boss._spinning = false
+		if "_spinning" in boss:
+			boss._spinning = false
 		boss._target = {}
 		boss._choose_target()
 		if not boss._target.is_empty():
 			boss.call("_do_" + move)
-		await _wait(4.0 if move in ["rows", "marbles", "spiral", "hop", "rings"] else 3.0)
+		await _wait(6.0 if move == "mirror" else 4.0 if move in ["rows", "marbles", "spiral", "hop", "rings", "scan", "sweep", "blocks", "bats", "web"] else 3.0)
 	for i in 2:
 		_doing = "game: boss phase %d" % (i + 2)
+		boss._drop_plan()
+		boss._safe = false
 		Net.world.host_strike(boss, 1e6, 1, Vector3.ZERO)
 		while boss._safe:
 			await get_tree().process_frame
 		await _wait(1.0)
 	_doing = "game: boss falls"
+	boss._safe = false
 	Net.world.host_strike(boss, 1e6, 1, Vector3.ZERO)
 	await _wait(5.0)
