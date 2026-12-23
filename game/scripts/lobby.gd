@@ -3,6 +3,8 @@ extends Node3D
 ## This script holds the screen together; the pages are in lobby_play/gear/build/look/shop.gd.
 
 const BEAM := 74.0             ## how tall the wooden beam with the tags is
+## width and felt colour of each page
+const PAGES := {"play": [400.0, "3b7f6e"], "gear": [844.0, "3f6f9e"], "build": [844.0, "6d4f9a"], "look": [540.0, "b04f78"], "shop": [844.0, "2f7d5b"]}
 const TABS := [["play", "Play", "play", "ff6b52"], ["gear", "Gear", "shield", "3f8fe0"], ["build", "Build", "cog", "9a63d8"],
 	["look", "Look", "hat", "f0709f"], ["shop", "Shop", "bag", "2f9e6a"]]
 
@@ -18,6 +20,7 @@ var _layer: CanvasLayer
 var _root := Control.new()
 var _main := Control.new()     # everything a popup covers
 var _pages := {}
+var _trays := Control.new()    # where the pages stand, behind the beam
 var _tags := {}
 var _plates: Array = []
 var _popup: LobbyPopup
@@ -59,14 +62,16 @@ func _ready() -> void:
 # --- For the pages and the test bot --------------------------------------------------
 
 func open_page(id: String) -> void:
-	if not _pages.has(id) or id == page:
+	if not PAGES.has(id) or id == page:
 		return
+	_make_page(id)
 	if page != "":
 		_pages[page].closed()
 	page = id
 	stage.try_on({})
 	for key in _pages:
 		_pages[key].visible = key == id
+	for key in _tags:
 		_tags[key].chosen = key == id
 	var shown: LobbyPage = _pages[id]
 	stage.view(id != "play", 1.0 - (shown.width + 24.0) / _root_width())
@@ -170,6 +175,8 @@ func _check_made() -> void:
 	_root.queue_free()
 	_root = Control.new()
 	_main = Control.new()
+	_trays = Control.new()
+	_pages.clear()
 	_notes = LobbyKit.column(4)
 	_footer = MarginContainer.new()
 	_plates.clear()
@@ -315,7 +322,7 @@ func _build_ui() -> void:
 	if _layer == null:
 		_layer = CanvasLayer.new()
 		add_child(_layer)
-	for node in [_root, _main]:
+	for node in [_root, _main, _trays]:
 		node.set_anchors_preset(Control.PRESET_FULL_RECT)
 		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.theme = LobbyKit.theme()
@@ -326,12 +333,8 @@ func _build_ui() -> void:
 	_notes.position = Vector2(22, 90)
 	_notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_main.add_child(_notes)
-	for entry in [["play", LobbyPlay.new(), 400.0, "3b7f6e"], ["gear", LobbyGear.new(), 844.0, "3f6f9e"], ["build", LobbyBuild.new(), 844.0, "6d4f9a"],
-			["look", LobbyLook.new(), 540.0, "b04f78"], ["shop", LobbyShop.new(), 844.0, "2f7d5b"]]:
-		_main.add_child(entry[1])
-		entry[1].setup(self, entry[2], Color(entry[3]))
-		entry[1].visible = false
-		_pages[entry[0]] = entry[1]
+	_main.add_child(_trays)
+	_make_pages(_trays)
 	_build_beam()
 	_main.add_child(_footer)
 	_footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -344,6 +347,24 @@ func _build_ui() -> void:
 		_check_made.call_deferred()
 		if page != "":
 			stage.view(page != "play", 1.0 - (_pages[page].width + 24.0) / _root_width()))
+
+## One page a frame, so entering the lobby stays smooth. Opening one that isn't there yet makes it at once.
+func _make_pages(trays: Control) -> void:
+	for id in PAGES:
+		await get_tree().process_frame
+		if not is_instance_valid(trays) or trays != _trays or not is_inside_tree():
+			return      # left, or everything is being made again
+		_make_page(id)
+
+func _make_page(id: String) -> void:
+	if _pages.has(id):
+		return
+	var kind: GDScript = {"play": LobbyPlay, "gear": LobbyGear, "build": LobbyBuild, "look": LobbyLook, "shop": LobbyShop}[id]
+	var made: LobbyPage = kind.new()
+	_trays.add_child(made)
+	made.setup(self, PAGES[id][0], Color(PAGES[id][1]))
+	made.visible = false
+	_pages[id] = made
 
 func _build_beam() -> void:
 	var press := LobbyKit.tap(48)

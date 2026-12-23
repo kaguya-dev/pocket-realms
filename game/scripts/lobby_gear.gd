@@ -263,6 +263,8 @@ func _fill_grid() -> void:
 			cell.pressed.connect(_press.bind(uid))
 			_grid.add_child(cell)
 			_cells.append(cell)
+			cell.picture.visible = _cells.size() <= 15
+		_draw_the_rest(_cells.duplicate())
 		if had_focus and not _cells.is_empty():
 			first_focus().grab_focus.call_deferred()
 	var worn: Array = Profile.build().equip.values()
@@ -270,6 +272,14 @@ func _fill_grid() -> void:
 	for cell in _cells:
 		cell.chosen = cell.item.uid == _picked
 		cell.mark(cell.item.uid in worn, strong.has(cell.item.uid))
+
+## Drawing sixty icons in one frame makes the page stutter; they follow a few at a time.
+func _draw_the_rest(cells: Array) -> void:
+	for i in range(15, cells.size()):
+		if i % 5 == 0:
+			await get_tree().process_frame
+		if is_instance_valid(cells[i]):
+			cells[i].picture.visible = true
 
 func _fill_card() -> void:
 	LobbyKit.clear(_card)

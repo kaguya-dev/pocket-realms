@@ -3,7 +3,7 @@ extends ColorRect
 ## The break menu. The game goes on behind it. Everything that ends a mission asks first.
 
 signal closed
-var _card := HudArt.panel(HudPlate.Kind.NOTE, UiKit.CREAM, Vector2(30, 16))
+var _card := HudResults.Note.panel(Vector2(30, 16))
 var _resume: Button
 var _center := CenterContainer.new()
 var _popup: LobbyPopup          ## settings, or a question
@@ -43,7 +43,7 @@ func _build() -> void:
 	leave.glyph = "door"
 	leave.pressed.connect(func(): _open(ask_leave()))
 	col.add_child(leave)
-	var ips := Net.lan_addresses() if Net.is_host() else []
+	var ips: Array = Net.lan_addresses() if Net.is_host() else []
 	if ips:
 		_line(col, UiKit.label(LobbyKit.t("Friends can join at %s") % ips[0], UiKit.BODY, UiKit.MUTED))
 
