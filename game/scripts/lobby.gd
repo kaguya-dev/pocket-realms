@@ -2,8 +2,12 @@ extends Node3D
 ## Where the party lives between missions. Everybody stays connected the whole time.
 ## This script holds the screen together; the pages are in lobby_play/gear/build/look/shop.gd.
 
+const BEAM := 74.0             ## how tall the wooden beam with the tags is
 const TABS := [["play", "Play", "play", "ff6b52"], ["gear", "Gear", "shield", "3f8fe0"], ["build", "Build", "cog", "9a63d8"],
 	["look", "Look", "hat", "f0709f"], ["shop", "Shop", "bag", "2f9e6a"]]
+
+## Shortcuts a page may use, as in HudKeycap.KEYS.
+const PAGE_KEYS := {"keep": [KEY_F, JOY_BUTTON_Y], "tidy": [KEY_T, JOY_BUTTON_X]}
 
 var stage := LobbyStage.new()
 var difficulty := 0            ## the host's choice; guests are told
@@ -27,7 +31,8 @@ var _told := []                # guests whose lobby is ready for our messages
 var _heard := false            # a guest knows what the host picked
 var _shelf: LobbyShelf
 var _switch: Button            # "Change toy", under your own plate
-var _language := ""            # what the texts on screen were made in
+var _made_for := []            # language and size the screen was made for
+var _footer := MarginContainer.new()
 
 func _ready() -> void:
 	Toy.set_world_bend(false)
@@ -56,6 +61,8 @@ func _ready() -> void:
 func open_page(id: String) -> void:
 	if not _pages.has(id) or id == page:
 		return
+	if page != "":
+		_pages[page].closed()
 	page = id
 	stage.try_on({})
 	for key in _pages:
@@ -65,12 +72,19 @@ func open_page(id: String) -> void:
 	stage.view(id != "play", 1.0 - (shown.width + 24.0) / _root_width())
 	shown.opened()
 	shown.refresh()
+	_fill_footer()
 	shown.position.x += 60.0
 	shown.modulate.a = 0.0
 	var tw := shown.create_tween().set_parallel()
 	tw.tween_property(shown, "position:x", shown.position.x - 60.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(shown, "modulate:a", 1.0, 0.15)
 	_focus_page.call_deferred()
+
+## Which keys work here. Pages have theirs beside the tags.
+func _fill_footer() -> void:
+	LobbyKit.clear(_footer)
+	var prompts: Array = _pages[page].prompts()
+	_footer.add_child(LobbyKit.footer(prompts + [["back", "Leave" if page == "play" else "Back"]]))
 
 func _focus_page() -> void:
 	var first: Control = _pages[page].first_focus()
@@ -133,12 +147,14 @@ func popup(box: LobbyPopup) -> void:
 	box.closed.connect(func():
 		if _popup == box:
 			_popup = null
-			_check_language.call_deferred())
+			_check_made.call_deferred())
 	box.open(_root, _main)
 
-## Settings may have changed the language: make every text again.
-func _check_language() -> void:
-	if _language == TranslationServer.get_locale() or _popup:
+func _wanted() -> Array: return [TranslationServer.get_locale(), LobbyKit.tap(), get_viewport().get_visible_rect().size.y < 640.0, _is_narrow()]
+
+## Settings may have changed the language or the size: make every page again.
+func _check_made() -> void:
+	if _made_for == _wanted() or _popup or _shelf:
 		return
 	var shown := page
 	page = ""
@@ -146,6 +162,7 @@ func _check_language() -> void:
 	_root = Control.new()
 	_main = Control.new()
 	_notes = LobbyKit.column(4)
+	_footer = MarginContainer.new()
 	_plates.clear()
 	_build_ui()
 	open_page(shown)
@@ -195,6 +212,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_cycle(-1 if event.button_index == JOY_BUTTON_LEFT_SHOULDER else 1)
 	elif _popup == null and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_Q, KEY_E] and not get_viewport().gui_get_focus_owner() is LineEdit:
 		_cycle(-1 if event.physical_keycode == KEY_Q else 1)
+	elif _popup == null and _page_key(event):
+		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT and page != "play":
 		stage.turn(event.relative.x * 0.012)
 	elif _popup == null and get_viewport().gui_get_focus_owner() == null and _is_steering(event):
@@ -203,6 +222,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		if first:
 			first.grab_focus()
 			get_viewport().set_input_as_handled()
+
+func _page_key(event: InputEvent) -> bool:
+	if not event.is_pressed() or event.is_echo() or get_viewport().gui_get_focus_owner() is LineEdit:
+		return false
+	for what in PAGE_KEYS:
+		if event is InputEventKey and event.physical_keycode == PAGE_KEYS[what][0] or event is InputEventJoypadButton and event.button_index == PAGE_KEYS[what][1]:
+			return _pages[page].shortcut(what)
+	return false
 
 ## The pointer turns into a hand where dragging turns your toy.
 func can_turn_toy() -> bool: return _shelf == null and _popup == null and page != "play"
@@ -250,6 +277,7 @@ func _refresh() -> void:
 	stage.show_world(world_id)
 	_pages[page].refresh()
 	_refresh_plates()
+	_refresh_badges()
 
 func _process(delta: float) -> void:
 	var gold: float = Profile.data.gold
@@ -258,13 +286,23 @@ func _process(delta: float) -> void:
 	_level.text = str(Profile.data.level)
 	_xp.show_xp(Profile.data.xp, Profile.xp_needed())
 	_place_plates()
+	_footer.visible = not LobbyKit.touch() and (page == "play" or _footer.size.x < _root_width() - _pages[page].width - 24.0)
+	_xp.visible = not _is_narrow()
+
+## Numbers on the tags: something waits for you there.
+func _refresh_badges() -> void:
+	_tags.gear.count = LobbyItems.stronger().size()
+	_tags.build.count = maxi(Profile.talent_points_free(), 0)
+
+## Too narrow for everything: signs have to do where there were words.
+func _is_narrow() -> bool: return _root_width() < 1200.0
 
 func _root_width() -> float: return get_viewport().get_visible_rect().size.x
 
 # --- Building the screen -------------------------------------------------------------
 
 func _build_ui() -> void:
-	_language = TranslationServer.get_locale()
+	_made_for = _wanted()
 	if _layer == null:
 		_layer = CanvasLayer.new()
 		add_child(_layer)
@@ -276,7 +314,7 @@ func _build_ui() -> void:
 	_root.add_child(_main)
 	Handheld.keep_safe(_main)
 	_build_plates()
-	_notes.position = Vector2(22, 84)
+	_notes.position = Vector2(22, 90)
 	_notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_main.add_child(_notes)
 	for entry in [["play", LobbyPlay.new(), 400.0, "3b7f6e"], ["gear", LobbyGear.new(), 844.0, "3f6f9e"], ["build", LobbyBuild.new(), 844.0, "6d4f9a"],
@@ -286,59 +324,71 @@ func _build_ui() -> void:
 		entry[1].visible = false
 		_pages[entry[0]] = entry[1]
 	_build_beam()
+	_main.add_child(_footer)
+	_footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_footer.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_footer.offset_left = 20
+	_footer.offset_bottom = -12
+	_footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_refresh_badges()
 	_root.resized.connect(func():
+		_check_made.call_deferred()
 		if page != "":
 			stage.view(page != "play", 1.0 - (_pages[page].width + 24.0) / _root_width()))
 
 func _build_beam() -> void:
+	var press := LobbyKit.tap(48)
 	var tags := LobbyKit.row(6)
 	_main.add_child(tags)
+	tags.add_child(LobbyKit.centered(HudKeycap.new("prev", UiKit.SMALL)))
 	for tab in TABS:
-		var tag := LobbyKit.Tag.new(tab[1], tab[2], Color(tab[3]))
+		var tag := LobbyKit.Tag.new(tab[1], tab[2], Color(tab[3]), true)
 		tag.pressed.connect(open_page.bind(tab[0]))
 		tags.add_child(tag)
 		_tags[tab[0]] = tag
-	tags.anchor_left = 1.0
-	tags.anchor_right = 1.0
-	tags.offset_right = -136
-	tags.offset_left = -136 - tags.get_combined_minimum_size().x
-	tags.offset_top = 34
+	tags.add_child(LobbyKit.centered(HudKeycap.new("next", UiKit.SMALL)))
+	tags.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	tags.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	tags.offset_right = -(2.0 * press + 12.0 + 16.0 + 14.0)
 	var beam := LobbyKit.board(LobbyKit.DARK_OAK, 8, 0)
 	_main.add_child(beam)
 	beam.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	beam.offset_left = -8 - Handheld.safe_margins(get_window()).x
 	beam.offset_right = 8 + Handheld.safe_margins(get_window()).z
 	beam.offset_top = -8
-	beam.offset_bottom = 56
+	beam.offset_bottom = BEAM
 	beam.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_main.move_child(tags, beam.get_index())      # strings hang in front of the beam
 	var line := LobbyKit.row(12)
 	line.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	line.offset_left = 18
 	line.offset_right = -16
-	line.offset_top = 5
-	line.offset_bottom = 53
+	line.offset_top = 0
+	line.offset_bottom = BEAM - 6
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_main.add_child(line)
 	line.add_child(_level_badge())
 	_xp = XpBar.new()
+	_xp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(_xp)
 	line.add_child(LobbyKit.centered(IconView.new("gold", "", 34)))
 	_gold = UiKit.sign_text("0", 28, UiKit.GOLD)
 	line.add_child(_gold)
 	line.add_child(LobbyKit.space())
-	var settings := LobbyKit.sign_button("cog", UiKit.SAND, 48, "Settings")
+	var settings := LobbyKit.sign_button("cog", UiKit.SAND, press, "Settings")
 	settings.pressed.connect(func(): popup(LobbyPopup.settings()))
-	var door := LobbyKit.sign_button("door", UiKit.SAND, 48, "Leave the party")
+	var door := LobbyKit.sign_button("door", UiKit.SAND, press, "Leave the party")
 	door.pressed.connect(_ask_leave)
-	line.add_child(settings)
-	line.add_child(door)
+	for b in [settings, door]:
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(b)
 
 func _level_badge() -> Control:
 	var badge := PanelContainer.new()
 	var tin := UiKit.block(UiKit.TEAL, 23, 0, 7)
 	badge.add_theme_stylebox_override("panel", tin)
 	badge.custom_minimum_size = Vector2(48, 48)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	badge.tooltip_text = "Your level"
 	_level = UiKit.sign_text("1", 24)
 	_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -351,25 +401,30 @@ func _build_plates() -> void:
 	for slot in Net.MAX_PLAYERS:
 		var plate := LobbyKit.paper(LobbyKit.PAPER, 8)
 		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		plate.custom_minimum_size.x = 176
+		plate.custom_minimum_size.x = 138 if _is_narrow() else 176
 		var stack := LobbyKit.column(-2)
 		plate.add_child(stack)
-		var name := LobbyKit.as_is(LobbyKit.title("", 21))
+		var name := LobbyKit.as_is(LobbyKit.title("", 18 if _is_narrow() else 21))
 		var status := LobbyKit.row(5)
 		status.alignment = BoxContainer.ALIGNMENT_CENTER
 		var kind := LobbyGlyph.new("shield", 18)
 		status.add_child(kind)
 		var sign := LobbyGlyph.new("check", 17, LobbyKit.GOOD)
-		var word := UiKit.label("", 17)
+		var word := UiKit.label("", UiKit.SMALL if _is_narrow() else 17)
 		status.add_child(sign)
 		status.add_child(word)
 		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if _is_narrow():
+			LobbyKit.trimmed(name)
+			LobbyKit.trimmed(word)
+			status.alignment = BoxContainer.ALIGNMENT_BEGIN
 		stack.add_child(name)
 		stack.add_child(status)
 		LobbyKit.ignore_mouse(plate)
 		_main.add_child(plate)
 		_plates.append({"plate": plate, "name": name, "sign": sign, "word": word, "kind": kind})
 	_switch = LobbyKit.button("Change toy", UiKit.SAND, 18)
+	_switch.custom_minimum_size.y = LobbyKit.tap()
 	_switch.pressed.connect(change_character)
 	_main.add_child(_switch)
 	_refresh_plates()
@@ -392,7 +447,7 @@ func _refresh_plates() -> void:
 			p.sign.kind = "crown" if id == 1 else "check"
 			p.sign.color = Color("b87a00") if id == 1 else LobbyKit.GOOD
 			var level: int = Profile.data.level if id == Net.my_id() else int(who.loadout.level)
-			var line := "Level %d, host" if id == 1 else "Level %d, ready" if who.ready else "Level %d"
+			var line := "Level %d" if _is_narrow() else "Level %d, host" if id == 1 else "Level %d, ready" if who.ready else "Level %d"
 			p.word.text = "Trying it on" if id == Net.my_id() and stage.is_trying() else LobbyKit.t(line) % level
 			p.kind.visible = true
 			p.kind.kind = LobbyClasses.SIGNS.get(who.loadout["class"], "shield")
@@ -413,22 +468,28 @@ func _address() -> String:
 
 func _place_plates() -> void:
 	var open: float = _root_width() - _pages[page].width - 24.0
+	var floor: float = _root.size.y - (12.0 if LobbyKit.touch() else 48.0)      # the keys stand below
 	for slot in _plates.size():
 		var plate: Control = _plates[slot].plate
 		var at := stage.plate_point(slot)
-		plate.position = Vector2(maxf(at.x - plate.size.x / 2, _main.position.x), minf(at.y, _root.size.y - plate.size.y - 10)) - _main.position
-		# Close up, only your own plate fits.
-		var is_mine: bool = slot == int(mine().get("slot", 0))
-		plate.visible = page == "play" or (is_mine and at.x + plate.size.x / 2 < open + 20)
-		if is_mine:
-			_switch.visible = page == "play"
-			_switch.position = plate.position + Vector2((plate.size.x - _switch.size.x) / 2, plate.size.y + 8)
+		var lowest := floor - plate.size.y - (_switch.size.y + 8 if page == "play" else 0.0)
+		plate.position = Vector2(maxf(at.x - plate.size.x / 2, _main.position.x), minf(at.y, lowest)) - _main.position
+		plate.visible = page == "play"
+		if slot == int(mine().get("slot", 0)):
+			# Close up you know who you are. The plate only says when you're trying something on.
+			var fits := at.x + plate.size.x / 2 < open + 20
+			plate.visible = page == "play" or fits and stage.is_trying()
+			_switch.visible = page == "play" or at.x + _switch.size.x / 2 < open and not stage.is_trying()
+			_switch.position.x = plate.position.x + (plate.size.x - _switch.size.x) / 2
+			_switch.position.y = plate.position.y + plate.size.y + 8 if page == "play" else minf(at.y, floor - _switch.size.y) - _main.position.y
 
 # --- What the last mission brought ---------------------------------------------------
 
 func _show_gains() -> void:
 	var run: Dictionary = Profile.run
 	Profile.begin_run()
+	if run.get("seen", false):      # the results screen has shown it all
+		return
 	if run.gold == 0 and run.xp == 0 and run.items.is_empty():
 		return
 	var box := LobbyPopup.new("Back at the workshop", 560)

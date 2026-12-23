@@ -18,7 +18,7 @@ var _big: Button
 var _warned := false
 
 func build_page() -> void:
-	var stack := LobbyKit.column(7)
+	var stack := LobbyKit.column(4 if is_short() else 7)
 	tray.add_child(stack)
 	_heading = heading("", 22)
 	_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -41,7 +41,7 @@ func build_page() -> void:
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(_hint)
 	stack.add_child(LobbyKit.space())
-	_big = LobbyKit.button("Start", UiKit.CORAL, 40)
+	_big = LobbyKit.go_button("Start", 40)
 	_big.custom_minimum_size.y = 74
 	_big.pressed.connect(_pressed)
 	stack.add_child(_big)
@@ -53,6 +53,7 @@ func _shelf() -> Control:
 	shelf.add_child(line)
 	for id in GameData.WORLDS:
 		var globe := LobbyGlobeButton.new(id)
+		globe.custom_minimum_size.y = 98 if is_short() else 140
 		globe.pressed.connect(func(): lobby.choose_world(id))
 		line.add_child(globe)
 		_globes[id] = globe
@@ -113,6 +114,7 @@ func refresh() -> void:
 	var chosen: int = lobby.difficulty
 	var world := GameData.world(lobby.world_id)
 	_heading.text = LobbyKit.t("Pick a snow globe") if host else LobbyKit.t("%s picks the trip") % lobby.host_name()
+	_heading.visible = not (host and is_short())      # the globes speak for themselves
 	for id in _globes:
 		var one: LobbyGlobeButton = _globes[id]
 		one.disabled = not host
@@ -144,7 +146,7 @@ func refresh() -> void:
 	else:
 		var ready: bool = lobby.mine().get("ready", false)
 		_big.text = "Ready!" if ready else "I'm ready"
-		LobbyKit.recolor(_big, UiKit.TEAL if ready else UiKit.CORAL)
+		LobbyKit.recolor(_big, UiKit.GOLD if ready else UiKit.TEAL)
 		_big.set_meta("sfx", "ui_back" if ready else "ui_ready")
 		if ready:
 			_hint.text = LobbyKit.t("Waiting for the host to start.")

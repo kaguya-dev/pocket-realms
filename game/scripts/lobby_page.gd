@@ -2,6 +2,8 @@ class_name LobbyPage
 extends Control
 ## One workshop tray on the right side of the lobby: a wooden frame lined with felt.
 
+const TOP := 80.0        ## the beam with the page tags is above this
+
 var lobby: Node
 var width := 836.0
 var tray: PanelContainer
@@ -12,13 +14,13 @@ func setup(the_lobby: Node, panel_width: float, felt: Color) -> void:
 	set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	offset_left = -width - 16
 	offset_right = -16
-	offset_top = 122
-	offset_bottom = -14
+	offset_top = TOP
+	offset_bottom = -10
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var frame := LobbyKit.board(LobbyKit.OAK, 12)
+	var frame := LobbyKit.board(LobbyKit.OAK, 10)
 	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(frame)
-	tray = LobbyKit.felt(felt, 18)
+	tray = LobbyKit.felt(felt, 16)
 	frame.add_child(tray)
 	build_page()
 
@@ -32,5 +34,16 @@ func first_focus() -> Control: return null
 
 func opened() -> void: pass
 
+func closed() -> void: pass
+
+## Keys that only work here, for the line at the bottom: [[name in HudKeycap.KEYS, "What it does"], ...]
+func prompts() -> Array: return []
+
+## One of those was pressed. Returns whether the page used it.
+func shortcut(_name: String) -> bool: return false
+
 func heading(text: String, size := 24) -> Label:
 	return UiKit.sign_text(text, size)
+
+## A small screen or large letters: leave out what isn't needed.
+func is_short() -> bool: return get_viewport_rect().size.y < 640.0
