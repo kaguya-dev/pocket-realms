@@ -63,7 +63,7 @@ func _worn_row() -> Control:
 func _bag() -> Control:
 	var left := LobbyKit.column(8)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.custom_minimum_size.x = COLUMNS * 68 + (COLUMNS - 1) * 8 + 36
 	_scroll.follow_focus = true
