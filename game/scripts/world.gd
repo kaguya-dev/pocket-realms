@@ -45,7 +45,7 @@ func _ready() -> void:
 		twist = load(realm.plan.world.scripts.twist).new()
 		twist.set("world", self)
 		add_child(twist)
-	Iris.open_on(self, Warmup.mission.bind(self))
+	Iris.open_on(self, Warmup.mission.bind(self), realm.plan.world.name)
 	Net.players_changed.connect(_match_players)
 	Net.notice.connect(hud.toast)
 	Net.mission_over.connect(_on_mission_over)

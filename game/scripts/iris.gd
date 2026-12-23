@@ -1,8 +1,9 @@
 class_name Iris
 ## Cartoon circle wipe that opens on a new scene.
 
-## `first` may be something to wait for behind the closed iris.
-static func open_on(scene: Node, first := Callable()) -> void:
+## `first` may be something to wait for behind the closed iris. `sign` is the name of the place:
+## it is there while things load and stays for a moment.
+static func open_on(scene: Node, first := Callable(), sign := "") -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 50
 	var rect := ColorRect.new()
@@ -15,6 +16,7 @@ static func open_on(scene: Node, first := Callable()) -> void:
 	rect.material = mat
 	layer.add_child(rect)
 	scene.add_child(layer)
+	var words := _add_sign(layer, sign) if sign != "" else null
 	if first.is_valid():
 		await first.call()
 		if not is_instance_valid(layer):
@@ -22,4 +24,17 @@ static func open_on(scene: Node, first := Callable()) -> void:
 	var tw := layer.create_tween()
 	tw.tween_interval(0.1)
 	tw.tween_method(func(v: float): mat.set_shader_parameter("open", v), 0.0, 1.1, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	if words:
+		tw.tween_interval(0.9)
+		tw.tween_property(words, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(layer.queue_free)
+
+static func _add_sign(layer: CanvasLayer, text: String) -> Label:
+	var words := UiKit.sign_text(text, 60, UiKit.GOLD)
+	words.set_anchors_preset(Control.PRESET_FULL_RECT)
+	words.anchor_bottom = 0.62      # above the toy in the middle
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(words)
+	return words

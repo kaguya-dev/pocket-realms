@@ -1,6 +1,7 @@
 extends Node
 ## Development only: saves a picture of every island through the real game camera.
 ##   tools/peek res://dev/level_peek.tscn -- --autopilot=none --port=N --out=/abs/dir --seeds=3,4
+## With --marks the pictures are taken in front of each island's landmark or checkpoint.
 func _ready() -> void:
 	await get_tree().process_frame
 	get_tree().current_scene = null
@@ -31,6 +32,8 @@ func _ready() -> void:
 				continue
 			var player: Player = w.local_player()
 			player.global_position = island.center + Vector3(0, 0.1, 0) if island.kind != "start" else w.mission.spawn_point(0)
+			if "--marks" in OS.get_cmdline_user_args() and (island.landmark != "" or island.kind == "rest"):
+				player.global_position = island.center + (island.mark if island.landmark != "" else island.shrine) + LevelPlan.toward(GameCamera.YAW) * 3.6
 			player.velocity = Vector3.ZERO
 			w.camera.snap()
 			w.camera._still = 0.0

@@ -1,0 +1,91 @@
+class_name Globes
+extends Node
+## The little worlds inside the snow globes. Each is built once and kept for the whole session, so
+## changing worlds never waits. They live beside the scenes and follow the globe that shows them.
+
+const SEED := 7
+
+static var _shelf: Globes
+var _kept := {}            ## world id -> {realm, leaves: [material, its wind], small}
+
+## The world the host picked last, on this PC.
+static func last_chosen() -> String:
+	return Autopilot.world_id if Autopilot.world_id != "" else Settings.get_value("world")
+
+## Shows a world at this place. `small` is for globes on a table: without wind or real lamps,
+## which are made for full-size worlds.
+static func put(id: String, at: Transform3D, small: bool, shown: bool) -> void:
+	var one := _get_one(id)
+	var realm: Realm = one.realm
+	_wake(realm, shown)
+	realm.transform = at
+	if one.small != small:
+		one.small = small
+		for leaf in one.leaves:
+			leaf[0].set_shader_parameter("sway", 0.0 if small else leaf[1])
+		for kind in ["OmniLight3D", "SpotLight3D", "CPUParticles3D", "GPUParticles3D"]:
+			for node: Node3D in realm.find_children("*", kind, true, false):
+				node.visible = not small
+
+static func put_away(id: String) -> void:
+	if is_instance_valid(_shelf) and _shelf._kept.has(id):
+		_wake(_shelf._kept[id].realm, false)
+
+static func _wake(realm: Realm, on: bool) -> void:
+	realm.visible = on
+	realm.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+
+## Builds the worlds that aren't there yet, one per frame. For behind a closed iris.
+static func prepare() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	for id in GameData.WORLDS:
+		if not is_instance_valid(_shelf) or not _shelf._kept.has(id):
+			_get_one(id)
+			put_away(id)
+			await Net.get_tree().process_frame
+
+static func _get_one(id: String) -> Dictionary:
+	if not is_instance_valid(_shelf):
+		_shelf = Globes.new()
+		Net.add_child(_shelf)
+	if not _shelf._kept.has(id):
+		_shelf._kept[id] = _shelf._build(id)
+	return _shelf._kept[id]
+
+func _build(id: String) -> Dictionary:
+	var realm := Realm.new()
+	add_child(realm)
+	realm.build(SEED, true, id)
+	for body in realm.find_children("*", "CollisionObject3D", true, false):
+		body.queue_free()
+	return {"realm": realm, "leaves": _own_materials(realm), "small": null}
+
+## Missions share their materials with these worlds, so the globes get copies to change.
+func _own_materials(realm: Realm) -> Array:
+	var copies := {}
+	var leaves := []
+	var copy := func(m: Material) -> Material:
+		if not m is ShaderMaterial:
+			return m
+		if not copies.has(m):
+			copies[m] = m.duplicate()
+			copies[m].set_shader_parameter("see_through", false)
+			var wind: Variant = m.get_shader_parameter("sway")
+			if wind:
+				leaves.append([copies[m], wind])
+		return copies[m]
+	for part: GeometryInstance3D in realm.find_children("*", "GeometryInstance3D", true, false):
+		if part.material_override:
+			part.material_override = copy.call(part.material_override)
+		elif part is MeshInstance3D and part.mesh:
+			for i in part.get_surface_override_material_count():
+				part.set_surface_override_material(i, copy.call(part.get_active_material(i)))
+		elif part is MultiMeshInstance3D and part.multimesh and part.multimesh.mesh:
+			if part.multimesh.mesh.get_surface_count() > 1:
+				part.multimesh.mesh = part.multimesh.mesh.duplicate()
+				for i in part.multimesh.mesh.get_surface_count():
+					part.multimesh.mesh.surface_set_material(i, copy.call(part.multimesh.mesh.surface_get_material(i)))
+			else:
+				part.material_override = copy.call(part.multimesh.mesh.surface_get_material(0))
+	return leaves

@@ -11,6 +11,9 @@ var _toys := {}           ## slot -> {visual, key: what it was built from}
 var _stands: Array[Node3D] = []
 var _ghosts: Array[Node3D] = []
 var _globe := Node3D.new()
+var _little := WorldGlobe.new(0.115)
+var _swirl: CPUParticles3D
+var _wanted := ""         ## the world in the globe, or on its way there
 var _me := 0
 var _turn := 0.0          ## extra turn of your own toy, from dragging
 var _facing := 0.0
@@ -125,7 +128,7 @@ func frame(part: String) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	_globe.rotation.y += delta * 0.12
+	_little.rotation.y += delta * 0.12
 	for slot: int in _toys:
 		var visual: CharacterVisual = _toys[slot].visual
 		var goal := cam.facing(spot(slot))
@@ -217,25 +220,9 @@ func _build_bench() -> void:
 
 ## The little world you are about to visit, on the bench behind the party.
 func _build_globe() -> void:
-	var root := Node3D.new()
-	root.position = Vector3(-0.5, 2.6, -4.3)
-	add_child(root)
-	root.add_child(_globe)
-	var realm := Realm.new()
-	_globe.add_child(realm)
-	realm.build(7, true)
-	_globe.scale = Vector3.ONE * 0.115
-	for part in realm.find_children("*", "GeometryInstance3D", true, false):
-		var mats: Array = [part.multimesh.mesh.surface_get_material(0)] if part is MultiMeshInstance3D else []
-		if part is MeshInstance3D:
-			for i in part.get_surface_override_material_count():
-				mats.append(part.get_surface_override_material(i))
-		for m in mats:
-			if m is ShaderMaterial and not m in Toy._shared.values():
-				m.set_shader_parameter("sway", 0.0)    # wind is made for full-size trees
-				m.set_shader_parameter("see_through", false)
-	for body in realm.find_children("*", "StaticBody3D", true, false):
-		body.queue_free()
+	_globe.position = Vector3(-0.5, 2.6, -4.3)
+	add_child(_globe)
+	_globe.add_child(_little)
 	var glass := MeshInstance3D.new()
 	var ball := SphereMesh.new()
 	ball.radius = 2.0
@@ -244,9 +231,49 @@ func _build_globe() -> void:
 	glass.material_override = ShaderMaterial.new()
 	glass.material_override.shader = preload("res://shaders/glass.gdshader")
 	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(glass)
+	_globe.add_child(glass)
 	_cylinder(1.35, 1.65, 0.8, Vector3(-0.5, 0.5, -4.3), Color("e2574c"))
 	_cylinder(1.75, 1.85, 0.25, Vector3(-0.5, 0.12, -4.3), Color("ffc53d"))
+	_swirl = _snow(70, 2.2)
+	_swirl.emitting = false
+	_swirl.one_shot = true
+	_swirl.explosiveness = 0.85
+	_swirl.tangential_accel_min = 1.0
+	_swirl.tangential_accel_max = 2.0
+	_swirl.radial_accel_min = -2.0        # keeps it inside the glass
+	_swirl.radial_accel_max = -1.2
+	_snow(22, 7.0).preprocess = 7.0
+
+func _snow(amount: int, seconds: float) -> CPUParticles3D:
+	var snow := CPUParticles3D.new()
+	snow.amount = amount
+	snow.lifetime = seconds
+	snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	snow.emission_sphere_radius = 1.15
+	snow.position.y = 0.45
+	snow.gravity = Vector3(0, -0.12, 0)
+	snow.initial_velocity_max = 0.12
+	snow.spread = 180.0
+	snow.mesh = Fx.ball(0.026, Toy.shared_flat(Color.WHITE))
+	snow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_globe.add_child(snow)
+	return snow
+
+## The world in the globe, or on its way there.
+func shown_world() -> String: return _wanted
+
+## Puts a world in the globe. With `twirl` the old one spins away in a flurry of snow.
+func show_world(id: String, twirl := true) -> void:
+	if _wanted == id:
+		return
+	_wanted = id
+	if not twirl or DisplayServer.get_name() == "headless":
+		_little.show_now(id)
+		return
+	_little.swap(id, _swirl.restart)
+	var tw := create_tween()
+	tw.tween_property(_globe, "scale", Vector3(1.05, 0.93, 1.05), 0.2).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_globe, "scale", Vector3.ONE, 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 func _build_stand(slot: int) -> void:
 	var stand := Node3D.new()
