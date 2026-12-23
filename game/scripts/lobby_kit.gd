@@ -117,8 +117,11 @@ static func focus_ring(radius: int) -> StyleBox: return UiKit.Ring.new(radius)
 ## Large interface: made for thumbs, and for tired eyes.
 static func large() -> bool: return Settings.get_value("ui_size") == "large"
 
+## Played with fingers, so there are no keys to name. Becomes InputMode.is_touch() once that exists.
+static func touch() -> bool: return OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()
+
 ## The least height and width of anything you press. `small` is enough for a mouse.
-static func tap(small := 44.0) -> float: return maxf(small, 68.0) if large() else small
+static func tap(small := 44.0) -> float: return maxf(small, 68.0) if large() or touch() else small
 
 ## The one button that goes on.
 static func go_button(text: String, size := UiKit.BUTTON, sound := "") -> Button:
@@ -135,7 +138,7 @@ static func danger_button(text: String, size := UiKit.BUTTON, sound := "") -> Si
 ## Which buttons do what here: [["back", "Back"], ["pages", "Pages"]], names from HudKeycap.KEYS.
 static func footer(prompts: Array) -> HBoxContainer:
 	var line := row(18)
-	line.visible = not large()
+	line.visible = not touch()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for prompt in prompts:
 		var pair := row(6)
@@ -357,7 +360,7 @@ class Chips extends HBoxContainer:
 	var buttons := {}            ## id -> Button
 
 	func _init(list: Array, first := "", size_px := UiKit.BODY, stretch := false) -> void:
-		add_theme_constant_override("separation", 12 if LobbyKit.large() else 8)
+		add_theme_constant_override("separation", 12 if LobbyKit.tap() > 44.0 else 8)
 		for entry in list:
 			var b := LobbyKit.button(entry[1], UiKit.SAND, size_px)
 			b.custom_minimum_size = Vector2.ONE * LobbyKit.tap()
