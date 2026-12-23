@@ -3,6 +3,7 @@ extends Control
 ## A gadget button: its badge, the key to press, and a clock-like shade while it winds up.
 
 const SIZE := 80.0
+var id := ""
 var _icon: IconView
 var _shade := Control.new()
 var _left := 0.0           # seconds
@@ -10,6 +11,7 @@ var _part := 0.0           # 1 = just used, 0 = ready
 var _shine := 0.0
 
 func _init(ability: String, action: String) -> void:
+	id = ability
 	custom_minimum_size = Vector2(SIZE, SIZE + 12)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_icon = IconView.new("ability", ability, SIZE)
@@ -28,6 +30,7 @@ func _init(ability: String, action: String) -> void:
 		mouse.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mouse.position = Vector2(SIZE / 2.0 + 14, SIZE)
 		mouse.draw.connect(_draw_mouse.bind(mouse))
+		mouse.visible = InputMode.is_mouse()
 		mouse.add_to_group("hud_keycaps_mouse")
 		add_child(mouse)
 

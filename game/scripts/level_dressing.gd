@@ -291,7 +291,7 @@ func _letters(parent: Node3D, text: String, size: float, pos: Vector3, color: Co
 	LevelKit.place(parent, words, pos).basis = turn
 
 func _signs(island: Dictionary) -> void:
-	for info in [["This way!", island.signs[0]], ["Space = dodge", island.signs[1]]]:
+	for info in [["This way!", island.signs[0]], ["Mind the edge!" if InputMode.is_touch() else "Space = dodge", island.signs[1]]]:
 		var root := Node3D.new()
 		root.position = island.center + info[1]
 		root.rotation.y = GameCamera.YAW + rng.randf_range(-0.12, 0.12)

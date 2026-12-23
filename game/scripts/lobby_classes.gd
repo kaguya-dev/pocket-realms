@@ -92,6 +92,7 @@ static func keycap(letter: String) -> Control:
 	var l := LobbyKit.as_is(LobbyKit.title(letter, 25))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cap.add_child(l)
+	cap.visible = not InputMode.is_touch()
 	return cap
 
 func first_focus() -> Control: return _tabs[cls]

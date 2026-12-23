@@ -18,6 +18,9 @@ const GRAPHICS := [
 	["pointer_size", "Pointer size", "The arrow in menus and the ring you aim with.", [["small", "Small"], ["normal", "Normal"], ["large", "Large"]]],
 	["show_fps", "Frame counter", "Shows how many frames you get each second.", OFF_ON],
 ]
+## Phones have no window and no choice about V-Sync, but they do have a battery.
+const PHONE_SKIPS := ["vsync", "fullscreen", "fps_limit"]
+const PHONE_PACE := ["fps_limit", "Frame limit", "30 makes the battery last longer.", [[30, "30"], [60, "60"], [0, "Like the screen"]]]
 const SOUND := [
 	["music", "Music", "The tunes in the workshop and on missions.", "slider"],
 	["sfx", "Sounds", "Hits, steps, coins and buttons.", "slider"],
@@ -61,7 +64,7 @@ func show_page(id: String) -> void:
 	LobbyKit.clear(_page)
 	_scroll.scroll_vertical = 0
 	match id:
-		"graphics": _add_options(GRAPHICS)
+		"graphics": _add_options(GRAPHICS if not Handheld.is_phone() else [PHONE_PACE] + GRAPHICS.filter(func(o): return not o[0] in PHONE_SKIPS))
 		"sound": _add_options(SOUND)
 		"language":
 			for language in LANGUAGES:

@@ -21,16 +21,19 @@ func _init(the_world: Node) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	# Leaves the friends, boss bar, gold, toasts and your own corner free.
-	offset_left = 236
-	offset_right = -354
-	offset_top = 96
-	offset_bottom = -146
+	set_room()
 	_pawns.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pawns.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_pawns.draw.connect(_draw_pawns)
 	add_child(_pawns)
 	resized.connect(_layout)
+
+## Leaves the friends, boss bar, gold, toasts and your own corner free.
+func set_room() -> void:
+	offset_left = 236
+	offset_right = -354
+	offset_top = 96
+	offset_bottom = -146
 
 func open() -> void:
 	visible = true

@@ -55,7 +55,7 @@ func open() -> void:
 	visible = true
 	_note.text = "The game keeps going for everyone else." if Net.players.size() > 1 else "Careful, the skeletons don't take breaks."
 	UiKit.pop_in(_card)
-	_resume.grab_focus()
+	_resume.grab_focus(InputMode.is_touch())      # fingers need no focus ring
 
 func close() -> void:
 	if visible:

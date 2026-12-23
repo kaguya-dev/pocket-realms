@@ -274,6 +274,7 @@ func _build_ui() -> void:
 	_root.theme = LobbyKit.theme()
 	_layer.add_child(_root)
 	_root.add_child(_main)
+	Handheld.keep_safe(_main)
 	_build_plates()
 	_notes.position = Vector2(22, 84)
 	_notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -305,8 +306,8 @@ func _build_beam() -> void:
 	var beam := LobbyKit.board(LobbyKit.DARK_OAK, 8, 0)
 	_main.add_child(beam)
 	beam.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	beam.offset_left = -8
-	beam.offset_right = 8
+	beam.offset_left = -8 - Handheld.safe_margins(get_window()).x
+	beam.offset_right = 8 + Handheld.safe_margins(get_window()).z
 	beam.offset_top = -8
 	beam.offset_bottom = 56
 	beam.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -415,7 +416,7 @@ func _place_plates() -> void:
 	for slot in _plates.size():
 		var plate: Control = _plates[slot].plate
 		var at := stage.plate_point(slot)
-		plate.position = Vector2(at.x - plate.size.x / 2, minf(at.y, _root.size.y - plate.size.y - 10))
+		plate.position = Vector2(maxf(at.x - plate.size.x / 2, _main.position.x), minf(at.y, _root.size.y - plate.size.y - 10)) - _main.position
 		# Close up, only your own plate fits.
 		var is_mine: bool = slot == int(mine().get("slot", 0))
 		plate.visible = page == "play" or (is_mine and at.x + plate.size.x / 2 < open + 20)

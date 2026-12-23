@@ -1,14 +1,15 @@
 #!/bin/sh
 # Run one scene in a small nested window, e.g. a dev scene that saves a screenshot and quits.
-#   tools/peek res://dev/my_scene.tscn [-- extra args]
+#   [SIZE=2400x1080 LIMIT=90] tools/peek res://dev/my_scene.tscn [-- extra args]
 cd "$(dirname "$0")/.." || exit 1
 # Up to three may run at once, each on its own screen.
+SIZE=${SIZE:-1280x720}
 N=
 until [ "$N" ]; do
   for n in 78 79 80; do exec 9>/tmp/pocketrealms-peek-$n.lock; flock -n 9 && { N=$n; break; }; done
   [ "$N" ] || { T=$((${T:-0} + 1)); [ $T -gt 100 ] && exit 1; sleep 1; }
 done
-Xwayland :$N -geometry 1280x720 -noreset >/dev/null 2>&1 9>&- & X=$!
+Xwayland :$N -geometry $SIZE -noreset >/dev/null 2>&1 9>&- & X=$!
 trap 'kill $X 2>/dev/null' EXIT
 for _ in 1 2 3 4 5 6 7 8 9 10; do [ -S /tmp/.X11-unix/X$N ] && break; sleep 0.2; done
-DISPLAY=:$N timeout 50 tools/run --display-driver x11 --resolution 1280x720 --position 0,0 "$@"
+DISPLAY=:$N timeout ${LIMIT:-50} tools/run --display-driver x11 --resolution $SIZE --position 0,0 "$@"

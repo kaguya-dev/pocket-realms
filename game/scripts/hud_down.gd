@@ -6,6 +6,7 @@ var _note := HudArt.panel(HudPlate.Kind.NOTE, UiKit.CREAM, Vector2(26, 10))
 var _friends := UiKit.label("", 19)
 var _key_row := HBoxContainer.new()
 var _key_label := UiKit.label("", 19)
+var _press: Label
 var _shade := TextureRect.new()
 var _revive := 0.0
 var _drawn := -1.0
@@ -41,7 +42,8 @@ func _init() -> void:
 	_key_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_key_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_key_row.add_theme_constant_override("separation", 7)
-	_key_row.add_child(UiKit.label("Press", 19))
+	_press = UiKit.label("Press", 19)
+	_key_row.add_child(_press)
 	_key_row.add_child(HudKeycap.new("belt_4", 18))
 	_key_row.add_child(_key_label)
 	_key_row.add_child(IconView.new("consumable", "spare_key", 38))
@@ -74,6 +76,7 @@ func show_player(me: Player, world: Node) -> void:
 	else:
 		_friends.text = "Nobody is left standing, and you have no Spare Key."
 	_key_row.visible = keys > 0
+	_press.text = "Tap" if InputMode.is_touch() else "Press"
 	_key_label.text = tr("to use a Spare Key (you have %d)") % keys
 	# Measuring and drawing the note is slow, so only when it says something new.
 	var says := _friends.text + str(keys)

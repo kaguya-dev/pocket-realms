@@ -1,20 +1,16 @@
 extends CanvasLayer
 ## The game's own mouse pointer. Some desktops hide the system one while you type, and WASD is typing,
 ## so the game draws it: a wind-up arrow in menus, a glove over buttons, an aim ring in missions.
-## It also knows whether a gamepad or the mouse was used last (HudKeycap.pad), for everyone.
-
-signal device_changed
+## Gone while a gamepad or fingers are used (InputMode).
 
 const SIZES := {"small": 0.9, "normal": 1.2, "large": 1.7}
 const ABOVE_ALL := 2000            ## popups and tooltips sit on layer 1024
 const EDGE := 60.0                 ## a pointer that leaves from further inside was hidden, not moved out
-const PAD_WAIT := 400              ## a drifting stick can't take over from a mouse that just moved, in ms
 
 var art := PointerArt.new()
 var _inside := false
 var _pixel := Vector2.ZERO         ## where the last mouse event was, in window pixels, so a resize keeps it in place
 var _early := Vector2.ZERO         ## where the screen said the mouse was when this frame began
-var _moved_at := -PAD_WAIT
 var _holding := false              ## dragging something that isn't a control
 var _squash: Tween
 var _drawn := DisplayServer.get_name() != "headless"
@@ -47,16 +43,9 @@ func _notification(what: int) -> void:
 			_inside = view.grow(-EDGE).has_point(at())
 
 func _input(event: InputEvent) -> void:
-	var pad := event is InputEventJoypadButton
 	if event is InputEventMouse:
 		_inside = true
 		_pixel = get_viewport().get_screen_transform() * event.position
-		_moved_at = Time.get_ticks_msec()
-	elif event is InputEventJoypadMotion and absf(event.axis_value) > 0.4:
-		pad = Time.get_ticks_msec() - _moved_at > PAD_WAIT
-	if pad != HudKeycap.pad and (pad or event is InputEventKey or event is InputEventMouse):
-		HudKeycap.pad = pad
-		device_changed.emit()
 	if _drawn and event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		_press(event.pressed)
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -80,7 +69,7 @@ func _process(_delta: float) -> void:
 	var mode := Input.MOUSE_MODE_HIDDEN if ours else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != mode:
 		Input.mouse_mode = mode
-	art.visible = ours and not HudKeycap.pad
+	art.visible = ours and InputMode.is_mouse()
 	if art.visible:
 		art.show_kind(_kind(), _tint())
 

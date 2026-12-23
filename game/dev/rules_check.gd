@@ -265,7 +265,7 @@ func _going_down() -> void:
 	await wait(0.3)
 	ok(w.local_player().is_down(), "you go down at zero health")
 	Profile.data.consumables["spare_key"] = 1
-	w.local_player()._use_consumable("spare_key")
+	w.local_player()._use_consumable("spare_key", "belt_4")
 	await wait(0.3)
 	ok(not w.local_player().is_down() and Profile.count("spare_key") == 0, "a spare key winds you back up")
 	s.safe_until = 0.0

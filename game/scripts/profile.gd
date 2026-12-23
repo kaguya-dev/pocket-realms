@@ -172,7 +172,7 @@ func _process(delta: float) -> void:
 			flush()
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE or what == NOTIFICATION_CRASH:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE or what == NOTIFICATION_CRASH or what == NOTIFICATION_APPLICATION_PAUSED:
 		if _dirty > 0.0:
 			flush()
 

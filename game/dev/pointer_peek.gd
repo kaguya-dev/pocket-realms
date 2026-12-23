@@ -70,7 +70,7 @@ func _menu() -> void:
 	await _wait(0.5)
 	Input.parse_input_event(pad)
 	await _wait(0.2)
-	_expect(not Pointer.art.visible, "a gamepad hides it (pad=%s, mouse %d ms ago)" % [HudKeycap.pad, Time.get_ticks_msec() - Pointer._moved_at])
+	_expect(not Pointer.art.visible, "a gamepad hides it (now=%d)" % InputMode.now)
 	await _to(Vector2(600, 300))
 	_expect(Pointer.art.visible, "moving the mouse brings it back")
 	get_tree().root.propagate_notification(NOTIFICATION_WM_MOUSE_EXIT)

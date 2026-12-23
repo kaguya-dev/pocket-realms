@@ -13,6 +13,8 @@ const PRESETS := {
 	"medium": {"scale": 1.0, "shadows": 1, "smoothing": 1, "blur": false, "scenery": 0.65, "effects": 1.0},
 	"high": {"scale": 1.0, "shadows": 2, "smoothing": 3, "blur": true, "scenery": 1.0, "effects": 1.0},
 }
+## A phone packs so many pixels that nobody sees the difference, but its graphics chip does.
+const PHONE_SCALE := {"low": 0.6, "medium": 0.75, "high": 1.0}
 ## Allowed values: a list to pick from, or [lowest, highest] for the RANGES.
 const CHOICES := {"preset": ["low", "medium", "high", "custom"], "shadows": [0, 1, 2], "smoothing": [0, 1, 2, 3],
 	"fps_limit": [0, 30, 60, 120, 144, -1], "language": ["en", "pt_BR"], "world": GameData.WORLDS,
@@ -36,7 +38,7 @@ func _ready() -> void:
 	if "--portuguese" in OS.get_cmdline_user_args():      # for test pictures
 		_data.language = "pt_BR"
 	if _keep and not _load():
-		_data.merge(PRESETS[_data.preset], true)
+		_data.merge(_preset(_data.preset), true)
 		_adopt_old_volumes()
 		_dirty = 0.1
 	_apply_all()
@@ -49,7 +51,7 @@ func set_value(key: String, value: Variant) -> void:
 		return
 	_data[key] = value
 	if key == "preset":
-		_data.merge(PRESETS.get(value, {}), true)
+		_data.merge(_preset(value), true)
 	elif PRESETS.high.has(key):
 		_data.preset = "custom"
 	_dirty = 0.5             # a dragged slider changes many times a second
@@ -68,13 +70,21 @@ func set_value(key: String, value: Variant) -> void:
 # --- Keeping -------------------------------------------------------------------------
 
 func _defaults() -> Dictionary:
-	var out := {"v": 1, "preset": _fitting_preset() if _keep else "high", "fps_limit": 0, "vsync": true, "fullscreen": false, "show_fps": false, "pointer_size": "normal",
+	var out := {"v": 1, "preset": _fitting_preset() if _keep else "high", "fps_limit": 60 if Handheld.is_phone() else 0, "vsync": true, "fullscreen": false, "show_fps": false, "pointer_size": "normal",
 		"music": 0.7, "sfx": 0.9, "world": GameData.WORLDS[0], "language": "pt_BR" if _keep and OS.get_locale().begins_with("pt") else "en"}
-	out.merge(PRESETS[out.preset])
+	out.merge(_preset(out.preset))
+	return out
+
+func _preset(id: String) -> Dictionary:
+	var out: Dictionary = PRESETS.get(id, {}).duplicate()
+	if Handheld.is_phone() and PHONE_SCALE.has(id):
+		out.scale = PHONE_SCALE[id]
 	return out
 
 ## A guess from the graphics chip's kind and name; the player can always change it.
 func _fitting_preset() -> String:
+	if Handheld.is_phone():
+		return "low"
 	if RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_DISCRETE_GPU:
 		return "low"
 	var strong := RegEx.create_from_string("RTX ?(\\d0[6-9]0|A[4-6]000)|RX ?(6[6-9]|7[6-9]|90)\\d0")
@@ -125,6 +135,10 @@ func _exit_tree() -> void:
 	if _dirty > 0.0:
 		save()
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED and _dirty > 0.0:      # Android may never come back
+		save()
+
 func _process(delta: float) -> void:
 	if _dirty > 0.0:
 		_dirty -= delta
@@ -147,14 +161,14 @@ func _apply(key: String) -> void:
 		"language": TranslationServer.set_locale(_data.language)
 		"show_fps": _show_counter(_data.show_fps)
 		"fullscreen":
-			if _keep and DisplayServer.get_name() != "headless":
+			if _keep and DisplayServer.get_name() != "headless" and not Handheld.is_phone():
 				var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
 				if full != _data.fullscreen:
 					DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if _data.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 
 func _apply_picture() -> void:
 	var root := get_tree().root
-	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if _data.scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if _data.scale < 0.99 and full_renderer() else Viewport.SCALING_3D_MODE_BILINEAR
 	root.scaling_3d_scale = _data.scale
 	root.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][_data.smoothing]
 	root.msaa_2d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][_data.smoothing]
@@ -195,12 +209,16 @@ func _show_counter(on: bool) -> void:
 		_counter.get_parent().queue_free()
 		_counter = null
 
+## The Mobile renderer has no FSR and no contact shadows (SSAO).
+func full_renderer() -> bool:
+	return RenderingServer.get_current_rendering_method() == "forward_plus"
+
 # --- For scenes ----------------------------------------------------------------------
 
 ## Sets up the sky and sun of a scene.
 func dress_light(env: Environment, sun: DirectionalLight3D) -> void:
 	sun.shadow_enabled = _data.shadows > 0
-	env.ssao_enabled = _data.shadows == 2
+	env.ssao_enabled = _data.shadows == 2 and full_renderer()
 	env.glow_enabled = _data.effects >= 0.75
 
 ## Hides part of the grass or flowers, now and whenever the setting changes.
