@@ -34,7 +34,7 @@ func _set_grown(value: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var zoom := lerpf(0.98, 1.24, _grown)
+	var zoom := lerpf(0.98, 1.24, _grown) * minf(size.y / 140.0, 1.0)
 	var stand := Vector2(size.x / 2.0, size.y - 5.0)            # where it touches the plank
 	var put := Transform2D(0.0, Vector2.ONE * zoom, 0.0, stand - Vector2(0, 58) * zoom)
 	draw_set_transform_matrix(put)

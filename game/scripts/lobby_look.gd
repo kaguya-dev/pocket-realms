@@ -5,7 +5,13 @@ extends LobbyPage
 var _editor := LobbyEditor.new()
 
 func build_page() -> void:
-	tray.add_child(_editor)
+	var window := ScrollContainer.new()      # only moves when the screen is too short
+	window.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	window.follow_focus = true
+	tray.add_child(window)
+	LobbyKit.grow(_editor)
+	_editor.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	window.add_child(_editor)
 	_editor.picked.connect(Profile.set_look)
 	_editor.shuffled.connect(func(changes: Dictionary):
 		Profile.data.look.merge(changes, true)

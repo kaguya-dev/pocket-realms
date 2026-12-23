@@ -77,14 +77,31 @@ static func stat_lines(item: Dictionary, against: Variant = null, size := 18) ->
 		out.append(line)
 	return out
 
+static var _strong := {}
+static var _strong_for := 0
+
+## uid -> how much stronger, for everything in the bag that beats what you wear. Remembered until something changes.
+static func stronger() -> Dictionary:
+	var now := [Profile.loadout(), Profile.data.bag.map(func(i): return i.uid)].hash()
+	if now != _strong_for:
+		_strong_for = now
+		_strong = {}
+		for item in Profile.stronger():
+			_strong[item.uid] = Profile.gain(item)
+	return _strong
+
 ## A bag square. Everything on it is drawn, so 60 of them stay cheap.
+## Top left: a tick for what you wear, an arrow for what is stronger. Bottom left: a lock or a "new" dot.
 class Cell extends Button:
 	var item: Dictionary
 	var chosen := false:
 		set(value): chosen = value; queue_redraw()
-	var worn := false:
-		set(value): worn = value; _badge.visible = value
-	var _badge := Panel.new()
+	var better := false
+	var fresh := false
+	var _corner := Panel.new()
+	var _sign := LobbyGlyph.new("check", 16, Color.WHITE)
+	var _lock := Panel.new()
+	var _dot := Panel.new()
 
 	func _init(the_item: Dictionary, side: float) -> void:
 		item = the_item
@@ -98,20 +115,29 @@ class Cell extends Button:
 		var level := UiKit.sign_text(str(int(item.level)), 16)
 		level.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		level.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		LobbyKit.fill(self, level, Vector4(0, 0, 9, 5))
-		_badge.add_theme_stylebox_override("panel", UiKit.block(LobbyKit.GOOD, 12, 0, 3))
-		_badge.size = Vector2(26, 26)
-		_badge.position = Vector2(-3, -3)
-		_badge.visible = false
-		add_child(_badge)
-		LobbyKit.fill(_badge, LobbyGlyph.new("check", 16, Color.WHITE), Vector4(4, 4, 4, 4))
-		LobbyKit.ignore_mouse(_badge)
-		if Stats.likes(Profile.data["class"], item):
-			var love := LobbyGlyph.new("heart", 1, UiKit.CORAL)
-			var backing := LobbyGlyph.new("heart", 1, UiKit.INK)
-			LobbyKit.fill(self, backing, Vector4(side - 25, -5, -5, side - 25))
-			LobbyKit.fill(self, love, Vector4(side - 21, -1, -1, side - 21))
+		LobbyKit.fill(self, level, Vector4(0, 0, 7, 3))
+		_put(_corner, Vector2(-4, -4), 28, LobbyKit.GOOD)
+		LobbyKit.fill(_corner, _sign, Vector4(5, 4, 5, 6))
+		_put(_lock, Vector2(-4, side - 24), 28, UiKit.GOLD)
+		LobbyKit.fill(_lock, LobbyGlyph.new("lock", 16), Vector4(5, 4, 5, 6))
+		_put(_dot, Vector2(0, side - 18), 18, UiKit.CORAL)
 		UiKit.juice(self)
+
+	func _put(badge: Panel, at: Vector2, wide: float, color: Color) -> void:
+		badge.add_theme_stylebox_override("panel", UiKit.block(color, int(wide / 2.0), 0, 5))
+		badge.size = Vector2.ONE * wide
+		badge.position = at
+		badge.visible = false
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(badge)
+
+	func mark(worn: bool, stronger_one: bool) -> void:
+		better = stronger_one and not worn
+		_corner.visible = worn or better
+		_sign.kind = "check" if worn else "up"
+		_lock.visible = Profile.is_kept(item)
+		fresh = Profile.is_new(item)
+		_dot.visible = fresh and not _lock.visible
 
 	func _draw() -> void:
 		if chosen:
