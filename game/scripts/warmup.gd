@@ -17,7 +17,7 @@ static func mission(world: Node3D) -> void:
 	world.add_child(stage)
 	var cam := tree.root.get_camera_3d()
 	stage.global_position = cam.global_position - cam.global_basis.z * 14.0
-	_foes(stage)
+	_foes(stage, world.realm.plan.world)
 	_effects(stage)
 	for i in FRAMES:
 		await tree.process_frame
@@ -34,8 +34,8 @@ static func photos(tree: SceneTree) -> void:
 	while studio.busy():
 		await tree.process_frame
 
-static func _foes(stage: Node3D) -> void:
-	for kind in GameData.enemies():
+static func _foes(stage: Node3D, plan: Dictionary) -> void:
+	for kind: String in plan.kinds.values() + [plan.boss]:
 		var data: Dictionary = GameData.enemies()[kind]
 		if data.has("script"):
 			Toy.kept(data.script)
@@ -43,7 +43,9 @@ static func _foes(stage: Node3D) -> void:
 		stage.add_child(visual)
 		visual.setup(data.scene, [], Color(data.look.key))
 		FoeLook.dress(visual, data.look)
-		if kind == "boss":
+		if data.has("dress"):
+			load(data.dress).new(visual)       # foes and bosses built in code
+		elif kind == "boss":
 			BossLook.new(visual).set_ghost(true)
 		visual.loop("Idle_Combat")
 	var bar := MeshInstance3D.new()

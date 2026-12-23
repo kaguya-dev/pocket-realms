@@ -11,26 +11,6 @@ const FIGHTS := 4
 const JUMP := 7.5                        ## Spring Leap covers 6 m, plus a little sliding
 const SHAPES := ["round", "oval", "clover", "square", "star", "pebble"]
 
-const PALETTES := {
-	"meadow": {"grass": "7fc646", "lip": "a8e04c", "patch": "c4e070", "tuft": "b4e052", "path": "eabb7a", "soil": ["c98a4e", "b8743f"],
-		"leaves": ["ff7fa6", "ffb02e", "2fc49a", "8ed13f", "2fc49a"], "flowers": ["fff3b0", "ff7eb0"]},
-	"honey": {"grass": "d9b440", "lip": "f6d85c", "patch": "f0a94a", "tuft": "ffe27a", "path": "f3d6a0", "soil": ["c9764e", "a85c46"],
-		"leaves": ["ff7a3d", "e2574c", "ffb02e", "ff9a3d"], "flowers": ["fff6df", "e2574c"]},
-	"mint": {"grass": "43bd92", "lip": "86e6b4", "patch": "7ad69a", "tuft": "9ff0c0", "path": "f0cf96", "soil": ["b98a62", "a07058"],
-		"leaves": ["8f7be8", "2f9fd0", "ff8bb8", "b06fe0"], "flowers": ["ffffff", "ffd84a"]},
-	"blossom": {"grass": "a4cc58", "lip": "d2ea78", "patch": "c8dc7c", "tuft": "d6ee86", "path": "f8dcae", "soil": ["d08a70", "b56a66"],
-		"leaves": ["ff8fb4", "ffb0c8", "ff6f9c", "ff9a7a"], "flowers": ["ff7eb0", "ffffff"]},
-	"dusk": {"grass": "9a86d6", "lip": "c9b4f4", "patch": "b492e2", "tuft": "c8b4f6", "path": "f2c79c", "soil": ["8f6aa8", "7a5596"],
-		"leaves": ["ff6f8e", "ff9a5c", "e05a9c"], "flowers": ["ffd84a", "ff9ecb"]},
-}
-const LANDMARKS := {
-	"windmill": {"name": "Windmill Hill", "size": 2.5},
-	"blocks": {"name": "Building Block Yard", "size": 2.6},
-	"mushrooms": {"name": "Mushroom Ring", "size": 2.9},
-	"tower": {"name": "Broken Tower", "size": 2.8},
-	"camp": {"name": "Skeleton Camp", "size": 2.7},
-	"top": {"name": "Spinning Top Green", "size": 1.9},
-}
 ## One list per fight; each fight picks one entry per wave. m minion, r rogue, d mage, w warrior.
 const WAVES := [
 	[["mmmmm", "mmmmr"], ["mmmmmrr", "mmmmmmr"]],
@@ -39,8 +19,8 @@ const WAVES := [
 	[["mmmmmrrrr", "mmmmmmmdd"], ["wmmmmmddr", "mmmrrrrddd"], ["wwmmmmmmd", "wwmmmrrrd"]],
 ]
 const GUARDS := ["wmmmm", "wmmrr", "wmmdd"]
-const KINDS := {"m": "minion", "r": "rogue", "d": "mage", "w": "warrior"}
 
+var world: Dictionary       ## its look and names: data/worlds/<id>.json
 var rng := RandomNumberGenerator.new()
 var islands: Array = []
 var bridges: Array = []     ## {a, b, from, to, angle}: from/to are world positions
@@ -52,10 +32,11 @@ var rest := -1              ## island numbers
 var arena := -1
 var side := -1
 
-func _init(the_seed: int, only_main := false) -> void:
+func _init(the_seed: int, only_main := false, world_id := "forest") -> void:
+	world = GameData.world(world_id)
 	rng.seed = the_seed
 	if only_main:
-		_add_island("home", Vector3.ZERO, 13.0, "round", "meadow")
+		_add_island("home", Vector3.ZERO, 13.0, "round", world.main[0])
 	else:
 		var tries := 0
 		while not _lay_out(tries):
@@ -117,7 +98,7 @@ static func path_distance(island: Dictionary, p: Vector3) -> float:
 
 func _add_island(kind: String, center: Vector3, radius: float, shape: String, palette: String) -> Dictionary:
 	var island := {"index": islands.size(), "kind": kind, "center": center, "radius": radius, "shape": shape, "turn": rng.randf() * TAU,
-		"palette": palette, "landmark": "", "name": "", "exits": [], "paths": [], "solids": [], "loose": [], "keep": [], "lights": [], "arrivals": [],
+		"palette": palette, "colors": world.palettes[palette], "ground": world.ground, "landmark": "", "name": "", "exits": [], "paths": [], "solids": [], "loose": [], "keep": [], "lights": [], "arrivals": [],
 		"trees": [], "bushes": [], "rocks": [], "fences": [], "lamps": [], "pinwheels": [], "waves": []}
 	islands.append(island)
 	return island
@@ -127,8 +108,8 @@ func _lay_out(tries: int) -> bool:
 	islands.clear()
 	bridges.clear()
 	var shapes := _shuffled(SHAPES)
-	var marks := _shuffled(LANDMARKS.keys())
-	var colors := _shuffled(["meadow", "honey", "mint", "blossom"])
+	var marks := _shuffled(world.landmarks.keys())
+	var colors := _shuffled(world.main)
 	_add_island("start", Vector3.ZERO, 9.5, "round", colors[3])
 	var swing := 1.0 if rng.randf() < 0.5 else -1.0
 	for i in FIGHTS + 2:
@@ -140,16 +121,16 @@ func _lay_out(tries: int) -> bool:
 		if i < FIGHTS:
 			island = _add_island("fight", Vector3.ZERO, rng.randf_range(12.8, 15.2), shapes[i], colors[i])
 			island.landmark = marks[i]
-			island.name = LANDMARKS[marks[i]].name
+			island.name = world.landmarks[marks[i]].name
 			for options: Array in WAVES[i]:
 				island.waves.append(options[rng.randi() % options.size()])
 		elif i == FIGHTS:
-			island = _add_island("rest", Vector3.ZERO, 8.0, "round", "blossom" if colors[3] != "blossom" else "mint")
-			island.name = "Winding Rest"
+			island = _add_island("rest", Vector3.ZERO, 8.0, "round", world.rest[0] if colors[3] != world.rest[0] else world.rest[1])
+			island.name = world.rooms.rest
 			rest = island.index
 		else:
-			island = _add_island("arena", Vector3.ZERO, 17.5, "arena", "dusk")
-			island.name = "Grand Winder's Stage"
+			island = _add_island("arena", Vector3.ZERO, 17.5, "arena", world.arena)
+			island.name = world.rooms.arena
 			arena = island.index
 		_attach(islands[island.index - 1], island, UP + swing * bend)
 	if not _fits():
@@ -194,7 +175,7 @@ func _attach_side(host: Dictionary) -> bool:
 		if host.exits.any(func(e): return absf(angle_difference(e.angle, angle)) < 0.95):
 			continue
 		var island := _add_island("side", Vector3.ZERO, 8.4, "clover", _other_palette(host))
-		island.name = "Treasure Nook"
+		island.name = world.rooms.side
 		island.waves = [GUARDS[rng.randi() % GUARDS.size()]]
 		_attach(host, island, angle)
 		if _fits():
@@ -206,10 +187,10 @@ func _attach_side(host: Dictionary) -> bool:
 	return false
 
 func _other_palette(host: Dictionary) -> String:
-	for palette in ["honey", "mint", "blossom", "meadow"]:
+	for palette: String in world.main:
 		if palette != host.palette and palette != islands[0].palette:
 			return palette
-	return "meadow"
+	return world.main[0]
 
 func _fits() -> bool:
 	for a in islands:
@@ -337,7 +318,7 @@ func _place_landmark(island: Dictionary) -> void:
 		if gap > best_gap:
 			best_gap = gap
 			best = angle
-	var size: float = LANDMARKS[island.landmark].size
+	var size: float = world.landmarks[island.landmark].size
 	var p := rim(island, best) - toward(best) * (size + 2.4)
 	island.mark = p
 	island.solids.append(Vector3(p.x, p.z, size))
@@ -403,7 +384,7 @@ func _place_fences(island: Dictionary) -> void:
 					island.solids.append(Vector3(p.x, p.z, 0.3))
 
 func _place_trees(island: Dictionary) -> void:
-	var leaves: Array = PALETTES[island.palette].leaves
+	var leaves: Array = island.colors.leaves
 	var count := int(island.radius * 2.1)
 	for i in count:
 		var angle := wrapf(TAU * i / count + rng.randf_range(-0.12, 0.12), -PI, PI)

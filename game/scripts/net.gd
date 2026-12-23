@@ -13,7 +13,7 @@ signal join_failed(reason: String)
 signal notice(text: String)
 signal mission_over(victory: bool)
 
-const PROTOCOL := 3
+const PROTOCOL := 4
 const MAX_PLAYERS := 4
 const QUERY := "POCKET_REALMS?"
 const JOIN_TIMEOUT := 6.0
@@ -23,7 +23,7 @@ var DISCOVERY_PORT := 24566
 
 var players := {}            ## peer id -> {name, slot, ready, loadout}
 var phase := "lobby"         ## "lobby" or "mission"
-var mission := {"seed": 7, "difficulty": 0}
+var mission := {"seed": 7, "difficulty": 0, "world": "forest"}
 var games := {}              ## ip -> {name, players, max, v, seen}
 var world: Node = null       ## the running World, or null (always null in the lobby)
 var active := false
@@ -210,13 +210,14 @@ func _submit_ready(on: bool) -> void:
 		_sync_players.rpc(players)
 
 ## Host only: everyone leaves the lobby together.
-func start_mission(difficulty: int) -> void:
+func start_mission(difficulty: int, world_id := "forest") -> void:
 	if not is_host() or phase == "mission":
 		return
 	for id in players:
 		players[id].ready = false
 	_sync_players.rpc(players)
-	mission = {"seed": randi() % 100000, "difficulty": clampi(difficulty, 0, GameData.DIFFICULTIES.size() - 1)}
+	mission = {"seed": randi() % 100000, "difficulty": clampi(difficulty, 0, GameData.DIFFICULTIES.size() - 1),
+		"world": Autopilot.world_id if Autopilot.world_id != "" else world_id if world_id in GameData.WORLDS else "forest"}
 	phase = "mission"
 	_set_phase.rpc(phase, mission)
 	_enter_phase()

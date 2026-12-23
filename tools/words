@@ -3,15 +3,19 @@
 import glob, json, os, re
 os.chdir(os.path.join(os.path.dirname(__file__), "..", "game"))
 pt = json.load(open("data/pt_BR.json"))
+for f in glob.glob("data/pt/*.json"): pt.update(json.load(open(f)))
 code = re.compile(r"^(res://|user://|[a-z_0-9:.%/-]+$|[A-Z][A-Za-z0-9]+(_[A-Za-z0-9]+)+$|[0-9a-f]{6}$)")
 nodes = set("Idle Head Cape Hat Body ArmLeft ArmRight LegLeft LegRight Cloak Hood Player SFX Master Music".split())
 def missing(t): return len(t) > 1 and re.search("[A-Za-z]{2}", t) and t not in pt and not code.match(t) and t not in nodes and not re.fullmatch(r"(?:[A-Z][a-z]+){2,}(3D)?", t)
-for f in ("items", "abilities", "consumables", "classes", "enemies"):
+for f in ["items", "abilities", "consumables", "classes", "enemies"] + ["worlds/" + os.path.basename(w)[:-5] for w in glob.glob("data/worlds/*.json")]:
     def walk(o):
         if isinstance(o, dict):
             for k, v in o.items():
                 if k in ("name", "text") and isinstance(v, str):
                     if missing(v): print(f"data/{f}.json: {v}")
+                elif k == "rooms":
+                    for r in v.values():
+                        if missing(r): print(f"data/{f}.json: {r}")
                 else: walk(v)
         elif isinstance(o, list): [walk(v) for v in o]
     walk(json.load(open(f"data/{f}.json")))

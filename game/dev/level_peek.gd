@@ -14,7 +14,7 @@ func _ready() -> void:
 	Net.host()
 	for text in seeds:
 		await get_tree().create_timer(0.3).timeout
-		Net.mission = {"seed": int(text), "difficulty": 0}
+		Net.mission = {"seed": int(text), "difficulty": 0, "world": Autopilot.world_id if Autopilot.world_id else "forest"}
 		Net.phase = "mission"
 		var t0 := Time.get_ticks_msec()
 		Net._enter_phase()

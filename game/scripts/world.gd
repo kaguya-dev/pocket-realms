@@ -15,6 +15,7 @@ var camera := GameCamera.new()
 var hud := Hud.new()
 var ults := Ultimates.new()      ## the five ultimates
 var perks := Perks.new()         ## class perks that change the rules
+var twist: Node = null     ## the world's own trick, if it has one (data/worlds: scripts.twist)
 var level := 1             ## enemy and loot level
 var over := false
 
@@ -30,7 +31,7 @@ func _ready() -> void:
 	Toy.set_world_bend(true)
 	level = 1 + int(Net.mission.difficulty) * 3
 	add_child(realm)
-	realm.build(int(Net.mission.seed))
+	realm.build(int(Net.mission.seed), false, Net.mission.world)
 	realm.add_atmosphere()
 	add_child(camera)
 	ults.world = self
@@ -40,6 +41,10 @@ func _ready() -> void:
 	add_child(mission)
 	add_child(hud)
 	hud.setup(self)
+	if realm.plan.world.scripts.twist != "":
+		twist = load(realm.plan.world.scripts.twist).new()
+		twist.set("world", self)
+		add_child(twist)
 	Iris.open_on(self, Warmup.mission.bind(self))
 	Net.players_changed.connect(_match_players)
 	Net.notice.connect(hud.toast)
@@ -47,7 +52,7 @@ func _ready() -> void:
 	Profile.levelled_up.connect(func(_l): Sound.play("level_up"); hud.toast("Level up!"))
 	_match_players()
 	Net.world = self
-	Sound.music("forest")
+	Sound.music(realm.plan.world.music)
 	if Net.is_host():
 		mission.host_start.call_deferred()
 		_send_first_state.call_deferred()

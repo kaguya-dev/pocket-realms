@@ -3,6 +3,7 @@ class_name GameData
 
 const SLOT_COLORS: Array[Color] = [Color("4fc3f7"), Color("ff8a65"), Color("aed581"), Color("ce93d8")]
 const DIFFICULTIES := ["Cosy", "Lively", "Tricky", "Fierce", "Overwound"]
+const WORLDS: Array[String] = ["forest", "haunted", "future"]     # snow globes to choose from
 const BELT := ["oil_can", "firecracker", "candy", "spare_key"]   # consumables on keys 1-4
 
 static var _cache := {}
@@ -13,7 +14,17 @@ static func _load(file: String) -> Variant:
 	return _cache[file]
 
 static func heroes() -> Array: return _load("heroes.json")
-static func enemies() -> Dictionary: return _load("enemies.json")
+## Every world's enemies together. The order is the same on every PC; snapshots rely on it.
+static func enemies() -> Dictionary:
+	if not _cache.has("foes"):
+		var all: Dictionary = _load("enemies.json").duplicate()
+		for id in WORLDS:
+			all.merge(world(id).foes)
+		_cache.foes = all
+	return _cache.foes
+
+## One of WORLDS: names, colours, rooms, enemies and scripts.
+static func world(id: String) -> Dictionary: return _load("worlds/%s.json" % (id if id in WORLDS else WORLDS[0]))
 static func combat() -> Dictionary: return _load("combat.json")
 static func item_rules() -> Dictionary: return _load("items.json")
 static func items() -> Dictionary: return item_rules().items

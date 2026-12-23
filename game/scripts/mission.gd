@@ -1,6 +1,6 @@
 class_name Mission
 extends Node3D
-## Runs the "Floating Forest" mission: fights, gates, chests, checkpoint and boss.
+## Runs a mission, the same way in every world: fights, gates, chests, checkpoint and boss.
 ## The host decides everything in _host_tick; `state` is plain data that is sent to everyone
 ## whenever it changes, and is enough on its own for a player who joins midway.
 
@@ -47,10 +47,10 @@ func setup(the_world: Node) -> void:
 	world = the_world
 	plan = world.realm.plan
 	for info in plan.gates:
-		_gates.append(LevelGate.new(info))
+		_gates.append(LevelGate.new(info, plan.world.gate))
 		add_child(_gates[-1])
 	for info in plan.chests:
-		_chests.append(LevelChest.new(info))
+		_chests.append(LevelChest.new(info, plan.world.chest))
 		add_child(_chests[-1])
 	for info in plan.crates:
 		_crates.append(LevelCrate.new(info))
@@ -207,7 +207,7 @@ func _show_state(instant: bool) -> void:
 			_crates[i].smash(instant)
 	if state.boss != -1 and not _boss_music:
 		_boss_music = true
-		Sound.music("boss")
+		Sound.music(plan.world.boss_music)
 
 func _celebrate(island: int) -> void:
 	world.hud.toast(tr("%s is clear!") % tr(plan.islands[island].name))
@@ -423,10 +423,10 @@ func _next_wave(pause: float) -> void:
 func _wave_kinds(letters: String) -> Array:
 	var kinds := []
 	for c in letters:
-		kinds.append(LevelPlan.KINDS[c])
+		kinds.append(plan.world.kinds[c])
 	var extra := roundi(kinds.size() * 0.3 * (world.sheets.size() - 1))
 	for i in extra:
-		kinds.append("rogue" if i % 3 == 2 else "minion")
+		kinds.append(plan.world.kinds.r if i % 3 == 2 else plan.world.kinds.m)
 	return kinds
 
 func _release_foes(delta: float) -> void:
@@ -512,7 +512,7 @@ func _unstick(group: Dictionary, island: int) -> void:
 		var target: Dictionary = world.host_nearest_target(pos)
 		var far: bool = target.is_empty() or pos.distance_to(target.pos) > 5.0
 		var lost: bool = not plan.inside(island, pos, -0.5)
-		if (lost and was[2] > 3.0) or (far and was[2] > (14.0 if foe.kind == "mage" else 7.0)):
+		if (lost and was[2] > 3.0) or (far and was[2] > (14.0 if foe.kind == plan.world.kinds.d else 7.0)):
 			var spot := _foe_spot(island)
 			Net.world_event.rpc("mission_foe", [spot])
 			foe.global_position = spot + Vector3.UP * 0.1
@@ -522,7 +522,7 @@ func _unstick(group: Dictionary, island: int) -> void:
 
 func _call_boss() -> void:
 	Net.world_event.rpc("mission_foe", [plan.boss_spot])
-	var boss: Enemy = world.spawn_enemy("boss", plan.boss_spot + Vector3.UP * 0.1)
+	var boss: Enemy = world.spawn_enemy(plan.world.boss, plan.boss_spot + Vector3.UP * 0.1)
 	state.boss = boss.id
 	_say("Defeat %s", [boss.data.name])
 	_send()

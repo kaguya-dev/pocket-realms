@@ -38,13 +38,15 @@ func expect(ok: bool, what: String) -> bool:
 		print("FAIL  ", what)
 	return ok
 
+func _world_id() -> String: return Autopilot.world_id if Autopilot.world_id else "forest"
+
 # --- Layout --------------------------------------------------------------------------------
 
 func _check_layout(the_seed: int) -> int:
 	var began := Time.get_ticks_msec()
 	var realm := Realm.new()
 	add_child(realm)
-	realm.build(the_seed)
+	realm.build(the_seed, false, _world_id())
 	var took := Time.get_ticks_msec() - began
 	var plan := realm.plan
 	var crates := []
@@ -133,9 +135,9 @@ func _is_clear(pos: Vector3, radius: float) -> bool:
 func _check_variety() -> void:
 	var looks := {}
 	for i in 12:
-		var plan := LevelPlan.new(i)
+		var plan := LevelPlan.new(i, false, _world_id())
 		looks[str(plan.islands.map(func(island): return [island.shape, island.landmark, island.center.snappedf(4.0)]))] = true
-		expect(str(LevelPlan.new(i).islands) == str(plan.islands), "seed %d gives the same level twice" % i)
+		expect(str(LevelPlan.new(i, false, _world_id()).islands) == str(plan.islands), "seed %d gives the same level twice" % i)
 	expect(looks.size() == 12, "seeds look different")
 
 # --- Gates ------------------------------------------------------------------------------------

@@ -23,7 +23,7 @@ func _init(the_realm: Realm, the_seed: int) -> void:
 
 func dress(island: Dictionary) -> void:
 	_batches.clear()
-	var colors: Dictionary = LevelPlan.PALETTES[island.palette]
+	var colors: Dictionary = island.colors
 	for tree in island.trees:
 		_batch(_tree_mesh(tree.look, Color(tree.leaves)), _stand(tree.pos, tree.yaw, tree.size))
 	for rock in island.rocks:
@@ -78,7 +78,9 @@ func _flush(island: Dictionary, shadows: bool) -> void:
 
 static var _made := {}      # meshes are the same in every level, so keep them
 
-static func _once(key: Variant, build: Callable) -> Mesh:
+## `key` only has to be unique within one world.
+func _once(key: Variant, build: Callable) -> Mesh:
+	key = [realm.world_id, key]
 	if not _made.has(key):
 		_made[key] = build.call()
 	return _made[key]
@@ -407,7 +409,7 @@ func islet(pos: Vector3, colors: Dictionary) -> void:
 	realm.add_child(root)
 	var size := rng.randf_range(2.0, 3.4)
 	var grass := Color(colors.grass)
-	LevelKit.new().lathe([[0.1, -size * 1.7, Color("6c4c86")], [size * 0.45, -size * 1.1, Color("8a5a86")], [size * 0.8, -size * 0.5, Color(colors.soil[0])],
+	LevelKit.new().lathe([[0.1, -size * 1.7, Color(realm.plan.world.ground.rock[2])], [size * 0.45, -size * 1.1, Color(realm.plan.world.ground.rock[1])], [size * 0.8, -size * 0.5, Color(colors.soil[0])],
 		[size * 0.97, -0.3, Color(colors.lip)], [size, 0.0, grass], [0.0, 0.0, grass]], 11).node(root)
 	if rng.randf() < 0.45:
 		var home: Node3D = load("res://assets/props/building_home_%s_red.gltf" % ["A", "B"][rng.randi() % 2]).instantiate()

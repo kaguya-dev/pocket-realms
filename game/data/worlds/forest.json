@@ -1,0 +1,214 @@
+{
+	"name": "The Floating Forest",
+	"text": "Find and beat The Grand Winder.",
+	"boss": "boss",
+	"music": "forest",
+	"boss_music": "boss",
+	"accent": "7fc646",
+	"main": [
+		"meadow",
+		"honey",
+		"mint",
+		"blossom"
+	],
+	"rest": [
+		"blossom",
+		"mint"
+	],
+	"arena": "dusk",
+	"rooms": {
+		"rest": "Winding Rest",
+		"arena": "Grand Winder's Stage",
+		"side": "Treasure Nook"
+	},
+	"kinds": {
+		"m": "minion",
+		"r": "rogue",
+		"d": "mage",
+		"w": "warrior"
+	},
+	"landmarks": {
+		"windmill": {
+			"name": "Windmill Hill",
+			"size": 2.5
+		},
+		"blocks": {
+			"name": "Building Block Yard",
+			"size": 2.6
+		},
+		"mushrooms": {
+			"name": "Mushroom Ring",
+			"size": 2.9
+		},
+		"tower": {
+			"name": "Broken Tower",
+			"size": 2.8
+		},
+		"camp": {
+			"name": "Skeleton Camp",
+			"size": 2.7
+		},
+		"top": {
+			"name": "Spinning Top Green",
+			"size": 1.9
+		}
+	},
+	"palettes": {
+		"meadow": {
+			"grass": "7fc646",
+			"lip": "a8e04c",
+			"patch": "c4e070",
+			"tuft": "b4e052",
+			"path": "eabb7a",
+			"soil": [
+				"c98a4e",
+				"b8743f"
+			],
+			"leaves": [
+				"ff7fa6",
+				"ffb02e",
+				"2fc49a",
+				"8ed13f",
+				"2fc49a"
+			],
+			"flowers": [
+				"fff3b0",
+				"ff7eb0"
+			]
+		},
+		"honey": {
+			"grass": "d9b440",
+			"lip": "f6d85c",
+			"patch": "f0a94a",
+			"tuft": "ffe27a",
+			"path": "f3d6a0",
+			"soil": [
+				"c9764e",
+				"a85c46"
+			],
+			"leaves": [
+				"ff7a3d",
+				"e2574c",
+				"ffb02e",
+				"ff9a3d"
+			],
+			"flowers": [
+				"fff6df",
+				"e2574c"
+			]
+		},
+		"mint": {
+			"grass": "43bd92",
+			"lip": "86e6b4",
+			"patch": "7ad69a",
+			"tuft": "9ff0c0",
+			"path": "f0cf96",
+			"soil": [
+				"b98a62",
+				"a07058"
+			],
+			"leaves": [
+				"8f7be8",
+				"2f9fd0",
+				"ff8bb8",
+				"b06fe0"
+			],
+			"flowers": [
+				"ffffff",
+				"ffd84a"
+			]
+		},
+		"blossom": {
+			"grass": "a4cc58",
+			"lip": "d2ea78",
+			"patch": "c8dc7c",
+			"tuft": "d6ee86",
+			"path": "f8dcae",
+			"soil": [
+				"d08a70",
+				"b56a66"
+			],
+			"leaves": [
+				"ff8fb4",
+				"ffb0c8",
+				"ff6f9c",
+				"ff9a7a"
+			],
+			"flowers": [
+				"ff7eb0",
+				"ffffff"
+			]
+		},
+		"dusk": {
+			"grass": "9a86d6",
+			"lip": "c9b4f4",
+			"patch": "b492e2",
+			"tuft": "c8b4f6",
+			"path": "f2c79c",
+			"soil": [
+				"8f6aa8",
+				"7a5596"
+			],
+			"leaves": [
+				"ff6f8e",
+				"ff9a5c",
+				"e05a9c"
+			],
+			"flowers": [
+				"ffd84a",
+				"ff9ecb"
+			]
+		}
+	},
+	"ground": {
+		"rock": [
+			"a9677a",
+			"8a5a86",
+			"6c4c86",
+			"513f7a"
+		],
+		"cool": [
+			0.8,
+			0.9,
+			0.98
+		],
+		"warm": [
+			1.12,
+			1.05,
+			0.86
+		],
+		"rim": [
+			1.18,
+			1.14,
+			0.9
+		],
+		"shade": [
+			0.34,
+			0.36,
+			0.66
+		],
+		"glow": [
+			1.75,
+			1.35,
+			0.85
+		]
+	},
+	"gate": {
+		"foot": "8a5a86",
+		"light": "fff0d2",
+		"stripe": "d9573f",
+		"cap": "ffc53d",
+		"ball": "ff7eb0"
+	},
+	"chest": {
+		"plain": "2bb8ae",
+		"grand": "a24fd0",
+		"trim": "ffc53d"
+	},
+	"scripts": {
+		"dressing": "res://scripts/level_dressing.gd",
+		"sky": "res://scripts/level_sky.gd",
+		"twist": ""
+	},
+	"foes": {}
+}

@@ -33,7 +33,7 @@ func _ready() -> void:
 	Engine.time_scale = 10.0
 	Engine.max_fps = 0
 	Engine.max_physics_steps_per_frame = 30
-	for kind in ["minion", "rogue", "mage", "warrior"]:
+	for kind: String in world.realm.plan.world.kinds.values():
 		await _hits_a_standing_player(kind)
 		await _misses_a_moving_player(kind)
 	await _nobody_falls()
@@ -130,7 +130,7 @@ func _nobody_falls() -> void:
 	await _reset()
 	sheet().safe_until = INF
 	for i in 12:
-		world.spawn_enemy(["minion", "rogue", "mage", "warrior"][i % 4], CENTER + Vector3(5, 0, 0).rotated(Vector3.UP, i * TAU / 12))
+		world.spawn_enemy(world.realm.plan.world.kinds.values()[i % 4], CENTER + Vector3(5, 0, 0).rotated(Vector3.UP, i * TAU / 12))
 	var angle := [0.0]
 	_walk = func(delta: float):
 		angle[0] += delta * RUN / 12.5
@@ -149,7 +149,7 @@ func _nobody_falls() -> void:
 func _boss() -> void:
 	await _reset(CENTER + Vector3(0, 0, 8))
 	sheet().safe_until = INF
-	var boss = world.spawn_enemy("boss", CENTER)
+	var boss = world.spawn_enemy(world.realm.plan.world.boss, CENTER)
 	world.host_strike(boss, 500.0, 1, Vector3.ZERO)
 	check(boss.hp == boss.max_hp, "boss can't be hurt while he arrives")
 	var moves := {}

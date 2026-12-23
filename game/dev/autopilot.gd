@@ -8,6 +8,7 @@ extends Node
 var active := false
 var role := ""
 var shots := ""
+var world_id := ""        ## --world=haunted plays every mission there
 var hero := 0
 var called := "Player"
 var failures := 0
@@ -16,6 +17,7 @@ func _enter_tree() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var value := arg.get_slice("=", 1)
 		if arg.begins_with("--autopilot="): role = value
+		elif arg.begins_with("--world="): world_id = value
 		elif arg.begins_with("--shots="): shots = value
 		elif arg.begins_with("--name="): called = value
 		elif arg.begins_with("--hero="): hero = int(value)

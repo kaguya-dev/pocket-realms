@@ -160,7 +160,7 @@ func _mission() -> void:
 
 func _strike_all() -> void:
 	for foe: Enemy in Net.world.enemies.values():
-		if not foe.is_dead() and foe.kind != "boss":
+		if not foe.is_dead() and foe.kind != Net.world.realm.plan.world.boss:
 			Net.world.host_strike(foe, 9999.0, 1, Vector3.RIGHT)
 
 func _kinds() -> void:

@@ -43,7 +43,7 @@ func add_to(parent: Node3D) -> void:
 	mat.set_shader_parameter("vertex_tint", true)
 	mat.set_shader_parameter("rim", 0.15)
 	mat.set_shader_parameter("has_baked", true)
-	mat.set_shader_parameter("path_color", Color(LevelPlan.PALETTES[island.palette].path))
+	mat.set_shader_parameter("path_color", Color(island.colors.path))
 	mat.set_shader_parameter("baked", ImageTexture.create_from_image(_image))
 	mesh.surface_set_material(0, mat)
 	LevelKit.place(parent, mesh, island.center)
@@ -70,7 +70,7 @@ func add_to(parent: Node3D) -> void:
 # --- Mesh ------------------------------------------------------------------------------
 
 func _build_mesh() -> void:
-	var colors: Dictionary = LevelPlan.PALETTES[island.palette]
+	var colors: Dictionary = island.colors
 	var seg := 48 if island.radius < 10.0 else 64
 	var rings := 8 if island.radius < 10.0 else 11
 	var grass := Color(colors.grass)
@@ -83,7 +83,7 @@ func _build_mesh() -> void:
 	# Sides: a grass lip that drips like icing, soil, then rock narrowing to a point.
 	var lip := Color(colors.lip)
 	var layers := [[0.0, 1.0, lip], [-0.28, 1.03, lip], [-0.6, 1.035, lip.darkened(0.16)], [-0.7, 0.975, Color(colors.soil[0])],
-		[-1.9, 0.94, Color(colors.soil[1])], [-3.3, 0.8, Color("a9677a")], [-5.5, 0.58, Color("8a5a86")], [-8.0, 0.32, Color("6c4c86")], [-11.0, 0.04, Color("513f7a")]]
+		[-1.9, 0.94, Color(colors.soil[1])], [-3.3, 0.8, Color(island.ground.rock[0])], [-5.5, 0.58, Color(island.ground.rock[1])], [-8.0, 0.32, Color(island.ground.rock[2])], [-11.0, 0.04, Color(island.ground.rock[3])]]
 	var deep := clampf(island.radius / 13.0, 0.75, 1.15)
 	var points := []
 	for l in layers.size():
@@ -143,11 +143,17 @@ func _paint() -> void:
 	var r: float = island.radius
 	var size := int(clampf(r * 20.0, 160.0, 336.0))
 	var texel := r * SPAN / size
-	var colors: Dictionary = LevelPlan.PALETTES[island.palette]
+	var colors: Dictionary = island.colors
 	# The texture multiplies the grass, so a patch is stored as "how to get there from grass".
 	var grass := Color(colors.grass).srgb_to_linear()
 	var other := Color(colors.patch).srgb_to_linear()
 	var patch := Color(other.r / grass.r, other.g / grass.g, other.b / grass.b)
+	var tones := ["cool", "warm", "rim", "shade", "glow"].map(func(k): return Color(island.ground[k][0], island.ground[k][1], island.ground[k][2]))
+	var cool: Color = tones[0]
+	var sunny: Color = tones[1]
+	var bright: Color = tones[2]
+	var dark: Color = tones[3]
+	var lamplight: Color = tones[4]
 	var shade := _stamp(size, texel, _shadow_spots(), 1.0)
 	var glow := _stamp(size, texel, island.lights, 1.0)
 	var path := _stamp_paths(size, texel)
@@ -170,15 +176,15 @@ func _paint() -> void:
 			var wobble := _noise.get_noise_2d(px * 3.0, pz * 3.0)
 			var warm := smoothstep(-0.15, 0.35, _noise.get_noise_2d(px * 0.8 + 40.0, pz * 0.8))
 			var worn := smoothstep(0.35, 0.65, path[i] + wobble * rough)
-			var light := Color(0.80, 0.90, 0.98).lerp(Color(1.12, 1.05, 0.86), warm)
+			var light := cool.lerp(sunny, warm)
 			# Two-tone patches with a clear edge, as if dabbed on with a wide brush.
 			var dab := smoothstep(0.10, 0.15, _noise.get_noise_2d(px * 1.5 - 90.0, pz * 1.5) + wobble * 0.12) * 0.55 * (1.0 - worn)
 			light = light * Color.WHITE.lerp(patch, dab)
-			light = light.lerp(Color(1.18, 1.14, 0.90), smoothstep(0.9, 1.0, out) * 0.7)
+			light = light.lerp(bright, smoothstep(0.9, 1.0, out) * 0.7)
 			# A darker line where the path meets the grass.
 			light = light * (1.0 - 0.22 * smoothstep(0.05, 0.4, worn) * smoothstep(0.95, 0.6, worn))
-			light = light.lerp(Color(0.34, 0.36, 0.66), shade[i] * 0.9)
-			light = light.lerp(Color(1.75, 1.35, 0.85), glow[i] * 0.55)
+			light = light.lerp(dark, shade[i] * 0.9)
+			light = light.lerp(lamplight, glow[i] * 0.55)
 			data[i * 4] = clampi(int(light.r * 127.5), 0, 255)
 			data[i * 4 + 1] = clampi(int(light.g * 127.5), 0, 255)
 			data[i * 4 + 2] = clampi(int(light.b * 127.5), 0, 255)

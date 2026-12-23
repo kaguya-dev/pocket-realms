@@ -9,13 +9,14 @@ var _lock: MeshInstance3D
 var _body := Node3D.new()
 var _wait := 0.0
 
-func _init(info: Dictionary) -> void:
+## colors: the "chest" part of data/worlds/<id>.json.
+func _init(info: Dictionary, colors: Dictionary) -> void:
 	position = info.pos
 	rotation.y = info.yaw
 	scale = Vector3.ONE * (1.45 if info.grand else 1.0)
 	add_child(_body)
-	var wood := Color("a24fd0") if info.grand else Color("2bb8ae")
-	var gold := Color("ffc53d")
+	var wood := Color(colors.grand if info.grand else colors.plain)
+	var gold := Color(colors.trim)
 	var box := LevelKit.new().box(Vector3(1.36, 0.62, 0.92), Vector3(0, 0.33, 0), wood, 0.05).box(Vector3(1.46, 0.14, 1.0), Vector3(0, 0.6, 0), gold, 0.04)
 	var top := LevelKit.new()
 	for x: float in [-0.5, 0.5]:
