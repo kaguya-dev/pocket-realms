@@ -220,7 +220,7 @@ func fit_touch(ult_at: Vector2, ult_radius: float) -> void:
 	var beside := ult_at.y - ult_radius < 395.0
 	for part: Control in [_toasts, _news]:
 		part.reparent(_feed, false)
-	_feed.position = Vector2((ult_at.x - ult_radius - 14.0 if beside else _frame.size.x - EDGE) - _feed.size.x, 190.0)
+	_feed.position = Vector2((ult_at.x - ult_radius - 14.0 if beside else _frame.size.x - EDGE) - _feed.size.x, 212.0)
 
 func _shift_signs(by: float) -> void:
 	for part: Control in [_waiting, _goal, _boss]:
