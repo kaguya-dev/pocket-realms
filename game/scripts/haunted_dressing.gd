@@ -56,7 +56,7 @@ static func haze(color: Color, strength: float, facing := false, drift := 0.0, f
 func _light_haze(island: Dictionary) -> void:
 	var before := realm.get_child_count()
 	for lamp: Vector3 in island.lamps:
-		_batch(haze(Color("ff9a3d"), 0.34), _stand(lamp + Vector3.UP * 0.05, 0.0, 3.3))
+		_batch(haze(Color("ff9a3d"), 0.6), _stand(lamp + Vector3.UP * 0.05, 0.0, 3.6))
 		_batch(haze(Color("ff9a3d"), 0.5, true, 0.0, 0.08), _stand(lamp + _lantern_spot(), 0.0, 1.0))
 	# Mist creeps along the rim and stays out of the middle, where the fighting is.
 	var count := int(island.radius * 1.5)
@@ -479,7 +479,7 @@ func _sweets(island: Dictionary) -> void:
 		var swirl := [Color("ff7eb0"), BONE]
 		kit.at(Vector3(0, 0.95, 0), Basis(Vector3.RIGHT, PI / 2.0)).lathe([[0.0, -0.07, swirl], [0.3, -0.05, swirl], [0.34, 0.0, swirl], [0.3, 0.05, swirl], [0.0, 0.07, swirl]], 12)
 		return kit.mesh())
-	for i in 60:
+	for i in 42:
 		var p := LevelPlan.rim(island, rng.randf() * TAU, rng.randf_range(0.45, 0.93))
 		if not LevelPlan.is_clear(island, p, 0.3, true):
 			continue
@@ -583,7 +583,7 @@ func _mark_graveyard(pos: Vector3) -> void:
 	for x: float in [-0.16, 0.0, 0.16]:
 		kit.box(Vector3(0.05, 1.1, 0.05), Vector3(x, 0.88, 0.86), IRON, 0.01)
 	# Headstones in two crooked rows, each with its mound.
-	var stones := [["Just\nnapping", -1.85, -0.2, 0.12], ["Out of\nbatteries", -1.05, 1.35, -0.07], ["Be right\nback", 0.75, 1.5, 0.08], ["Boo!", 2.05, 0.3, -0.13]]
+	var stones := [["Just\nnapping", -1.85, -0.2, 0.12], ["Out of\nbatteries", -1.2, 1.35, -0.07], ["Be right\nback", 0.9, 1.5, 0.08], ["Boo!", 2.05, 0.3, -0.13]]
 	for info in stones:
 		var turn := Basis(Vector3.BACK, info[3]) * Basis(Vector3.RIGHT, -0.12)
 		var at := Vector3(info[1], 0, info[2])
@@ -698,19 +698,19 @@ func _mark_carousel(pos: Vector3) -> void:
 	var stripes := [Color("8a62d0"), BONE]
 	var kit := LevelKit.new()
 	var glowing := LevelKit.new()
-	kit.lathe([[2.6, 0.4, Color("7fb8d8")], [2.6, 0.52, Color("9fd0e8")], [0.7, 0.54, Color("9fd0e8")], [0.6, 0.7, GOLD], [0.45, 0.9, stripes], [0.45, 3.2, stripes], [0.8, 3.4, GOLD]], 16)
-	kit.lathe([[2.95, 3.35, PUMPKIN], [2.95, 3.6, stripes], [1.7, 4.3, stripes], [0.55, 4.9, GOLD], [0.4, 5.05, GOLD], [0.0, 5.6, GOLD]], 16)
-	kit.lathe([[0.0, 3.36, PLUM], [2.95, 3.35, PLUM]], 16)
+	kit.lathe([[2.6, 0.4, Color("7fb8d8")], [2.6, 0.52, Color("9fd0e8")], [0.7, 0.54, Color("9fd0e8")], [0.6, 0.7, GOLD], [0.45, 0.9, stripes], [0.45, 3.6, stripes], [0.8, 3.8, GOLD]], 16)
+	kit.lathe([[2.35, 3.75, PUMPKIN], [2.35, 3.98, stripes], [1.35, 4.6, stripes], [0.5, 5.1, GOLD], [0.36, 5.25, GOLD], [0.0, 5.75, GOLD]], 16)
+	kit.lathe([[0.0, 3.76, PLUM], [2.35, 3.75, PLUM]], 16)
 	for i in 16:
 		var way := LevelPlan.toward(TAU * (i + 0.5) / 16.0)
-		var across := way.cross(Vector3.UP) * 0.55
-		kit.tri(way * 2.9 - across + Vector3.UP * 3.38, way * 2.9 + across + Vector3.UP * 3.38, way * 2.95 + Vector3.UP * 2.95, stripes[i % 2], way)
+		var across := way.cross(Vector3.UP) * 0.44
+		kit.tri(way * 2.31 - across + Vector3.UP * 3.78, way * 2.31 + across + Vector3.UP * 3.78, way * 2.35 + Vector3.UP * 3.42, stripes[i % 2], way)
 		if i % 2 == 0:
-			glowing.ball(0.1, way * 2.97 + Vector3.UP * 3.5, FLAME, 5)
+			glowing.ball(0.1, way * 2.37 + Vector3.UP * 3.88, FLAME, 5)
 	LevelKit.place(ride, _lit(kit, glowing, LevelKit.tinted(true), 1.4))
 	var horse := _once("horse", _horse)
 	for i in 5:
-		var spoke := LevelKit.place(ride, horse, LevelPlan.toward(TAU * i / 5.0) * 1.8 + Vector3.UP * 1.15)
+		var spoke := LevelKit.place(ride, horse, LevelPlan.toward(TAU * i / 5.0) * 1.8 + Vector3.UP * 1.2)
 		spoke.rotation.y = TAU * i / 5.0 + PI / 2.0
 		realm.bob(spoke, 0.22)
 	_halo(root, Vector3(0, 0.6, 0), 4.0, Color("8fd0ff"), 0.3, false)
@@ -732,7 +732,7 @@ func _horse() -> Mesh:
 		kit.ball(0.11, Vector3(0, 0.78 - i * 0.16, 0.5 - i * 0.07), LILAC, 5)
 	_limb(kit, [Vector3(0, 0.12, -0.46), Vector3(0, 0.2, -0.72), Vector3(0, -0.1, -0.86), Vector3(0, -0.36, -0.78)], 0.11, 0.03, LILAC, 5)
 	kit.box(Vector3(0.62, 0.1, 0.42), Vector3(0, 0.29, -0.03), Color("ff7eb0"), 0.03)
-	kit.lathe([[0.045, -0.75, GOLD], [0.045, 2.3, GOLD]], 5)
+	kit.lathe([[0.045, -0.75, GOLD], [0.045, 2.6, GOLD]], 5)
 	return kit.mesh(LevelKit.tinted(true, 0.0, 0.25))
 
 # --- The island in the globe ---------------------------------------------------------------------------------
