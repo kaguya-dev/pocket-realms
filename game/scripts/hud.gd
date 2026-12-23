@@ -203,6 +203,7 @@ func input_mode_changed() -> void:
 		_narrow = false
 		_boss.long = HudBoss.LONG
 		_shift_signs(0.0)
+	_fit_friends()
 	var me: Player = world.local_player()
 	if me:
 		me.touch_aim = _touch.aim if _touch else Callable()
@@ -312,6 +313,13 @@ func refresh_party() -> void:
 				input_mode_changed()
 		else:
 			_friends.add_child(HudFriend.new(id, Net.players[id]))
+	_fit_friends()
+
+## A long list shrinks, so it ends above the map, or above the left thumb.
+func _fit_friends() -> void:
+	var tall := (Net.players.size() - 1) * 64.0
+	var room := (_frame.size.y * 0.6 if _touch else mini.position.y - 8.0) - _friends.position.y
+	_friends.scale = Vector2.ONE * minf(1.0, room / maxf(tall, 1.0))
 
 func _process(delta: float) -> void:
 	for friend: HudFriend in _friends.get_children():

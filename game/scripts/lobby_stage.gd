@@ -5,6 +5,8 @@ extends Node3D
 const GAP := 2.9
 const STAND := 0.62            ## height of a stand
 const PARTY_WIDTH := 12.1      ## stands and name plates of four friends
+const WIDE_GAP := 2.4          ## with more than four they stand closer
+const WIDE_WIDTH := 15.4
 
 var cam := LobbyCamera.new()
 var _toys := {}           ## slot -> {visual, key: what it was built from}
@@ -15,6 +17,8 @@ var _little := WorldGlobe.new(0.115)
 var _swirl: CPUParticles3D
 var _wanted := ""         ## the world in the globe, or on its way there
 var _me := 0
+var _wide := false        ## six stands instead of four
+var _close := false
 var _turn := 0.0          ## extra turn of your own toy, from dragging
 var _facing := 0.0
 var _look_back := false
@@ -33,11 +37,28 @@ func _ready() -> void:
 	cam.now.height = 13.0       # drifts in when the lobby opens
 
 func spot(slot: int) -> Vector3:
+	if _wide:
+		return Vector3((slot - 2.5) * WIDE_GAP, 0, 0.6 if slot % 2 else 0.0)
 	return Vector3((slot - 1.5) * GAP, 0, 0.55 if slot in [1, 2] else 0.0)
 
 # --- Characters ----------------------------------------------------------------------
 
+## Four stands, or all six once the fourth friend is here.
+func has_stand(slot: int) -> bool: return _wide or slot < 4
+
+func is_wide() -> bool: return _wide
+
+func _make_room(wide: bool) -> void:
+	if wide == _wide:
+		return
+	_wide = wide
+	for slot in _stands.size():
+		_stands[slot].visible = has_stand(slot)
+		_stands[slot].create_tween().tween_property(_stands[slot], "position", spot(slot), 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	view(_close, _free)
+
 func show_party(players: Dictionary, my_id: int) -> void:
+	_make_room(players.size() >= 4 or players.values().any(func(p): return p.slot >= 4))
 	var seen := []
 	for id in players:
 		var p: Dictionary = players[id]
@@ -118,10 +139,11 @@ func view(close: bool, free: float) -> void:
 	_turn = 0.0
 	_look_back = false
 	_free = free
+	_close = close
 	if close:
 		frame("whole")
 	else:
-		cam.view({"focus": Vector3(0, 2.15, 0), "height": PARTY_WIDTH / (free * cam.aspect()), "free": free, "lift": 2.6})
+		cam.view({"focus": Vector3(0, 2.15, 0), "height": (WIDE_WIDTH if _wide else PARTY_WIDTH) / (free * cam.aspect()), "free": free, "lift": 2.6})
 
 ## Shows one part of your toy; see LobbyCamera.FRAMES.
 func frame(part: String) -> void:
@@ -281,6 +303,7 @@ func _build_stand(slot: int) -> void:
 	stand.position = spot(slot)
 	add_child(stand)
 	_stands.append(stand)
+	stand.visible = has_stand(slot)
 	var color: Color = GameData.SLOT_COLORS[slot]
 	_cylinder(1.12, 1.2, 0.2, Vector3(0, 0.16, 0), Color("b9713f"), stand)
 	_cylinder(0.98, 0.98, 0.3, Vector3(0, 0.36, 0), color, stand)

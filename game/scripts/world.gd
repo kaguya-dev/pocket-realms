@@ -69,6 +69,7 @@ func _exit_tree() -> void:
 		Net.world = null
 
 func _match_players() -> void:
+	var before := sheets.size()
 	for id in players.keys():
 		if not Net.players.has(id):
 			Fx.dust(self, players[id].global_position, Color.WHITE, 20, 0.5)
@@ -89,6 +90,7 @@ func _match_players() -> void:
 			camera.swoop()
 		if Net.is_host():
 			sheets[id] = _new_sheet(player)
+	_fit_enemies(before, sheets.size())
 	hud.refresh_party()
 
 func _new_sheet(player: Player) -> Dictionary:
@@ -110,11 +112,24 @@ func now() -> float:
 func spawn_enemy(kind: String, pos: Vector3, opts := {}) -> Enemy:
 	var enemy := _add_enemy(_next_enemy, kind, pos)
 	_next_enemy += 1
-	var party := maxi(sheets.size(), 1)
-	enemy.max_hp = enemy.data.hp * (1.0 + 0.55 * (party - 1)) * (1.0 + 0.16 * (level - 1)) * opts.get("hp", 1.0)
+	enemy.max_hp = enemy.data.hp * _party_health(enemy, sheets.size()) * (1.0 + 0.16 * (level - 1)) * opts.get("hp", 1.0)
 	enemy.hp = enemy.max_hp
-	enemy.damage = enemy.data.damage * (1.0 + 0.11 * (level - 1)) * opts.get("damage", 1.0)
+	enemy.damage = enemy.data.damage * GameData.for_party("damage", sheets.size()) * (1.0 + 0.11 * (level - 1)) * opts.get("damage", 1.0)
 	return enemy
+
+func _party_health(enemy: Enemy, party: int) -> float:
+	return GameData.for_party("boss" if enemy.kind == realm.plan.world.boss else "health", party)
+
+## Someone came or left: enemies already fighting get tougher or weaker, but keep how hurt they are.
+func _fit_enemies(before: int, party: int) -> void:
+	if before == party or before == 0 or party == 0:
+		return
+	for enemy: Enemy in enemies.values():
+		if not enemy.is_dead():
+			var change := _party_health(enemy, party) / _party_health(enemy, before)
+			enemy.max_hp *= change
+			enemy.hp *= change
+			enemy.damage *= GameData.for_party("damage", party) / GameData.for_party("damage", before)
 
 func living_enemies() -> int:
 	return enemies.values().filter(func(e): return not e.is_dead()).size()

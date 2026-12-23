@@ -9,6 +9,7 @@
 - Each world has its own islands, secret room, enemies, boss and music.
 - **Android:** play on a phone with touch controls, in the same party as friends on PC.
 - **Windows and Linux without Godot:** the game is now one normal program. Nothing else to download.
+- **Up to six friends in a party,** instead of four. The mission adjusts to how many you are: more and tougher enemies for bigger parties, also when someone joins or leaves in the middle of a fight.
 - **The game has its own mouse pointer:** an aiming ring in missions, a toy glove in menus. It no longer disappears while you walk. Its size is in Settings.
 - **Larger interface:** a new setting that makes all text and buttons bigger.
 

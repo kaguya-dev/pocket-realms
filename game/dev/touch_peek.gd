@@ -169,9 +169,9 @@ func _rest(world: Node, me: Player, hud: Hud, touch: TouchControls) -> void:
 	lift(0)
 	await wait(0.5)
 	check(not hud.big.unrolled, "a tap on the map closes it")
-	for i in 3:
+	for i in 5:
 		var info: Dictionary = Net.players[1].duplicate(true)
-		info.name = ["Maximiliana WW", "Rui", "Bartholomew Gw"][i]
+		info.name = ["Maximiliana WW", "Rui", "Bartholomew Gw", "Bia", "Wilhelminnaaaa"][i]
 		info.slot = i + 1
 		Net.players[i + 2] = info
 	Net.players_changed.emit()

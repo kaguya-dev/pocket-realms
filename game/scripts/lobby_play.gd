@@ -135,7 +135,9 @@ func refresh() -> void:
 		LobbyKit.enable(arrow[0], arrow[1])
 		arrow[0].modulate.a = 1.0 if arrow[1] else 0.4
 	_hint.text = LobbyKit.t(WORDS[chosen]) + "\n" + LobbyKit.t("Enemies: level %d") % (1 + chosen * 3)
-	if chosen == lobby.fitting_difficulty():
+	if Net.players.size() > 1:
+		_hint.text += " · " + LobbyKit.t("For %d players") % Net.players.size()
+	elif chosen == lobby.fitting_difficulty():
 		_hint.text += " · " + LobbyKit.t("Fits you")
 	elif host and chosen < lobby.fitting_difficulty():
 		_hint.text += " · " + LobbyKit.t("Easy for you")

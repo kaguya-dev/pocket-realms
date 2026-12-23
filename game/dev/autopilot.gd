@@ -10,6 +10,7 @@ var role := ""
 var shots := ""
 var world_id := ""        ## --world=haunted plays every mission there
 var hero := 0
+var party := 4            ## how many the host waits for
 var called := "Player"
 var failures := 0
 
@@ -20,7 +21,8 @@ func _enter_tree() -> void:
 		elif arg.begins_with("--world="): world_id = value
 		elif arg.begins_with("--shots="): shots = value
 		elif arg.begins_with("--name="): called = value
-		elif arg.begins_with("--hero="): hero = int(value)
+		elif arg.begins_with("--party="): party = int(value)
+		elif arg.begins_with("--hero="): hero = int(value) % 4
 	active = role != ""
 
 func _ready() -> void:
@@ -174,8 +176,8 @@ func _run_host() -> void:
 	dress()
 	get_tree().current_scene.host()
 	await until(func(): return in_lobby(), "host opens the lobby")
-	await until(func(): return Net.players.size() == 4, "four players in the lobby", 40.0)
-	await until(func(): return Net.players.values().filter(func(p): return p.ready).size() >= 3, "everyone else is ready", 15.0)
+	await until(func(): return Net.players.size() == party, "everyone in the lobby", 40.0)
+	await until(func(): return Net.players.values().filter(func(p): return p.ready).size() >= party - 1, "everyone else is ready", 15.0)
 	await wait(0.6)
 	await shot("03_lobby_party")
 	for page in ["gear", "build", "look", "shop", "play"]:
@@ -199,7 +201,7 @@ func _run_host() -> void:
 	Net.return_to_lobby()
 	await until(func(): return in_lobby(), "host is back in the lobby")
 	await wait(1.0)
-	check(Net.players.size() == 4, "the party stayed together")
+	check(Net.players.size() == party, "the party stayed together")
 	check(Profile.data.gold == gold, "gold came back to the lobby")
 	check(get_tree().current_scene.world_id == _expected_world(), "the lobby remembers the chosen world")
 	await shot("11_lobby_after")
@@ -207,7 +209,7 @@ func _run_host() -> void:
 	get_tree().current_scene.start()
 	await until(func(): return in_world(), "second mission starts", 20.0)
 	await wait(2.5)
-	check(Net.world.players.size() == 4, "all four are in the second mission")
+	check(Net.world.players.size() == party, "all of them are in the second mission")
 	Net.leave()
 	await wait(1.0)
 	done()
@@ -339,7 +341,7 @@ func _guest_plays() -> void:
 	check(Profile.run.gold > 0, "earned own gold")
 	var gold: int = Profile.data.gold
 	await until(func(): return in_lobby(), "returns to the lobby with the host", 20.0)
-	check(Profile.data.gold == gold and Net.players.size() == 4, "keeps the gold and the party")
+	check(Profile.data.gold == gold and Net.players.size() == party, "keeps the gold and the party")
 	await until(func(): return in_world(), "joins the second mission without reconnecting", 20.0)
 	if role == "guest": await wait(1.0)
 

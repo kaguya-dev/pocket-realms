@@ -288,7 +288,7 @@ func _lay_paths(island: Dictionary) -> void:
 	else:
 		inward = toward(UP)
 	var across := inward.cross(Vector3.UP)
-	for offset: Vector3 in [across * -0.9, across * 0.9, across * -1.0 + inward * 1.9, across * 1.0 + inward * 1.9]:
+	for offset: Vector3 in [across * -0.9, across * 0.9, across * -1.0 + inward * 1.9, across * 1.0 + inward * 1.9, across * -0.9 + inward * 3.8, across * 0.9 + inward * 3.8]:
 		var p := base + offset
 		island.arrivals.append(island.center + p)
 		island.keep.append(Vector3(p.x, p.z, 0.9))

@@ -546,7 +546,7 @@ func _do_summon() -> void:
 	var helpers: int = world.living_enemies() - 1
 	var steps := []
 	# One after the other: several new toys in a single frame make the game stutter.
-	for i in clampi(2 + world.sheets.size() - helpers, 0, 5):
+	for i in clampi(2 + world.sheets.size() - helpers, 0, 6):
 		var spot := home + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 5 + randf()) * 8.0
 		_mark("circle", spot, 0.0, 1.0, 0.0, 0.9)
 		steps.append([0.9 + i * 0.06, func(): world.spawn_enemy("h_ghost", spot, {"hp": 0.7})])

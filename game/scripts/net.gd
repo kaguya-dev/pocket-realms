@@ -14,7 +14,7 @@ signal notice(text: String)
 signal mission_over(victory: bool)
 
 const PROTOCOL := 4
-const MAX_PLAYERS := 4
+const MAX_PLAYERS := 6
 const FAR_OUT := 5000.0        ## no level reaches this far
 const QUERY := "POCKET_REALMS?"
 const JOIN_TIMEOUT := 6.0

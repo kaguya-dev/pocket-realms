@@ -454,9 +454,9 @@ func _friends() -> void:
 		{"top": "rogue", "cape": "rogue", "key_color": "sky"}]
 	var classes := ["brawler", "tinker", "puppet"]
 	var guns := ["crate_cleaver", "crayon_staff", "letter_openers"]
-	for i in 3:
-		Net.players[i + 2] = {"name": ["Maximilianoooo", "Bia", "Rui Pedro"][i], "slot": i + 1, "ready": i != 1,
-			"loadout": Loadout.clean({"class": classes[i], "look": looks[i], "level": 3 + i * 4, "equip": {"weapon": Loot.make(guns[i], i, 4)}})}
+	for i in 5 if "--six" in OS.get_cmdline_user_args() else 3:
+		Net.players[i + 2] = {"name": ["Maximilianoooo", "Bia", "Rui Pedro", "Leo", "Wilhelminaaaaa"][i], "slot": i + 1, "ready": i != 1,
+			"loadout": Loadout.clean({"class": classes[i % 3], "look": looks[i % 3], "level": 3 + i * 4, "equip": {"weapon": Loot.make(guns[i % 3], i % 3, 4)}})}
 	Net.players_changed.emit()
 
 func _wait(seconds: float) -> void:

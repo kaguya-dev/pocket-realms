@@ -501,7 +501,7 @@ func _do_summon() -> void:
 	for other: Enemy in world.enemies.values():
 		helpers += int(other != self and not other.is_dead())
 	var spots := []
-	for i in clampi(2 + world.sheets.size() - helpers, 0, 5):
+	for i in clampi(2 + world.sheets.size() - helpers, 0, 6):
 		var spot := home + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 5 + randf()) * 8.0
 		spots.append(spot)
 		_mark("circle", spot, 0.0, 1.0, 0.0, 0.9)

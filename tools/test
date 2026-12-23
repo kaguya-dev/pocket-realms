@@ -1,6 +1,6 @@
 #!/bin/sh
 # Four real game processes on one PC: a host, a guest and two bots, playing over the network.
-#   tools/test [--world=forest|haunted|future] [--port=N] [--out=/abs/dir for the screenshots]
+#   [BOTS=4] tools/test [--world=forest|haunted|future] [--port=N] [--out=/abs/dir for the screenshots]
 # Plays lobby, mission, boss, lobby and a second mission. Opens one nested window for about a minute and saves screenshots to screenshots/.
 cd "$(dirname "$0")/.." || exit 1
 LOG=$(mktemp -d); OUT=$PWD/screenshots; X=:77
@@ -13,13 +13,16 @@ if timeout 20 tools/run --headless --quit-after 5 -- --autopilot=none 2>&1 | gre
 Xwayland $X -geometry 1280x1440 -noreset >"$LOG/x" 2>&1 & XPID=$!
 trap 'kill $XPID 2>/dev/null' EXIT
 for _ in 1 2 3 4 5 6 7 8 9 10; do [ -S /tmp/.X11-unix/X77 ] && break; sleep 0.2; done
-EXTRA="$*"
+EXTRA="$* --party=$((${BOTS:-2} + 2))"
 game() { log=$1; shift; timeout 150 tools/run "$@" $EXTRA >"$LOG/$log" 2>&1; }
 game bot1 --headless -- --autopilot=bot --name=Bia --hero=1 & A=$!
 game bot2 --headless -- --autopilot=bot --name=Rui --hero=3 & B=$!
+N=2; MORE=""      # BOTS=4 fills the party up to six
+while [ $N -lt "${BOTS:-2}" ]; do N=$((N + 1)); game "bot$N" --headless -- --autopilot=bot --name="Bot$N" --hero=$N & MORE="$MORE $!"; done
 DISPLAY=$X game guest --display-driver x11 --resolution 1280x720 --position 0,720 -- --autopilot=guest --name=Leo --hero=2 --shots="$OUT" & G=$!
 DISPLAY=$X game host --display-driver x11 --resolution 1280x720 --position 0,0 -- --autopilot=host --name=Ana --hero=0 --shots="$OUT"
-wait $A $B $G
-cat "$LOG/host" "$LOG/guest" "$LOG/bot1" "$LOG/bot2" | grep -vE '^$|^Godot|^OpenGL'
-if grep -qE 'FAIL|SCRIPT ERROR' "$LOG"/host "$LOG"/guest "$LOG"/bot1 "$LOG"/bot2; then exit 1; fi
-[ "$(cat "$LOG"/host "$LOG"/guest "$LOG"/bot1 "$LOG"/bot2 | grep -c DONE)" = 4 ] && echo ALL PASSED
+# shellcheck disable=SC2086
+wait $A $B $G $MORE
+cat "$LOG"/host "$LOG"/guest "$LOG"/bot* | grep -vE '^$|^Godot|^OpenGL'
+if grep -qE 'FAIL|SCRIPT ERROR' "$LOG"/host "$LOG"/guest "$LOG"/bot*; then exit 1; fi
+[ "$(cat "$LOG"/host "$LOG"/guest "$LOG"/bot* | grep -c DONE)" = $((N + 2)) ] && echo ALL PASSED

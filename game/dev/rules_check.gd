@@ -29,6 +29,7 @@ func _ready() -> void:
 	w.mission.set_physics_process(false)
 	w.mission.set_process(false)
 	_messages()
+	_party_size()
 	await _combat()
 	await _ultimates()
 	await _perks()
@@ -256,6 +257,26 @@ func _combat() -> void:
 	var before: float = s.hp
 	w.host_hurt_player(1, 30.0)
 	ok(s.hp >= before, "dodging avoids damage")
+
+## A mission grows and shrinks with the party, also in the middle of a fight.
+func _party_size() -> void:
+	for what: String in GameData.PARTY:
+		var row: Array = GameData.PARTY[what]
+		ok(row.size() == Net.MAX_PLAYERS and row[0] == 1.0, "%s is set for every party size" % what)
+		ok(range(1, row.size()).all(func(i): return row[i] > row[i - 1]), "%s grows with every friend" % what)
+	var each := range(1, 7).map(func(n): return GameData.for_party("health", n) * GameData.for_party("crowd", n) / n)
+	ok(each.max() < 1.1 and each.min() > 0.9, "about the same work for everyone in any party: %s" % str(each))
+	ok(GameData.SLOT_COLORS.size() == Net.MAX_PLAYERS, "a colour for everyone")
+	var foe := _dummy(Vector3(3, 0, 0))
+	var full := foe.max_hp
+	foe.hp = foe.max_hp * 0.5
+	var harm := foe.damage
+	w._fit_enemies(1, 6)
+	ok(is_equal_approx(foe.max_hp, full * 2.8) and is_equal_approx(foe.hp, foe.max_hp * 0.5) and foe.damage > harm, "five friends join: tougher, and as hurt as before")
+	w._fit_enemies(6, 1)
+	ok(is_equal_approx(foe.max_hp, full) and is_equal_approx(foe.damage, harm), "they leave: back to normal")
+	foe.queue_free()
+	w.enemies.erase(foe.id)
 
 func _as(cls: String, talents := {}) -> Dictionary:
 	var s: Dictionary = w.sheets[1]

@@ -1,10 +1,21 @@
 class_name GameData
 ## Loads the JSON files in res://data. New content should be new data, not new code.
 
-const SLOT_COLORS: Array[Color] = [Color("4fc3f7"), Color("ff8a65"), Color("aed581"), Color("ce93d8")]
+const SLOT_COLORS: Array[Color] = [Color("4fc3f7"), Color("ff8a65"), Color("aed581"), Color("ce93d8"), Color("ffd740"), Color("f277b0")]
 const DIFFICULTIES := ["Cosy", "Lively", "Tricky", "Fierce", "Overwound"]
 const WORLDS: Array[String] = ["forest", "haunted", "future"]     # snow globes to choose from
 const BELT := ["oil_can", "firecracker", "candy", "spare_key"]   # consumables on keys 1-4
+
+## How much harder a mission gets with 1 to 6 friends. Health and crowd together ask about the same work
+## of everyone, however many play; a boss is one body that everybody hits at once.
+const PARTY := {
+	"health": [1.0, 1.45, 1.85, 2.2, 2.5, 2.8],       # of normal enemies
+	"boss": [1.0, 1.75, 2.5, 3.2, 3.9, 4.6],          # health of bosses
+	"crowd": [1.0, 1.3, 1.6, 1.85, 2.05, 2.25],       # enemies in a wave
+	"damage": [1.0, 1.05, 1.1, 1.15, 1.2, 1.25]}
+
+static func for_party(what: String, players: int) -> float:
+	return PARTY[what][clampi(players, 1, PARTY[what].size()) - 1]
 
 static var _cache := {}
 

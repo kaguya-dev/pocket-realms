@@ -465,8 +465,17 @@ func _refresh_plates() -> void:
 	for id in Net.players:
 		by_slot[int(Net.players[id].slot)] = id
 	var invited := false
+	# Six plates side by side only have room for a short name and a level.
+	var small := _is_narrow() or stage.is_wide()
 	for slot in Net.MAX_PLAYERS:
 		var p: Dictionary = _plates[slot]
+		p.plate.custom_minimum_size.x = (_root_width() - _pages.play.width - 24.0) / 6.0 - 8.0 if stage.is_wide() else 138.0 if _is_narrow() else 176.0
+		for label: Label in [p.name, p.word]:
+			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if small else TextServer.OVERRUN_NO_TRIMMING
+			label.clip_text = small
+		p.word.size_flags_horizontal = Control.SIZE_EXPAND_FILL if small else Control.SIZE_FILL
+		p.name.add_theme_font_size_override("font_size", 18 if small else 21)
+		p.plate.reset_size()
 		var style := UiKit.block(LobbyKit.PAPER if by_slot.has(slot) else Color("d9c19a"), 12, 8, 7)
 		if by_slot.has(slot):
 			var id: int = by_slot[slot]
@@ -478,7 +487,7 @@ func _refresh_plates() -> void:
 			p.sign.kind = "crown" if id == 1 else "check"
 			p.sign.color = Color("b87a00") if id == 1 else LobbyKit.GOOD
 			var level: int = Profile.data.level if id == Net.my_id() else int(who.loadout.level)
-			var line := "Level %d" if _is_narrow() else "Level %d, host" if id == 1 else "Level %d, ready" if who.ready else "Level %d"
+			var line := "Level %d" if small else "Level %d, host" if id == 1 else "Level %d, ready" if who.ready else "Level %d"
 			p.word.text = "Trying it on" if id == Net.my_id() and stage.is_trying() else LobbyKit.t(line) % level
 			p.kind.visible = true
 			p.kind.kind = LobbyClasses.SIGNS.get(who.loadout["class"], "shield")
@@ -487,7 +496,7 @@ func _refresh_plates() -> void:
 			p.sign.visible = false
 			p.kind.visible = false
 			p.name.text = LobbyKit.t("Free spot") if invited else _address()
-			p.word.text = "Room for a friend" if invited else "Friends join here"
+			p.word.text = ("For a friend" if small else "Room for a friend") if invited else "Join here" if small else "Friends join here"
 			invited = true
 		p.plate.add_theme_stylebox_override("panel", style)
 
@@ -505,7 +514,7 @@ func _place_plates() -> void:
 		var at := stage.plate_point(slot)
 		var lowest := floor - plate.size.y - (_switch.size.y + 8 if page == "play" else 0.0)
 		plate.position = Vector2(maxf(at.x - plate.size.x / 2, _main.position.x), minf(at.y, lowest)) - _main.position
-		plate.visible = page == "play"
+		plate.visible = page == "play" and stage.has_stand(slot)
 		if slot == int(mine().get("slot", 0)):
 			# Close up you know who you are. The plate only says when you're trying something on.
 			var fits := at.x + plate.size.x / 2 < open + 20

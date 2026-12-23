@@ -104,7 +104,7 @@ func _process(delta: float) -> void:
 # --- For world.gd ----------------------------------------------------------------------------
 
 func spawn_point(slot: int) -> Vector3:
-	return plan.islands[state.at].arrivals[slot % 4] + Vector3.UP * 0.1
+	return plan.islands[state.at].arrivals[slot % plan.islands[state.at].arrivals.size()] + Vector3.UP * 0.1
 
 func host_start() -> void:
 	_running = true
@@ -426,12 +426,12 @@ func _next_wave(pause: float) -> void:
 	_say("Beat the toys! Wave %d of %d", [state.wave, state.waves])
 	Net.world_event.rpc("mission_wave", [state.wave, state.waves])
 
-## Bigger parties face more small foes; their health already grows with the party.
+## Bigger parties face more small foes.
 func _wave_kinds(letters: String) -> Array:
 	var kinds := []
 	for c in letters:
 		kinds.append(plan.world.kinds[c])
-	var extra := roundi(kinds.size() * 0.3 * (world.sheets.size() - 1))
+	var extra := roundi(kinds.size() * (GameData.for_party("crowd", world.sheets.size()) - 1.0))
 	for i in extra:
 		kinds.append(plan.world.kinds.r if i % 3 == 2 else plan.world.kinds.m)
 	return kinds

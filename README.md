@@ -1,6 +1,6 @@
 # Pocket Realms
 
-Co-op action RPG for 1-4 players on a local network. Godot 4.8, GDScript.
+Co-op action RPG for 1-6 players on a local network. Godot 4.8, GDScript.
 
 ## Install
 Download the file for your device from the release. Everyone in a party needs the same version and the same network (Wi-Fi or cable).
