@@ -151,7 +151,7 @@ func _ask_version(delta: float) -> void:
 	while _asker and _asker.get_available_packet_count() > 0:
 		var info: Variant = JSON.parse_string(_asker.get_packet().get_string_from_utf8())
 		if info is Dictionary and (info.get("v") is float) and int(info.v) != PROTOCOL:
-			_fail("Your game version is different from the host's.")
+			_fail("Your game and the host's are different versions. Everyone needs the same one.")
 
 func leave(message := "") -> void:
 	_close()
@@ -199,7 +199,7 @@ func _register(version: int, player_name: String, loadout: Dictionary) -> void:
 	if not is_host() or players.has(id):
 		return
 	if version != PROTOCOL:
-		_reject.rpc_id(id, "Your game version is different from the host's.")
+		_reject.rpc_id(id, "Your game and the host's are different versions. Everyone needs the same one.")
 		return
 	if players.size() >= MAX_PLAYERS:
 		_reject.rpc_id(id, "That game is full.")
@@ -411,7 +411,7 @@ func _process(delta: float) -> void:
 	if _join_timer > 0.0:
 		_join_timer -= delta
 		if _join_timer <= 0.0:
-			_fail("No answer from that game. Check the IP and the host's firewall.")
+			_fail("No answer from that game. Check that you are on the same Wi-Fi and the address is right. The host may need to allow the game in their firewall.")
 	if _asker:
 		_ask_version(delta)
 	if _responder:
