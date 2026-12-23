@@ -28,6 +28,21 @@ func _ready() -> void:
 			for spot: Vector3 in spots:
 				# The arrows point across the middle, where there is room to run.
 				_add_pad(island.center + spot, atan2(-spot.x, -spot.z))
+	_mow()
+	FutureBlock.prepare()
+
+## No grass or flowers grow through a pad. Solid things are never this close.
+func _mow() -> void:
+	for plants: MultiMeshInstance3D in world.realm.find_children("*", "MultiMeshInstance3D", true, false):
+		var many := plants.multimesh
+		if many.transform_format != MultiMesh.TRANSFORM_3D:
+			continue
+		for pad in _pads:
+			var at := plants.global_transform.affine_inverse() * pad.global_position
+			for i in many.instance_count:
+				var spot := many.get_instance_transform(i)
+				if absf(spot.origin.y - at.y) < 1.0 and Vector2(spot.origin.x - at.x, spot.origin.z - at.z).length() < SIZE + 0.3:
+					many.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), spot.origin + Vector3.DOWN))
 
 ## Free spots on an island, far apart, away from the rim, the gates and everything solid.
 static func places(island: Dictionary, rng: RandomNumberGenerator) -> Array:

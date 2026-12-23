@@ -23,7 +23,7 @@ func _ready() -> void:
 	if _tube == null:
 		_tube = _build(8, 1.0)
 		_strip = _build(2, 0.0)
-	for look in [[_tube, Color("ff3f7f", 0.55), 0.36, 0.9], [_tube, Color("ff8fc0", 0.9), 0.24, 0.9], [_tube, Color("fffbe8"), 0.13, 0.9], [_strip, Color("ff5f8f", 0.5), 0.5, 0.1]]:
+	for look in [[_strip, Color("ff5f8f", 0.6), 0.5, 0.1], [_tube, Color("ff3f7f", 0.4), 0.3, 0.55], [_tube, Color("ff8fc0", 0.75), 0.19, 0.55], [_tube, Color("fffbe8"), 0.1, 0.55]]:
 		var node := MeshInstance3D.new()
 		node.mesh = look[0]
 		node.material_override = Toy.shared_flat(look[1])
@@ -40,7 +40,7 @@ func stretch(length: float, thick: float) -> void:
 	_length = length
 	for node in _layers:
 		var w: float = node.get_meta("thick") * _width * maxf(thick, 0.02)
-		node.scale = Vector3(w, w, length)
+		node.scale = Vector3(w, minf(w, node.get_meta("thick") * 1.4), length)      # wide ones stay low, so you see over them
 
 func _process(delta: float) -> void:
 	_age += delta

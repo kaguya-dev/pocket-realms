@@ -11,7 +11,7 @@ const SCAN_WIDTH := 2.8
 const MOVES := [
 	["punch", "scan", "blocks", "punch", "sweep", "overheat"],
 	["coins", "scan", "sweep", "punch", "blocks", "overheat"],
-	["blocks", "sweep", "coins", "scan", "punch", "sweep", "overheat"],
+	["blocks", "sweep", "coins", "scan", "punch", "overheat"],
 ]
 
 var home := Vector3.ZERO
@@ -49,6 +49,10 @@ func _build_visual() -> void:
 func apply(pos: Vector3, yaw: float, new_state: int, new_hp: float) -> void:
 	super(pos, yaw, new_state, new_hp)
 	_bar.visible = false
+	# Someone who joins in the middle of the fight missed the earlier phases.
+	while not Net.is_host() and phase < 2 and hp <= max_hp * PHASE_AT[phase] + 0.5:
+		phase += 1
+		toy.set_phase(phase)
 
 func show_hit() -> void:
 	visual.flash(Color.WHITE, 0.12)
@@ -108,7 +112,7 @@ func _process(delta: float) -> void:
 		_seen_through = hides
 		toy.set_ghost(hides)
 
-## The screen goes dark, then it drops its fists and topples over backwards.
+## The screen goes dark, then its fists fly off and it slumps to one side.
 func _show_death() -> void:
 	super()
 	world.camera.set("pull_back", 0.0)
@@ -123,8 +127,8 @@ func _show_death() -> void:
 		await get_tree().create_timer(0.36).timeout
 	var ground := global_position * Vector3(1, 0, 1)
 	var tw := toy.root.create_tween()
-	tw.tween_property(toy.root, "rotation:x", -PI / 2, 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(toy.root, "position:y", 1.0, 0.5)
+	tw.tween_property(toy.root, "rotation", Vector3(-0.22, 0, 0.3), 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(toy.root, "position:y", -0.35, 0.5)
 	Fx.star(world, world.bent(global_position) + Vector3.UP * 3.0, 13.0, FutureToy.HOT)
 	Fx.ring(world, global_position, 12.0, Color("fff0d2"))
 	Fx.dust(world, global_position, Color("fff0d2"), 30, 1.0)

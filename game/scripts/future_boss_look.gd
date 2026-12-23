@@ -17,6 +17,9 @@ var _raise := 0.0
 var _bow := 0.0
 var _load := 0.0
 var _steam := 0.0
+var _phase := 0
+
+static var _steam_ball := Fx.ball(1.0, null)
 
 func _build() -> void:
 	# Seen from the side it is a real arcade machine: a base, a sloping panel, a screen, a sign.
@@ -56,7 +59,8 @@ func _build() -> void:
 	screen.rotation.x = -0.16
 	root.add_child(screen)
 	_sign = FutureScreen.new(Vector2(2.5, 0.66), HOT, visual)
-	_sign.position = Vector3(0, 4.57, 1.125)
+	_sign.position = Vector3(0, 4.7, 1.2)
+	_sign.rotation.x = -0.6          # leans back, so you can read it from above
 	root.add_child(_sign)
 	for side: float in [1.0, -1.0]:
 		_boots.append(piece("boot", root, Vector3(side * 0.78, 0, 0.1), func(plastic: LevelKit, light: LevelKit):
@@ -83,6 +87,7 @@ func _build() -> void:
 	set_phase(0)
 
 func set_phase(phase: int) -> void:
+	_phase = phase
 	neon.set_shader_parameter("tint", PHASES[phase])
 	screen.color = PHASES[phase].lightened(0.25)
 	screen._face = ""
@@ -137,11 +142,28 @@ func move(delta: float, speed: float) -> void:
 		_load -= delta
 		screen.show_face("load1" if _load > 0.9 else "load2" if _load > 0.45 else "load3")
 	if hanging:
+		if _load <= 0.0:
+			screen.show_face("hot" if fmod(_time, 1.4) < 0.8 else "dizzy")
 		_steam -= delta
-		if _steam <= 0.0 and visual.is_inside_tree():
+		if _steam <= 0.0 and Net.world:
 			_steam = 0.14
-			var top := Vector3(randf_range(-1.1, 1.1), 5.0, randf_range(-0.6, 0.5))
-			Fx.puff(Net.world if Net.world else visual.get_parent(), root.to_global(top) + Vector3.UP * randf_range(0.0, 0.8), Color(1, 0.97, 0.94, 0.85), randf_range(0.2, 0.42))
+			var side := 1.0 if randf() < 0.5 else -1.0
+			_puff_steam(root.to_global(Vector3(side * 1.7, randf_range(2.6, 4.2), randf_range(-0.3, 0.5))), root.global_basis.x.normalized() * side)
+
+## A cloud from the vents in its sides.
+func _puff_steam(from: Vector3, out: Vector3) -> void:
+	var cloud := MeshInstance3D.new()
+	cloud.mesh = _steam_ball
+	cloud.material_override = Toy.shared_flat(Color("fff6ea", 0.8))
+	cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cloud.scale = Vector3.ONE * 0.25
+	Net.world.add_child(cloud)
+	cloud.global_position = from
+	var tw := cloud.create_tween().set_parallel()
+	tw.tween_property(cloud, "global_position", from + out * randf_range(0.7, 1.4) + Vector3.UP * randf_range(0.8, 1.6), 0.8).set_ease(Tween.EASE_OUT)
+	tw.tween_property(cloud, "scale", Vector3.ONE * randf_range(0.45, 0.75), 0.4).set_ease(Tween.EASE_OUT)
+	tw.tween_property(cloud, "scale", Vector3.ONE * 0.02, 0.35).set_delay(0.45)
+	tw.chain().tween_callback(cloud.queue_free)
 
 func pose(what: String, seconds: float) -> void:
 	match what:
@@ -151,10 +173,12 @@ func pose(what: String, seconds: float) -> void:
 		"face_happy", "face_angry", "face_aim", "face_grin", "face_shock": screen.show_face(what.trim_prefix("face_"))
 		"hot":
 			hanging = true
+			neon.set_shader_parameter("tint", Color("6a6488"))      # the lights go out
 			_bow = 0.2
 			screen.show_face("hot")
 		"load":
 			_load = seconds
+			neon.set_shader_parameter("tint", PHASES[_phase])
 			_bow = -0.08
 		"cool":
 			hanging = false

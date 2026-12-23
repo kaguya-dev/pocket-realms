@@ -37,9 +37,14 @@ func _init(shape: int, seconds: float, damage: float, loud: bool) -> void:
 	_damage = damage
 	_loud = loud
 
+## Builds all pieces while the level loads, so the fight doesn't have to wait for them.
+static func prepare() -> void:
+	for i in SHAPES.size():
+		if not _made.has(i):
+			_made[i] = _build(SHAPES[i], COLORS[i])
+
 func _ready() -> void:
-	if not _made.has(_shape):
-		_made[_shape] = _build(SHAPES[_shape], COLORS[_shape])
+	prepare()
 	_frame.mesh = _made[_shape][0]
 	_frame.material_override = Toy.shared_flat(Color.WHITE)
 	_fill.mesh = _made[_shape][1]

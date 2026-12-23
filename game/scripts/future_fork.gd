@@ -26,9 +26,11 @@ func _host_move(delta: float) -> Vector3:
 	if to.length() < 3.4 and _ask_turn():
 		_slam(to)
 		return Vector3.ZERO
-	if to.length() > 5.0 and to.length() < 8.5 and _ask_turn():
-		_drive(to)
-		return Vector3.ZERO
+	if to.length() > 4.0 and to.length() < 8.0:
+		if _ask_turn():
+			_drive(to)
+			return Vector3.ZERO
+		return _walk(to, data.speed * 0.4, delta)       # creeps closer until it may drive
 	return _walk(to, data.speed, delta) if to.length() > 2.6 else _settle(delta)
 
 func _slam(to: Vector3) -> void:

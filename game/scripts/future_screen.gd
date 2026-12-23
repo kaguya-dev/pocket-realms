@@ -14,7 +14,7 @@ const FACES := {
 	"load1": ["............", "..#..##..#..", "............", ".##########.", ".#o.......#.", ".##########.", "............", "............"],
 	"load2": ["............", "..#..##..#..", "............", ".##########.", ".#oooo....#.", ".##########.", "............", "............"],
 	"load3": ["............", "..#..##..#..", "............", ".##########.", ".#oooooooo#.", ".##########.", "............", "............"],
-	"hot": ["....#.......", "....##......", "...###..#...", "..####.##...", "..##o####...", "..#ooo###...", "..#ooo##....", "...####....."],
+	"hot": [".....#......", "....##..#...", "...####.##..", "..########..", "..##oo####..", "..#oooo###..", "..#oooo##...", "...####....."],
 }
 const DOT := 8
 
@@ -41,11 +41,12 @@ func _init(size: Vector2, tint: Color, on: CharacterVisual) -> void:
 
 func show_face(face: String) -> void:
 	if face != _face:
-		_face = face
 		draw_rows(FACES[face])
+		_face = face
 
 ## Any picture made of rows of dots: # in the screen's colour, o in a hot one.
 func draw_rows(rows: Array) -> void:
+	_face = ""
 	_mat.set_shader_parameter("albedo_tex", _picture(rows, color))
 
 static func _picture(rows: Array, tint: Color) -> ImageTexture:

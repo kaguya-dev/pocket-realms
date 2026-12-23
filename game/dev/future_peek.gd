@@ -1,7 +1,9 @@
 extends Node
 ## Development only: pictures of everything that fights in Neon Skyworks.
 ##   tools/peek res://dev/future_peek.tscn -- --autopilot=none --port=N --world=future --out=/abs/dir --part=close
-## Parts: close (portraits), fight (each foe attacking), pads, boss0, boss1, boss2 (its phases), end.
+## Parts: close (portraits), fight (each foe attacking), pads, crowd (what twelve foes cost
+## to draw), end, boss0, boss1, boss2 (its phases;
+## add --from=3 to skip the first three moves).
 
 class Quiet extends Mission:
 	func host_start() -> void: pass
@@ -11,11 +13,13 @@ class Quiet extends Mission:
 
 var world: Node
 var _out := ""
+var _from := 0
 
 func _ready() -> void:
 	var part := "close"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="): _out = arg.get_slice("=", 1)
+		if arg.begins_with("--from="): _from = int(arg.get_slice("=", 1))
 		if arg.begins_with("--part="): part = arg.get_slice("=", 1)
 	await get_tree().process_frame
 	get_tree().current_scene = null
@@ -39,6 +43,7 @@ func _ready() -> void:
 		"close": await _close(plan.islands[1].center)
 		"fight": await _fight(arena)
 		"pads": await _pads()
+		"crowd": await _crowd(arena)
 		"end":
 			var boss := await _boss(arena, 2)
 			world.host_strike(boss, 1e6, 1, Vector3.ZERO)
@@ -77,7 +82,7 @@ func _close(at: Vector3) -> void:
 		await wait(0.2)
 
 func _fight(at: Vector3) -> void:
-	for kind: String in ["f_bot", "f_scoot", "f_drone", "f_fork"]:
+	for kind: String in ["f_fork", "f_bot", "f_scoot", "f_drone"].slice(_from):
 		_put(at)
 		for i in (3 if kind != "f_fork" else 1):
 			world.spawn_enemy(kind, at + Vector3(6.5, 0.1, 0).rotated(Vector3.UP, 2.6 + i * 1.1))
@@ -98,6 +103,20 @@ func _fight(at: Vector3) -> void:
 		await wait(0.4)
 		await shot("fight_%s_dead" % kind)
 		await wait(1.6)
+
+func _crowd(at: Vector3) -> void:
+	_put(at)
+	await wait(0.8)
+	for kinds: Array in [[], ["minion", "rogue", "mage", "warrior"], ["f_bot", "f_scoot", "f_drone", "f_fork"]]:
+		if kinds:
+			for i in 12:
+				var foe: Enemy = world.spawn_enemy(kinds[i % 4], at + Vector3(4.5, 0.1, 0).rotated(Vector3.UP, i * TAU / 12))
+				foe.set_physics_process(false)
+		await wait(1.5)
+		print("crowd ", kinds, " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+		await shot("crowd_%s" % (kinds[0] if kinds else "none"))
+		for foe in world.enemies.values():
+			world._remove_enemy(foe.id)
 
 func _pads() -> void:
 	var n := 0
@@ -120,12 +139,13 @@ func _pads() -> void:
 func _boss(at: Vector3, phase: int) -> Enemy:
 	_put(at + Vector3(0, 0, 7).rotated(Vector3.UP, GameCamera.YAW))
 	var boss: Enemy = world.spawn_enemy("f_boss", at)
+	world.mission.state.boss = boss.id
 	await wait(1.1)
 	if phase == 0:
 		await shot("boss_arrives")
 	while boss.phase < phase or boss._safe:
 		await wait(0.1)
-		if not boss._safe:
+		if not boss._safe and boss.phase < phase:
 			world.host_strike(boss, 1e6, 1, Vector3.ZERO)
 			await wait(0.5)
 			await shot("boss_phase%d" % boss.phase)
@@ -133,15 +153,16 @@ func _boss(at: Vector3, phase: int) -> Enemy:
 
 func _phase(at: Vector3, phase: int) -> void:
 	var boss := await _boss(at, phase)
+	boss._next = _from
 	var seen := {}
 	var end := Time.get_ticks_msec() + 34000
 	var n := 0
-	while Time.get_ticks_msec() < end and boss._next <= boss.MOVES[phase].size():
+	while Time.get_ticks_msec() < end and boss._next <= boss.MOVES[phase].size() and boss.phase == phase:
 		await wait(0.62)
-		var move: String = boss.MOVES[phase][maxi(boss._next - 1, 0)]
+		var move: String = boss.MOVES[phase][clampi(boss._next - 1, 0, boss.MOVES[phase].size() - 1)]
 		seen[move] = seen.get(move, 0) + 1
 		if seen[move] <= 7:
-			await shot("boss%d_%02d_%s" % [phase, n, move])
+			await shot("boss%d_%d_%02d_%s" % [phase, _from, n, move])
 			n += 1
 
 func shot(file: String) -> void:
