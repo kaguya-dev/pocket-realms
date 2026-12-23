@@ -44,6 +44,7 @@ func _init() -> void:
 	var words := LobbyKit.column(2)
 	about.add_child(words)
 	_name = LobbyKit.title("", UiKit.HEAD)
+	_name.visible = not LobbyKit.large()      # the list on the left says it already
 	_text = LobbyKit.wrapped(UiKit.label("", UiKit.BODY))
 	_likes = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL, LobbyKit.GOOD))
 	for l in [_name, _text, _likes]:
@@ -55,7 +56,8 @@ func _ultimate() -> Control:
 	var sheet := LobbyKit.paper(Color("ffe39a"), 8)
 	var line := LobbyKit.row(12)
 	sheet.add_child(line)
-	line.add_child(LobbyKit.centered(keycap("R")))
+	if not LobbyKit.large():      # the words need the room
+		line.add_child(LobbyKit.centered(keycap("R")))
 	var words := LobbyKit.column(0)
 	LobbyKit.grow(words)
 	line.add_child(words)

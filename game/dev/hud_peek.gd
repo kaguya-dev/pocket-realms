@@ -57,6 +57,8 @@ func _mission() -> void:
 	if state in ["win", "lose", "guest"]:
 		for i in (17 if state == "guest" else 9 if state == "win" else 2):
 			Profile.collect({"gold": 23, "xp": 14, "items": [Loot.make(GameData.items().keys()[(i * 5) % 19], i % 4, 3)], "consumables": [GameData.BELT[i % 4]]})
+		if state == "win":      # as if the bag had been full
+			for item in Profile.run.items.slice(0, 2): Profile._give_up(item)
 		if state == "guest": Net.active = false; world.hud.show_results(true)
 		else: Net.finish_mission(state == "win")
 		await wait(1.6)

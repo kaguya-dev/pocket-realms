@@ -72,10 +72,13 @@ func _keys(sign: SettingsPopup) -> void:
 	await _press("ui_left")
 	await _wait(0.2)
 	_expect(Settings.get_value("preset") == "medium" and Settings.get_value("shadows") == 1, "left picks the lower quality")
-	sign._page.get_child(2).get_child(2).grab_focus()
+	var before: float = Settings.get_value("scale")
+	for knob in sign._page.find_children("*", "", true, false):
+		if knob is SettingsPopup.Slide and knob._key == "scale":
+			knob.grab_focus()
 	await _press("ui_left")
 	await _wait(0.4)
-	_expect(is_equal_approx(Settings.get_value("scale"), 0.95) and Settings.get_value("preset") == "custom", "left lowers the resolution, quality says custom")
+	_expect(is_equal_approx(Settings.get_value("scale"), before - 0.05) and Settings.get_value("preset") == "custom", "left lowers the resolution, quality says custom")
 	await _shot("keyboard")
 	Settings.set_value("preset", "high")
 	Settings.set_value("language", "pt_BR")

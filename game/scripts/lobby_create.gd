@@ -127,6 +127,8 @@ func _show_step(classes: bool) -> void:
 		_go.text = "Bring it to life"
 		_editor.show_look(_look)
 		_editor.open_group("face")
+	var wide := UiKit.title_font().get_string_size(tr(_heading.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x
+	_heading.add_theme_font_size_override("font_size", clampi(int(36.0 * (room - width - 62.0) / wide), 24, 36))
 	_focus.call_deferred()
 
 func _focus() -> void:
