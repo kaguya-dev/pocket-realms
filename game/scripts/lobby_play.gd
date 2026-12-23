@@ -139,6 +139,7 @@ func refresh() -> void:
 		_warned = false
 	if host:
 		_big.text = "Start anyway" if _warned else "Start"
+		_big.add_theme_font_size_override("font_size", 28 if _warned else 40)      # long in Portuguese
 		_big.set_meta("sfx", "ui_start" if waiting.is_empty() or _warned else "ui_error")
 		if _warned:
 			_hint.add_theme_color_override("font_color", UiKit.GOLD)

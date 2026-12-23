@@ -117,6 +117,16 @@ func _more(lobby: Node) -> void:
 	await _wait(0.4)
 	_expect(selling > 0 and Profile.data.bag.size() == before - selling, "tidying sells just what it showed")
 	_expect(Profile.is_kept(Profile.find(plain.uid)) and not Profile.equipped("weapon").is_empty(), "kept and worn things stay")
+	var before_size: String = Settings.get_value("ui_size")
+	Settings.set_value("ui_size", "normal" if before_size == "large" else "large")
+	await _wait(0.6)
+	lobby.popup(LobbyPopup.settings())
+	await _wait(0.3)
+	lobby._popup.close()
+	await _wait(1.2)
+	_expect(lobby.page == "gear" and lobby._made_for == lobby._wanted(), "changing the size makes the page again")
+	await _shot("other_size")
+	Settings.set_value("ui_size", before_size)
 
 ## Presses the real buttons and checks what they did.
 func _actions(lobby: Node) -> void:
