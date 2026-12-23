@@ -1,6 +1,6 @@
 class_name LobbyClasses
-extends VBoxContainer
-## The five classes with everything they do, readable without pointing at anything.
+extends HBoxContainer
+## The five classes: names on the left, and what the chosen one is like on the right.
 
 signal chosen(cls: String)
 
@@ -14,76 +14,88 @@ var _text: Label
 var _likes: Label
 var _ult_name: Label
 var _ult_text: Label
-var _perks: Array = []
+var _perks: Array[Button] = []
+var _perk_text: Label
+var _perk := 0
 
 func _init() -> void:
-	add_theme_constant_override("separation", 9)
+	add_theme_constant_override("separation", 12)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var top := LobbyKit.row(8)
-	add_child(top)
+	var left := LobbyKit.column(10)
+	add_child(left)
 	for id in GameData.classes():
-		var kind: Dictionary = GameData.classes()[id]
-		var b := LobbyKit.button("", UiKit.SAND, 18, "class_pick")
-		b.custom_minimum_size.y = 90
-		LobbyKit.grow(b)
-		b.size_flags_stretch_ratio = 1.0
-		var inside := LobbyKit.column(1)
-		inside.alignment = BoxContainer.ALIGNMENT_CENTER
-		inside.add_child(LobbyGlyph.new(SIGNS[id], 30))
-		var label := LobbyKit.wrapped(LobbyKit.title(kind.name, 17))
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.add_theme_constant_override("line_spacing", -5)
+		var b := LobbyKit.button("", UiKit.SAND, UiKit.BUTTON, "class_pick")
+		b.custom_minimum_size = Vector2(216, LobbyKit.tap(62))
+		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var inside := LobbyKit.row(10)
+		inside.add_child(LobbyKit.centered(LobbyGlyph.new(SIGNS[id], 28)))
+		var label := LobbyKit.trimmed(LobbyKit.title(GameData.classes()[id].name, 20))
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		inside.add_child(label)
-		LobbyKit.fill(b, inside, Vector4(6, 5, 6, 11))
+		LobbyKit.fill(b, inside, Vector4(14, 5, 8, 11))
 		b.pressed.connect(pick.bind(id))
-		top.add_child(b)
+		left.add_child(b)
 		_tabs[id] = b
-	var about := LobbyKit.paper(LobbyKit.PAPER, 10)
-	add_child(about)
-	var words := LobbyKit.column(1)
+	var right := LobbyKit.column(10)
+	LobbyKit.grow(right)
+	add_child(right)
+	var about := LobbyKit.paper(LobbyKit.PAPER, 12)
+	right.add_child(about)
+	var words := LobbyKit.column(2)
 	about.add_child(words)
-	_name = LobbyKit.title("", 27)
-	_text = LobbyKit.wrapped(UiKit.label("", 18))
-	_likes = LobbyKit.wrapped(UiKit.label("", 16, LobbyKit.GOOD.darkened(0.2)))
+	_name = LobbyKit.title("", UiKit.HEAD)
+	_text = LobbyKit.wrapped(UiKit.label("", UiKit.BODY))
+	_likes = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL, LobbyKit.GOOD))
 	for l in [_name, _text, _likes]:
 		words.add_child(l)
-	add_child(_ultimate())
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 6)
-	add_child(grid)
-	for i in 6:
-		var sheet := LobbyKit.paper(LobbyKit.PAPER, 6)
-		LobbyKit.grow(sheet)
-		sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		grid.add_child(sheet)
-		var lines := LobbyKit.column(-2)
-		lines.alignment = BoxContainer.ALIGNMENT_CENTER
-		sheet.add_child(lines)
-		var name := LobbyKit.title("", 17)
-		var text := LobbyKit.wrapped(UiKit.label("", 15))
-		text.add_theme_constant_override("line_spacing", -3)
-		text.custom_minimum_size.y = 34
-		lines.add_child(name)
-		lines.add_child(text)
-		_perks.append([name, text])
+	right.add_child(_ultimate())
+	right.add_child(_perk_sheet())
 
 func _ultimate() -> Control:
-	var sheet := LobbyKit.paper(Color("ffe39a"), 9)
+	var sheet := LobbyKit.paper(Color("ffe39a"), 10)
 	var line := LobbyKit.row(12)
 	sheet.add_child(line)
 	line.add_child(LobbyKit.centered(keycap("R")))
-	var words := LobbyKit.column(-1)
+	var words := LobbyKit.column(0)
 	LobbyKit.grow(words)
 	line.add_child(words)
 	_ult_name = LobbyKit.title("", 20)
-	_ult_text = LobbyKit.wrapped(UiKit.label("", 16))
-	_ult_text.add_theme_constant_override("line_spacing", -2)
+	_ult_text = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL))
 	words.add_child(_ult_name)
 	words.add_child(_ult_text)
 	return sheet
+
+## Six names; the one you point at, press or focus is explained below them.
+func _perk_sheet() -> Control:
+	var sheet := LobbyKit.paper(LobbyKit.PAPER, 10)
+	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var stack := LobbyKit.column(8)
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	sheet.add_child(stack)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	stack.add_child(grid)
+	for i in 6:
+		var b := LobbyKit.button("", UiKit.SAND, UiKit.SMALL)
+		b.custom_minimum_size.y = LobbyKit.tap(46)
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		LobbyKit.grow(b)
+		for told in [b.pressed, b.mouse_entered, b.focus_entered]:
+			told.connect(_tell_perk.bind(i))
+		grid.add_child(b)
+		_perks.append(b)
+	_perk_text = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL))
+	_perk_text.custom_minimum_size.y = 46
+	stack.add_child(_perk_text)
+	return sheet
+
+func _tell_perk(at: int) -> void:
+	_perk = at
+	for i in _perks.size():
+		LobbyKit.recolor(_perks[i], UiKit.GOLD if i == at else UiKit.SAND)
+	_perk_text.text = GameData.classes()[cls].perks.values()[at].text
 
 static func keycap(letter: String) -> Control:
 	var cap := PanelContainer.new()
@@ -113,5 +125,5 @@ func show_class(id: String) -> void:
 	_ult_text.text = kind.ultimate.text
 	var perks: Array = kind.perks.values()
 	for i in _perks.size():
-		_perks[i][0].text = perks[i].name
-		_perks[i][1].text = perks[i].text
+		_perks[i].text = perks[i].name
+	_tell_perk(0)

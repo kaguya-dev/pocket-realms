@@ -20,12 +20,15 @@ func _ready() -> void:
 	menu._open_settings()
 	await _wait(0.6)
 	var sign: SettingsPopup = menu._popup
+	await _shot("game")
+	sign.show_page("picture")
+	await _wait(0.3)
 	await _shot("graphics")
 	sign._scroll.scroll_vertical = 9999
 	await _wait(0.2)
 	await _shot("graphics_end")
 	await _keys(sign)
-	for page in ["sound", "language"]:
+	for page in ["sound", "controls"]:
 		sign.show_page(page)
 		await _wait(0.3)
 		await _shot(page)
@@ -55,6 +58,11 @@ func _ready() -> void:
 	await _shot("pause_settings")
 	await _press("pause")
 	_expect(Net.world.hud.pause_menu.visible, "escape only closes the sign, not the break menu")
+	Net.world.hud.pause_menu._ask_lobby()
+	await _wait(0.5)
+	await _shot("pause_ask")
+	await _press("pause")
+	_expect(Net.phase == "mission" and Net.world.hud.pause_menu.visible, "ending the mission asks first, and escape says no")
 	print("DONE failures=%d" % failures)
 	get_tree().quit(1 if failures else 0)
 
@@ -64,15 +72,15 @@ func _keys(sign: SettingsPopup) -> void:
 	await _press("ui_left")
 	await _wait(0.2)
 	_expect(Settings.get_value("preset") == "medium" and Settings.get_value("shadows") == 1, "left picks the lower quality")
-	await _press("ui_down")
+	sign._page.get_child(2).get_child(2).grab_focus()
 	await _press("ui_left")
 	await _wait(0.4)
-	_expect(is_equal_approx(Settings.get_value("scale"), 0.95) and Settings.get_value("preset") == "custom", "down and left lower the resolution, quality says custom")
+	_expect(is_equal_approx(Settings.get_value("scale"), 0.95) and Settings.get_value("preset") == "custom", "left lowers the resolution, quality says custom")
 	await _shot("keyboard")
 	Settings.set_value("preset", "high")
 	Settings.set_value("language", "pt_BR")
 	_expect(TranslationServer.get_locale() == "pt_BR", "language applies at once")
-	Settings.set_value("language", "en")
+	Settings.set_value("language", "pt_BR" if "--portuguese" in OS.get_cmdline_user_args() else "en")
 
 ## How long the graphics chip needs for one picture of the world.
 func _time(preset: String) -> void:

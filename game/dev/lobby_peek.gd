@@ -28,12 +28,19 @@ func _ready() -> void:
 		Net.leave()
 		await _wait(1.6)
 		await _shot("menu")
-		get_tree().current_scene.show_join(true)
 		Net.games["192.168.1.30"] = {"name": "Maximilianoooooo", "players": 2, "max": 4, "v": Net.PROTOCOL, "seen": Time.get_ticks_msec() + 9000, "phase": "mission"}
 		Net.games["192.168.1.31"] = {"name": "Bia", "players": 4, "max": 4, "v": Net.PROTOCOL, "seen": Time.get_ticks_msec() + 9000}
 		Net.games_changed.emit()
 		await _wait(0.6)
+		_expect(_menu_now()._again.visible, "offers to rejoin the party you know, once it is seen")
+		await _shot("menu_parties")
+		_menu_now().show_join(true)
+		await _wait(0.6)
 		await _shot("menu_join")
+		_menu_now().show_address(true)
+		_menu_now()._set_status("Joining…")
+		await _wait(0.4)
+		await _shot("menu_address")
 		get_tree().quit()
 		return
 	await _wait(1.4)

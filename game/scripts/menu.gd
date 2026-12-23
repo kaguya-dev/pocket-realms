@@ -16,6 +16,18 @@ var _card := {}                   # the "Playing as" sign
 var _shelf: LobbyShelf
 var _sky: Node3D
 var _language := ""
+var _large := false
+var _logo_spot := Node2D.new()
+var _side := VBoxContainer.new()
+var _corner: HBoxContainer        # Settings and Quit
+var _found: LobbyKit.Badge        # how many parties are out there
+var _again: Button                # back to the party you were in, if it is still there
+var _join_title: Label
+var _join_back: Button
+var _nearby: ScrollContainer
+var _by_address: VBoxContainer
+var _type_it: Button
+var _status_slip: PanelContainer
 var _ip_box := LineEdit.new()
 var _game_list := VBoxContainer.new()
 var _status: Label
@@ -27,6 +39,7 @@ func _ready() -> void:
 	Toy.set_world_bend(false)
 	RenderingServer.global_shader_parameter_set("hero_pos", Vector3(0, -100, 0))
 	_language = TranslationServer.get_locale()
+	_large = LobbyKit.large()
 	Sound.music("menu")
 	_build_scene()
 	_build_ui()
@@ -166,27 +179,33 @@ func _build_ui() -> void:
 	_root.add_child(_page)
 	Handheld.keep_safe(_page)
 
-	_build_logo(_page)
-
-	var side := VBoxContainer.new()
-	side.set_anchors_preset(Control.PRESET_LEFT_WIDE)
-	side.offset_left = 48
-	side.offset_right = 408
-	side.offset_top = 250
-	side.offset_bottom = -30
-	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_page.add_child(side)
-	_main_page.add_theme_constant_override("separation", 14)
+	_page.add_child(_logo_spot)
+	_build_logo(_logo_spot)
+	_side.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	_side.offset_left = 48
+	_side.offset_right = 448
+	_side.offset_bottom = -16
+	_side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_page.add_child(_side)
+	_main_page.add_theme_constant_override("separation", 12)
 	_join_page.visible = false
-	side.add_child(_main_page)
-	side.add_child(_join_page)
-	_status = UiKit.label("", 19)
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	side.add_child(_status)
+	_side.add_child(_main_page)
+	_side.add_child(_join_page)
 	_build_main_page()
 	_build_join_page()
+	_build_corner()
+	_build_status()
+	_page.resized.connect(_fit)
+	_fit()
 
-func _build_logo(root: Control) -> void:
+## Short screens get a smaller logo, so the buttons keep their size.
+func _fit() -> void:
+	var small := _page.size.y < 640.0
+	_logo_spot.scale = Vector2.ONE * (0.62 if small else 1.0)
+	_logo_spot.position = Vector2(20, -4) if small else Vector2.ZERO
+	_side.offset_top = 154 if small else 244
+
+func _build_logo(root: Node) -> void:
 	var colors := [UiKit.GOLD, Color("ff8a65"), Color("ff7eb0"), Color("7fd6e8"), Color("b9e35a")]
 	var row_y := 34.0
 	var n := 0
@@ -205,79 +224,140 @@ func _build_logo(root: Control) -> void:
 
 func _build_main_page() -> void:
 	_main_page.add_child(_hero_card())
-	_host_button = LobbyKit.button("Host a party", UiKit.CORAL, 34)
+	_host_button = _two_lines("Play", 34, "Alone, or friends can join you", UiKit.TEAL)
+	_host_button.custom_minimum_size.y = 88
 	_host_button.pressed.connect(host)
 	_main_page.add_child(_host_button)
-	var last: Dictionary = Profile.account.last_host
-	if last.get("ip", "") != "":
-		var again := LobbyKit.button(LobbyKit.t("Rejoin %s") % last.get("name", ""), UiKit.GOLD, 24)
-		again.pressed.connect(join.bind(str(last.ip)))
-		_main_page.add_child(again)
-	_join_button = LobbyKit.button("Join a party", UiKit.TEAL, 34)
+	_join_button = LobbyKit.button("Join a friend", UiKit.SAND, 26)
+	_join_button.custom_minimum_size.y = LobbyKit.tap(62)
 	_join_button.pressed.connect(show_join.bind(true))
 	_main_page.add_child(_join_button)
-	var small := LobbyKit.row(12)
-	_main_page.add_child(small)
-	var settings := LobbyKit.button("Settings")
-	settings.pressed.connect(_open_settings)
-	small.add_child(settings)
-	var quit := LobbyKit.button("Quit")
-	quit.pressed.connect(func(): get_tree().quit())
-	small.add_child(quit)
+	_found = LobbyKit.badge(_join_button)
+	_again = LobbyKit.as_is_button(LobbyKit.button(LobbyKit.t("Rejoin %s") % Profile.account.last_host.get("name", "")))
+	_again.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_again.custom_minimum_size.y = LobbyKit.tap(52)
+	_again.pressed.connect(func(): join(str(Profile.account.last_host.ip)))
+	_main_page.add_child(_again)
 	_host_button.grab_focus.call_deferred(true)      # shows once a key or gamepad is used
 
-func _build_join_page() -> void:
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	_join_page.add_child(col)
-	col.add_child(UiKit.label("Parties near you", 24))
-	_game_list.custom_minimum_size.y = 66
-	_game_list.add_theme_constant_override("separation", 8)
-	col.add_child(_game_list)
-	col.add_child(UiKit.label("Not listed? Type the host's IP", 16, UiKit.MUTED))
-	var by_ip := HBoxContainer.new()
-	by_ip.add_theme_constant_override("separation", 8)
-	col.add_child(by_ip)
-	_ip_box.placeholder_text = "192.168.1.30"
-	_ip_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_ip_box.text_submitted.connect(func(text): join(text))
-	by_ip.add_child(_ip_box)
-	var go := LobbyKit.button("Join")
-	go.pressed.connect(func(): join(_ip_box.text))
-	by_ip.add_child(go)
-	var back := LobbyKit.button("Back", UiKit.SAND, 22, "ui_back")
-	back.pressed.connect(show_join.bind(false))
-	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	col.add_child(back)
+## Settings and Quit, out of the way in the corner.
+func _build_corner() -> void:
+	_corner = LobbyKit.row(12)
+	_corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
+	_corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_page.add_child(_corner)
+	var settings := LobbyKit.SignedButton.new("cog", "Settings")
+	settings.pressed.connect(_open_settings)
+	_corner.add_child(settings)
+	if Handheld.is_phone():      # phones close games in their own way
+		return
+	var quit := LobbyKit.SignedButton.new("door", "Quit")
+	quit.pressed.connect(func(): get_tree().quit())
+	_corner.add_child(quit)
 
+## News about joining, on a slip of paper above everything else.
+func _build_status() -> void:
+	_status_slip = LobbyKit.paper(LobbyKit.PAPER, 14)
+	_status_slip.visible = false
+	_status_slip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_slip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_status_slip.offset_right = -20
+	_status_slip.offset_left = -20
+	_status_slip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_status_slip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_status_slip.offset_top = -LobbyKit.tap() - 40
+	_status_slip.offset_bottom = _status_slip.offset_top
+	_status = UiKit.label("", UiKit.BODY)
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.custom_minimum_size.x = 340
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status_slip.add_child(_status)
+	_page.add_child(_status_slip)
+
+## A list of parties, or a field to type an address in, never both.
+func _build_join_page() -> void:
+	_join_page.add_theme_stylebox_override("panel", UiKit.block(LobbyKit.PAPER, 18, 16, 9))
+	var col := LobbyKit.column(12)
+	_join_page.add_child(col)
+	_join_title = LobbyKit.title("Parties near you", UiKit.HEAD)
+	col.add_child(_join_title)
+	_nearby = ScrollContainer.new()
+	_nearby.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_nearby.follow_focus = true
+	LobbyKit.grow(_game_list)
+	_game_list.add_theme_constant_override("separation", 12)
+	_nearby.add_child(_game_list)
+	_game_list.minimum_size_changed.connect(func(): _nearby.custom_minimum_size.y = clampf(_game_list.get_combined_minimum_size().y, 68.0, 150.0 if _page.size.y < 640.0 else 236.0))
+	col.add_child(_nearby)
+	_by_address = LobbyKit.column(10)
+	_by_address.visible = false
+	col.add_child(_by_address)
+	_by_address.add_child(LobbyKit.wrapped(UiKit.label("Your friend finds it in the pause menu of their game, or in the lobby.", UiKit.BODY, UiKit.MUTED)))
+	var line := LobbyKit.row(12)
+	_by_address.add_child(line)
+	_ip_box.placeholder_text = "192.168.1.30"
+	_ip_box.text = str(Profile.account.last_host.get("ip", ""))
+	_ip_box.custom_minimum_size.y = LobbyKit.tap(52)
+	_ip_box.add_theme_font_size_override("font_size", UiKit.BUTTON)
+	LobbyKit.grow(_ip_box)
+	_ip_box.text_submitted.connect(func(text): join(text))
+	line.add_child(_ip_box)
+	var go := LobbyKit.go_button("Join")
+	go.custom_minimum_size.x = 96
+	go.pressed.connect(func(): join(_ip_box.text))
+	line.add_child(go)
+	var bottom := LobbyKit.row(12)
+	col.add_child(bottom)
+	_join_back = LobbyKit.button("Back", UiKit.SAND, UiKit.BUTTON, "ui_back")
+	_join_back.custom_minimum_size = Vector2(110, LobbyKit.tap(52))
+	_join_back.pressed.connect(_step_back)
+	bottom.add_child(_join_back)
+	_type_it = LobbyKit.button("Type an address")
+	_type_it.custom_minimum_size.y = LobbyKit.tap(52)
+	LobbyKit.grow(_type_it)
+	_type_it.pressed.connect(show_address.bind(true))
+	bottom.add_child(_type_it)
+
+## The whole sign opens the shelf of toys.
 func _hero_card() -> Control:
 	var b := LobbyKit.button("", UiKit.SAND)
-	b.custom_minimum_size.y = 84
+	b.custom_minimum_size.y = 92
 	b.tooltip_text = "Change, make or throw away toys"
 	b.pressed.connect(open_shelf)
-	var line := LobbyKit.row(10)
+	var line := LobbyKit.row(12)
 	var words := LobbyKit.column(-3)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	LobbyKit.grow(words)
 	line.add_child(words)
-	words.add_child(UiKit.label("Playing as", 14, UiKit.INK.lightened(0.2)))
-	var name := LobbyKit.trimmed(LobbyKit.as_is(LobbyKit.title("", 25)))
-	var what := LobbyKit.trimmed(UiKit.label("", 16))
+	words.add_child(UiKit.label("Playing as", UiKit.SMALL, UiKit.MUTED))
+	var name := LobbyKit.trimmed(LobbyKit.as_is(LobbyKit.title("", 26)))
+	var what := LobbyKit.trimmed(UiKit.label("", UiKit.SMALL))
 	words.add_child(name)
 	words.add_child(what)
-	var swap := LobbyKit.paper(UiKit.GOLD, 7)
-	swap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	swap.add_child(LobbyKit.title("Change", 19))
-	line.add_child(swap)
-	LobbyKit.fill(b, line, Vector4(14, 3, 12, 9))
+	line.add_child(LobbyKit.centered(LobbyGlyph.new("turn", 26)))
+	line.add_child(LobbyKit.centered(LobbyKit.title("Change", UiKit.BUTTON)))
+	LobbyKit.fill(b, line, Vector4(16, 3, 16, 9))
 	_card = {"button": b, "name": name, "what": what}
+	return b
+
+func _two_lines(big: String, big_size: int, small: String, color: Color) -> Button:
+	var b := LobbyKit.button("", color)
+	var bright := color == UiKit.TEAL
+	var words := LobbyKit.column(-2)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	for line in [[big, big_size], [small, UiKit.SMALL]]:
+		var l := UiKit.sign_text(line[0], line[1], Color.WHITE) if bright else LobbyKit.title(line[0], line[1])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if bright else HORIZONTAL_ALIGNMENT_LEFT
+		words.add_child(LobbyKit.trimmed(l))
+	LobbyKit.fill(b, words, Vector4(16, 3, 16, 9))
 	return b
 
 func _open_settings() -> void:
 	_popup = LobbyPopup.settings()
 	_popup.closed.connect(func():
-		if _language != TranslationServer.get_locale():
-			get_tree().reload_current_scene.call_deferred())      # every text again, in the new language
+		if _language != TranslationServer.get_locale() or _large != LobbyKit.large():
+			get_tree().reload_current_scene.call_deferred())      # everything again, in the new language or size
 	_popup.open(_root, _page)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -287,21 +367,42 @@ func _unhandled_input(event: InputEvent) -> void:
 		if is_instance_valid(_popup):
 			_popup.close()
 		elif _join_page.visible:
-			show_join(false)
+			_step_back()
 
 func show_join(on: bool) -> void:
 	_main_page.visible = not on
 	_join_page.visible = on
+	_corner.visible = not on
 	_set_status("")
 	if on:
+		show_address(false)
 		UiKit.pop_in(_join_page)
+	else:
+		_join_button.grab_focus(true)
+
+func show_address(on: bool) -> void:
+	_by_address.visible = on
+	_nearby.visible = not on
+	_type_it.visible = not on
+	_join_title.text = "Type an address" if on else "Parties near you"
+	(_ip_box if on else _join_back).grab_focus(true)
+
+func _step_back() -> void:
+	if _by_address.visible:
+		show_address(false)
+	else:
+		show_join(false)
 
 func _show_games() -> void:
+	var at := -1                      # the row a key or gamepad was on
 	for child in _game_list.get_children():
-		child.queue_free()
-	_join_button.text = "Join a party" if Net.games.is_empty() else LobbyKit.t("Join a party (%d)") % Net.games.size()
+		if child is Button and child.has_focus():
+			at = child.get_index()
+	LobbyKit.clear(_game_list)
+	_found.count = Net.games.size()
+	_again.visible = Net.games.has(str(Profile.account.last_host.get("ip", "")))
 	if Net.games.is_empty():
-		_game_list.add_child(UiKit.label("Looking around…", 19, UiKit.MUTED))
+		_game_list.add_child(LobbyKit.wrapped(UiKit.label("Looking for games on your Wi-Fi…", UiKit.BODY, UiKit.MUTED)))
 	for ip in Net.games:
 		var game: Dictionary = Net.games[ip]
 		var away: bool = game.get("phase", "lobby") == "mission"
@@ -310,19 +411,18 @@ func _show_games() -> void:
 			state = "Has another game version"
 		elif game.players >= game.max:
 			state = "Full"
-		var b := LobbyKit.button("", UiKit.TEAL)
-		b.custom_minimum_size.y = 70
-		var lines := LobbyKit.column(-2)
-		lines.alignment = BoxContainer.ALIGNMENT_CENTER
-		lines.add_child(LobbyKit.trimmed(UiKit.sign_text(LobbyKit.t("%s's party") % game.name, 22)))
-		lines.add_child(LobbyKit.trimmed(UiKit.sign_text(state, 16)))
-		LobbyKit.fill(b, lines, Vector4(14, 3, 14, 9))
+		var b := _two_lines(LobbyKit.t("%s's party") % game.name, UiKit.BUTTON, state, UiKit.SAND)
+		b.custom_minimum_size.y = 68
 		b.disabled = game.players >= game.max or game.v != Net.PROTOCOL
 		b.pressed.connect(join.bind(ip))
 		_game_list.add_child(b)
+	if at >= 0:
+		var next := _game_list.get_child(mini(at, _game_list.get_child_count() - 1))
+		(next if next is Button else _join_back).grab_focus()
 
 func _set_status(text: String, _bad := false) -> void:
 	_status.text = text
+	_status_slip.visible = text != ""
 
 func host() -> void:
 	if not _has_hero():

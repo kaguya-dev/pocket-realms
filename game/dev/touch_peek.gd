@@ -239,6 +239,8 @@ func _menus() -> void:
 	menu._open_settings()
 	await wait(0.6)
 	var sign: SettingsPopup = menu._popup
+	sign.show_page("picture")
+	await wait(0.3)
 	var from: Vector2 = sign._page.get_child(3).get_global_rect().get_center()
 	press(0, from)
 	for i in 12:
@@ -251,6 +253,7 @@ func _menus() -> void:
 	await wait(0.4)
 	check(not is_instance_valid(sign), "back closes the settings")
 	menu.show_join(true)
+	menu.show_address(true)
 	await wait(0.6)
 	var lift_by: float = _touch_menus().lift_for(menu._ip_box, 380.0)
 	check(menu._ip_box.get_global_rect().end.y - lift_by <= menu._root.size.y - 380.0, "a text field can rise above the keyboard (by %d)" % lift_by)

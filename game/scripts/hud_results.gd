@@ -2,40 +2,48 @@ class_name HudResults
 extends ColorRect
 ## The end of a mission: what happened, and everything you bring home, one prize at a time.
 
-const COLUMNS := 7
-const CELL := 106.0
-var _card := HudArt.panel(HudPlate.Kind.NOTE, UiKit.CREAM, Vector2(28, 40))
-var _gold := UiKit.sign_text("+0", 40, UiKit.GOLD)
-var _tape := HudTape.new(220, 24)
-var _badge := HudBadge.new(1, 58)
-var _xp_note := UiKit.label("", 18, UiKit.MUTED)
+const CELL := 118.0
+var _card := HudArt.panel(HudPlate.Kind.NOTE, UiKit.CREAM, Vector2(26, 38))
+var _col := LobbyKit.column(12)
+var _gold := UiKit.sign_text("+0", 38, UiKit.GOLD)
+var _tape := HudTape.new(200, 24)
+var _badge := HudBadge.new(1, 56)
+var _xp_note := UiKit.label("", UiKit.BODY, UiKit.MUTED)
+var _verdict: Label
 var _prizes: Array[Control] = []
+var _grid := GridContainer.new()
 var _scroll: ScrollContainer
 var _show: Tween
 var _first: Button
+var _popup: LobbyPopup
+var _center := CenterContainer.new()
 
 func _init(victory: bool) -> void:
 	color = Color(UiKit.INK if victory else Color("1e1636"), 0.0)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var center := CenterContainer.new()
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
-	_card.custom_minimum_size.x = 860
-	_card.get_theme_stylebox("panel").content_margin_bottom = 22      # the ribbon only needs room on top
-	center.add_child(_card)
-	var col := VBoxContainer.new()
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", 12)
-	_card.add_child(col)
+	theme = LobbyKit.theme()
+	var safe := Control.new()
+	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(safe)
+	Handheld.keep_safe(safe)
+	_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_center.offset_top = 38      # the ribbon stands out above the note
+	safe.add_child(_center)
+	_card.get_theme_stylebox("panel").content_margin_bottom = 20
+	_center.add_child(_card)
+	_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.add_child(_col)
 	_add_title(victory)
-	col.add_child(_centred(_where(), 20, UiKit.MUTED))
-	col.add_child(_centred("Every toy made it home with full pockets." if victory else "Nobody could wind the last spring. Try again, or pick an easier mission!", 19))
-	col.add_child(_score_row())
-	_add_prizes(col)
-	col.add_child(_centred("All of it is saved to your character already.", 18, UiKit.MUTED))
-	col.add_child(_buttons())
+	_col.add_child(_centred(_where(), UiKit.BODY, UiKit.MUTED))
+	_verdict = _centred("Every toy made it home with full pockets." if victory else "Nobody could wind the last spring. Try again, or pick an easier mission!", UiKit.BODY)
+	_col.add_child(_verdict)
+	_col.add_child(_score_row())
+	_add_prizes()
+	_add_notes()
+	_col.add_child(_buttons())
+	_center.resized.connect(_fit)
 
 ## The world and how hard it was.
 func _where() -> String:
@@ -46,74 +54,106 @@ func _centred(words: String, size_px: int, tint := UiKit.INK) -> Label:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l
 
+## The prizes take the height that is left. Short screens skip the verdict; the ribbon says it already.
+func _fit() -> void:
+	var wide := clampf(_center.size.x - 48.0, 400.0, 940.0)
+	_card.custom_minimum_size.x = wide
+	_verdict.visible = _center.size.y > 600.0
+	if _scroll == null:
+		return
+	_grid.columns = clampi(int((wide - 100.0) / (CELL + 8.0)), 1, _prizes.size())
+	var need := _scroll.get_child(0).get_combined_minimum_size() as Vector2
+	var rest := _card.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
+	_scroll.custom_minimum_size = Vector2(need.x + 14.0, minf(need.y, clampf(_center.size.y - rest - 22.0, 110.0, 330.0)))
+
 ## The ribbon hangs over the top edge of the note.
 func _add_title(victory: bool) -> void:
 	var words := "Mission complete!" if victory else "The toys wound down"
-	var ribbon := HudArt.panel(HudPlate.Kind.RIBBON, UiKit.CORAL if victory else HudArt.PLUM, Vector2(38, 9))
-	ribbon.add_child(UiKit.sign_text(words, 46, Color("ffe08a") if victory else Color("d9c8f0")))
+	var ribbon := HudArt.panel(HudPlate.Kind.RIBBON, UiKit.CORAL if victory else HudArt.PLUM, Vector2(38, 7))
+	ribbon.add_child(UiKit.sign_text(words, UiKit.TITLE, Color("ffe08a") if victory else Color("d9c8f0")))
 	var holder := Node2D.new()      # a container would push it into the column
 	holder.add_child(ribbon)
 	_card.add_child(holder)
-	_card.resized.connect(func(): holder.position = Vector2(_card.size.x / 2.0 - ribbon.size.x / 2.0, -46))
-	ribbon.resized.connect(func(): holder.position.x = _card.size.x / 2.0 - ribbon.size.x / 2.0)
+	var place := func(): holder.position = Vector2(_card.size.x / 2.0 - ribbon.size.x / 2.0, -36)
+	_card.resized.connect(place)
+	ribbon.resized.connect(place)
 
 func _score_row() -> Control:
-	var row := HBoxContainer.new()
+	var row := LobbyKit.row(12)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 12)
 	var cls: String = Profile.data["class"]
-	row.add_child(IconView.new("class", cls, 66))
-	var who := VBoxContainer.new()
+	row.add_child(IconView.new("class", cls, 62))
+	var who := LobbyKit.column(-3)
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
-	who.add_theme_constant_override("separation", -4)
 	who.custom_minimum_size.x = 150
 	who.add_child(HudArt.name_sign(Profile.data.name, 24, UiKit.CREAM))
-	who.add_child(UiKit.label(GameData.classes().get(cls, {}).get("name", ""), 17, UiKit.MUTED))
+	who.add_child(UiKit.label(GameData.classes().get(cls, {}).get("name", ""), UiKit.BODY, UiKit.MUTED))
 	row.add_child(who)
-	row.add_child(IconView.new("gold", "", 62))
+	row.add_child(IconView.new("gold", "", 58))
 	_gold.custom_minimum_size.x = 112
 	row.add_child(_gold)
 	_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_badge)
-	var col := VBoxContainer.new()
+	var col := LobbyKit.column(3)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 3)
 	col.add_child(_xp_note)
 	col.add_child(_tape)
 	row.add_child(col)
 	return row
 
-func _add_prizes(col: VBoxContainer) -> void:
-	var best_first: Array = Profile.run.items.duplicate()
-	best_first.sort_custom(func(a, b): return a.rarity > b.rarity)
-	for item in best_first:
+func _sold(item: Dictionary) -> bool: return Profile.run.sold.any(func(s): return s.uid == item.uid)
+
+## Things stronger than what you wear come first, then the rarest.
+func _add_prizes() -> void:
+	var order: Array = []
+	for item in Profile.run.items:
+		if not _sold(item):
+			order.append([item, Profile.better(item)])
+	order.sort_custom(func(a, b): return a[0].rarity > b[0].rarity if a[1] == b[1] else a[1])
+	for entry in order:
+		var item: Dictionary = entry[0]
 		var grade := GameData.rarity(item.rarity)
-		_prizes.append(_prize(IconView.new("item", item.id, 76, item.rarity), GameData.items()[item.id].name, grade.name, Color(grade.color)))
+		_prizes.append(_prize(IconView.new("item", item.id, 72, item.rarity), GameData.items()[item.id].name, grade.name, Color(grade.color), entry[1]))
 	for id in Profile.run.consumables:
-		_prizes.append(_prize(IconView.new("consumable", id, 76), GameData.consumables()[id].name, "x%d" % Profile.run.consumables[id], UiKit.SAND))
+		_prizes.append(_prize(IconView.new("consumable", id, 72), GameData.consumables()[id].name, "x%d" % Profile.run.consumables[id], UiKit.SAND))
 	if _prizes.is_empty():
-		col.add_child(_centred("No items this time. Chests and big enemies carry the best ones.", 18, UiKit.MUTED))
+		_col.add_child(_centred("No items this time. Chests and big enemies carry the best ones.", UiKit.BODY, UiKit.MUTED))
 		return
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var grid := GridContainer.new()
-	grid.columns = mini(COLUMNS, _prizes.size())
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
+	_grid.add_theme_constant_override("h_separation", 8)
+	_grid.add_theme_constant_override("v_separation", 8)
 	for prize in _prizes:
-		grid.add_child(prize)
+		_grid.add_child(prize)
 	var margin := MarginContainer.new()      # sunburst tips reach outside their icons
 	margin.add_theme_constant_override("margin_top", 6)
 	margin.add_theme_constant_override("margin_left", 16)
 	margin.add_theme_constant_override("margin_right", 16)
-	margin.add_child(grid)
+	margin.add_child(_grid)
 	_scroll.add_child(margin)
 	_style_bar(_scroll.get_v_scroll_bar())
-	# Two rows fit on the note. More than that scrolls.
-	margin.resized.connect(func(): _scroll.custom_minimum_size = Vector2(margin.get_minimum_size().x, minf(margin.get_minimum_size().y, 280.0)))
-	col.add_child(_scroll)
+	margin.minimum_size_changed.connect(_fit)
+	_col.add_child(_scroll)
+
+## What the green arrow means, and what became of things that didn't fit in the bag.
+func _add_notes() -> void:
+	if Profile.run.items.any(func(item): return not _sold(item) and Profile.better(item)):
+		var line := LobbyKit.row(8)
+		line.alignment = BoxContainer.ALIGNMENT_CENTER
+		line.add_child(LobbyKit.centered(Up.new()))
+		line.add_child(UiKit.label("Stronger than what you wear", UiKit.BODY, LobbyKit.GOOD))
+		_col.add_child(line)
+	var sold: Array = Profile.run.sold
+	if sold:
+		var gold := 0
+		for item in sold:
+			gold += Stats.sell_value(item)
+		var words := LobbyKit.t("Your bag was full, so %d things were sold for %d gold.") % [sold.size(), gold]
+		if sold.size() == 1:
+			words = LobbyKit.t("Your bag was full, so your %s was sold for %d gold.") % [LobbyKit.t(GameData.items()[sold[0].id].name), gold]
+		_col.add_child(LobbyKit.wrapped(_centred(words, UiKit.BODY)))
 
 func _style_bar(bar: ScrollBar) -> void:
 	var rail := UiKit.block(UiKit.SAND, 6, 5, 2)
@@ -124,13 +164,16 @@ func _style_bar(bar: ScrollBar) -> void:
 		bead.set_border_width_all(2)
 		bar.add_theme_stylebox_override(part, bead)
 
-func _prize(icon: IconView, words: String, grade: String, tint: Color) -> Control:
-	var cell := VBoxContainer.new()
+func _prize(icon: IconView, words: String, grade: String, tint: Color, stronger := false) -> Control:
+	var cell := LobbyKit.column(2)
 	cell.custom_minimum_size.x = CELL
 	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cell.add_theme_constant_override("separation", 2)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	cell.add_child(icon)
+	if stronger:
+		var up := Up.new()
+		icon.add_child(up)
+		up.position = Vector2(-10, -4)
 	var pill := PanelContainer.new()
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -139,32 +182,51 @@ func _prize(icon: IconView, words: String, grade: String, tint: Color) -> Contro
 	look.content_margin_left = 8
 	look.content_margin_right = 8
 	pill.add_theme_stylebox_override("panel", look)
-	pill.add_child(UiKit.label(grade, 13))
+	pill.add_child(UiKit.label(grade, UiKit.SMALL))
 	cell.add_child(pill)
-	var name_label := _centred(words, 15)
+	var name_label := _centred(words, UiKit.SMALL)
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD
 	name_label.custom_minimum_size = Vector2(CELL, 0)
 	cell.add_child(name_label)
 	return cell
 
+## Going on is at the bottom right. Guests wait for the host, or leave.
 func _buttons() -> Control:
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 18)
+	var row := LobbyKit.row(18)
 	if Net.is_host():
-		_first = UiKit.button("Back to the lobby", UiKit.TEAL, 26)
-		_first.pressed.connect(func(): Sound.play("ui_click"); Net.return_to_lobby())
+		row.add_child(_side_note("All of it is saved already."))
+		_first = LobbyKit.go_button("Back to the lobby", 26)
+		_first.pressed.connect(func(): Net.return_to_lobby())
 		row.add_child(_first)
 	else:
-		row.add_child(UiKit.label("Waiting for the host…", 21))
-		_first = UiKit.button("Leave party")
-		_first.pressed.connect(func(): Sound.play("ui_click"); Net.leave())
+		_first = LobbyKit.danger_button("Leave party")
+		_first.glyph = "door"
+		_first.pressed.connect(_ask_leave)
 		row.add_child(_first)
-	_first.custom_minimum_size.x = 260
+		var note := _side_note("Waiting for the host to go back to the lobby…")
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(note)
+	_first.custom_minimum_size.x = maxf(_first.custom_minimum_size.x, 220.0)
 	return row
 
+func _side_note(words: String) -> Label:
+	var l := LobbyKit.wrapped(UiKit.label(words, UiKit.BODY, UiKit.MUTED))
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return l
+
+func _ask_leave() -> void:
+	_popup = HudPause.ask_leave()
+	_popup.open(self, _center)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_popup) and (event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel")):
+		get_viewport().set_input_as_handled()
+		_popup.close()
+
 func _ready() -> void:
+	Profile.run.seen = true
 	create_tween().tween_property(self, "color:a", 0.62, 0.5)
+	_fit()
 	UiKit.pop_in(_card, 0.5)
 	_play()
 
@@ -234,3 +296,14 @@ func _input(event: InputEvent) -> void:
 		if _show.get_total_elapsed_time() > 0.9:
 			skip()
 		get_viewport().set_input_as_handled()
+
+## The mark of something better than what you wear: an arrow, so it never depends on the colour alone.
+class Up extends Control:
+	func _init() -> void:
+		custom_minimum_size = Vector2.ONE * 26
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		draw_circle(Vector2(13, 14), 14.0, UiKit.INK, true, -1, true)
+		draw_circle(Vector2(13, 13), 11.5, LobbyKit.GOOD, true, -1, true)
+		LobbyGlyph.paint(self, "up", Rect2(5, 4, 16, 16), Color.WHITE)
