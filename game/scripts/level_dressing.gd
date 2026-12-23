@@ -290,8 +290,12 @@ func _letters(parent: Node3D, text: String, size: float, pos: Vector3, color: Co
 	words.material = Toy.solid(color, 0.0)
 	LevelKit.place(parent, words, pos).basis = turn
 
+## What the two signs of the first island say. Without a keyboard there is no Space to press.
+static func sign_words() -> Array:
+	return ["This way!", "Mind the edge!" if InputMode.is_touch() else "Space = dodge"]
+
 func _signs(island: Dictionary) -> void:
-	for info in [["This way!", island.signs[0]], ["Mind the edge!" if InputMode.is_touch() else "Space = dodge", island.signs[1]]]:
+	for info in [[sign_words()[0], island.signs[0]], [sign_words()[1], island.signs[1]]]:
 		var root := Node3D.new()
 		root.position = island.center + info[1]
 		root.rotation.y = GameCamera.YAW + rng.randf_range(-0.12, 0.12)

@@ -3,10 +3,14 @@ extends StaticBody3D
 ## A crate, barrel or pot that pops when hit. The host decides when.
 
 const LOOKS := [["props/crate_A_small", 6.6], ["props/barrel", 4.4], ["pot", 1.0]]
+## Colour of the splinters, for each of the LOOKS. A world may bring its own ("crate_dust").
+const DUST := ["f0a04b", "c98a4e", "ff8a5c"]
 var broken := false
+var _splinters := Color(DUST[0])
 
 ## dressing: the world's dressing script; its crate_mesh(look), if any, replaces the usual look.
-func _init(info: Dictionary, dressing: Script = null) -> void:
+func _init(info: Dictionary, dressing: Script = null, dust: Array = DUST) -> void:
+	_splinters = Color(dust[info.look])
 	position = info.pos
 	rotation.y = info.yaw
 	var look: Array = LOOKS[info.look]
@@ -34,6 +38,6 @@ func smash(instant := false) -> void:
 	broken = true
 	if not instant:
 		Sound.play("hit", global_position)
-		Fx.dust(get_parent(), global_position + Vector3.UP * 0.3, Color("f0a04b"), 12, 0.34)
+		Fx.dust(get_parent(), global_position + Vector3.UP * 0.3, _splinters, 12, 0.34)
 		Fx.star(get_parent(), global_position + Vector3.UP * 0.6, 1.6, Color("fff0d2"))
 	queue_free()

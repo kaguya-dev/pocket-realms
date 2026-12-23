@@ -7,15 +7,16 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 
 - `tools/run`: play (memory capped at 3 GB)
 - `tools/pack`: build the release files in `build/` (compact zip and one-file Linux installer)
-- `tools/test`: four real game processes play together; checks results and refreshes `screenshots/`
+- `tools/test [--world=haunted] [--port=N] [--out=/abs/dir]`: four real game processes play together; checks results and refreshes `screenshots/`
 
 - `tools/peek <scene>`: run one scene in a small window, for screenshots
-- `tools/smooth [logdir]`: play a whole mission in a window, silently, and list every freeze, with a cold and a warm shader cache
+- `[WORLD=haunted] tools/smooth [logdir]`: play a whole mission in a window, silently, and list every freeze, with a cold and a warm shader cache
 - `tools/words`: list English text that has no Portuguese yet (`game/data/pt_BR.json`)
 - `tools/looks/bake.py`: rebuild the character parts
 - `tools/make_audio.py`: regenerates every sound and tune
 - Headless checks: `tools/run --headless res://dev/<name>.tscn -- --autopilot=none` with
   `rules_check` (combat, classes, saving), `look_check` (every outfit) and `level_check` (24 level seeds); `foe_check` (enemies, boss) with `--autopilot=`
+- `balance_check` (headless, `--autopilot=`): a middling player plays a whole mission alone, fast; compares worlds and difficulties
 
 - `touch_peek` (with `tools/peek`): plays with real touch events. `--touch` forces touch controls on a PC,
   `--phone` the phone settings, `--safe=110,0,60,45` a notch, `--rendering-method mobile` the phone renderer

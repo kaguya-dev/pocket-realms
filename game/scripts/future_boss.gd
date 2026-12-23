@@ -62,7 +62,7 @@ func show_hit() -> void:
 
 ## Falls out of the sky onto the middle of the arena.
 func _drop_in() -> void:
-	world.camera.set("pull_back", 6.0)      # the arena and its boss need more room on screen
+	world.camera.watch_boss(self, 5.4, 6.0)
 	visual.position.y = 26.0
 	var tw := create_tween()
 	tw.tween_interval(0.85)
@@ -115,7 +115,7 @@ func _process(delta: float) -> void:
 ## The screen goes dark, then its fists fly off and it slumps to one side.
 func _show_death() -> void:
 	super()
-	world.camera.set("pull_back", 0.0)
+	world.camera.forget_boss()
 	_bubble.visible = false
 	toy.set_ghost(false)
 	Sound.play("boss_die", global_position)

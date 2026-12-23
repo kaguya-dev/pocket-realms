@@ -21,6 +21,18 @@ var _dimmer: Tween
 var _told := false
 var _time := 0.0
 
+## See Warmup: wisps, bats, sweets, shadows and thread.
+func warm(stage: Node3D) -> void:
+	_light_wisp(stage.global_position).reparent(stage)
+	Warmup.stand_still(stage, [HauntedBats.new(-1, PackedFloat32Array([0.0, 1.0]), 1.0, 3.0, 0.0, 0.0), HauntedShadow.new(3.0, 1.0, 0.3)])
+	var witch: Script = Toy.kept("res://scripts/haunted_witch.gd")
+	for color: Color in witch.SWEETS:
+		var sweet := MeshInstance3D.new()
+		stage.add_child(sweet)
+		witch._wrap(sweet, color)
+	var band: Script = Toy.kept("res://scripts/haunted_bear.gd")
+	HauntedKit.put(stage, HauntedKit.once("lash", band.strip), Toy.shared_flat(Color.WHITE))
+
 func _process(delta: float) -> void:
 	_time += delta
 	for i in _wisps.size():

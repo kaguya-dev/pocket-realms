@@ -22,6 +22,7 @@ var over := false
 # Host only: peer id -> what the host knows about a player. See _new_sheet().
 var sheets := {}
 var _snapshot_timer := 0.0
+var _clock := 0.0
 var _next_enemy := 1
 var _next_shot := 1
 var _shots := {}
@@ -98,8 +99,9 @@ func _new_sheet(player: Player) -> Dictionary:
 func local_player() -> Player:
 	return players.get(Net.my_id())
 
+## Seconds of play in this mission. Pauses and speeds up together with everything else.
 func now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return _clock
 
 # --- Host: things level and enemy code can use ----------------------------------------
 
@@ -373,6 +375,7 @@ func _host_downed(delta: float) -> void:
 		host_finish(false)
 
 func _physics_process(delta: float) -> void:
+	_clock += delta
 	if not Net.is_host():
 		return
 	if not over:

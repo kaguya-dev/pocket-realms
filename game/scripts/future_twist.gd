@@ -31,6 +31,16 @@ func _ready() -> void:
 	_mow()
 	FutureBlock.prepare()
 
+## See Warmup: one of everything that fights with light or falls out of the sky.
+func warm(stage: Node3D) -> void:
+	var things := [FutureSweep.new(stage.global_position, 6.0, 2, 0.6, 1.3, 5.0, 0.0), FutureBeam.new(4.0, 1.0)]
+	for i in FutureBlock.SHAPES.size():
+		things.append(FutureBlock.new(i, 1.0, 0.0, false))
+	Warmup.stand_still(stage, things)
+	for thing in things:
+		for part in thing.get_children():
+			part.visible = true
+
 ## No grass or flowers grow through a pad. Solid things are never this close.
 func _mow() -> void:
 	for plants: MultiMeshInstance3D in world.realm.find_children("*", "MultiMeshInstance3D", true, false):

@@ -60,7 +60,7 @@ func _build_visual() -> void:
 	visual.loop("Jump_Idle")
 	_bubble = HauntedKit.put(self, HauntedKit.once("count_bubble", func(): return HauntedKit.new().ball(4.0, Color.WHITE).mesh()), Toy.flat(Color("c9a8ff", 0.2)), Vector3.UP * 3.2, false)
 	_bubble.visible = false
-	world.camera.set("pull_back", 7.0)
+	world.camera.watch_boss(self, 6.0, 7.0)
 	_lift = 24.0
 	_move_to(HANG, 0.55, 1.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 
@@ -218,7 +218,7 @@ func _snap_web(from: Vector3, yaw: float, length: float) -> void:
 
 ## His strings snap one by one, and he falls into a heap.
 func _show_death() -> void:
-	world.camera.set("pull_back", 0.0)
+	world.camera.forget_boss()
 	_bubble.visible = false
 	_hide_away(false)
 	_parts.set_ghost(false)

@@ -219,6 +219,13 @@
 		"cap": "ffb52e",
 		"ball": "ff8a2e"
 	},
+	"shrine": {
+		"foot": "5d5288",
+		"step": "cfc0e0",
+		"top": "8a62d0",
+		"key": "ffb52e"
+	},
+	"crate_dust": ["b98a6a", "a8785e", "ff9a5c"],
 	"chest": {
 		"plain": "8a5ad8",
 		"grand": "ff7a2e",
