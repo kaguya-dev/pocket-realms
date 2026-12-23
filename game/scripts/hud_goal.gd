@@ -12,6 +12,7 @@ var _stages := 0
 var _big := false
 var _move: Tween
 var lowered := 0.0         ## how far to hang below the boss bar
+var under_boss := false
 var _hidden := true
 
 func _init() -> void:
@@ -88,7 +89,7 @@ func _fill(big: bool) -> void:
 	_sign.position.x = -_sign.size.x / 2.0
 
 func _draw_strings() -> void:
-	var top := lowered - 8.0 if lowered > 0.0 else -10.0      # from the boss bar, or the ceiling
+	var top := lowered - 8.0 if under_boss else -10.0      # from the boss bar, or the ceiling
 	if _sign.position.y < top:
 		return
 	for side: float in [-0.36, 0.36]:

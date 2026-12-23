@@ -15,6 +15,7 @@ func wait(t: float) -> void:
 func _ready() -> void:
 	await get_tree().process_frame
 	get_tree().current_scene = null      # so changing scenes keeps this script alive
+	_enemy_moves()
 	_profile_rules()
 	Profile.data = Profile.fresh("guard")
 	Profile.data.level = 30
@@ -33,6 +34,15 @@ func _ready() -> void:
 	await _going_down()
 	print("DONE failures=%d" % failures)
 	get_tree().quit(1 if failures else 0)
+
+## See strip_moves.gd.
+func _enemy_moves() -> void:
+	var mentioned: Dictionary = load("res://dev/strip_moves.gd").mentions()
+	for file in ["Warrior", "Rogue", "Minion", "Mage"]:
+		var model: Node = load("res://assets/enemies/Skeleton_%s.glb" % file).instantiate()
+		var missing := Array(model.get_meta("left_out", [])).filter(func(move): return mentioned.has(move))
+		ok(missing.is_empty(), "Skeleton_%s has every animation in use (missing: %s)" % [file, missing])
+		model.free()
 
 func _profile_rules() -> void:
 	ok(Profile._path == "", "tests never touch the real save")

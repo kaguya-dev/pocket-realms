@@ -54,6 +54,8 @@ func _init() -> void:
 
 func _place() -> void:
 	_note.position = Vector2((size.x - _note.size.x) / 2.0, size.y * 0.7 - _note.size.y / 2.0)
+	if InputMode.is_touch():      # the Spare Key is a button now
+		_note.position.y = minf(_note.position.y, size.y - 130.0 - _note.size.y)
 
 func show_player(me: Player, world: Node) -> void:
 	var down: bool = me.is_down() and not world.over

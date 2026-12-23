@@ -2,16 +2,21 @@ class_name Portrait
 extends Control
 ## A round portrait of a hero, photographed once. The ring around it refills as the dodge winds up.
 
-const EVERY := 0.05      ## seconds between pictures; an idle face needs no more
-var ring := 1.0
+var ring := 1.0:
+	set(value):
+		if value != ring:
+			ring = value
+			queue_redraw()
 var down := false:            ## wound down: grey, and the ring shows the rescue instead
 	set(value):
+		if value == down:
+			return
 		down = value
+		queue_redraw()
 		_face.material.set_shader_parameter("down", 1.0 if value else 0.0)
 var _face := TextureRect.new()
 var _color: Color
 var _view := SubViewport.new()
-var _wait := randf() * EVERY      # so several portraits take turns
 
 func _init(loadout: Dictionary, color: Color, size_px: float) -> void:
 	_color = color
@@ -50,7 +55,7 @@ func _init(loadout: Dictionary, color: Color, size_px: float) -> void:
 	add_child(_face)
 	_settle(visual)
 
-## A second small 3D view costs real time every frame, so the picture stops once the pose is right.
+## A second small 3D view costs real time every frame, so it is one picture, taken once the pose is right.
 func _settle(visual: CharacterVisual) -> void:
 	await ready
 	for i in 3:
@@ -59,13 +64,6 @@ func _settle(visual: CharacterVisual) -> void:
 		await get_tree().process_frame
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	visual.process_mode = Node.PROCESS_MODE_DISABLED
-
-func _process(delta: float) -> void:
-	queue_redraw()
-	_wait -= delta
-	if _wait <= 0.0 and is_visible_in_tree():
-		_wait = EVERY
-		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func _draw() -> void:
 	var c := size / 2

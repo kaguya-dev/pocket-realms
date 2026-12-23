@@ -41,6 +41,7 @@ func _mission() -> void:
 	world.sheets[1].safe_until = 1e12
 	await wait(2.0)
 	await shot("start")
+	_overlaps(hud, "at the start")
 	var touch: TouchControls = hud._touch
 	await _three_fingers(world, me, touch)
 	await _aiming(world, me, touch)
@@ -180,10 +181,12 @@ func _rest(world: Node, me: Player, hud: Hud, touch: TouchControls) -> void:
 	hud.toast("Bartholomew Gw needs winding up!")
 	await wait(0.4)
 	await shot("full_party")
+	_overlaps(hud, "with a full party and a boss")
 	world.sheets[1].down = true
 	world.sheets[1].hp = 0.0
 	await wait(1.0)
 	await shot("down")
+	check(hud._down._note.get_global_rect().end.y < hud._touch.spot("belt_1").y - hud._touch.radius("belt_1"), "the note leaves the Spare Key free")
 	press(0, touch.spot("belt_%d" % (GameData.BELT.find("spare_key") + 1)))
 	lift(0)
 	await wait(0.6)
@@ -288,6 +291,27 @@ func _bag(lobby: Node) -> void:
 	lift(0)
 	await wait(0.2)
 	check(not _touch_menus()._tag.visible, "and lifting it hides the hint")
+
+## Nothing lies on a button, and the signs along the top don't touch each other.
+func _overlaps(hud: Hud, when: String) -> void:
+	var parts := {"compass": hud.mini.get_global_rect(), "hearts": hud._own._hearts.get_global_rect(), "goal": hud._goal._sign.get_global_rect()}
+	for box: Control in [hud._toasts, hud._news]:
+		for card: Control in box.get_children():
+			parts["%s %d" % ["toast" if box == hud._toasts else "card", card.get_index()]] = card.get_global_rect()
+	if hud._boss.active:
+		parts.boss = Rect2(hud._boss.global_position + Vector2(-hud._boss.long / 2.0, 10), Vector2(hud._boss.long + 50.0, 64))
+	for friend: Control in hud._friends.get_children():
+		parts["friend %d" % friend.get_index()] = friend.get_global_rect()
+	var bad := []
+	for a: String in parts:
+		for b: String in parts:
+			if a < b and parts[a].grow(-3).intersects(parts[b].grow(-3)):
+				bad.append(a + " on " + b)
+		for button: String in hud._touch._buttons:
+			var r := hud._touch.radius(button)
+			if button != "map" and parts[a].grow(r - 4.0).has_point(hud._touch.spot(button)):
+				bad.append(a + " on the button " + button)
+	check(bad.is_empty(), "nothing overlaps %s %s" % [when, bad])
 
 func _touch_menus() -> TouchMenus:
 	return Controls.get_children().filter(func(n): return n is TouchMenus)[0]

@@ -29,6 +29,8 @@ var _bag_told := false
 var _results: HudResults
 var _frame := Control.new()            # the part of the screen no notch covers
 var _right := VBoxContainer.new()      # gold and toasts
+var _feed := VBoxContainer.new()       # toasts and item cards, while fingers are used
+var _narrow := false                   # no room for the goal sign between the hearts and the compass
 var _touch: TouchControls              # only while fingers are used
 var ultimate: HudUltimate
 var mini: HudMiniMap
@@ -109,6 +111,10 @@ func _build_corners() -> void:
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toasts.add_theme_constant_override("separation", 12)
 	_right.add_child(_toasts)
+	_feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_feed.add_theme_constant_override("separation", 12)
+	_feed.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_frame.add_child(_feed)
 
 	var corner := VBoxContainer.new()
 	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -178,7 +184,6 @@ func input_mode_changed() -> void:
 		big.offset_right = -340
 		big.offset_top = 136
 		big.offset_bottom = -112
-		_touch.arrange()
 		_touch.move_child(_touch.over, -1)
 	else:
 		_touch = null
@@ -189,13 +194,38 @@ func input_mode_changed() -> void:
 		mini.position = Vector2(EDGE, _frame.size.y - 328)
 		_right.offset_top = EDGE
 		big.set_room()
-	# Item cards queue up under the toasts, clear of both thumbs.
-	_news.reparent(_right if _touch else _tray.get_parent(), false)
-	if not _touch:
+	if _touch:
+		_touch.arrange()
+	else:
+		_toasts.reparent(_right, false)
+		_news.reparent(_tray.get_parent(), false)
 		_news.get_parent().move_child(_news, 0)
+		_narrow = false
+		_boss.long = HudBoss.LONG
+		_shift_signs(0.0)
 	var me: Player = world.local_player()
 	if me:
 		me.touch_aim = _touch.aim if _touch else Callable()
+
+## Fits everything else around the touch buttons, which come in different sizes.
+func fit_touch(ult_at: Vector2, ult_radius: float) -> void:
+	# The boss bar (with its key, 50 wide) and the goal sign hang between the hearts and the compass.
+	var left := 372.0
+	var right := _frame.size.x - 312.0
+	_narrow = right - left < 420.0
+	_boss.long = minf(HudBoss.LONG, right - left - 50.0)
+	var middle := _frame.size.x / 2.0
+	_shift_signs(minf(maxf(middle, left + _boss.long / 2.0), right - 50.0 - _boss.long / 2.0) - middle)
+	# Item cards queue up under the toasts, clear of both thumbs: above the ultimate or beside it.
+	var beside := ult_at.y - ult_radius < 395.0
+	for part: Control in [_toasts, _news]:
+		part.reparent(_feed, false)
+	_feed.position = Vector2((ult_at.x - ult_radius - 14.0 if beside else _frame.size.x - EDGE) - _feed.size.x, 190.0)
+
+func _shift_signs(by: float) -> void:
+	for part: Control in [_waiting, _goal, _boss]:
+		part.offset_left = by
+		part.offset_right = by
 
 func showing_results() -> bool:
 	return _results != null
@@ -245,7 +275,7 @@ func _build_touch_hints() -> void:
 	note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	note.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	note.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	note.offset_bottom = -130
+	note.offset_bottom = -130 if _frame.size.x > 1100.0 else -200      # beside the dodge button, or above it
 	UiKit.pop_in(note, 1.5)
 	_leave(note, 12.0)
 
@@ -292,7 +322,8 @@ func _process(delta: float) -> void:
 		_show_me(me)
 	var state: Dictionary = world.mission.state
 	_boss.show_boss(world.enemies.get(int(state.get("boss", -1))))
-	_goal.lowered = 84.0 if _boss.active else 0.0
+	_goal.lowered = 84.0 if _boss.active or _narrow else 0.0
+	_goal.under_boss = _boss.active
 	_goal.show_state(state, _boss.active)
 	_waiting.show_state(null if big.unrolled else state.get("waiting"), str(state.get("text", "")), mini.map, _goal.bottom() + 16.0)
 	_count_gold(delta)
@@ -330,6 +361,7 @@ func _show_me(me: Player) -> void:
 	if _own:
 		_own.show_player(me)
 	_down.show_player(me, world)
+	_news.visible = _touch == null or not me.is_down()      # the note needs that room
 	for i in gadgets.size():
 		var kind: Dictionary = GameData.abilities()[me.abilities[i]]
 		gadgets[i].show_wait(me.ability_wait[i], kind.cooldown * (1.0 - me.stats.cooldown))

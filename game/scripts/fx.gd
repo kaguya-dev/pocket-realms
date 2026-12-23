@@ -78,6 +78,7 @@ static func dust(parent: Node, pos: Vector3, color := Color("fff0d2"), amount :=
 	p.scale_amount_curve = _shrink
 	p.scale_amount_min = 0.5
 	p.mesh = _once(["ball", size * 0.5, color], ball.bind(size * 0.5, Toy.solid(color)))
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(p)
 	p.global_position = pos + Vector3.UP * 0.2
 	p.emitting = true
@@ -101,6 +102,7 @@ static func star(parent: Node, pos: Vector3, size: float, color: Color) -> void:
 	mat.set_shader_parameter("points", float(randi_range(7, 10)))
 	node.material_override = mat
 	node.scale = Vector3.ONE * size * 0.4
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(node)
 	node.global_position = pos
 	var tw := node.create_tween()

@@ -4,6 +4,7 @@ extends Control
 ## hits took, and two notches show where it changes its tricks.
 
 const LONG := 500.0
+var long := LONG            ## shorter where the screen has no room
 const THICK := 24.0
 var _name := ""
 var _part := 1.0
@@ -56,7 +57,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var ci := get_canvas_item()
 	var jolt := Vector2(sin(_shake * 30.0) * 5.0 * _shake, 0)
-	var tube := Rect2(Vector2(-LONG / 2.0, 45) + jolt, Vector2(LONG, THICK))
+	var tube := Rect2(Vector2(-long / 2.0, 45) + jolt, Vector2(long, THICK))
 	_draw_key(ci, Vector2(tube.end.x + 12, tube.get_center().y))
 	HudArt.enamel(ci, HudArt.rounded(tube.grow(5), 14), Color("8fa3b8"), 4, 4)
 	HudArt.fill(ci, HudArt.rounded(tube, 9), Color("4a2a4e"))
@@ -73,7 +74,7 @@ func _draw() -> void:
 			x += 26.0
 		HudArt.fill(ci, HudArt.rounded(Rect2(filled.position + Vector2(6, 4), Vector2(maxf(filled.size.x - 12, 1), 4)), 2), Color(1, 1, 1, 0.45))
 	for mark: float in [1.0 / 3.0, 2.0 / 3.0]:
-		var x := tube.position.x + LONG * mark
+		var x := tube.position.x + long * mark
 		draw_line(Vector2(x, tube.position.y - 5), Vector2(x, tube.end.y + 5), UiKit.INK, 5.0)
 		var tip := PackedVector2Array([Vector2(-8, 0), Vector2(8, 0), Vector2(0, 10)])
 		HudArt.fill(ci, HudArt.grown(HudArt.moved(tip, Vector2(x, tube.position.y - 9)), 3), UiKit.INK)

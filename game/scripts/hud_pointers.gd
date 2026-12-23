@@ -5,6 +5,7 @@ extends Control
 const NEAR_ENEMY := 13.0
 const FAR_GOAL := 9.0
 var world: Node
+var _drawn := false
 var _goal_seen := 0.0      # fades the arrow in once things calm down
 
 func _init(the_world: Node) -> void:
@@ -17,7 +18,10 @@ func _process(delta: float) -> void:
 	var goal: Variant = world.mission.state.get("goal")
 	var wanted: bool = me != null and goal is Vector3 and not me.is_down() and not world.over and _calm(me) and (me.global_position.distance_to(goal) > FAR_GOAL or not _on_screen(_spot(goal)))
 	_goal_seen = move_toward(_goal_seen, 1.0 if wanted else 0.0, delta * (1.5 if wanted else 5.0))
-	queue_redraw()
+	var busy: bool = _goal_seen > 0.0 or world.players.values().any(func(p): return p.is_down() and not p.is_local)
+	if busy or _drawn:
+		queue_redraw()
+	_drawn = busy
 
 func _calm(me: Player) -> bool:
 	for enemy: Enemy in world.enemies.values():

@@ -11,7 +11,11 @@ var max_value := 100.0:
 		if v != max_value:
 			max_value = maxf(v, 1.0)
 			_layout()
-var shield := 0.0
+var shield := 0.0:
+	set(v):
+		if v != shield:
+			shield = v
+			queue_redraw()
 var heart := 34.0
 var max_width := 0.0
 var _count := 5
@@ -37,17 +41,22 @@ func _layout() -> void:
 		if _size >= heart * 0.7 or rows == 4:
 			break
 	custom_minimum_size = Vector2(_columns * SPACING, rows * 1.08 + 0.1) * _size
+	queue_redraw()
 
 func _process(delta: float) -> void:
 	if value < _shown - 1.0 and _pulse <= 0.0:
 		_pulse = 1.0
+	# Drawing hearts takes a while, so only while something moves.
+	if _pulse > 0.0 or _shown != value or _is_low():
+		queue_redraw()
 	_pulse = move_toward(_pulse, 0.0, delta * 2.5)
 	_shown = move_toward(_shown, value, delta * maxf(60.0, max_value * 0.6))
-	queue_redraw()
+
+func _is_low() -> bool: return _shown <= max_value * 0.3 and _shown > 0.0
 
 func _draw() -> void:
 	var ci := get_canvas_item()
-	var low := _shown <= max_value * 0.3 and _shown > 0.0
+	var low := _is_low()
 	for i in _count:
 		# The last heart may be a small one.
 		var worth := minf(PER_HEART, max_value - i * PER_HEART)
