@@ -32,6 +32,17 @@ func _ready() -> void:
 	InputMode.begin(get_window())
 	if Handheld.has_touch():
 		add_child(TouchMenus.new())
+	get_viewport().gui_focus_changed.connect(_light_up)
+	add_to_group("input_mode")
+
+func input_mode_changed() -> void:
+	_light_up(get_viewport().gui_get_focus_owner())
+
+## Screens choose their first button without lighting it up, which suits a mouse. With a gamepad
+## nobody would know where they are.
+func _light_up(control: Control) -> void:
+	if InputMode.is_pad() and control and not control.has_focus(true):
+		(func(): if is_instance_valid(control) and control.has_focus(): control.grab_focus()).call_deferred()
 
 ## Android's back gesture does what Esc does.
 func _notification(what: int) -> void:

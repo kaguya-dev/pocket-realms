@@ -11,6 +11,7 @@ var _shade := TextureRect.new()
 var _revive := 0.0
 var _drawn := -1.0
 var _says := ""
+var _ready_in := 3         ## frames; until then the note is laid out and drawn unseen, so it costs nothing later
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -59,6 +60,15 @@ func _place() -> void:
 
 func show_player(me: Player, world: Node) -> void:
 	var down: bool = me.is_down() and not world.over
+	if _ready_in > 0 and not down:
+		_ready_in -= 1
+		visible = _ready_in > 0
+		_note.modulate.a = 0.004 if visible else 1.0
+		_shade.modulate.a = 0.0
+		_say(Profile.count("spare_key"), "A friend can stand next to you to wind you up.")
+		return
+	_ready_in = 0
+	_note.modulate.a = 1.0
 	if down and not visible:
 		UiKit.pop_in(_note)
 		_shade.modulate.a = 0.0
@@ -69,14 +79,22 @@ func show_player(me: Player, world: Node) -> void:
 	var helpers: int = world.players.values().filter(func(p): return p != me and not p.is_down()).size()
 	var keys := Profile.count("spare_key")
 	_revive = me.revive
+	var help := ""
 	if me.revive > 0.02:
-		_friends.text = "Someone is winding you up. Hold on!"
+		help = "Someone is winding you up. Hold on!"
 	elif helpers > 0:
-		_friends.text = "A friend can stand next to you to wind you up."
+		help = "A friend can stand next to you to wind you up."
 	elif keys > 0:
-		_friends.text = "Quick, before the last spring stops!"
+		help = "Quick, before the last spring stops!"
 	else:
-		_friends.text = "Nobody is left standing, and you have no Spare Key."
+		help = "Nobody is left standing, and you have no Spare Key."
+	_say(keys, help)
+	if _revive != _drawn:
+		_drawn = _revive
+		queue_redraw()
+
+func _say(keys: int, help: String) -> void:
+	_friends.text = help
 	_key_row.visible = keys > 0
 	_press.text = "Tap" if InputMode.is_touch() else "Press"
 	_key_label.text = tr("to use a Spare Key (you have %d)") % keys
@@ -85,9 +103,6 @@ func show_player(me: Player, world: Node) -> void:
 	if says != _says:
 		_says = says
 		_note.size = Vector2.ZERO
-	if _revive != _drawn:
-		_drawn = _revive
-		queue_redraw()
 
 func _draw_ring() -> void:
 	if _revive > 0.02:

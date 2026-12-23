@@ -7,6 +7,7 @@ extends Node3D
 const TICK := 0.2
 const ARRIVE := 3.6          ## how far onto an island you walk to count as being in the room
 const LEAVE := 2.2           ## and how close to the rim before you don't any more
+const SHRINE := {"foot": "8a5a86", "step": "fff0d2", "top": "ff7eb0", "key": "ffc53d"}
 const CONFETTI := [Color("ff7eb0"), Color("ffc53d"), Color("2bb8ae"), Color("fff0d2")]
 
 var world: Node
@@ -53,7 +54,7 @@ func setup(the_world: Node) -> void:
 		_chests.append(LevelChest.new(info, plan.world.chest))
 		add_child(_chests[-1])
 	for info in plan.crates:
-		_crates.append(LevelCrate.new(info, load(plan.world.scripts.dressing)))
+		_crates.append(LevelCrate.new(info, load(plan.world.scripts.dressing), plan.world.get("crate_dust", LevelCrate.DUST)))
 		add_child(_crates[-1])
 	_build_shrine()
 	# Ways onward stay shut until the room before them is beaten.
@@ -79,9 +80,11 @@ func _build_shrine() -> void:
 	_shrine = Node3D.new()
 	_shrine.position = island.center + island.shrine
 	add_child(_shrine)
-	var cream := Color("fff0d2")
-	LevelKit.new().lathe([[1.75, 0.0, Color("8a5a86")], [1.75, 0.3, Color("a874a4")], [1.45, 0.36, cream], [1.45, 0.62, cream], [1.25, 0.68, Color("ff7eb0")], [0.5, 0.74, Color("ffc53d")], [0.0, 0.74, Color("ffc53d")]], 14).node(_shrine)
-	var key := Toy.wind_up_key(Color("ffc53d"))
+	var foot := _shrine_color("foot")
+	var step := _shrine_color("step")
+	var gold := _shrine_color("key")
+	LevelKit.new().lathe([[1.75, 0.0, foot], [1.75, 0.3, foot.lightened(0.2)], [1.45, 0.36, step], [1.45, 0.62, step], [1.25, 0.68, _shrine_color("top")], [0.5, 0.74, gold], [0.0, 0.74, gold]], 14).node(_shrine)
+	var key := Toy.wind_up_key(gold)
 	key.name = "Key"
 	key.rotation.x = PI / 2.0
 	key.scale = Vector3.ONE * 5.0
@@ -90,6 +93,10 @@ func _build_shrine() -> void:
 	turn.name = "Turn"
 	_shrine.add_child(turn)
 	turn.add_child(key)
+
+## A world may bring its own colours ("shrine" in data/worlds).
+func _shrine_color(part: String) -> Color:
+	return Color(plan.world.get("shrine", {}).get(part, SHRINE[part]))
 
 func _process(delta: float) -> void:
 	_shrine.get_node("Turn").rotate_y(0.8 * delta)
@@ -221,8 +228,8 @@ func _celebrate(island: int) -> void:
 func _show_rest() -> void:
 	Sound.play("checkpoint", _shrine.global_position)
 	world.hud.toast(tr("All wound up again!"))
-	Fx.ring(world, _shrine.global_position, 7.0, Color("ff9ec4"))
-	Fx.star(world, _shrine.global_position + Vector3.UP * 3.0, 4.5, Color("ffc53d"))
+	Fx.ring(world, _shrine.global_position, 7.0, _shrine_color("top"))
+	Fx.star(world, _shrine.global_position + Vector3.UP * 3.0, 4.5, _shrine_color("key"))
 	var turn: Node3D = _shrine.get_node("Turn")
 	turn.create_tween().tween_property(turn.get_node("Key"), "rotation:z", TAU * 3.0, 2.2).as_relative().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	for i in 10:

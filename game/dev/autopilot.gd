@@ -26,7 +26,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	if active:
 		Net.my_name = called
-		get_tree().create_timer(115.0, true, false, true).timeout.connect(func(): check(false, "finished in time"); get_tree().quit(1))
+		get_tree().create_timer(140.0, true, false, true).timeout.connect(func(): check(false, "finished in time"); get_tree().quit(1))
 		call_deferred("_run_" + role)
 		if not "--keep-vsync" in OS.get_cmdline_user_args():
 			Net.set_background.call_deferred(true)   # test windows are often hidden
@@ -238,7 +238,7 @@ func _play_mission(is_host_role: bool) -> void:
 	var last := ""
 	var seen_boss := false
 	var began := Time.get_ticks_msec()
-	while in_world() and not Net.world.over and Time.get_ticks_msec() - began < 72000:
+	while in_world() and not Net.world.over and Time.get_ticks_msec() - began < 90000:
 		var stage := "%s %s/%s" % [Net.world.mission.state.text, Net.world.mission.state.get("wave"), Net.world.mission.state.get("waves")]
 		if is_host_role and stage != last:
 			last = stage

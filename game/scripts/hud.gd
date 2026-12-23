@@ -324,7 +324,7 @@ func _process(delta: float) -> void:
 	_boss.show_boss(world.enemies.get(int(state.get("boss", -1))))
 	_goal.lowered = 84.0 if _boss.active or _narrow else 0.0
 	_goal.under_boss = _boss.active
-	_goal.show_state(state, _boss.active)
+	_goal.show_state(state, int(state.get("boss", -1)) != -1)
 	_waiting.show_state(null if big.unrolled else state.get("waiting"), str(state.get("text", "")), mini.map, _goal.bottom() + 16.0)
 	_count_gold(delta)
 	_refresh_map(delta)

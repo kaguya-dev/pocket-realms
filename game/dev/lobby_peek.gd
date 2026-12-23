@@ -75,6 +75,8 @@ func _ready() -> void:
 		lobby.popup(LobbyShop.Reveal.new(Loot.make("ruler_greatsword", 3, 12)))
 		await _wait(1.8)
 		await _shot("reveal")
+	if _wants("more"):
+		await _more(lobby)
 	if _wants("actions"):
 		await _actions(lobby)
 	if _wants("guest"):
@@ -83,12 +85,65 @@ func _ready() -> void:
 
 func _expect(ok: bool, what: String) -> void: print("PASS  " if ok else "FAIL  ", what)
 
+## The build page's other tabs, naming a build, keeping, and tidying up a full bag.
+func _more(lobby: Node) -> void:
+	if lobby._popup:
+		lobby._popup.close()
+		await _wait(0.3)
+	lobby.open_page("build")
+	for tab in ["gadgets", "sum"]:
+		lobby._pages.build._tabs.buttons[tab].pressed.emit()
+		await _wait(0.8)
+		await _shot("build_" + tab)
+	lobby._pages.build._pencil.pressed.emit()
+	await _wait(0.6)
+	await _shot("rename")
+	lobby._popup.close()
+	lobby.open_page("gear")
+	await _wait(0.6)
+	var gear: LobbyGear = lobby._pages.gear
+	var plain: Dictionary = Profile.sellable(0)[0]
+	gear.pick(plain.uid)
+	await _key(KEY_F)
+	_expect(Profile.is_kept(Profile.find(plain.uid)) and gear._sell.disabled, "F keeps a thing, and it can't be sold")
+	await _wait(0.4)
+	await _shot("kept")
+	while Profile.data.bag.size() < Profile.BAG_SIZE:
+		Profile.data.bag.append(Loot.make("tin_sword", 0, 1))
+	lobby.open_page("shop")
+	await _wait(0.8)
+	await _shot("shop_full")
+	_expect(lobby._pages.shop._tidy.visible, "a full bag leads from the shop to tidying up")
+	lobby.open_page("gear")
+	await _wait(0.4)
+	await _key(KEY_T)
+	await _wait(0.6)
+	_expect(lobby._popup is LobbyGear.TidyUp, "T opens tidy up")
+	await _shot("tidy")
+	var before: int = Profile.data.bag.size()
+	var selling := Profile.sellable(1).size()
+	lobby._popup.bar.get_child(-1).pressed.emit()
+	await _wait(0.4)
+	_expect(selling > 0 and Profile.data.bag.size() == before - selling, "tidying sells just what it showed")
+	_expect(Profile.is_kept(Profile.find(plain.uid)) and not Profile.equipped("weapon").is_empty(), "kept and worn things stay")
+	var before_size: String = Settings.get_value("ui_size")
+	Settings.set_value("ui_size", "normal" if before_size == "large" else "large")
+	await _wait(0.6)
+	lobby.popup(LobbyPopup.settings())
+	await _wait(0.3)
+	lobby._popup.close()
+	await _wait(1.2)
+	_expect(lobby.page == "gear" and lobby._made_for == lobby._wanted(), "changing the size makes the page again")
+	await _shot("other_size")
+	Settings.set_value("ui_size", before_size)
+
 ## Presses the real buttons and checks what they did.
 func _actions(lobby: Node) -> void:
 	if lobby._popup:         # left open by the "popups" pictures
 		lobby._popup.close()
 		await _wait(0.3)
 	lobby.open_page("play")
+	await _wait(0.5)          # the page slides in
 	lobby._pages.play.first_focus().grab_focus()
 	for code in [KEY_UP, KEY_UP, KEY_RIGHT]:
 		await _key(code)
@@ -152,8 +207,9 @@ func _actions(lobby: Node) -> void:
 	lobby._pages.build._perks.vigor.plus.pressed.emit()
 	lobby._pages.build._slot = 1
 	lobby._pages.build._gadgets.bomb.button.pressed.emit()
-	lobby._pages.build._builds[0].box.grab_focus()
-	lobby._pages.build._builds[0].box.text = "Qeqe"
+	lobby._pages.build._pencil.pressed.emit()
+	await _wait(0.4)
+	lobby._popup.box.text = "Qeqe"
 	await _key(KEY_Q)
 	_expect(lobby.page == "build", "typing Q in a name doesn't turn the page")
 	await _key(KEY_ENTER)

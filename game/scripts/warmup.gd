@@ -18,7 +18,10 @@ static func mission(world: Node3D) -> void:
 	var cam := tree.root.get_camera_3d()
 	stage.global_position = cam.global_position - cam.global_basis.z * 14.0
 	_foes(stage, world.realm.plan.world)
+	Sound.prepare_music(world.realm.plan.world.boss_music)
 	_effects(stage)
+	if world.twist and world.twist.has_method("warm"):
+		world.twist.warm(stage)        # what only this world's foes and tricks use
 	for i in FRAMES:
 		await tree.process_frame
 	stage.queue_free()
@@ -44,7 +47,9 @@ static func _foes(stage: Node3D, plan: Dictionary) -> void:
 		visual.setup(data.scene, [], Color(data.look.key))
 		FoeLook.dress(visual, data.look)
 		if data.has("dress"):
-			load(data.dress).new(visual)       # foes and bosses built in code
+			var look: Object = load(data.dress).new(visual)       # foes and bosses built in code
+			if look.has_method("hang"):
+				look.hang(visual)
 		elif kind == "boss":
 			BossLook.new(visual).set_ghost(true)
 		visual.loop("Idle_Combat")
@@ -70,7 +75,14 @@ static func _effects(stage: Node3D) -> void:
 	stage.add_child(BossLook.gear(Color.WHITE))
 	for shape in [["circle", 1.0, 0.0], ["fan", 1.0, 90.0], ["lane", 3.0, 1.5]]:
 		stage.add_child(FoeMark.new(shape[0], shape[1], shape[2], 1.0))
-	# These two hurt players on the host, so they stand still.
-	for thing: Node3D in [FoeWave.new(3.0, 1.0, 0.0), FoeVolley.new(-1, PackedFloat32Array([0.0, 1.0]), 1.0, 3.0, 0.0)]:
+	for look: String in Shot.LOOKS:
+		var ball := MeshInstance3D.new()
+		ball.mesh = Shot.ball(look)
+		stage.add_child(ball)
+	stand_still(stage, [FoeWave.new(3.0, 1.0, 0.0), FoeVolley.new(-1, PackedFloat32Array([0.0, 1.0]), 1.0, 3.0, 0.0)])
+
+## For things that would fly off, or hurt players on the host.
+static func stand_still(stage: Node3D, things: Array) -> void:
+	for thing: Node3D in things:
 		thing.process_mode = Node.PROCESS_MODE_DISABLED
 		stage.add_child(thing)

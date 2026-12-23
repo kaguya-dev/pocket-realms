@@ -6,69 +6,74 @@ var _goods := {}          # id -> {owned, buy}
 var _crate: Crate
 var _crate_buy: Button
 var _crate_why: Label
+var _tidy: Button
 
 func build_page() -> void:
 	var halves := LobbyKit.row(14)
 	tray.add_child(halves)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
-	LobbyKit.grow(grid)
-	halves.add_child(grid)
+	var shelf := LobbyKit.column(8)
+	LobbyKit.grow(shelf)
+	halves.add_child(shelf)
 	for i in GameData.BELT.size():
-		grid.add_child(_good(GameData.BELT[i], i + 1))
+		shelf.add_child(_good(GameData.BELT[i], i + 1))
 	var side := LobbyKit.paper(Color("ffe39a"), 14)
-	side.custom_minimum_size.x = 272
+	side.custom_minimum_size.x = 260
 	halves.add_child(side)
 	var stack := LobbyKit.column(8)
 	side.add_child(stack)
-	var name := LobbyKit.title("Mystery crate", 27)
-	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var name := LobbyKit.title("Mystery crate", 26)
 	stack.add_child(name)
 	_crate = Crate.new()
+	_crate.custom_minimum_size = Vector2(120, 110)
 	_crate.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stack.add_child(_crate)
 	var text := LobbyKit.wrapped(UiKit.label("One item near your level. It could even be a Masterwork.", 18))
-	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(text)
 	_crate_why = LobbyKit.wrapped(UiKit.label("", 17, LobbyKit.BAD))
-	_crate_why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(_crate_why)
+	for l: Label in [name, text, _crate_why]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_crate_buy = _price_button()
-	_crate_buy.custom_minimum_size.y = 66
+	_crate_buy.custom_minimum_size.y = LobbyKit.tap(62)
 	_crate_buy.pressed.connect(_open_crate)
 	stack.add_child(_crate_buy)
+	_tidy = LobbyKit.SignedButton.new("bag", "Tidy up", UiKit.SAND, 22)
+	_tidy.custom_minimum_size.y = LobbyKit.tap(62)
+	_tidy.pressed.connect(func(): lobby.popup(LobbyGear.TidyUp.new()))
+	stack.add_child(_tidy)
 
 func _good(id: String, key: int) -> Control:
 	var kind: Dictionary = GameData.consumables()[id]
-	var sheet := LobbyKit.paper(LobbyKit.PAPER, 12)
-	LobbyKit.grow(sheet)
+	var sheet := LobbyKit.paper(LobbyKit.PAPER, 8)
 	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var stack := LobbyKit.column(6)
-	sheet.add_child(stack)
-	var top := LobbyKit.row(10)
-	stack.add_child(top)
-	top.add_child(LobbyKit.centered(IconView.new("consumable", id, 68)))
+	var line := LobbyKit.row(12)
+	sheet.add_child(line)
+	line.add_child(LobbyKit.centered(IconView.new("consumable", id, 60)))
 	var words := LobbyKit.column(0)
 	LobbyKit.grow(words)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	top.add_child(words)
-	words.add_child(LobbyKit.title(kind.name, 22))
-	var owned := UiKit.label("", 17, UiKit.MUTED)
-	words.add_child(owned)
-	var text := LobbyKit.wrapped(UiKit.label(LobbyKit.t("%s Use with key %d.") % [LobbyKit.t(kind.text), key], 17))
-	text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stack.add_child(text)
+	line.add_child(words)
+	var top := LobbyKit.row(10)
+	words.add_child(top)
+	top.add_child(LobbyKit.title(kind.name, 21))
+	top.add_child(LobbyKit.centered(HudKeycap.new("belt_%d" % key, UiKit.SMALL)))
+	var owned := UiKit.label("", UiKit.SMALL, UiKit.MUTED)
+	owned.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	owned.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(LobbyKit.grow(owned))
+	var text := LobbyKit.wrapped(UiKit.label(kind.text, 17))
+	text.add_theme_constant_override("line_spacing", -2)
+	words.add_child(text)
 	var buy := _price_button()
-	buy.custom_minimum_size.y = 56
+	buy.custom_minimum_size = Vector2(176, LobbyKit.tap(56))
+	buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	buy.pressed.connect(func(): Profile.buy_consumable(id))
-	stack.add_child(buy)
+	line.add_child(buy)
 	_goods[id] = {"owned": owned, "buy": buy}
 	return sheet
 
 func _price_button() -> Button:
-	return LobbyKit.button("", UiKit.GOLD, 22, "ui_buy")
+	return LobbyKit.button("", UiKit.SAND, 22, "ui_buy")
 
 func _set_price(b: Button, text: String, amount: int, can: bool) -> void:
 	for child in b.get_children():
@@ -77,29 +82,33 @@ func _set_price(b: Button, text: String, amount: int, can: bool) -> void:
 	b.disabled = not can
 	var line := LobbyKit.row(8)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	line.add_child(LobbyKit.title(text, 22))
+	line.add_child(LobbyKit.title(text, 21))
 	if amount > 0:
-		line.add_child(LobbyKit.price(amount, 22))
-	line.modulate.a = 1.0 if can else 0.55
-	LobbyKit.fill(b, line, Vector4(8, 3, 8, 9))
+		line.add_child(LobbyKit.price(amount, 21))
+	line.modulate.a = 1.0 if can else 0.5
+	LobbyKit.fill(b, line, Vector4(6, 3, 6, 9))
 
 func first_focus() -> Control:
 	for id in _goods:
 		if not _goods[id].buy.disabled:
 			return _goods[id].buy
-	return null
+	return _tidy if _tidy.visible else null
 
 func refresh() -> void:
 	for id in _goods:
 		var kind: Dictionary = GameData.consumables()[id]
 		var have := Profile.count(id)
 		var full: bool = have >= kind.stack
-		_goods[id].owned.text = LobbyKit.t("You have %d of %d") % [have, kind.stack]
+		_goods[id].owned.text = LobbyKit.t("Have %d/%d") % [have, kind.stack]
 		_set_price(_goods[id].buy, "Full" if full else "Buy", 0 if full else int(kind.price), not full and Profile.data.gold >= kind.price)
 	var room: bool = Profile.data.bag.size() < Profile.BAG_SIZE
-	_set_price(_crate_buy, "Open", Profile.mystery_price(), room and Profile.data.gold >= Profile.mystery_price())
-	_crate_why.text = "" if room else "Your bag is full. Sell something first."
-	_crate_why.visible = not room
+	var missing: int = Profile.mystery_price() - int(Profile.data.gold)
+	_set_price(_crate_buy, "Open", Profile.mystery_price(), room and missing <= 0)
+	_crate_why.text = "Your bag is full. Make some room first." if not room else LobbyKit.t("You need %d more gold.") % missing if missing > 0 else ""
+	_crate_why.visible = _crate_why.text != ""
+	_crate_buy.visible = room
+	_tidy.visible = not room
+	LobbyKit.enable(_tidy, not Profile.sellable(2).is_empty())
 
 func _open_crate() -> void:
 	var item := Profile.buy_mystery_item()
@@ -124,7 +133,7 @@ class Crate extends Control:
 
 	func _draw() -> void:
 		var side := minf(size.x, size.y) - 16.0
-		var r := Rect2((size.x - side) / 2.0, size.y - side - 6.0, side, side)
+		var r := Rect2((size.x - side) / 2.0, (size.y - side) / 2.0 - 4.0, side, side)
 		draw_style_box(UiKit.block(Color("c98545"), 12, 0, 12), r)
 		var beam := side * 0.17
 		draw_style_box(UiKit.block(Color("e3a55f"), 6, 0, 4), Rect2(r.position + Vector2(0, beam * 0.2), Vector2(side, beam)))
