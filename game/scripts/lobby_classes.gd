@@ -21,25 +21,25 @@ var _perk := 0
 func _init() -> void:
 	add_theme_constant_override("separation", 12)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var left := LobbyKit.column(10)
+	var left := LobbyKit.column(8)
 	add_child(left)
 	for id in GameData.classes():
 		var b := LobbyKit.button("", UiKit.SAND, UiKit.BUTTON, "class_pick")
-		b.custom_minimum_size = Vector2(216, LobbyKit.tap(62))
+		b.custom_minimum_size = Vector2(236, LobbyKit.tap(62))
 		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var inside := LobbyKit.row(10)
 		inside.add_child(LobbyKit.centered(LobbyGlyph.new(SIGNS[id], 28)))
-		var label := LobbyKit.trimmed(LobbyKit.title(GameData.classes()[id].name, 20))
+		var label := LobbyKit.trimmed(LobbyKit.title(GameData.classes()[id].name, 19))
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		inside.add_child(label)
 		LobbyKit.fill(b, inside, Vector4(14, 5, 8, 11))
 		b.pressed.connect(pick.bind(id))
 		left.add_child(b)
 		_tabs[id] = b
-	var right := LobbyKit.column(10)
+	var right := LobbyKit.column(8)
 	LobbyKit.grow(right)
 	add_child(right)
-	var about := LobbyKit.paper(LobbyKit.PAPER, 12)
+	var about := LobbyKit.paper(LobbyKit.PAPER, 9)
 	right.add_child(about)
 	var words := LobbyKit.column(2)
 	about.add_child(words)
@@ -52,7 +52,7 @@ func _init() -> void:
 	right.add_child(_perk_sheet())
 
 func _ultimate() -> Control:
-	var sheet := LobbyKit.paper(Color("ffe39a"), 10)
+	var sheet := LobbyKit.paper(Color("ffe39a"), 8)
 	var line := LobbyKit.row(12)
 	sheet.add_child(line)
 	line.add_child(LobbyKit.centered(keycap("R")))
@@ -67,7 +67,7 @@ func _ultimate() -> Control:
 
 ## Six names; the one you point at, press or focus is explained below them.
 func _perk_sheet() -> Control:
-	var sheet := LobbyKit.paper(LobbyKit.PAPER, 10)
+	var sheet := LobbyKit.paper(LobbyKit.PAPER, 7)
 	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var stack := LobbyKit.column(8)
 	stack.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -79,14 +79,14 @@ func _perk_sheet() -> Control:
 	stack.add_child(grid)
 	for i in 6:
 		var b := LobbyKit.button("", UiKit.SAND, UiKit.SMALL)
-		b.custom_minimum_size.y = LobbyKit.tap(46)
+		b.custom_minimum_size.y = LobbyKit.tap(56)
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		LobbyKit.grow(b)
 		for told in [b.pressed, b.mouse_entered, b.focus_entered]:
 			told.connect(_tell_perk.bind(i))
 		grid.add_child(b)
 		_perks.append(b)
-	_perk_text = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL))
+	_perk_text = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL if LobbyKit.large() else UiKit.BODY))
 	_perk_text.custom_minimum_size.y = 46
 	stack.add_child(_perk_text)
 	return sheet

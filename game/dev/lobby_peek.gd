@@ -228,7 +228,7 @@ func _create() -> void:
 		shelf._create._classes.pick(cls)
 		await _wait(0.4)
 		var panel: Control = shelf._create._panel
-		if panel.get_combined_minimum_size().y > get_viewport().get_visible_rect().size.y - 30:
+		if panel.get_combined_minimum_size().y > get_viewport().get_visible_rect().size.y - 16:
 			print("TOO TALL class ", cls, " ", panel.size.y)
 	await _wait(0.4)
 	await _shot("create_class_maker")
@@ -236,7 +236,7 @@ func _create() -> void:
 	for group in ["face", "clothes", "extras", "body"]:
 		shelf._create._editor.open_group(group)
 		await _wait(1.1)
-		if shelf._create._panel.get_combined_minimum_size().y > get_viewport().get_visible_rect().size.y - 30:
+		if shelf._create._panel.get_combined_minimum_size().y > get_viewport().get_visible_rect().size.y - 16:
 			print("TOO TALL group ", group, " ", shelf._create._panel.size.y)
 		await _shot("create_" + group)
 	shelf._create._next()

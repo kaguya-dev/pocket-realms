@@ -56,15 +56,15 @@ func _ready() -> void:
 	_show_step(true)
 
 func _build_panel() -> void:
-	_panel = LobbyKit.board(LobbyKit.OAK, 12)
+	_panel = LobbyKit.board(LobbyKit.OAK, 9)
 	add_child(_panel)
 	_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	_panel.offset_right = -16
-	_panel.offset_top = 16
-	_panel.offset_bottom = -14
-	_tray = LobbyKit.felt(Color("3f6f9e"), 16)
+	_panel.offset_top = 8
+	_panel.offset_bottom = -8
+	_tray = LobbyKit.felt(Color("3f6f9e"), 14)
 	_panel.add_child(_tray)
-	var stack := LobbyKit.column(12)
+	var stack := LobbyKit.column(10)
 	_tray.add_child(stack)
 	stack.add_child(_classes)
 	stack.add_child(_editor)
@@ -135,7 +135,7 @@ func _focus() -> void:
 func _choose(cls: String) -> void:
 	if not _own_look and not only_class:
 		_look = Loadout.look(STARTS[cls])
-	_tray.add_theme_stylebox_override("panel", UiKit.block(Color(GameData.classes()[cls].color).darkened(0.5), 16, 16, 4))
+	_tray.add_theme_stylebox_override("panel", UiKit.block(Color(GameData.classes()[cls].color).darkened(0.5), 16, 14, 4))
 	_go.text = LobbyKit.t("Be a %s") % LobbyKit.t(GameData.classes()[cls].name)
 	framed.emit("whole", false)
 	_tell()
