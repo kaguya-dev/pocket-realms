@@ -402,6 +402,19 @@ func _shelf() -> void:
 	await _wait(0.8)
 	_expect(Net.players[1].loadout["class"] == "puppet" and not Net.players[1].ready and Net.players.size() == 4, "the party sees the new toy, not ready yet")
 	await _shot("lobby_switched")
+	_expect(lobby.difficulty == 2, "a level 7 toy starts at what fits it")
+	lobby.choose_difficulty(1)
+	Profile.data.difficulty = 1      # as start() remembers it
+	lobby.change_character()
+	lobby._shelf.pick(0)
+	lobby._shelf._play_picked()
+	await _wait(0.5)
+	_expect(lobby.difficulty == 0, "a new toy doesn't meet the old one's enemies")
+	lobby.change_character()
+	lobby._shelf.pick(1)
+	lobby._shelf._play_picked()
+	await _wait(0.5)
+	_expect(lobby.difficulty == 1, "every toy remembers how hard it played")
 
 func _menu() -> void:
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")

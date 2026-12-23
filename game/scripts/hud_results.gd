@@ -3,7 +3,7 @@ extends ColorRect
 ## The end of a mission: what happened, and everything you bring home, one prize at a time.
 
 const CELL := 118.0
-var _card := HudArt.panel(HudPlate.Kind.NOTE, UiKit.CREAM, Vector2(26, 38))
+var _card := Note.panel(Vector2(26, 38))
 var _col := LobbyKit.column(12)
 var _gold := UiKit.sign_text("+0", 38, UiKit.GOLD)
 var _tape := HudTape.new(200, 24)
@@ -37,13 +37,20 @@ func _init(victory: bool) -> void:
 	_card.add_child(_col)
 	_add_title(victory)
 	_col.add_child(_centred(_where(), UiKit.BODY, UiKit.MUTED))
-	_verdict = _centred("Every toy made it home with full pockets." if victory else "Nobody could wind the last spring. Try again, or pick an easier mission!", UiKit.BODY)
+	_verdict = _centred(_words(victory), UiKit.BODY)
 	_col.add_child(_verdict)
 	_col.add_child(_score_row())
 	_add_prizes()
 	_add_notes()
 	_col.add_child(_buttons())
 	_center.resized.connect(_fit)
+
+func _words(victory: bool) -> String:
+	if victory:
+		return "Every toy made it home with full pockets."
+	if int(Net.mission.difficulty) == 0:      # there is nothing easier
+		return "It happens to every toy. New gear and perks will help next time!"
+	return "It happens to every toy. Try again, or pick an easier mission!"
 
 ## The world and how hard it was.
 func _where() -> String:
@@ -168,8 +175,14 @@ func _prize(icon: IconView, words: String, grade: String, tint: Color, stronger 
 	var cell := LobbyKit.column(2)
 	cell.custom_minimum_size.x = CELL
 	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	cell.add_child(icon)
+	var spot := Control.new()      # keeps the place; the icon is only drawn when its turn comes
+	spot.custom_minimum_size = icon.custom_minimum_size
+	spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	icon.size = icon.custom_minimum_size
+	icon.visible = false
+	spot.add_child(icon)
+	cell.add_child(spot)
 	if stronger:
 		var up := Up.new()
 		icon.add_child(up)
@@ -246,11 +259,16 @@ func _play() -> void:
 	_show.tween_callback(_settle)
 
 func _reveal(prize: Control) -> void:
-	prize.modulate.a = 1.0
+	var icon := _show_prize(prize)
 	HudArt.bounce(prize, 0.4)
-	var icon: IconView = prize.get_child(0)
 	Sound.play("item_rare" if icon.rarity >= 2 else "item")
 	_scroll.ensure_control_visible(prize)
+
+func _show_prize(prize: Control) -> IconView:
+	prize.modulate.a = 1.0
+	var icon: IconView = prize.get_child(0).get_child(0)
+	icon.visible = true
+	return icon
 
 ## Walks from the level you started at to the one you have now.
 func _set_xp(t: float) -> void:
@@ -274,9 +292,12 @@ func skip() -> void:
 		_show.kill()
 		_gold.text = "+%d" % Profile.run.gold
 		_set_xp(1.0)
-		for prize: Control in _prizes:
-			prize.modulate.a = 1.0
-			prize.scale = Vector2.ONE
+		var rest := create_tween()      # two a frame, so skipping doesn't stutter
+		for i in _prizes.size():
+			_prizes[i].scale = Vector2.ONE
+			rest.tween_callback(_show_prize.bind(_prizes[i]))
+			if i % 2:
+				rest.tween_interval(0.01)
 		_settle()
 
 ## Back to the best prizes. The button waits a moment before keys can press it, because
@@ -307,3 +328,18 @@ class Up extends Control:
 		draw_circle(Vector2(13, 14), 14.0, UiKit.INK, true, -1, true)
 		draw_circle(Vector2(13, 13), 11.5, LobbyKit.GOOD, true, -1, true)
 		LobbyGlyph.paint(self, "up", Rect2(5, 4, 16, 16), Color.WHITE)
+
+## The big sheet with pinked edges. Its hundred little points get sharp corners instead of round
+## ones: rounding each of them cost a tenth of a second every time the sheet changed size.
+class Note extends HudPlate:
+	static func panel(pad: Vector2) -> PanelContainer:
+		var p := HudArt.panel(HudPlate.Kind.NOTE, UiKit.CREAM, pad)
+		p.add_theme_stylebox_override("panel", Note.new(HudPlate.Kind.NOTE, UiKit.CREAM, pad))
+		return p
+
+	func _paper(ci: RID, shape: PackedVector2Array, line: float, depth: float) -> void:
+		var out := Geometry2D.offset_polygon(HudArt.moved(shape, Vector2.ZERO, 100.0), line * 100.0, Geometry2D.JOIN_MITER)
+		var edge := HudArt.moved(out[0], Vector2.ZERO, 0.01) if out else shape
+		HudArt.fill(ci, HudArt.moved(edge, Vector2(0, depth)), UiKit.INK)
+		HudArt.fill(ci, edge, UiKit.INK)
+		HudArt.fill(ci, shape, _color)

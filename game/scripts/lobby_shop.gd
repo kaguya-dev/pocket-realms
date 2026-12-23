@@ -190,7 +190,7 @@ class Reveal extends LobbyPopup:
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			body.add_child(label)
 		body.add_child(lines)
-		buttons([["Keep", UiKit.SAND, "ui_back", null], ["Equip", UiKit.TEAL, "ui_equip", func(): Profile.equip(_item.uid)]])
+		buttons([["Into the bag", UiKit.SAND, "ui_back", null], ["Equip", UiKit.TEAL, "ui_equip", func(): Profile.equip(_item.uid)]])
 
 ## Slowly turning rays behind a new item.
 class Rays extends Control:

@@ -411,7 +411,7 @@ func _show_games() -> void:
 		var away: bool = game.get("phase", "lobby") == "mission"
 		var state := LobbyKit.t("%d of %d, on a mission" if away else "%d of %d, in the workshop") % [game.players, game.max]
 		if game.v != Net.PROTOCOL:
-			state = "Has another game version"
+			state = "Another version. Update to match"
 		elif game.players >= game.max:
 			state = "Full"
 		var b := _two_lines(LobbyKit.t("%s's party") % game.name, UiKit.BUTTON, state, UiKit.SAND)

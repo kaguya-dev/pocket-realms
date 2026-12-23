@@ -14,11 +14,12 @@ var _stars: Array[LobbyGlyph] = []
 var _easier: Button
 var _harder: Button
 var _hint: Label
+var _who: Label               ## who is ready, once friends are here
 var _big: Button
 var _warned := false
 
 func build_page() -> void:
-	var stack := LobbyKit.column(4 if is_short() else 7)
+	var stack := LobbyKit.column(3 if is_short() else 7)
 	tray.add_child(stack)
 	_heading = heading("", 22)
 	_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -41,8 +42,11 @@ func build_page() -> void:
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(_hint)
 	stack.add_child(LobbyKit.space())
+	_who = LobbyKit.wrapped(UiKit.sign_text("", 18, UiKit.GOLD))
+	_who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stack.add_child(_who)
 	_big = LobbyKit.go_button("Start", 40)
-	_big.custom_minimum_size.y = 74
+	_big.custom_minimum_size.y = 68 if is_short() else 74
 	_big.pressed.connect(_pressed)
 	stack.add_child(_big)
 
@@ -53,7 +57,7 @@ func _shelf() -> Control:
 	shelf.add_child(line)
 	for id in GameData.WORLDS:
 		var globe := LobbyGlobeButton.new(id)
-		globe.custom_minimum_size.y = 98 if is_short() else 140
+		globe.custom_minimum_size.y = 96 if is_short() else 140
 		globe.pressed.connect(func(): lobby.choose_world(id))
 		line.add_child(globe)
 		_globes[id] = globe
@@ -130,10 +134,11 @@ func refresh() -> void:
 	for arrow in [[_easier, chosen > 0], [_harder, chosen < GameData.DIFFICULTIES.size() - 1]]:
 		LobbyKit.enable(arrow[0], arrow[1])
 		arrow[0].modulate.a = 1.0 if arrow[1] else 0.4
-	_hint.add_theme_color_override("font_color", UiKit.CREAM)
 	_hint.text = LobbyKit.t(WORDS[chosen]) + "\n" + LobbyKit.t("Enemies: level %d") % (1 + chosen * 3)
 	if chosen == lobby.fitting_difficulty():
 		_hint.text += " · " + LobbyKit.t("Fits you")
+	elif host and chosen < lobby.fitting_difficulty():
+		_hint.text += " · " + LobbyKit.t("Easy for you")
 	var waiting: Array = lobby.not_ready()
 	if waiting.is_empty():
 		_warned = false
@@ -141,13 +146,16 @@ func refresh() -> void:
 		_big.text = "Start anyway" if _warned else "Start"
 		_big.add_theme_font_size_override("font_size", 28 if _warned else 40)      # long in Portuguese
 		_big.set_meta("sfx", "ui_start" if waiting.is_empty() or _warned else "ui_error")
-		if _warned:
-			_hint.add_theme_color_override("font_color", UiKit.GOLD)
-			_hint.text = LobbyKit.t("%s isn't ready yet.") % waiting[0] if waiting.size() == 1 else LobbyKit.t("%d friends aren't ready yet.") % waiting.size()
+		if Net.players.size() < 2:
+			_who.text = ""
+		elif waiting.is_empty():
+			_who.text = "Everyone is ready!"
+		else:
+			_who.text = LobbyKit.t("%s isn't ready yet.") % waiting[0] if waiting.size() == 1 else LobbyKit.t("%d friends aren't ready yet.") % waiting.size()
 	else:
 		var ready: bool = lobby.mine().get("ready", false)
 		_big.text = "Ready!" if ready else "I'm ready"
 		LobbyKit.recolor(_big, UiKit.GOLD if ready else UiKit.TEAL)
 		_big.set_meta("sfx", "ui_back" if ready else "ui_ready")
-		if ready:
-			_hint.text = LobbyKit.t("Waiting for the host to start.")
+		_who.text = LobbyKit.t("Waiting for %s to start.") % lobby.host_name() if ready else LobbyKit.t("Press when you're set to go.")
+	_who.visible = _who.text != ""

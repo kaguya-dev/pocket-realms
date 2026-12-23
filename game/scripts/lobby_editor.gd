@@ -236,7 +236,7 @@ class Dot extends Button:
 		_own = hex == ""
 		_color = Color(hex) if hex != "" else UiKit.CREAM
 		tooltip_text = hint
-		custom_minimum_size = Vector2(minf(LobbyKit.tap(48), 68), LobbyKit.tap(48))
+		custom_minimum_size = Vector2(minf(LobbyKit.tap(60), 68), LobbyKit.tap(60))
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		set_meta("sfx", "ui_equip")
 		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
@@ -246,10 +246,10 @@ class Dot extends Button:
 
 	func _draw() -> void:
 		var c := size / 2
-		var r := 22.0 if chosen else 20.0 if is_hovered() else 18.0
+		var r := 27.0 if chosen else 25.0 if is_hovered() else 23.0
 		if has_focus(true):
-			draw_circle(c, 29.0, UiKit.INK, true, -1, true)
-			draw_circle(c, 26.0, Color.WHITE, true, -1, true)
+			draw_circle(c, 33.0, UiKit.INK, true, -1, true)
+			draw_circle(c, 30.0, Color.WHITE, true, -1, true)
 		draw_circle(c + Vector2(0, 1.5), r, UiKit.INK, true, -1, true)
 		draw_circle(c, r, UiKit.INK, true, -1, true)
 		if chosen:

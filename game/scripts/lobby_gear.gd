@@ -3,6 +3,7 @@ extends LobbyPage
 ## What you wear, the bag, and a card that says whether something is better.
 
 const COLUMNS := 5
+const NOTHING := {"weapon": "No weapon yet", "armor": "No armour yet", "charm": "No charm yet"}
 
 var _slots := {}              # slot -> {button, icon, name}; they also filter the bag
 var _all: Button
@@ -62,7 +63,7 @@ func _worn_row() -> Control:
 func _bag() -> Control:
 	var left := LobbyKit.column(8)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.custom_minimum_size.x = COLUMNS * 68 + (COLUMNS - 1) * 8 + 36
 	_scroll.follow_focus = true
@@ -125,6 +126,11 @@ func opened() -> void:
 	_picked = Profile.build().equip.weapon if Profile.find(_picked).is_empty() else _picked
 	_sure = false
 	_order.clear()
+	# Something new and better? Then that is what you came for: show it, one press from wearing it.
+	var best := Profile.find(_sort()[0]) if Profile.data.bag else {}
+	if Profile.is_new(best) and Profile.better(best):
+		_picked = best.uid
+		_try_picked.call_deferred()
 	_show_picked.call_deferred()
 
 ## Whatever is still marked new has been on screen now.
@@ -217,7 +223,7 @@ func refresh() -> void:
 		var worn := Profile.equipped(slot)
 		LobbyKit.clear(_slots[slot].icon)
 		_slots[slot].icon.add_child(LobbyItems.icon(worn, 46))
-		_slots[slot].name.text = LobbyItems.full_name(worn) if worn else "Nothing yet"
+		_slots[slot].name.text = LobbyItems.full_name(worn) if worn else LobbyKit.t(NOTHING[slot])
 		LobbyKit.recolor(_slots[slot].button, UiKit.GOLD if _filter == slot else UiKit.SAND)
 	LobbyKit.recolor(_all, UiKit.GOLD if _filter == "" else UiKit.SAND)
 	_count.text = LobbyKit.t("%d of %d") % [Profile.data.bag.size(), Profile.BAG_SIZE]
@@ -257,6 +263,8 @@ func _fill_grid() -> void:
 			cell.pressed.connect(_press.bind(uid))
 			_grid.add_child(cell)
 			_cells.append(cell)
+			cell.picture.visible = _cells.size() <= 15
+		_draw_the_rest(_cells.duplicate())
 		if had_focus and not _cells.is_empty():
 			first_focus().grab_focus.call_deferred()
 	var worn: Array = Profile.build().equip.values()
@@ -264,6 +272,14 @@ func _fill_grid() -> void:
 	for cell in _cells:
 		cell.chosen = cell.item.uid == _picked
 		cell.mark(cell.item.uid in worn, strong.has(cell.item.uid))
+
+## Drawing sixty icons in one frame makes the page stutter; they follow a few at a time.
+func _draw_the_rest(cells: Array) -> void:
+	for i in range(15, cells.size()):
+		if i % 5 == 0:
+			await get_tree().process_frame
+		if is_instance_valid(cells[i]):
+			cells[i].picture.visible = true
 
 func _fill_card() -> void:
 	LobbyKit.clear(_card)
@@ -329,9 +345,9 @@ func _buttons(item: Dictionary) -> void:
 	LobbyKit.recolor(_equip, UiKit.SAND if on else UiKit.TEAL)
 	_equip.set_meta("sfx", "ui_back" if on else "ui_equip")
 	var users := []
-	for b in Profile.data.builds:
-		if item.uid in b.equip.values():
-			users.append(b.name)
+	for i in Profile.BUILDS:
+		if item.uid in Profile.data.builds[i].equip.values():
+			users.append(LobbyBuild.shown_name(i))
 	_sell.disabled = kept or not users.is_empty()
 	_sell.text = LobbyKit.t("Sell: %d") % Stats.sell_value(item)
 	if on:
@@ -365,6 +381,7 @@ func _equip_picked() -> void:
 		Profile.unequip(slot)
 	else:
 		lobby.stage.try_on({})
+		Profile.seen(_picked)
 		Profile.equip(_picked)
 		Sound.play("ui_equip")
 
@@ -389,7 +406,8 @@ func _sell_picked() -> void:
 class TidyUp extends LobbyPopup:
 	const UP_TO := [["0", "Plain"], ["1", "+ Polished"], ["2", "+ Gilded"]]
 	const SHOWN := 16
-	var _chips := LobbyKit.Chips.new(UP_TO, "1", 20, true)
+	static var _last := "1"      # the next time starts where you left it
+	var _chips := LobbyKit.Chips.new(UP_TO, _last, 20, true)
 	var _sum := LobbyKit.title("", 24)
 	var _things := HFlowContainer.new()
 	var _more := UiKit.label("", UiKit.BODY, UiKit.MUTED)
@@ -409,7 +427,7 @@ class TidyUp extends LobbyPopup:
 		for l: Label in [_sum, _more, safe]:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_go = buttons([["Not now", UiKit.SAND, "ui_back", null], ["Sell", UiKit.CORAL, "ui_sell", func(): Profile.sell_many(_list().map(func(i): return i.uid))]])[1]
-		_chips.picked.connect(func(_id): _show())
+		_chips.picked.connect(func(id): _last = id; _show())
 		_show()
 
 	func _list() -> Array: return LobbyItems.sorted(Profile.sellable(int(_chips.chosen)))

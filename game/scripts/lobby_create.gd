@@ -16,6 +16,7 @@ const STARTS := {
 	"maker": {"hair": "bob", "hair_color": "pink", "eyes": "sparkle", "mood": "happy", "top": "mage", "legs": "rogue", "top_color": "rose", "hat": "top_hat", "neck": "bow_tie"},
 }
 const NAMES := ["Bolt", "Pip", "Button", "Biscuit", "Tock", "Juno", "Marble", "Ziggy", "Olive", "Rusty", "Pogo", "Mabel", "Noodle", "Figaro", "Clover", "Tuba"]
+const NOMES := ["Pipoca", "Biscoito", "Pingo", "Faísca", "Tico", "Gude", "Juca", "Paçoca", "Nina", "Bolota", "Tampinha", "Jujuba", "Pião", "Fubá", "Mel", "Trovão"]
 const NAME_LENGTH := 14
 
 var width := 800.0
@@ -100,7 +101,7 @@ func _build_side() -> void:
 	LobbyKit.grow(_name)
 	_plate.add_child(_name)
 	var dice := LobbyKit.sign_button("dice", UiKit.SAND, 52, "Any name")
-	dice.pressed.connect(func(): _name.text = NAMES.pick_random())
+	dice.pressed.connect(func(): _name.text = (NOMES if TranslationServer.get_locale().begins_with("pt") else NAMES).pick_random())
 	_plate.add_child(dice)
 	LobbyKit.grow(_plate)
 	_foot.add_child(_plate)

@@ -72,8 +72,10 @@ func _perk_sheet() -> Control:
 	var sheet := LobbyKit.paper(LobbyKit.PAPER, 7)
 	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var stack := LobbyKit.column(8)
-	stack.alignment = BoxContainer.ALIGNMENT_CENTER
 	sheet.add_child(stack)
+	var heading := LobbyKit.title("Perks to learn as you level up", 20)
+	heading.visible = not LobbyKit.large()
+	stack.add_child(heading)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 8)
@@ -82,7 +84,7 @@ func _perk_sheet() -> Control:
 	for i in 6:
 		var b := LobbyKit.button("", UiKit.SAND, UiKit.SMALL)
 		b.custom_minimum_size.y = LobbyKit.tap(56)
-		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD      # some names are long in Portuguese
 		LobbyKit.grow(b)
 		for told in [b.pressed, b.mouse_entered, b.focus_entered]:
 			told.connect(_tell_perk.bind(i))

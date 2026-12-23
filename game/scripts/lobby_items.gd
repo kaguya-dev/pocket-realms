@@ -90,6 +90,13 @@ static func stronger() -> Dictionary:
 			_strong[item.uid] = Profile.gain(item)
 	return _strong
 
+## How many of the three places have something better waiting. Counting every item only made noise.
+static func slots_to_improve() -> int:
+	var slots := {}
+	for uid in stronger():
+		slots[slot_of(Profile.find(uid))] = true
+	return slots.size()
+
 ## A bag square. Everything on it is drawn, so 60 of them stay cheap.
 ## Top left: a tick for what you wear, an arrow for what is stronger. Bottom left: a lock or a "new" dot.
 class Cell extends Button:
@@ -98,6 +105,7 @@ class Cell extends Button:
 		set(value): chosen = value; queue_redraw()
 	var better := false
 	var fresh := false
+	var picture: IconView
 	var _corner := Panel.new()
 	var _sign := LobbyGlyph.new("check", 16, Color.WHITE)
 	var _lock := Panel.new()
@@ -110,7 +118,7 @@ class Cell extends Button:
 		for state in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:
 			add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		add_theme_stylebox_override("focus", LobbyKit.focus_ring(10))
-		var picture := IconView.new("item", item.id, side - 8, int(item.rarity))
+		picture = IconView.new("item", item.id, side - 8, int(item.rarity))
 		LobbyKit.fill(self, picture, Vector4(4, 4, 4, 4))
 		var level := UiKit.sign_text(str(int(item.level)), 16)
 		level.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
