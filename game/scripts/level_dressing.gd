@@ -27,7 +27,7 @@ func dress(island: Dictionary) -> void:
 	for tree in island.trees:
 		_batch(_tree_mesh(tree.look, Color(tree.leaves)), _stand(tree.pos, tree.yaw, tree.size))
 	for rock in island.rocks:
-		_batch(LevelKit.model("nature/rock_single_" + "ABCD"[rock.look], Color(0, 0, 0, 0), Color("e0c4e8")), _stand(rock.pos, rock.yaw, rock.size))
+		_batch(_rock_mesh(rock.look), _stand(rock.pos, rock.yaw, rock.size))
 	for bush in island.bushes:
 		_batch(_bush_mesh(Color(colors.leaves[rng.randi() % colors.leaves.size()])), _stand(bush.pos, bush.yaw, bush.size))
 	for lamp in island.lamps:
@@ -101,6 +101,9 @@ func _tree_mesh(look: int, leaves: Color) -> Mesh:
 			for row in [[0.31, 0.38], [0.25, 0.58], [0.18, 0.76], [0.1, 0.91]]:
 				kit.ball(row[0], Vector3(0, row[1], 0), leaves.lightened((row[1] - 0.38) * 0.35), 10, Vector3(1, 0.42, 1))
 		return kit.mesh(LevelKit.tinted(true, 0.09)))
+
+func _rock_mesh(look: int) -> Mesh:
+	return LevelKit.model("nature/rock_single_" + "ABCD"[look], Color(0, 0, 0, 0), Color("e0c4e8"))
 
 func _bush_mesh(leaves: Color) -> Mesh:
 	return _once(["bush", leaves], func():

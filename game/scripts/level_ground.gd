@@ -15,12 +15,14 @@ var _uvs := PackedVector2Array()
 var _solid := PackedVector3Array()
 var _image: Image
 var _edges := PackedFloat32Array()
+var _panels := false       ## ground.style "panels": smooth plates with seams and lit circuit lines
 
 func _init(the_island: Dictionary, the_seed: int) -> void:
 	island = the_island
 	_rng.seed = hash([the_seed, island.index])
 	_noise.seed = the_seed + island.index
 	_noise.frequency = 0.09
+	_panels = island.ground.get("style", "") == "panels"
 
 func compute() -> void:
 	for i in 361:
@@ -79,7 +81,7 @@ func _build_mesh() -> void:
 			var a0 := TAU * s / seg
 			var a1 := TAU * (s + 1) / seg
 			_quad(_rim(a0, float(r) / rings), _rim(a1, float(r) / rings), _rim(a0, float(r + 1) / rings), _rim(a1, float(r + 1) / rings),
-				Vector3.UP, grass, 0.03, true)
+				Vector3.UP, grass, 0.0 if _panels else 0.03, true)
 	# Sides: a grass lip that drips like icing, soil, then rock narrowing to a point.
 	var lip := Color(colors.lip)
 	var layers := [[0.0, 1.0, lip], [-0.28, 1.03, lip], [-0.6, 1.035, lip.darkened(0.16)], [-0.7, 0.975, Color(colors.soil[0])],
@@ -89,10 +91,10 @@ func _build_mesh() -> void:
 	for l in layers.size():
 		var row := []
 		for s in seg:
-			var jitter := 1.0 if l < 3 else _rng.randf_range(0.94, 1.06)
+			var jitter := 1.0 if l < 3 or _panels else _rng.randf_range(0.94, 1.06)
 			var p := _rim(TAU * s / seg, layers[l][1] * jitter)
-			p.y = layers[l][0] * (deep if l > 3 else 1.0) + (_rng.randf_range(-0.35, 0.35) if l > 4 else 0.0)
-			if l == 2:
+			p.y = layers[l][0] * (deep if l > 3 else 1.0) + (_rng.randf_range(-0.35, 0.35) if l > 4 and not _panels else 0.0)
+			if l == 2 and not _panels:
 				p.y -= [0.0, 0.45, 0.1, 0.7][s % 4] * _rng.randf_range(0.5, 1.0)
 			row.append(p)
 		points.append(row)
@@ -161,7 +163,9 @@ func _paint() -> void:
 	var data := PackedByteArray()
 	data.resize(size * size * 4)
 	data.fill(128)
-	var rough := 0.12 if island.kind == "arena" else 0.55      # the stage was painted with care
+	var neon := Color(colors.get("neon", "ffffff")).srgb_to_linear()
+	var trail := Color(colors.path).srgb_to_linear()
+	var rough := 0.0 if _panels else 0.12 if island.kind == "arena" else 0.55      # the stage was painted with care
 	for y in size:
 		for x in size:
 			var i := y * size + x
@@ -179,10 +183,20 @@ func _paint() -> void:
 			var light := cool.lerp(sunny, warm)
 			# Two-tone patches with a clear edge, as if dabbed on with a wide brush.
 			var dab := smoothstep(0.10, 0.15, _noise.get_noise_2d(px * 1.5 - 90.0, pz * 1.5) + wobble * 0.12) * 0.55 * (1.0 - worn)
+			if _panels:
+				dab = _plate_tone(px, pz) * (1.0 - worn)
+				light = light * (1.0 - 0.17 * _seam(px, pz) * (1.0 - worn * 0.45))
 			light = light * Color.WHITE.lerp(patch, dab)
 			light = light.lerp(bright, smoothstep(0.9, 1.0, out) * 0.7)
 			# A darker line where the path meets the grass.
 			light = light * (1.0 - 0.22 * smoothstep(0.05, 0.4, worn) * smoothstep(0.95, 0.6, worn))
+			if _panels:
+				# Neon runs along the path's edge and, away from the middle, along some seams.
+				var line := smoothstep(0.1, 0.4, worn) * smoothstep(0.9, 0.6, worn)
+				line = maxf(line, _circuit(px, pz) * smoothstep(0.45, 0.6, out) * (1.0 - worn) * 0.8)
+				var base := Color.WHITE.lerp(patch, dab) * grass
+				base = base.lerp(trail, worn)
+				light = light.lerp(Color(neon.r / base.r, neon.g / base.g, neon.b / base.b), line * 0.85)
 			light = light.lerp(dark, shade[i] * 0.9)
 			light = light.lerp(lamplight, glow[i] * 0.55)
 			data[i * 4] = clampi(int(light.r * 127.5), 0, 255)
@@ -190,6 +204,24 @@ func _paint() -> void:
 			data[i * 4 + 2] = clampi(int(light.b * 127.5), 0, 255)
 			data[i * 4 + 3] = clampi(int(worn * 235.0), 0, 255)
 	_image = Image.create_from_data(size, size, false, Image.FORMAT_RGBA8, data)
+
+const PLATE := 2.8         ## width of one floor plate, for the "panels" style
+
+## How much this plate has the second colour. Whole plates only, like tiles from two boxes.
+func _plate_tone(x: float, z: float) -> float:
+	return 0.7 if _noise.get_noise_2d(floorf(x / PLATE) * 7.3 - 90.0, floorf(z / PLATE) * 7.3) > 0.12 else 0.0
+
+func _seam(x: float, z: float) -> float:
+	var near := minf(absf(x - roundf(x / PLATE) * PLATE), absf(z - roundf(z / PLATE) * PLATE))
+	return smoothstep(0.13, 0.05, near)
+
+## Stretches of seam that are lit: long runs with gaps, different on every seam.
+func _circuit(x: float, z: float) -> float:
+	var row := roundf(x / PLATE)
+	var column := roundf(z / PLATE)
+	var down := smoothstep(0.12, 0.04, absf(x - row * PLATE)) * float(_noise.get_noise_2d(row * 31.0, floorf(z / PLATE) * 5.0) > 0.2)
+	var across := smoothstep(0.12, 0.04, absf(z - column * PLATE)) * float(_noise.get_noise_2d(floorf(x / PLATE) * 5.0, column * 31.0 + 500.0) > 0.2)
+	return maxf(down, across)
 
 func _shadow_spots() -> Array:
 	var spots := []
