@@ -15,6 +15,7 @@ const GRAPHICS := [
 	["fps_limit", "Frame limit", "The pace of your screen looks smoothest.", [[0, "Like the screen"], [30, "30"], [60, "60"], [120, "120"], [144, "144"], [-1, "No limit"]]],
 	["vsync", "V-Sync", "Stops the picture from tearing in two.", OFF_ON],
 	["fullscreen", "Fullscreen", "Fills the whole screen.", OFF_ON],
+	["pointer_size", "Pointer size", "The arrow in menus and the ring you aim with.", [["small", "Small"], ["normal", "Normal"], ["large", "Large"]]],
 	["show_fps", "Frame counter", "Shows how many frames you get each second.", OFF_ON],
 ]
 const SOUND := [

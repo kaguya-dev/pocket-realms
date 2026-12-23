@@ -15,7 +15,7 @@ const PRESETS := {
 }
 ## Allowed values: a list to pick from, or [lowest, highest] for the RANGES.
 const CHOICES := {"preset": ["low", "medium", "high", "custom"], "shadows": [0, 1, 2], "smoothing": [0, 1, 2, 3],
-	"fps_limit": [0, 30, 60, 120, 144, -1], "language": ["en", "pt_BR"]}      ## fps_limit: 0 = like the screen, -1 = none
+	"fps_limit": [0, 30, 60, 120, 144, -1], "language": ["en", "pt_BR"], "pointer_size": ["small", "normal", "large"]}      ## fps_limit: 0 = like the screen, -1 = none
 const RANGES := {"scale": [0.5, 1.0], "scenery": [0.0, 1.0], "effects": [0.25, 1.0], "music": [0.0, 1.0], "sfx": [0.0, 1.0]}
 const BACKGROUND_FPS := 60
 
@@ -65,7 +65,7 @@ func set_value(key: String, value: Variant) -> void:
 # --- Keeping -------------------------------------------------------------------------
 
 func _defaults() -> Dictionary:
-	var out := {"v": 1, "preset": _fitting_preset() if _keep else "high", "fps_limit": 0, "vsync": true, "fullscreen": false, "show_fps": false,
+	var out := {"v": 1, "preset": _fitting_preset() if _keep else "high", "fps_limit": 0, "vsync": true, "fullscreen": false, "show_fps": false, "pointer_size": "normal",
 		"music": 0.7, "sfx": 0.9, "language": "pt_BR" if _keep and OS.get_locale().begins_with("pt") else "en"}
 	out.merge(PRESETS[out.preset])
 	return out
