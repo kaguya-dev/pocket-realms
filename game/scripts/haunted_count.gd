@@ -58,11 +58,14 @@ func _build_visual() -> void:
 	_parts.hang(self)
 	visual.rotation.y = GameCamera.YAW
 	visual.loop("Jump_Idle")
-	_bubble = HauntedKit.put(self, HauntedKit.once("count_bubble", func(): return HauntedKit.new().ball(4.0, Color.WHITE).mesh()), Toy.flat(Color("c9a8ff", 0.2)), Vector3.UP * 3.2, false)
+	_bubble = HauntedKit.put(self, HauntedKit.once("count_bubble", bubble), Toy.flat(Color("c9a8ff", 0.2)), Vector3.UP * 3.2, false)
 	_bubble.visible = false
 	world.camera.watch_boss(self, 6.0, 7.0)
 	_lift = 24.0
 	_move_to(HANG, 0.55, 1.0, Tween.TRANS_QUAD, Tween.EASE_IN)
+
+static func bubble() -> Mesh:
+	return HauntedKit.new().ball(4.0, Color.WHITE).mesh()
 
 # --- Everyone: hanging on strings ------------------------------------------------------------
 

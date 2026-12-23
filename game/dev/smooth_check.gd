@@ -253,18 +253,22 @@ func _boss() -> void:
 	for move: String in moves:
 		_doing = "game: boss " + move
 		boss._drop_plan()
-		boss._spinning = false
+		if "_spinning" in boss:
+			boss._spinning = false
 		boss._target = {}
 		boss._choose_target()
 		if not boss._target.is_empty():
 			boss.call("_do_" + move)
-		await _wait(4.0 if move in ["rows", "marbles", "spiral", "hop", "rings", "scan", "sweep", "blocks", "bats", "web", "mirror"] else 3.0)
+		await _wait(6.0 if move == "mirror" else 4.0 if move in ["rows", "marbles", "spiral", "hop", "rings", "scan", "sweep", "blocks", "bats", "web"] else 3.0)
 	for i in 2:
 		_doing = "game: boss phase %d" % (i + 2)
+		boss._drop_plan()
+		boss._safe = false
 		Net.world.host_strike(boss, 1e6, 1, Vector3.ZERO)
 		while boss._safe:
 			await get_tree().process_frame
 		await _wait(1.0)
 	_doing = "game: boss falls"
+	boss._safe = false
 	Net.world.host_strike(boss, 1e6, 1, Vector3.ZERO)
 	await _wait(5.0)

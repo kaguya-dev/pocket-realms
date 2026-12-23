@@ -30,6 +30,8 @@ func warm(stage: Node3D) -> void:
 		var sweet := MeshInstance3D.new()
 		stage.add_child(sweet)
 		witch._wrap(sweet, color)
+	var count: Script = Toy.kept("res://scripts/haunted_count.gd")
+	HauntedKit.put(stage, HauntedKit.once("count_bubble", count.bubble), Toy.flat(Color("c9a8ff", 0.2)))
 	var band: Script = Toy.kept("res://scripts/haunted_bear.gd")
 	HauntedKit.put(stage, HauntedKit.once("lash", band.strip), Toy.shared_flat(Color.WHITE))
 

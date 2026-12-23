@@ -18,6 +18,7 @@ static func mission(world: Node3D) -> void:
 	var cam := tree.root.get_camera_3d()
 	stage.global_position = cam.global_position - cam.global_basis.z * 14.0
 	_foes(stage, world.realm.plan.world)
+	Sound.prepare_music(world.realm.plan.world.boss_music)
 	_effects(stage)
 	if world.twist and world.twist.has_method("warm"):
 		world.twist.warm(stage)        # what only this world's foes and tricks use
@@ -46,7 +47,9 @@ static func _foes(stage: Node3D, plan: Dictionary) -> void:
 		visual.setup(data.scene, [], Color(data.look.key))
 		FoeLook.dress(visual, data.look)
 		if data.has("dress"):
-			load(data.dress).new(visual)       # foes and bosses built in code
+			var look: Object = load(data.dress).new(visual)       # foes and bosses built in code
+			if look.has_method("hang"):
+				look.hang(visual)
 		elif kind == "boss":
 			BossLook.new(visual).set_ghost(true)
 		visual.loop("Idle_Combat")
