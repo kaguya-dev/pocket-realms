@@ -443,7 +443,7 @@ func _play(the_seed: int) -> void:
 
 ## `steps` = physics steps per game second. Jumps need the real 60; fights are fine with fewer.
 func _open_world(the_seed: int, steps := 15) -> Node:
-	Net.mission = {"seed": the_seed, "difficulty": 0}
+	Net.mission = {"seed": the_seed, "difficulty": 0, "world": Autopilot.world_id if Autopilot.world_id else "forest"}
 	Net.phase = "mission"
 	Net._enter_phase()
 	while Net.world == null:
