@@ -1,16 +1,14 @@
 #!/bin/sh
 # Pocket Realms installer for Arch and other 64-bit Linux PCs. The game is packed inside this file.
-#   sh PocketRealms-install.sh              install or update, just for you (no root needed)
-#   sh PocketRealms-install.sh --uninstall  remove it
+#   sh PocketRealms-*-install.sh              install or update, just for you (no root needed)
+#   sh PocketRealms-*-install.sh --uninstall  remove it. Your characters are kept
 set -eu
 VERSION=@VERSION@
-GODOT_SHA512=3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b
-GODOT_URL=${GODOT_URL:-https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip}
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}
 DIR=$DATA/pocket-realms
 APP=$DATA/applications/pocket-realms.desktop
 BIN=$HOME/.local/bin/pocket-realms
-ENGINE=godot-4.8
+GAME=$DIR/PocketRealms.x86_64
 
 say() { printf '\033[1;33m>\033[0m %s\n' "$1"; }
 die() { printf '\033[1;31mError:\033[0m %s\n' "$1" >&2; exit 1; }
@@ -21,16 +19,16 @@ ask() { # yes/no question; "no" when nobody is there to answer
 }
 
 if [ "${1:-}" = "--uninstall" ]; then
-	rm -f "$APP" "$BIN" "$DIR/$ENGINE" "$DIR/PocketRealms.pck" "$DIR/icon.png"
+	rm -f "$APP" "$BIN" "$GAME" "$DIR/godot-4.8" "$DIR/PocketRealms.pck" "$DIR/icon.png"
 	rm -rf "$DIR/licenses"
 	rmdir "$DIR" 2>/dev/null || true
-	say "Pocket Realms was removed."
+	say "Pocket Realms was removed. Your characters are still saved, in case you come back."
 	exit 0
 fi
 
 [ "$(id -u)" != 0 ] || die "Run this as your normal user, without sudo."
 [ "$(uname -sm)" = "Linux x86_64" ] || die "This needs 64-bit Linux on an Intel or AMD processor."
-command -v curl >/dev/null || die "curl is missing. Install it with: sudo pacman -S curl"
+command -v xz >/dev/null || die "xz is missing. Install it with: sudo pacman -S xz"
 
 TMP=$(mktemp -d)
 trap 'rm -rf "${TMP:?}"' EXIT
@@ -38,29 +36,19 @@ mkdir -p "$DIR" "$(dirname "$APP")" "$(dirname "$BIN")"
 
 say "Installing Pocket Realms $VERSION"
 START=$(awk '/^__GAME__$/ { print NR + 1; exit }' "$0")
-tail -n +"$START" "$0" | tar -xz -C "$TMP" || die "This file is damaged. Download it again."
+tail -n +"$START" "$0" | tar -xJ -C "$TMP" || die "This file is damaged. Download it again."
 
-if [ ! -x "$DIR/$ENGINE" ]; then
-	say "Downloading the Godot engine (65 MB, only the first time)"
-	curl -fL --progress-bar -o "$TMP/godot.zip" "$GODOT_URL" || die "Download failed. Check your internet and run this again."
-	echo "$GODOT_SHA512  $TMP/godot.zip" | sha512sum -c --quiet - || die "The Godot download doesn't match its official checksum. Nothing was installed."
-	mkdir "$TMP/godot"
-	if command -v bsdtar >/dev/null; then bsdtar -xf "$TMP/godot.zip" -C "$TMP/godot"
-	elif command -v python3 >/dev/null; then python3 -I -m zipfile -e "$TMP/godot.zip" "$TMP/godot"
-	else die "Install libarchive or python first."; fi
-	chmod +x "$TMP/godot/Godot_v4.8-stable_linux.x86_64"
-	mv "$TMP/godot/Godot_v4.8-stable_linux.x86_64" "$DIR/$ENGINE"
-fi
-
-cp "$TMP/PocketRealms.pck" "$DIR/PocketRealms.pck.new"
-mv "$DIR/PocketRealms.pck.new" "$DIR/PocketRealms.pck"
+chmod +x "$TMP/PocketRealms.x86_64"
+cp "$TMP/PocketRealms.x86_64" "$GAME.new"
+mv "$GAME.new" "$GAME"
 cp "$TMP/icon.png" "$DIR/icon.png"
+rm -f "$DIR/godot-4.8" "$DIR/PocketRealms.pck"      # left by the installer of 0.3.0 and older
 rm -rf "$DIR/licenses"
 cp -r "$TMP/licenses" "$DIR/licenses"
 
 cat > "$BIN" <<S
 #!/bin/sh
-exec "$DIR/$ENGINE" --main-pack "$DIR/PocketRealms.pck" "\$@"
+exec "$GAME" "\$@"
 S
 chmod +x "$BIN"
 cat > "$APP" <<S

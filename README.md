@@ -6,7 +6,8 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 (from the official Godot releases), then run `tools/run --headless --import` once.
 
 - `tools/run`: play (memory capped at 3 GB)
-- `tools/pack`: build the release files in `build/` (compact zip and one-file Linux installer)
+- `tools/export [Windows|Linux|Android]`: ready-to-run games in `build/<version>/`. Needs the Godot 4.8 export templates in `.tools/templates`
+- `tools/pack`: exports all three and packs the release files in `build/<version>/release/`
 - `tools/test`: four real game processes play together; checks results and refreshes `screenshots/`
 
 - `tools/peek <scene>`: run one scene in a small window, for screenshots

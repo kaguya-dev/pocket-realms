@@ -1,65 +1,45 @@
 #!/bin/sh
-# Build the compact release zip: build/PocketRealms-<version>.zip (game only, needs Godot 4.8 to run).
+# Build the release files: build/<version>/release/ with a Windows zip, an Android APK and a one-file Linux installer.
+#   tools/pack          export everything first, then pack
+#   tools/pack --only   pack what tools/export made before
 set -e
 cd "$(dirname "$0")/.."
 V=$(sed -n 's/^config\/version="\(.*\)"/\1/p' game/project.godot)
-D=build/PocketRealms-$V; mkdir -p "$D"
-tools/run --headless --export-pack Pack "$PWD/$D/PocketRealms.pck"
-cat > "$D/play-windows.bat" <<'S'
-@echo off
-cd /d "%~dp0"
-if not exist "Godot_v4.8-stable_win64.exe" (
-  echo Put Godot_v4.8-stable_win64.exe in this folder first. See README.txt
-  pause
-  exit /b 1
-)
-start "" "Godot_v4.8-stable_win64.exe" --main-pack PocketRealms.pck
-S
-sed -i 's/$/\r/' "$D/play-windows.bat"
-cat > "$D/play-linux.sh" <<'S'
-#!/bin/sh
-cd "$(dirname "$0")" || exit 1
-G=./Godot_v4.8-stable_linux.x86_64
-[ -f "$G" ] || { echo "Put Godot_v4.8-stable_linux.x86_64 in this folder first. See README.txt"; exit 1; }
-chmod +x "$G"
-exec "$G" --main-pack PocketRealms.pck "$@"
-S
-chmod +x "$D/play-linux.sh"
+[ "$1" = --only ] || tools/export
+D=build/$V; R=$D/release
+for f in PocketRealms.exe PocketRealms.x86_64 "PocketRealms-$V.apk"; do [ -s "$D/$f" ] || { echo "missing: $D/$f"; exit 1; }; done
+mkdir -p "$R" "$D/licenses"
+cp game/assets/LICENSE-* game/assets/fonts/LICENSE-* "$D/licenses/"
 cat > "$D/README.txt" <<'S'
 POCKET REALMS
 
-1. Get Godot 4.8 (free, one file, about 65 MB) from
-   https://github.com/godotengine/godot/releases/tag/4.8-stable
-     Windows: Godot_v4.8-stable_win64.exe.zip
-     Linux:   Godot_v4.8-stable_linux.x86_64.zip
-2. Unzip it into this folder.
-3. Run play-windows.bat or play-linux.sh
+Unzip the folder and open PocketRealms.exe. There is nothing to install.
+If Windows says it doesn't know the app: More info, then Run anyway. (The game isn't signed by a company.)
 
 Everyone must be on the same network. One player hosts a party, the others join it.
-The party stays together between missions, so you only connect once.
-If it isn't listed, type the address shown in the host's lobby (or pause menu).
-The host's firewall must allow UDP ports 24565 and 24566.
+If the party isn't listed, type the address shown in the host's lobby.
+When Windows asks about the network, allow it on private networks.
+Phones, Windows and Linux can all play together, with the same version of the game.
 
 Move WASD   Attack click   Dodge space   Gadgets Q E   Ultimate R   Belt 1-4   Map M   Menu esc   (gamepads work too)
 
 Art: KayKit by Kay Lousberg (CC0). Sound and music: made for this game. Fonts: Lilita One and Fredoka (SIL OFL).
 Made with Godot Engine (MIT), godotengine.org/license
 S
-mkdir -p "$D/licenses"; cp CHANGELOG.md "$D/"; cp game/assets/LICENSE-* game/assets/fonts/LICENSE-* "$D/licenses/"
-python3 - "$D" <<'P'
-import os, pathlib, sys, zipfile
+sed -i 's/$/\r/' "$D/README.txt"
+python3 - "$D" "$R/PocketRealms-$V-windows.zip" <<'P' &
+import pathlib, sys, zipfile
 d = pathlib.Path(sys.argv[1])
-with zipfile.ZipFile(f"{d}.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-    for f in sorted(d.rglob("*")):
-        if f.is_file():
-            info = zipfile.ZipInfo.from_file(f, f.relative_to(d.parent))
-            info.create_system = 3   # Unix, so the launcher stays executable
-            info.external_attr = (0o100755 if f.suffix == ".sh" else 0o100644) << 16
-            info.compress_type = zipfile.ZIP_DEFLATED
-            z.writestr(info, f.read_bytes(), compresslevel=9)
+with zipfile.ZipFile(sys.argv[2], "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    for f in [d / "PocketRealms.exe", d / "README.txt", pathlib.Path("CHANGELOG.md"), *sorted((d / "licenses").iterdir())]:
+        z.write(f, "PocketRealms/" + ("licenses/" if f.parent.name == "licenses" else "") + f.name)
 P
+ZIP=$!
 # One-file Linux installer: the script followed by the game as a tarball.
-I=build/PocketRealms-install.sh
+I=$R/PocketRealms-$V-linux-install.sh
 sed "s/@VERSION@/$V/" tools/installer/header.sh > "$I"
-tar -C "$D" -cz PocketRealms.pck licenses -C "$PWD/tools/installer" icon.png >> "$I"
-ls -lh "$D.zip" "$I"
+tar -C "$D" -c PocketRealms.x86_64 licenses -C "$PWD/tools/installer" icon.png | xz -6 -T2 >> "$I"
+cp "$D/PocketRealms-$V.apk" "$R/PocketRealms-$V-android.apk"
+wait $ZIP
+(cd "$R" && sha256sum PocketRealms-* > SHA256SUMS.txt)
+ls -lh "$R"

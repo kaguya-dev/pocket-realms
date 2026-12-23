@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.4.0: two new worlds, phones and clearer menus
+
+**New**
+- **Two new snow globes to choose in the lobby:**
+  - **Haunted Hollow:** bedsheet ghosts, jack-in-the-box pumpkins, sweet-throwing witches and mummy bears, under a giant moon. When the lights go dim, catch the will-o'-wisps. The boss is Count Cobweb, a vampire on strings.
+  - **Neon Skyworks:** tin robots, dashing scooters, laser drones and forklifts, with glowing pads that make you faster. The boss is Rebootron, a giant arcade machine.
+- Each world has its own islands, secret room, enemies, boss and music.
+- **Android:** play on a phone with touch controls, in the same party as friends on PC.
+- **Windows and Linux without Godot:** the game is now one normal program. Nothing else to download.
+- **The game has its own mouse pointer:** an aiming ring in missions, a toy glove in menus. It no longer disappears while you walk. Its size is in Settings.
+- **Larger interface:** a new setting that makes all text and buttons bigger.
+
+**Changed**
+@MENUS@
+@CHARS@
+
+**Fixed**
+@FIXED@
+
+**Good to know**
+- Everyone in a party needs 0.4.0. It can't play together with older versions.
+- Your characters, items and gold from 0.2.0 and 0.3.0 carry over on the same PC. A phone starts with its own characters.
+- The Android version is new and has only been tested with simulated touches on a PC. Please tell us how it runs on your phone.
+
 ## 0.3.0: classes, characters and a calmer game
 
 **New**

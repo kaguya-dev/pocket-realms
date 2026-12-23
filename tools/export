@@ -10,7 +10,7 @@ export XDG_CONFIG_HOME="$PWD/.tools/android/config"
 mkdir -p "$XDG_CONFIG_HOME/godot"
 # Godot asks for exact versions but only runs apksigner from build-tools, so any recent ones will do.
 SDK=${ANDROID_HOME:-$HOME/Android/Sdk}; OURS=$PWD/.tools/android/sdk
-rm -f "$OURS/platforms"; mkdir -p "$OURS/build-tools" "$OURS/platforms"
+mkdir -p "$OURS/build-tools" "$OURS/platforms"
 for part in platform-tools cmdline-tools licenses; do ln -sfn "$SDK/$part" "$OURS/$part"; done
 ln -sfn "$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)" "$OURS/build-tools/36.1.0"
 ln -sfn "$(ls -d "$SDK"/platforms/* | sort -V | tail -1)" "$OURS/platforms/android-36"
