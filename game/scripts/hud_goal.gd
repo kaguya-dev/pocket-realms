@@ -52,6 +52,8 @@ func bottom() -> float:
 func _announce(quiet: bool) -> void:
 	if _move:
 		_move.kill()
+	if _hidden and _text == "":
+		return
 	_move = create_tween()
 	if not _hidden:
 		_move.tween_property(_sign, "position:y", -140.0, 0.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK)

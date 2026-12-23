@@ -198,7 +198,8 @@ func note(text: String) -> void:
 ## A question or answer can get lost while one side is still loading its lobby.
 func _ask_until_told() -> void:
 	while not _heard and Net.active:
-		_ask_choice.rpc_id(1)
+		if multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+			_ask_choice.rpc_id(1)
 		await get_tree().create_timer(1.0).timeout
 
 @rpc("any_peer", "call_remote", "reliable")

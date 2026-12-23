@@ -230,10 +230,13 @@ func _shift_signs(by: float) -> void:
 func showing_results() -> bool:
 	return _results != null
 
-## The controls on a paper note. It leaves once you've had time to read it.
+## The controls on a paper note. It leaves once you've had time to read it, and after a few
+## won missions it no longer comes: the settings list the keys too.
 func _build_hints() -> void:
 	if InputMode.is_touch():
 		_build_touch_hints()
+		return
+	if Profile.data.wins >= 3:
 		return
 	var note := HudArt.panel(HudPlate.Kind.NOTE, UiKit.CREAM, Vector2(14, 6))
 	note.size_flags_horizontal = Control.SIZE_SHRINK_END

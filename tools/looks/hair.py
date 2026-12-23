@@ -109,12 +109,17 @@ def bob():
     return (bumpy(bell, combed(17, 0.011)),)
 
 
+def over_ears():
+    """A lock down each side, over the tips of the ears."""
+    return [lock([(s * 0.46, 1.84, 0.02), (s * 0.52, 1.60, 0.02), (s * 0.525, 1.40, -0.02), (s * 0.50, 1.18, -0.10), (s * 0.45, 0.98, -0.18)], [0.06, 0.12, 0.125, 0.10, 0.015]) for s in (-1, 1)]
+
+
 @style("long", low=(-0.85, 0.55, -0.85))
 def long():
     cap = scalp(0.07, 1.96, 1.40, 1.25, 1.45)
     part = [strand((s * 4, 62, 0.05), (s * 26, 44, 0.075), (s * 46, 22, 0.065), (s * 60, -4, 0.06), (s * 64, -32, 0.08), fat=[0.07, 0.115, 0.11, 0.085, 0.015]) for s in (-1, 1)]
     fall = [lock([(x, 1.80, -0.36 + abs(x) * 0.25), (x * 1.12, 1.40, -0.44 + abs(x) * 0.28), (x * 1.18, 1.05, -0.47 + abs(x) * 0.3), (x * 1.02, 0.72 + abs(x) * 0.15, -0.44 + abs(x) * 0.25)], [0.15, 0.155, 0.13, 0.025]) for x in (-0.42, -0.22, 0.0, 0.22, 0.42)]
-    return (join(bumpy(cap, combed(15, 0.008)), *part, *fall, k=0.05),)
+    return (join(bumpy(cap, combed(15, 0.008)), *part, *fall, *over_ears(), k=0.05),)
 
 
 @style("long_tucked", low=(-0.85, 0.75, -0.85))

@@ -28,7 +28,7 @@ const PHONE_SKIPS := ["vsync", "fullscreen", "fps_limit", "pointer_size"]
 const PHONE_PACE := ["fps_limit", "Frame limit", "30 makes the battery last longer.", [[30, "30"], [60, "60"], [0, "Like the screen"]]]
 const SOUND := [
 	["music", "Music", "The tunes in the workshop and on missions.", "slider"],
-	["sfx", "Sounds", "Hits, steps, coins and buttons.", "slider"],
+	["sfx", "Sounds", "Hits, coins and buttons.", "slider"],
 ]
 const KEYS := [["move", "Move"], ["attack", "Attack"], ["dodge", "Dodge"], ["gadgets", "Gadgets"], ["ultimate", "Ultimate"], ["belt", "Belt"], ["map", "Map"], ["pause", "Menu"]]
 const FINGERS := [["Move", "Walk with your left thumb, anywhere on that side."], ["Attack", "Hold the big button to keep attacking."],
