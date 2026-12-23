@@ -50,7 +50,6 @@ var _combo_window := 0.0
 var _lunge := Vector3.ZERO
 var _safe_pos := Vector3.ZERO
 var _send_timer := 0.0
-var _using_pad := false
 var _tag: Label3D
 var _leap_time := 0.0
 var _leap := Vector3.ZERO
@@ -250,17 +249,11 @@ func _process(_delta: float) -> void:
 
 func _update_aim_hint() -> void:
 	aim_hint = Vector3.ZERO
-	if _using_pad or not controls_enabled or Autopilot.active:
+	if HudKeycap.pad or not controls_enabled or Autopilot.active:
 		return
 	var view := get_viewport().get_visible_rect().size
-	var m := ((get_viewport().get_mouse_position() / view) * 2.0 - Vector2.ONE).limit_length(1.0)
+	var m := ((Pointer.at() / view) * 2.0 - Vector2.ONE).limit_length(1.0)
 	aim_hint = Vector3(m.x, 0, m.y).rotated(Vector3.UP, GameCamera.YAW)
-
-func _input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.4):
-		_using_pad = true
-	elif event is InputEventMouse or event is InputEventKey:
-		_using_pad = false
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_local or not controls_enabled:
@@ -401,8 +394,8 @@ func _aim_offset() -> Vector3:
 	if aim_override != Vector3.ZERO:
 		return aim_override
 	var cam := get_viewport().get_camera_3d()
-	if not _using_pad and cam:
-		var mouse := get_viewport().get_mouse_position()
+	if not HudKeycap.pad and cam:
+		var mouse: Vector2 = Pointer.at()
 		var ground := Plane(Vector3.UP, global_position.y + 0.9)
 		var hit: Variant = ground.intersects_ray(cam.project_ray_origin(mouse), cam.project_ray_normal(mouse))
 		if hit != null:

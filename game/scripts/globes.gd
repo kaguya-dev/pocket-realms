@@ -66,7 +66,7 @@ func _own_materials(realm: Realm) -> Array:
 	var copies := {}
 	var leaves := []
 	var copy := func(m: Material) -> Material:
-		if not m is ShaderMaterial or m.shader != Toy.TOY:
+		if not m is ShaderMaterial:
 			return m
 		if not copies.has(m):
 			copies[m] = m.duplicate()

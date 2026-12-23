@@ -6,7 +6,7 @@ extends Node
 ## Every button clicks by itself. Give it the meta "sfx" to use another sound, or "" for silence.
 
 const FOLDER := "res://assets/audio/"
-const TRACKS := ["menu", "forest", "boss"]
+const TRACKS := ["menu", "forest", "haunted", "future", "boss"]
 ## name: [seconds before it may start again, how many may overlap, random pitch, versions]
 const SOUNDS := {
 	"hit": [0.09, 2, 0.05, 4], "hit_heavy": [0.12, 1, 0.04, 2], "crit": [0.15, 1, 0.0, 1], "foe_die": [0.12, 2, 0.05, 3],

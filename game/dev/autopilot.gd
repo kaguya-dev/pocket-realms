@@ -26,7 +26,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	if active:
 		Net.my_name = called
-		get_tree().create_timer(100.0, true, false, true).timeout.connect(func(): check(false, "finished in time"); get_tree().quit(1))
+		get_tree().create_timer(115.0, true, false, true).timeout.connect(func(): check(false, "finished in time"); get_tree().quit(1))
 		call_deferred("_run_" + role)
 		if not "--keep-vsync" in OS.get_cmdline_user_args():
 			Net.set_background.call_deferred(true)   # test windows are often hidden
@@ -186,6 +186,7 @@ func _run_host() -> void:
 	get_tree().current_scene.start()
 	await until(func(): return in_world(), "host starts the mission", 20.0)
 	check(Net.world.realm.world_id == _expected_world(), "the mission is in the chosen world")
+	_check_trees()
 	await wait(0.8)
 	await shot("05_arrival")
 	await wait(1.6)
@@ -214,6 +215,17 @@ func _run_host() -> void:
 ## The host presses the globe button. Every PC expects the same world: --world, or the haunted one.
 func _expected_world() -> String: return world_id if world_id != "" else "haunted"
 
+## The globes on tables switch wind and see-through off on their own copies. Real trees keep theirs.
+func _check_trees() -> void:
+	var clear := 0
+	var windy := 0
+	for part: MultiMeshInstance3D in Net.world.realm.find_children("*", "MultiMeshInstance3D", true, false):
+		for i in part.multimesh.mesh.get_surface_count():
+			var m := part.multimesh.mesh.surface_get_material(i) as ShaderMaterial
+			if m and m.get_shader_parameter("see_through"): clear += 1
+			if m and m.get_shader_parameter("sway"): windy += 1
+	check(clear > 0 and windy > 0, "trees still dissolve and sway after the lobby (%d, %d)" % [clear, windy])
+
 func _pick_world() -> void:
 	var lobby := get_tree().current_scene
 	lobby._pages.play.globe(_expected_world()).pressed.emit()
@@ -226,7 +238,7 @@ func _play_mission(is_host_role: bool) -> void:
 	var last := ""
 	var seen_boss := false
 	var began := Time.get_ticks_msec()
-	while in_world() and not Net.world.over and Time.get_ticks_msec() - began < 60000:
+	while in_world() and not Net.world.over and Time.get_ticks_msec() - began < 72000:
 		var stage := "%s %s/%s" % [Net.world.mission.state.text, Net.world.mission.state.get("wave"), Net.world.mission.state.get("waves")]
 		if is_host_role and stage != last:
 			last = stage

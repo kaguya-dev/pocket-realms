@@ -7,7 +7,8 @@
 
 The style is tiny, dry and light: soft wooden taps, felt and plucks. No noise, no metal, no sub bass,
 no echo, nothing much above 6 kHz, because many of these play every second. Tuned effects only use
-G A B D E: those notes fit all three tunes (menu C major, forest G major, boss E minor).
+G A B D E: those notes fit all five tunes (menu C major, forest G major, haunted A minor, future D major
+without its C#, boss E minor).
 """
 import pathlib
 import subprocess
@@ -395,6 +396,29 @@ def pad(f, hold):
     return held(f, hold, (1, 0.2, 0.06), 0.5, 0.6)
 
 
+def music_box(f, _hold):
+    """Two tines a hair apart, so every note shimmers slowly."""
+    r = ring(f)
+    return modes([(f * 0.999, 0.6, 0.6 * r), (f * 1.001, 0.4, 0.7 * r), (2 * f, 0.07, 0.25 * r), (3 * f, 0.015, 0.08 * r)], 0.018)
+
+
+def ghost(f, hold):
+    """A shy little hum that slides in and out."""
+    return held(f, hold * 0.9, (1, 0.07, 0.02), 0.22, 0.4, 0.004)
+
+
+def bloop(f, _hold):
+    """Round toy synth: almost a sine, dropping onto its note like a small bounce."""
+    t = secs(1.8 * ring(f))
+    phase = 2 * np.pi * np.cumsum(f * (1 + 0.02 * np.exp(-t / 0.015))) / SR
+    return (np.sin(phase) + 0.05 * np.sin(3 * phase) * np.exp(-t / 0.08)) * np.exp(-t / (0.3 * ring(f))) * soft_start(t, 0.016)
+
+
+def glow(f, hold):
+    """Soft held synth."""
+    return held(f, hold * 0.92, (1, 0.05, 0.05), 0.14, 0.25, 0.002)
+
+
 # --- Music ---------------------------------------------------------------------------
 
 CHORDS = {"": (0, 4, 7), "m": (0, 3, 7), "7": (0, 4, 7, 10)}
@@ -528,6 +552,61 @@ def music_forest():
     return m, -34
 
 
+def music_haunted():
+    """A sleepy music-box waltz in A minor, 65 s: theme twice, a humming ghost, theme with both."""
+    m = Tune(88, 3, 32)
+    chords = "Am Am Dm Em F C Em Em  Am Am Dm Em F Dm Em Am  F F Em Em Dm Dm Em Em  Am Am Dm Em F Dm Em Am".split()
+    theme = """A4:2 C5:1 | E4:3 | F4:2 A4:1 | G4:3 | A4:2 C5:1 | G4:2 E4:1 | D4:1 E4:1 G4:1 | E4:3 |
+        A4:2 C5:1 | E4:3 | F4:2 A4:1 | G4:3 | A4:2 C5:1 | D5:2 C5:1 | B4:2 G4:1 | A4:3"""
+    middle = "A4:3 | C5:2 A4:1 | B4:3 | G4:3 | F4:3 | A4:2 F4:1 | E4:2 G4:1 | E4:3"
+    last = "A4:2 C5:1 | E4:3 | F4:2 A4:1 | G4:3 | A4:2 C5:1 | D5:2 C5:1 | B4:2 G4:1 | A4:3"
+    m.line(0, theme, music_box, 0.44, 0.1, lead=True)
+    m.line(16, middle, ghost, 0.2, -0.1, lead=True)
+    m.line(24, last, music_box, 0.42, 0.1, lead=True)
+    m.line(24, last, ghost, 0.06, -0.25)
+    for bar, name in enumerate(chords):
+        at = bar * 3
+        tones = voicing(name, 55)
+        m.note(at, bass, root_of(name, 40), 0.3, 0, 2.4, 0.1)
+        # Tick, tock: the first time round only every second bar answers.
+        if bar >= 8 or bar % 2:
+            m.note(at + 1, music_box, tones[1], 0.12, 0.3)
+            m.note(at + 2, music_box, tones[2], 0.1, 0.3)
+        if bar >= 16:
+            for p in tones:
+                m.note(at, pad, p, 0.04, -0.2, 2.8, 0.3)
+    return m, -35
+
+
+def music_future():
+    """A calm, bouncy toy synth in D, 65 s: theme, a glowing middle, a breather, theme with both."""
+    m = Tune(104, 4, 28, swing=0.1)
+    chords = "D Bm G Em D Bm Em D  G D Em Bm G D Em D  Bm G Em D  D Bm G Em D Bm Em D".split()
+    theme = """D4:1 F#4:1 A4:2 | B4:2 A4:2 | B4:1.5 A4:0.5 G4:2 | E4:3 r:1 |
+        D4:1 F#4:1 A4:2 | D5:2 B4:2 | G4:1.5 F#4:0.5 E4:2 | D4:3 r:1"""
+    middle = "B4:3 A4:1 | F#4:4 | G4:2 B4:2 | D5:3 r:1 | B4:2 D5:2 | A4:3 F#4:1 | G4:2 E4:2 | A4:3 r:1"
+    breather = "F#4:1 r:1 B4:2 | r:4 | E4:1 r:1 B4:2 | A4:3 r:1"
+    m.line(0, theme, bloop, 0.44, 0.1, lead=True)
+    m.line(8, middle, glow, 0.17, -0.1, lead=True)
+    m.line(16, breather, bloop, 0.38, 0.1, lead=True)
+    m.line(20, theme, bloop, 0.42, 0.1, lead=True)
+    m.line(20, theme, glow, 0.06, -0.25)
+    for bar, name in enumerate(chords):
+        at = bar * 4
+        root = root_of(name, 40)
+        tones = voicing(name, 55)
+        m.note(at, bass, root, 0.32, 0, 1.3, 0.08)
+        if not 16 <= bar < 20:
+            m.note(at + 2.5, bass, root, 0.2, 0, 0.8, 0.08)
+            # Two little bounces between the beats.
+            m.note(at + 1.5, bloop, tones[1], 0.12, 0.3)
+            m.note(at + 3, bloop, tones[2], 0.11, 0.3)
+        if bar >= 8:
+            for p in tones:
+                m.note(at, pad, p, 0.035, -0.2, 3.8, 0.3)
+    return m, -35
+
+
 def music_boss():
     """Purposeful march in E minor, 80 s: engine starts, theme, variation, wide middle, a drop, variation again."""
     m = Tune(120, 4, 40)
@@ -565,7 +644,7 @@ def music_boss():
     return m, -32.5
 
 
-MUSIC = {"menu": music_menu, "forest": music_forest, "boss": music_boss}
+MUSIC = {"menu": music_menu, "forest": music_forest, "haunted": music_haunted, "future": music_future, "boss": music_boss}
 
 
 # --- Levels and files ----------------------------------------------------------------
@@ -707,7 +786,7 @@ def check():
             if abs(loud - target) > 1.0: fail("loudness off target")
     size = sum(p.stat().st_size for p in OUT.iterdir() if p.suffix in (".wav", ".ogg"))
     print(f"total {size / 1e6:.2f} MB")
-    if size > 2.8e6: bad.append("folder over 2.8 MB")
+    if size > 3.8e6: bad.append("folder over 3.8 MB")
     print("\n".join(bad) or "all good")
     return 1 if bad else 0
 
@@ -738,8 +817,8 @@ def check_music(name, x, fail):
     use = (freqs > 120) & (freqs < 1000)
     pitch = 69 + 12 * np.log2(freqs[use] / 440)
     share = np.bincount(np.round(pitch).astype(int) % 12, spec[use], 12)
-    scale = {"menu": "CDEFGAB", "forest": "GABCDE", "boss": "EGABCD"}[name]
-    inside = [NAMES[n] for n in scale] + ([] if name == "menu" else [6])
+    scale = {"menu": "CDEFGAB", "forest": "GABCDE", "haunted": "ABCDEFG", "future": "DEGAB", "boss": "EGABCD"}[name]
+    inside = [NAMES[n] for n in scale] + ([] if "F" in scale else [6])     # the others have F#
     print(f"    {share[inside].sum() / share.sum() * 100:.1f} % of the energy is in key")
     if share[inside].sum() / share.sum() < 0.9: fail("out of key")
     # Rough check that sections differ and nothing drops out.

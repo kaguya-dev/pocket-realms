@@ -198,7 +198,7 @@ func _guest() -> void:
 	Net.phase = "lobby"
 	get_tree().change_scene_to_file("res://scenes/lobby.tscn")
 	await _wait(1.6)
-	get_tree().current_scene._tell_choice(2, "haunted")
+	get_tree().current_scene._tell_choice(2, "future")
 	await _wait(0.3)
 	await _shot("guest")
 	Net.players[Net.my_id()].ready = true

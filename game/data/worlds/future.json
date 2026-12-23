@@ -2,24 +2,24 @@
 	"name": "Neon Skyworks",
 	"text": "PLACEHOLDER",
 	"boss": "boss",
-	"music": "forest",
+	"music": "future",
 	"boss_music": "boss",
-	"accent": "7fc646",
+	"accent": "5fc8f0",
 	"main": [
-		"meadow",
-		"honey",
+		"aqua",
+		"lilac",
 		"mint",
-		"blossom"
+		"lemon"
 	],
 	"rest": [
-		"blossom",
-		"mint"
+		"pearl",
+		"aqua"
 	],
-	"arena": "dusk",
+	"arena": "stage",
 	"rooms": {
-		"rest": "Winding Rest",
-		"arena": "Grand Winder's Stage",
-		"side": "Treasure Nook"
+		"rest": "Recharge Station",
+		"arena": "Grand Circuit Stage",
+		"side": "Secret Prize Vault"
 	},
 	"kinds": {
 		"m": "minion",
@@ -28,182 +28,208 @@
 		"w": "warrior"
 	},
 	"landmarks": {
-		"windmill": {
-			"name": "Windmill Hill",
-			"size": 2.5
+		"rocket": {
+			"name": "Rocket Launchpad",
+			"size": 2.4
 		},
-		"blocks": {
-			"name": "Building Block Yard",
-			"size": 2.6
+		"globe": {
+			"name": "Hologram Globe",
+			"size": 2.1
 		},
-		"mushrooms": {
-			"name": "Mushroom Ring",
-			"size": 2.9
+		"claw": {
+			"name": "Giant Claw Machine",
+			"size": 2.4
 		},
-		"tower": {
-			"name": "Broken Tower",
-			"size": 2.8
+		"dish": {
+			"name": "Star Listener Dish",
+			"size": 2.3
 		},
-		"camp": {
-			"name": "Skeleton Camp",
-			"size": 2.7
+		"charger": {
+			"name": "Charging Tower",
+			"size": 2.0
 		},
-		"top": {
-			"name": "Spinning Top Green",
-			"size": 1.9
+		"arcade": {
+			"name": "Arcade Corner",
+			"size": 2.4
 		}
 	},
 	"palettes": {
-		"meadow": {
-			"grass": "7fc646",
-			"lip": "a8e04c",
-			"patch": "c4e070",
-			"tuft": "b4e052",
-			"path": "eabb7a",
+		"aqua": {
+			"grass": "5cb9b4",
+			"lip": "f4f2ff",
+			"patch": "76cbc4",
+			"tuft": "b0fff0",
+			"path": "c3cbe8",
+			"neon": "2ff0ff",
 			"soil": [
-				"c98a4e",
-				"b8743f"
+				"8aa2dc",
+				"6f86cc"
 			],
 			"leaves": [
-				"ff7fa6",
-				"ffb02e",
-				"2fc49a",
-				"8ed13f",
-				"2fc49a"
-			],
-			"flowers": [
-				"fff3b0",
-				"ff7eb0"
-			]
-		},
-		"honey": {
-			"grass": "d9b440",
-			"lip": "f6d85c",
-			"patch": "f0a94a",
-			"tuft": "ffe27a",
-			"path": "f3d6a0",
-			"soil": [
-				"c9764e",
-				"a85c46"
-			],
-			"leaves": [
-				"ff7a3d",
-				"e2574c",
-				"ffb02e",
-				"ff9a3d"
-			],
-			"flowers": [
-				"fff6df",
-				"e2574c"
-			]
-		},
-		"mint": {
-			"grass": "43bd92",
-			"lip": "86e6b4",
-			"patch": "7ad69a",
-			"tuft": "9ff0c0",
-			"path": "f0cf96",
-			"soil": [
-				"b98a62",
-				"a07058"
-			],
-			"leaves": [
-				"8f7be8",
-				"2f9fd0",
-				"ff8bb8",
-				"b06fe0"
+				"ff7ab8",
+				"8f74ee",
+				"ffb03a",
+				"ff7ab8"
 			],
 			"flowers": [
 				"ffffff",
-				"ffd84a"
+				"ffd23f"
 			]
 		},
-		"blossom": {
-			"grass": "a4cc58",
-			"lip": "d2ea78",
-			"patch": "c8dc7c",
-			"tuft": "d6ee86",
-			"path": "f8dcae",
+		"lilac": {
+			"grass": "9a88d8",
+			"lip": "fbf4ff",
+			"patch": "ab9ce2",
+			"tuft": "e2d2ff",
+			"path": "cfc8ea",
+			"neon": "3fe4ff",
 			"soil": [
-				"d08a70",
-				"b56a66"
+				"8f8ad8",
+				"7672c6"
 			],
 			"leaves": [
-				"ff8fb4",
-				"ffb0c8",
-				"ff6f9c",
-				"ff9a7a"
+				"2fc4d6",
+				"ffb03a",
+				"5a8cf0",
+				"38cfa0"
 			],
 			"flowers": [
-				"ff7eb0",
-				"ffffff"
+				"fff3b0",
+				"8ff0ff"
 			]
 		},
-		"dusk": {
-			"grass": "9a86d6",
-			"lip": "c9b4f4",
-			"patch": "b492e2",
-			"tuft": "c8b4f6",
-			"path": "f2c79c",
+		"mint": {
+			"grass": "7ecb92",
+			"lip": "f6fff6",
+			"patch": "98d8a8",
+			"tuft": "d4ffb0",
+			"path": "c6d2ea",
+			"neon": "ffe25a",
 			"soil": [
-				"8f6aa8",
-				"7a5596"
+				"86b4d0",
+				"6b96c0"
 			],
 			"leaves": [
-				"ff6f8e",
-				"ff9a5c",
-				"e05a9c"
+				"8f74ee",
+				"ff8a5c",
+				"ff7ab8",
+				"5a8cf0"
 			],
 			"flowers": [
-				"ffd84a",
+				"ffffff",
+				"ff9ecb"
+			]
+		},
+		"lemon": {
+			"grass": "e4cb8c",
+			"lip": "fffaf0",
+			"patch": "eedaa6",
+			"tuft": "fff4bc",
+			"path": "d2cce6",
+			"neon": "30d8f0",
+			"soil": [
+				"c0a0c8",
+				"9c84c0"
+			],
+			"leaves": [
+				"2fb4e0",
+				"ff7a6a",
+				"38c4a0",
+				"8f74ee"
+			],
+			"flowers": [
+				"ffffff",
+				"6fe0ff"
+			]
+		},
+		"pearl": {
+			"grass": "a9b4de",
+			"lip": "ffffff",
+			"patch": "bac3e8",
+			"tuft": "eef2ff",
+			"path": "e2d6c4",
+			"neon": "ffc93f",
+			"soil": [
+				"9aa2d8",
+				"7f88c8"
+			],
+			"leaves": [
+				"ff8fc4",
+				"4fcbe8",
+				"ffc04a"
+			],
+			"flowers": [
+				"ffd23f",
+				"ff9ecb"
+			]
+		},
+		"stage": {
+			"grass": "6270c8",
+			"lip": "eef0ff",
+			"patch": "7280d6",
+			"tuft": "a8c4ff",
+			"path": "aab4e2",
+			"neon": "5ff0ff",
+			"soil": [
+				"5f64b8",
+				"4c509e"
+			],
+			"leaves": [
+				"ff7ab8",
+				"ffc04a",
+				"4fdcff"
+			],
+			"flowers": [
+				"ffd23f",
 				"ff9ecb"
 			]
 		}
 	},
 	"ground": {
+		"style": "panels",
 		"rock": [
-			"a9677a",
-			"8a5a86",
-			"6c4c86",
-			"513f7a"
+			"5c66b4",
+			"4a4f9c",
+			"3c3f86",
+			"30326e"
 		],
 		"cool": [
-			0.8,
 			0.9,
-			0.98
+			0.94,
+			1.02
 		],
 		"warm": [
-			1.12,
-			1.05,
-			0.86
+			1.06,
+			1.03,
+			0.98
 		],
 		"rim": [
-			1.18,
-			1.14,
-			0.9
+			1.16,
+			1.16,
+			1.14
 		],
 		"shade": [
-			0.34,
-			0.36,
-			0.66
+			0.4,
+			0.42,
+			0.72
 		],
 		"glow": [
-			1.75,
+			1.4,
 			1.35,
-			0.85
+			1.2
 		]
 	},
 	"gate": {
-		"foot": "8a5a86",
-		"light": "fff0d2",
-		"stripe": "d9573f",
-		"cap": "ffc53d",
-		"ball": "ff7eb0"
+		"foot": "343c86",
+		"light": "f8f4ff",
+		"stripe": "ff7d66",
+		"cap": "4fdcff",
+		"ball": "ffd23f"
 	},
 	"chest": {
-		"plain": "2bb8ae",
-		"grand": "a24fd0",
-		"trim": "ffc53d"
+		"plain": "2f9fe8",
+		"grand": "8f5cf0",
+		"trim": "ffd23f"
 	},
 	"scripts": {
 		"dressing": "res://scripts/future_dressing.gd",

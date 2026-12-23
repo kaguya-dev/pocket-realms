@@ -1,0 +1,39 @@
+#!/bin/sh
+# Build the ready-to-run games: build/<version>/ with Windows, Linux and Android files.
+#   tools/export [Windows|Linux|Android ...]      Needs .tools/templates (see README) and, for Android, the Android SDK.
+set -e
+cd "$(dirname "$0")/.."
+V=$(sed -n 's/^config\/version="\(.*\)"/\1/p' game/project.godot)
+OUT=$PWD/build/$V; mkdir -p "$OUT"
+# Godot reads the SDK location from its editor settings. Use our own, not the user's.
+export XDG_CONFIG_HOME="$PWD/.tools/android/config"
+mkdir -p "$XDG_CONFIG_HOME/godot"
+# Godot asks for exact versions but only runs apksigner from build-tools, so any recent ones will do.
+SDK=${ANDROID_HOME:-$HOME/Android/Sdk}; OURS=$PWD/.tools/android/sdk
+rm -f "$OURS/platforms"; mkdir -p "$OURS/build-tools" "$OURS/platforms"
+for part in platform-tools cmdline-tools licenses; do ln -sfn "$SDK/$part" "$OURS/$part"; done
+ln -sfn "$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)" "$OURS/build-tools/36.1.0"
+ln -sfn "$(ls -d "$SDK"/platforms/* | sort -V | tail -1)" "$OURS/platforms/android-36"
+cat > "$XDG_CONFIG_HOME/godot/editor_settings-4.8.tres" <<T
+[gd_resource type="EditorSettings" format=3]
+
+[resource]
+export/android/java_sdk_path = "${JAVA_HOME:-/usr/lib/jvm/default}"
+export/android/android_sdk_path = "$OURS"
+T
+# The signing key stays on this PC. Losing it means phones must uninstall before the next update.
+KEY=.tools/android/pocketrealms.keystore
+if [ ! -f "$KEY" ]; then
+  (umask 077; head -c 18 /dev/urandom | base64 | tr -d '/+=' > .tools/android/password)
+  keytool -genkeypair -keystore "$KEY" -storetype PKCS12 -alias pocketrealms -keyalg RSA -keysize 3072 -validity 12000 \
+    -dname "CN=Pocket Realms" -storepass:file .tools/android/password >/dev/null 2>&1
+  chmod 600 "$KEY"
+fi
+export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$PWD/$KEY" GODOT_ANDROID_KEYSTORE_RELEASE_USER=pocketrealms
+GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$(cat .tools/android/password); export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD
+for P in ${*:-Windows Linux Android}; do
+  case $P in Windows) F=PocketRealms.exe;; Linux) F=PocketRealms.x86_64;; Android) F=PocketRealms-$V.apk;; *) echo "unknown: $P"; exit 1;; esac
+  tools/run --headless --export-release "$P" "$OUT/$F"
+  [ -s "$OUT/$F" ] || { echo "$P failed"; exit 1; }
+done
+ls -lh "$OUT"
