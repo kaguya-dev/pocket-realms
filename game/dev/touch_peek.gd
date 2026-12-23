@@ -1,6 +1,6 @@
 extends Node
 ## Development only: plays with fingers. Real touch events, checked results, and pictures.
-##   SIZE=2400x1080 LIMIT=90 tools/peek res://dev/touch_peek.tscn -- --autopilot=none --port=25700 --touch --dir=/abs/dir [--safe=90,0,60,0] [--menus]
+##   SIZE=2400x1080 LIMIT=90 tools/peek res://dev/touch_peek.tscn -- --autopilot=none --port=25700 --touch --dir=/abs/dir [--safe=90,0,60,0] [--menus | --round]
 
 var _dir := "/tmp"
 var failures := 0
@@ -13,6 +13,7 @@ func _ready() -> void:
 	get_tree().current_scene = null
 	Profile.data.level = 6
 	if "--menus" in OS.get_cmdline_user_args(): await _menus()
+	elif "--round" in OS.get_cmdline_user_args(): await _round()
 	else: await _mission()
 	print("TOUCH CHECK %s failures=%d" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures else 0)
@@ -305,6 +306,58 @@ func _typing(where: Node, what: String) -> void:
 		await shot("typing_" + what.replace(" ", "_").replace("'", ""))
 		field.release_focus()
 		await wait(0.2)
+
+## Title, workshop, mission, results, workshop, title, with taps only; and a phone left alone rests.
+func _round() -> void:
+	get_tree().change_scene_to_file("res://scenes/menu.tscn")
+	await wait(2.0)
+	print("INFO  the title is there %d ms after the start, 2000 of them this test's" % Time.get_ticks_msec())
+	var menu: Node = get_tree().current_scene
+	Settings.set_background(false)      # the nested screen never gives the window its focus
+	Settings._untouched = 4.5
+	await wait(1.0)
+	check(Engine.max_fps == Settings.RESTING_FPS, "a phone nobody touches rests in the menu")
+	await tap(menu._join_button.get_global_rect().get_center())
+	await wait(0.5)
+	check(Engine.max_fps != Settings.RESTING_FPS and menu._join_page.visible, "a tap wakes it and opens the parties")
+	menu._step_back()
+	await wait(0.3)
+	Net.host()
+	await wait(2.5)
+	for go_home in [false, true]:
+		var lobby: Node = get_tree().current_scene
+		await tap(lobby._pages.play._big.get_global_rect().get_center())
+		await wait(5.0)
+		check(Net.phase == "mission" and Net.world != null, "a tap starts the mission")
+		if Net.world == null: return
+		var hud: Hud = Net.world.hud
+		Settings._untouched = 99.0
+		await wait(0.1)
+		check(Engine.max_fps != Settings.RESTING_FPS, "no resting in a mission")
+		if go_home:
+			await tap(hud._touch.spot("pause"))
+			await wait(0.6)
+			Controls.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+			hud._touch.notification(NOTIFICATION_APPLICATION_PAUSED)
+			Controls.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+			check(hud.pause_menu.visible, "the break menu survives a look at another app")
+			for step in ["back to the workshop", "yes"]:
+				var signs: Array = hud.pause_menu.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree())
+				var popup: Node = hud.pause_menu._popup if is_instance_valid(hud.pause_menu._popup) else null
+				await tap((signs[2] if step != "yes" else popup.find_children("*", "Button", true, false)[-1]).get_global_rect().get_center())
+				await wait(0.8)
+				await shot("leave_" + step.left(3))
+			await wait(2.0)
+			check(Net.phase == "lobby", "taps lead out of a running mission")
+		else:
+			Net.finish_mission(true)
+			await wait(6.0)
+			await shot("results")
+			MenuAudit.report(hud._results, "results")
+			var out: Control = hud._results.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree())[-1]
+			await tap(out.get_global_rect().get_center())
+			await wait(3.0)
+			check(Net.phase == "lobby", "a tap on the results leads to the workshop")
 
 func _bag(lobby: Node) -> void:
 	var scroll: ScrollContainer = lobby._pages.gear._scroll

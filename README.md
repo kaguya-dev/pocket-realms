@@ -13,6 +13,7 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - `tools/peek <scene>`: run one scene in a small window, for screenshots
 - `[WORLD=haunted] tools/smooth [logdir]`: play a whole mission in a window, silently, and list every freeze, with a cold and a warm shader cache
 - `tools/words`: list English text that has no Portuguese yet (`game/data/pt_BR.json`)
+- `dev/strip_moves.gd`: leaves unused animations out of the enemy models while they are imported
 - `tools/looks/bake.py`: rebuild the character parts
 - `tools/make_audio.py`: regenerates every sound and tune
 - Headless checks: `tools/run --headless res://dev/<name>.tscn -- --autopilot=none` with
@@ -20,13 +21,16 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - `balance_check` (headless, `--autopilot=`): a middling player plays a whole mission alone, fast; compares worlds and difficulties
 
 - `touch_peek` (with `tools/peek`): plays with real touch events. `--touch` forces touch controls on a PC,
-  `--phone` the phone settings, `--safe=110,0,60,45` a notch, `--rendering-method mobile` the phone renderer
+  `--phone` the phone settings, `--safe=110,0,60,45` a notch, `--rendering-method mobile` the phone renderer,
+  `--keyboard=500` an open keyboard. `--menus` and `--round` (title to results and back) play other parts
+- `pad_peek` (with `tools/peek`): the whole game with only a gamepad; something must always be lit up
+- `cost_check` (with `tools/peek`): what a frame costs in each world and for each picture preset
 - `away_check`: a guest whose phone shows another app for 35 seconds stays in the party (see the file)
 
 ## Phones
 - `input_mode.gd`: mouse, gamepad or touch, asked by everyone. `handheld.gd`: notches, button sizes, Wi-Fi lock
 - `touch_controls.gd`: joystick and buttons in missions. `touch_menus.gd`: scrolling, hints and keyboard in menus
-- Android permissions: INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANGE_WIFI_MULTICAST_STATE.
+- Android permissions: INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANGE_WIFI_MULTICAST_STATE, WAKE_LOCK.
   Target SDK 36 at most: from 37 on, Android also wants ACCESS_LOCAL_NETWORK, asked for while running.
 
 ## Layout
