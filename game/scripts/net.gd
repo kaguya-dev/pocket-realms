@@ -381,6 +381,8 @@ func world_ready() -> void:
 	var id := _sender()
 	if _accepts(id):
 		mission_state.rpc_id(id, world.mission.state)
+		if world.twist and world.twist.has_method("host_greet"):
+			world.twist.host_greet(id)       # shows a latecomer what is going on
 
 # --- Finding games on the network ----------------------------------------------------
 

@@ -96,6 +96,8 @@ func _profile_rules() -> void:
 	Profile.delete_character(0)
 	ok(Profile.data.name == "Bia" and Profile.characters()[0] == null, "deleting one leaves the others")
 	_old_save()
+	Profile._backed_up = -Profile.BACKUP_EVERY
+	Profile.flush()
 	_write("{ broken")
 	Profile._load()
 	ok(Profile.data.gold == 635 and _copies("unreadable") == 1, "a damaged save is kept aside, and the backup is used")
