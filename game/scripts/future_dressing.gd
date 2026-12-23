@@ -29,9 +29,16 @@ static func plastic(see_through := true, sway := 0.0, flow := Vector2.ZERO) -> S
 		m.set_shader_parameter("sway", sway)
 		m.set_shader_parameter("flow", flow)
 		if flow != Vector2.ZERO:
-			return m
+			return m      # every bridge has its own direction
 		_plastics[key] = m
 	return _plastics[key]
+
+func _init(the_realm: Realm, the_seed: int) -> void:
+	super(the_realm, the_seed)
+	# The lobby switches wind and dissolving off for its little globe; switch them back on.
+	for key: Array in _plastics:
+		_plastics[key].set_shader_parameter("see_through", key[0])
+		_plastics[key].set_shader_parameter("sway", key[1])
 
 func dress(island: Dictionary) -> void:
 	super(island)
@@ -172,7 +179,8 @@ func _tuft_mesh(color: Color) -> Mesh:
 			var across := way.cross(Vector3.UP) * 0.045
 			var tip := way * 0.17 + Vector3.UP * (0.3 + 0.05 * i)
 			kit.tri(way * 0.03 - across, way * 0.03 + across, tip, color, Vector3.UP + way)
-			kit.ball(0.04, tip, lit(color.lightened(0.45)), 4)
+			var spark := lit(color.lightened(0.45))
+			kit.lathe([[0.0, -0.045, spark], [0.045, 0.0, spark], [0.0, 0.05, spark]], 3, tip)
 		return kit.mesh(plastic(false, 0.7)))
 
 ## A daisy made of a solar panel: flat petals around a light.
@@ -308,6 +316,8 @@ func _signs(island: Dictionary) -> void:
 		kit.box(Vector3(wide - 0.16, 0.7, 0.1), Vector3(0, 1.37, 0.1), NAVY, 0.03)
 		kit.node(root, Vector3.ZERO, plastic())
 		_letters(root, words, 0.5, Vector3(0, 1.37, 0.17), Color("fff6df"))
+		var letters: MeshInstance3D = root.get_child(-1)
+		(letters.mesh as TextMesh).material = Toy.shared_flat(Color("fff6df"))      # lit from inside
 
 ## Strings of coloured bulbs between the lamps of the stage.
 func _garlands(island: Dictionary) -> void:
@@ -552,8 +562,11 @@ func _cabinet(pos: Vector3, size: float, color: Color, turn: float, art: int) ->
 func _home_town(island: Dictionary) -> void:
 	var up := LevelPlan.toward(LevelPlan.UP)
 	var across := LevelPlan.toward(LevelPlan.UP + PI / 2.0)
-	_mark_rocket(island.center + up * 4.6)
-	for info in [[across * 5.2 + up * 2.0, 1.5, ROSE], [across * -5.4 + up * 1.6, 1.8, CYAN]]:
+	var before := realm.get_child_count()
+	_mark_rocket(island.center + up * 3.0)
+	for part: Node3D in realm.get_children().slice(before):
+		part.scale = Vector3.ONE * 1.7
+	for info in [[across * 5.6 + up * 0.8, 2.2, ROSE], [across * -5.8 + up * 0.4, 2.6, CYAN]]:
 		_put(_dome(LevelKit.new(), info[1], info[2]), island.center + info[0])
 
 func _dome(kit: LevelKit, size: float, color: Color) -> LevelKit:

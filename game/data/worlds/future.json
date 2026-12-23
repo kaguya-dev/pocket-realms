@@ -55,10 +55,10 @@
 	},
 	"palettes": {
 		"aqua": {
-			"grass": "58abc8",
+			"grass": "5cb9b4",
 			"lip": "f4f2ff",
-			"patch": "6fbcd4",
-			"tuft": "a4f0ff",
+			"patch": "76cbc4",
+			"tuft": "b0fff0",
 			"path": "c3cbe8",
 			"neon": "2ff0ff",
 			"soil": [
@@ -99,10 +99,10 @@
 			]
 		},
 		"mint": {
-			"grass": "66bfa0",
-			"lip": "f4fff8",
-			"patch": "80cdb0",
-			"tuft": "b8ffd0",
+			"grass": "7ecb92",
+			"lip": "f6fff6",
+			"patch": "98d8a8",
+			"tuft": "d4ffb0",
 			"path": "c6d2ea",
 			"neon": "ffe25a",
 			"soil": [
@@ -121,9 +121,9 @@
 			]
 		},
 		"lemon": {
-			"grass": "d8bc72",
+			"grass": "e4cb8c",
 			"lip": "fffaf0",
-			"patch": "e4cd8a",
+			"patch": "eedaa6",
 			"tuft": "fff4bc",
 			"path": "d2cce6",
 			"neon": "30d8f0",

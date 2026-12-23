@@ -179,7 +179,7 @@ func _paint() -> void:
 				continue
 			var wobble := _noise.get_noise_2d(px * 3.0, pz * 3.0)
 			var warm := smoothstep(-0.15, 0.35, _noise.get_noise_2d(px * 0.8 + 40.0, pz * 0.8))
-			var worn := smoothstep(0.35, 0.65, path[i] + wobble * rough)
+			var worn := smoothstep(0.35, 0.65, path[i] + wobble * rough) if not _panels else smoothstep(0.25, 0.75, path[i])
 			var light := cool.lerp(sunny, warm)
 			# Two-tone patches with a clear edge, as if dabbed on with a wide brush.
 			var dab := smoothstep(0.10, 0.15, _noise.get_noise_2d(px * 1.5 - 90.0, pz * 1.5) + wobble * 0.12) * 0.55 * (1.0 - worn)
@@ -282,4 +282,6 @@ func _stamp_motif(path: PackedFloat32Array, size: int, texel: float) -> void:
 				"rest": v = 1.5 - d / 3.4
 				"side": v = 1.4 - d / 3.0
 				_: v = 1.4 - d / (r * 0.27)
+			if _panels and island.kind != "arena":
+				v = 0.5 + (v - 0.5) * 3.4      # as sharp an edge as the paths have
 			path[y * size + x] = maxf(path[y * size + x], clampf(v, 0.0, 1.0))

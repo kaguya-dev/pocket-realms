@@ -23,9 +23,9 @@ func add_life(island: Dictionary, rng: RandomNumberGenerator) -> void:
 		for side: float in [-1.0, 1.0]:
 			kit.box(Vector3(0.24, 0.04, 0.06), Vector3(side * 0.25, 0.06, 0), D.GREY, 0.01)
 			D._ring(kit, 0.13, 0.03, Vector3(side * 0.42, 0.08, 0), color, 10)
-		# Its trail: two thin ribbons of light that taper off behind it.
-		for side: float in [-1.0, 1.0]:
-			kit.tri(Vector3(side * 0.42 - 0.05, 0.06, -0.12), Vector3(side * 0.42 + 0.05, 0.06, -0.12), Vector3(side * 0.34, 0.06, -1.5), D.lit(color), Vector3.UP)
+		# Its trail: beads of light, smaller and smaller.
+		for bead in 4:
+			kit.ball(0.085 - bead * 0.017, Vector3(0, 0.02, -0.42 - bead * 0.27), D.lit(color), 5)
 		var node := kit.node(self, Vector3.ZERO, D.plastic(false))
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_butterflies.append([node, island.center + LevelPlan.rim(island, rng.randf() * TAU, rng.randf_range(0.6, 0.95)), rng.randf() * 90.0])
