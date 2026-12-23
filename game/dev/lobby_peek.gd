@@ -78,6 +78,7 @@ func _expect(ok: bool, what: String) -> void: print("PASS  " if ok else "FAIL  "
 func _actions(lobby: Node) -> void:
 	if lobby._popup:         # left open by the "popups" pictures
 		lobby._popup.close()
+		await _wait(0.3)
 	lobby.open_page("play")
 	lobby._pages.play.first_focus().grab_focus()
 	for code in [KEY_UP, KEY_UP, KEY_RIGHT]:
