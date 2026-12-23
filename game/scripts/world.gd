@@ -451,6 +451,9 @@ func bent(pos: Vector3) -> Vector3:
 	return pos - Vector3.UP * Toy.drop(pos, camera._focus)
 
 func on_event(kind: String, d: Array) -> void:
+	if kind.begins_with("twist_"):
+		if twist: twist.on_event(kind, d)
+		return
 	if kind.begins_with("mission_"):
 		mission.on_event(kind, d)
 	elif kind.begins_with("foe_"):

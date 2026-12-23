@@ -38,6 +38,7 @@ func _ready() -> void:
 		await _misses_a_moving_player(kind)
 	await _nobody_falls()
 	await _boss()
+	await _fair_boss()
 	print("DONE failures=%d" % failures)
 	get_tree().quit(1 if failures else 0)
 
@@ -179,3 +180,52 @@ func _boss() -> void:
 	var id: int = boss.id
 	check(await until(func(): return not world.enemies.has(id), 9.0), "and is cleaned up")
 	check(world.living_enemies() == 0, "his helpers break with him")
+
+## Some bosses list moves in FAIR: whoever walks off the marks must never be hit by those.
+func _fair_boss() -> void:
+	var kind: String = world.realm.plan.world.boss
+	if not "FAIR" in Toy.kept(GameData.enemies()[kind].script):
+		return
+	for phase in 3:
+		await _reset(CENTER + Vector3(0, 0, 7))
+		var boss = world.spawn_enemy(kind, CENTER)
+		await until(func(): return not boss._safe, 6.0)
+		sheet().merge({"hp": sheet().stats.max_hp, "down": false, "safe_until": 0.0}, true)
+		boss.phase = phase
+		for move: String in boss.FAIR:
+			for again in 3:
+				boss._drop_plan()
+				boss._rest = 1e6
+				await until(func(): return get_tree().get_nodes_in_group("foe_things").is_empty(), 5.0)
+				me().global_position = CENTER + Vector3(0, 0.1, 6).rotated(Vector3.UP, randf() * TAU)
+				await until(func(): return false, 0.2)
+				sheet().hp = sheet().stats.max_hp
+				_walk = _leave_marks
+				boss._choose_target()
+				boss.call("_do_" + move)
+				await until(func(): return boss._plan.is_empty(), 20.0)
+				_walk = Callable()
+				check(sheet().hp >= sheet().stats.max_hp, "phase %d: %s misses a player who leaves (%d hp lost)" % [phase + 1, move, sheet().stats.max_hp - sheet().hp])
+
+## Walks to the nearest spot that no mark covers. Shockwaves are for rolling through, so they go.
+func _leave_marks(delta: float) -> Vector3:
+	var marks := []
+	for node in get_tree().get_nodes_in_group("foe_things"):
+		if node is FoeWave:
+			node.queue_free()
+		elif node is FoeMark and not node._done:
+			marks.append(node)
+	var here := (me().global_position - CENTER) * Vector3(1, 0, 1)
+	for far in range(0, 19):
+		for i in 24:
+			var spot := here + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 24) * far * 0.5
+			if spot.length() < RADIUS - 0.7 and marks.all(func(m): return not _covers(m, CENTER + spot)):
+				return (spot - here).limit_length(RUN * delta)
+	return Vector3.ZERO
+
+func _covers(mark: FoeMark, at: Vector3) -> bool:
+	var local: Vector3 = mark.global_transform.affine_inverse() * at * Vector3(1, 0, 1)
+	match mark._shape:
+		"lane": return absf(local.x) < mark._b * 0.5 + 0.5 and local.z > -0.6 and local.z < mark._a + 0.6
+		"fan": return local.length() < mark._a + 0.5 and (local.length() < 0.8 or absf(atan2(local.x, local.z)) < deg_to_rad(mark._b) * 0.5 + 0.2)
+	return local.length() < mark._a + 0.5
