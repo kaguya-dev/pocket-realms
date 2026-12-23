@@ -179,6 +179,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			first.grab_focus()
 			get_viewport().set_input_as_handled()
 
+## The pointer turns into a hand where dragging turns your toy.
+func can_turn_toy() -> bool: return _shelf == null and _popup == null and page != "play"
+
 func _is_steering(event: InputEvent) -> bool:
 	return ["ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next", "ui_accept"].any(func(a): return event.is_action_pressed(a))
 

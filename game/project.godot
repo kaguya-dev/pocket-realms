@@ -15,6 +15,7 @@ Profile="*res://scripts/profile.gd"
 Settings="*res://scripts/settings.gd"
 Sound="*res://scripts/sound.gd"
 Net="*res://scripts/net.gd"
+Pointer="*res://scripts/pointer.gd"
 Autopilot="*res://dev/autopilot.gd"
 
 [display]

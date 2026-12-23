@@ -57,6 +57,7 @@ func setup(the_world: Node) -> void:
 	pause_menu.closed.connect(toggle_pause)
 	root.add_child(pause_menu)
 	_build_hints()
+	Pointer.device_changed.connect(_device_changed)
 	HudIconStudio.prepare()
 
 func _build_hurt() -> void:
@@ -170,10 +171,13 @@ func _build_hints() -> void:
 
 ## Blades follow your feet, sparks follow your pointer. Worth saying once.
 func _aim_words() -> String:
-	var moves: Array = GameData.combat().moves[GameData.items()[Profile.equipped("weapon").id].moves]
-	if not moves[0].has("bolt"):
+	if not shoots():
 		return "You swing the way you move."
 	return "Shots go where the right stick points." if HudKeycap.pad else "Shots go to your mouse pointer."
+
+## Whether your weapon fires at the mouse.
+static func shoots() -> bool:
+	return GameData.combat().moves[GameData.items()[Profile.equipped("weapon").id].moves][0].has("bolt")
 
 func _leave(node: Control, after: float) -> void:
 	var tw := node.create_tween()
@@ -322,14 +326,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			toggle_pause()
 
-func _input(event: InputEvent) -> void:
-	var pad := event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.4)
-	if pad != HudKeycap.pad and (pad or event is InputEventKey or event is InputEventMouse):
-		HudKeycap.pad = pad
-		get_tree().call_group("hud_keycaps", "refresh")
-		get_tree().call_group("hud_keycaps_mouse", "set_visible", not pad)
-		if is_instance_valid(_aim_hint):
-			_aim_hint.text = _aim_words()
+func _device_changed() -> void:
+	get_tree().call_group("hud_keycaps", "refresh")
+	get_tree().call_group("hud_keycaps_mouse", "set_visible", not HudKeycap.pad)
+	if is_instance_valid(_aim_hint):
+		_aim_hint.text = _aim_words()
+
+## Something to click covers the mission, so the mouse is a pointer and not an aim.
+func has_menu() -> bool: return pause_menu.visible or _results != null or _big.unrolled
 
 func show_results(victory: bool) -> void:
 	if _results:
