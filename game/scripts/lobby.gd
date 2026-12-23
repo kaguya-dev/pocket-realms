@@ -7,6 +7,7 @@ const TABS := [["play", "Play", "play", "ff6b52"], ["gear", "Gear", "shield", "3
 
 var stage := LobbyStage.new()
 var difficulty := 0            ## the host's choice; guests are told
+var world_id := ""             ## the snow globe the host picked; guests are told
 var page := ""
 
 var _layer: CanvasLayer
@@ -34,15 +35,19 @@ func _ready() -> void:
 	add_child(stage)
 	_build_ui()
 	difficulty = int(Net.mission.difficulty) if Profile.run.xp > 0 or int(Net.mission.difficulty) > 0 else fitting_difficulty()
+	if Net.is_host():
+		Net.mission.world = Globes.last_chosen()      # friends who join get it with their welcome
+	world_id = Net.mission.world
+	stage.show_world(world_id, false)
 	Net.players_changed.connect(_changed)
 	Profile.changed.connect(_changed)
 	Net.notice.connect(note)
 	_gold_shown = Profile.data.gold
 	stage.show_party(Net.players, Net.my_id())
 	open_page("play")
-	Iris.open_on(self)
+	Iris.open_on(self, Globes.prepare)
 	if not Net.is_host() and Net.active:
-		_ask_difficulty.rpc_id(1)
+		_ask_choice.rpc_id(1)
 	_show_gains()
 
 # --- For the pages and the test bot --------------------------------------------------
@@ -88,14 +93,25 @@ func change_character() -> void:
 	add_child(_shelf)
 
 func start() -> void:
-	Net.start_mission(difficulty)
+	Net.start_mission(difficulty, world_id)
 
 func choose_difficulty(value: int) -> void:
 	difficulty = value
+	_tell_friends()
+
+func choose_world(id: String) -> void:
+	if not Net.is_host() or not id in GameData.WORLDS or id == world_id:
+		return
+	world_id = id
+	Net.mission.world = id
+	Settings.set_value("world", id)
+	_tell_friends()
+
+func _tell_friends() -> void:
 	_changed()
 	for id in _told:
 		if Net.players.has(id):
-			_tell_difficulty.rpc_id(id, difficulty)
+			_tell_choice.rpc_id(id, difficulty, world_id)
 
 ## Enemy level goes up by three per step.
 func fitting_difficulty() -> int:
@@ -146,16 +162,17 @@ func note(text: String) -> void:
 # --- Telling guests what the host picked ---------------------------------------------
 
 @rpc("any_peer", "call_remote", "reliable")
-func _ask_difficulty() -> void:
+func _ask_choice() -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if Net.is_host() and Net.players.has(id):
 		if not id in _told:
 			_told.append(id)
-		_tell_difficulty.rpc_id(id, difficulty)
+		_tell_choice.rpc_id(id, difficulty, world_id)
 
 @rpc("authority", "call_remote", "reliable")
-func _tell_difficulty(value: int) -> void:
+func _tell_choice(value: int, world: String) -> void:
 	difficulty = clampi(value, 0, GameData.DIFFICULTIES.size() - 1)
+	world_id = world if world in GameData.WORLDS else GameData.WORLDS[0]
 	_changed()
 
 # --- Input ---------------------------------------------------------------------------
@@ -219,6 +236,7 @@ func _refresh() -> void:
 	if not is_inside_tree() or Net.players.is_empty():
 		return
 	stage.show_party(Net.players, Net.my_id())
+	stage.show_world(world_id)
 	_pages[page].refresh()
 	_refresh_plates()
 

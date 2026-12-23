@@ -203,8 +203,10 @@ func _write(on: CanvasItem, words: String, spot: Rect2, font_size: int, color: C
 func _draw_legend(ci: RID) -> void:
 	var x := size.x - LEGEND
 	draw_dashed_line(Vector2(x - 6, 26), Vector2(x - 6, size.y - 26), Color(BROWN, 0.6), 2.5, 7.0)
-	HudArt.text(self, tr("Map"), Vector2(x + LEGEND / 2.0 - 12, 40), 28, UiKit.GOLD)
-	var y := 82.0
+	var title := _wrap(tr(world.realm.plan.world.name), LEGEND - 40.0, 22)
+	for i in title.size():
+		HudArt.text(self, title[i], Vector2(x + LEGEND / 2.0 - 12, 42 + i * 25), 22, UiKit.GOLD)
+	var y := 60.0 + title.size() * 25.0
 	for row in [["here", "You are here"], ["open", "Way is open"], ["beaten", "Cleared"], ["locked", "Locked"], ["unknown", "Not found yet"]]:
 		var at := Vector2(x + 20, y)
 		var stone := HudArt.ellipse(at, 13, 11, 14)

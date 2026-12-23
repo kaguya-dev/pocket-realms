@@ -182,9 +182,13 @@ func _run_host() -> void:
 		get_tree().current_scene.open_page(page)
 		await wait(0.7)
 		await shot("04_lobby_" + page)
+	await _pick_world()
 	get_tree().current_scene.start()
 	await until(func(): return in_world(), "host starts the mission", 20.0)
-	await wait(2.0)
+	check(Net.world.realm.world_id == _expected_world(), "the mission is in the chosen world")
+	await wait(0.8)
+	await shot("05_arrival")
+	await wait(1.6)
 	await shot("05_start_island")
 	await _play_mission(true)
 	await wait(2.0)
@@ -196,6 +200,7 @@ func _run_host() -> void:
 	await wait(1.0)
 	check(Net.players.size() == 4, "the party stayed together")
 	check(Profile.data.gold == gold, "gold came back to the lobby")
+	check(get_tree().current_scene.world_id == _expected_world(), "the lobby remembers the chosen world")
 	await shot("11_lobby_after")
 	# A second mission without anyone reconnecting.
 	get_tree().current_scene.start()
@@ -205,6 +210,16 @@ func _run_host() -> void:
 	Net.leave()
 	await wait(1.0)
 	done()
+
+## The host presses the globe button. Every PC expects the same world: --world, or the haunted one.
+func _expected_world() -> String: return world_id if world_id != "" else "haunted"
+
+func _pick_world() -> void:
+	var lobby := get_tree().current_scene
+	lobby._pages.play.globe(_expected_world()).pressed.emit()
+	await wait(1.4)
+	check(lobby.world_id == _expected_world() and lobby.stage.shown_world() == _expected_world(), "the picked globe is on the workbench")
+	await shot("04_lobby_world")
 
 func _play_mission(is_host_role: bool) -> void:
 	var fought := false
@@ -301,7 +316,11 @@ func _guest_plays() -> void:
 	await until(func(): return in_lobby(), "joins the lobby")
 	check(Net.players[Net.my_id()].loadout.look.top == Profile.data.look.top, "own look arrives in the lobby")
 	Net.set_ready(true)
+	await until(func(): return in_world() or in_lobby() and get_tree().current_scene.world_id == _expected_world(), "hears which world the host picked", 60.0)
+	await wait(0.4)      # the host gives everyone time to look
+	if in_lobby(): check(get_tree().current_scene.stage.shown_world() == _expected_world(), "sees it on the workbench")
 	await until(func(): return in_world(), "follows the host into the mission", 60.0)
+	check(Net.world.realm.world_id == _expected_world(), "enters the same world as the host")
 	await _play_mission(false)
 	await wait(1.5)
 	if role == "guest": await shot("12_guest_results")

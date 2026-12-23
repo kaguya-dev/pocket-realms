@@ -76,6 +76,23 @@ func _expect(ok: bool, what: String) -> void: print("PASS  " if ok else "FAIL  "
 ## Presses the real buttons and checks what they did.
 func _actions(lobby: Node) -> void:
 	lobby.open_page("play")
+	lobby._pages.play.first_focus().grab_focus()
+	for code in [KEY_UP, KEY_UP, KEY_RIGHT]:
+		await _key(code)
+	await _shot("focus_globe")
+	await _key(KEY_ENTER)
+	await _wait(0.12)
+	await _shot("twirl_1")
+	await _wait(0.2)
+	await _shot("twirl_2")
+	await _wait(1.3)
+	await _shot("picked")
+	var focus := get_viewport().gui_get_focus_owner()
+	print("focus on ", focus, " world ", lobby.world_id)
+	_expect(lobby.world_id != "forest" and focus is LobbyGlobeButton and Net.mission.world == lobby.world_id, "arrow keys and enter pick a globe")
+	var hard: int = lobby.difficulty
+	lobby._pages.play._harder.pressed.emit()
+	_expect(lobby.difficulty == mini(hard + 1, 4), "one step harder")
 	lobby._pages.play._big.pressed.emit()
 	await _wait(0.6)
 	_expect(Net.phase == "lobby", "start warns first when a friend isn't ready")
@@ -158,7 +175,7 @@ func _actions(lobby: Node) -> void:
 	_expect(lobby._popup != null, "escape then offers to leave")
 	await _key(KEY_ESCAPE)
 	lobby.start()
-	_expect(Net.phase == "mission", "start() starts at once")
+	_expect(Net.phase == "mission" and Net.mission.world != "forest", "start() starts at once, in the picked world")
 
 func _key(code: Key) -> void:
 	for down in [true, false]:
@@ -181,7 +198,7 @@ func _guest() -> void:
 	Net.phase = "lobby"
 	get_tree().change_scene_to_file("res://scenes/lobby.tscn")
 	await _wait(1.6)
-	get_tree().current_scene._tell_difficulty(2)
+	get_tree().current_scene._tell_choice(2, "haunted")
 	await _wait(0.3)
 	await _shot("guest")
 	Net.players[Net.my_id()].ready = true
