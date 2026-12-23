@@ -27,12 +27,29 @@ func _ready() -> void:
 		w._remove_enemy(e.id)
 	w.mission.set_physics_process(false)
 	w.mission.set_process(false)
+	_messages()
 	await _combat()
 	await _ultimates()
 	await _perks()
 	await _going_down()
 	print("DONE failures=%d" % failures)
 	get_tree().quit(1 if failures else 0)
+
+## What an older or newer game needs to understand us, and what a dishonest one may try.
+func _messages() -> void:
+	var names: Array = Net.get_script().get_rpc_config().keys().map(func(n): return str(n))
+	names.sort()
+	ok(names.find("_register") == 3 and names.find("_reject") == 4, "other versions can still be told that they are different")
+	var s: Dictionary = w.sheets[1]
+	w.host_player_state(1, s.pos, 0.0, Player.State.DODGE)
+	ok(s.state == Player.State.DODGE, "a dodge counts")
+	s.quick_since -= 5.0
+	w.host_player_state(1, s.pos, 0.0, Player.State.LEAP)
+	ok(s.state == Player.State.RUN, "but not forever")
+	w.host_player_state(1, s.pos, 0.0, Player.State.IDLE)
+	ok(not Net._is_spot(Vector3(0, 1e9, 0)) and not Net._is_spot(Vector3(NAN, 0, 0)) and Net._is_spot(s.pos), "made-up places are refused")
+	var junk := Loadout.clean({"level": INF, "equip": {"weapon": {"id": "tin_sword", "uid": "u".repeat(9999), "level": NAN, "affixes": [{"stat": "power", "value": NAN}]}}})
+	ok(junk.level == 1 and junk.equip.weapon.uid.length() == 40 and junk.equip.weapon.affixes.is_empty(), "numbers that aren't numbers are dropped")
 
 func _profile_rules() -> void:
 	ok(Profile._path == "", "tests never touch the real save")
@@ -79,9 +96,12 @@ func _profile_rules() -> void:
 	Profile.delete_character(0)
 	ok(Profile.data.name == "Bia" and Profile.characters()[0] == null, "deleting one leaves the others")
 	_old_save()
+	Profile._backed_up = -Profile.BACKUP_EVERY
+	Profile.flush()
 	_write("{ broken")
 	Profile._load()
-	ok(not Profile.has_character() and _copies("unreadable") == 1, "a damaged save is kept aside")
+	ok(Profile.data.gold == 635 and _copies("unreadable") == 1, "a damaged save is kept aside, and the backup is used")
+	Net.last_message = ""
 	_write(JSON.stringify({"v": 99, "characters": [{"name": "Future"}]}))
 	Profile._load()
 	ok(_copies("unreadable") >= 1, "a save from a newer game is kept aside")

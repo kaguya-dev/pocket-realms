@@ -6,6 +6,7 @@ extends Node3D
 const SNAPSHOT_RATE := 1.0 / 30.0
 const PLAYER_ROW := 12
 const ENEMY_ROW := 9
+const QUICK_LIMIT := 1.2     ## no dodge or leap, or one after the other, lasts longer
 
 var players := {}          ## peer id -> Player
 var enemies := {}          ## enemy id -> Enemy
@@ -93,7 +94,7 @@ func _match_players() -> void:
 func _new_sheet(player: Player) -> Dictionary:
 	return {"pos": player.position, "yaw": 0.0, "state": 0, "stats": player.stats, "level": Net.players[player.id].loadout.level,
 		"hp": player.stats.max_hp, "down": false, "revive": 0.0, "bleed": 0.0, "shield": 0.0, "safe_until": 0.0,
-		"next_attack": 0.0, "ready_at": [0.0, 0.0], "overwind_until": 0.0, "candy_until": 0.0, "next_item": 0.0,
+		"quick_since": INF, "next_attack": 0.0, "ready_at": [0.0, 0.0], "overwind_until": 0.0, "candy_until": 0.0, "next_item": 0.0,
 		"class": Net.players[player.id].loadout["class"], "talents": Net.players[player.id].loadout.talents, "ult": 0.0, "ult_rest": 0.0, "concert_until": 0.0, "puppets_until": 0.0, "perk": {}}
 
 func local_player() -> Player:
@@ -188,6 +189,13 @@ func host_player_state(id: int, pos: Vector3, yaw: float, state: int) -> void:
 	if sheets.has(id):
 		sheets[id].pos = pos
 		sheets[id].yaw = yaw
+		var quick := state == Player.State.DODGE or state == Player.State.LEAP
+		if not quick:
+			sheets[id].quick_since = INF
+		elif sheets[id].quick_since == INF:
+			sheets[id].quick_since = now()
+		if quick and now() - sheets[id].quick_since > QUICK_LIMIT:
+			state = Player.State.RUN
 		if state == Player.State.DODGE and sheets[id].state != state:
 			perks.dodged(id)
 		# Only the host decides who is down; an old message must not undo a revive.
