@@ -1,0 +1,416 @@
+extends Node
+## Development only: friends who come, go and crash, with real separate processes.
+## The host starts, steers and kills its own guests.
+##   tools/run --headless res://dev/net_check.tscn -- --autopilot= --port=25300 --worlds=forest,haunted,future
+##   ... --case=orphan      the host is killed or leaves, in the lobby and in every world
+##   ... --case=badline     a guest with 100 ms delay each way, uneven, and 5% of all packets lost
+##   ... --case=flood       a guest that sends nonsense
+
+const BAD_PORT := 7          ## added to the port
+
+var role := "host"
+var case := "party"
+var worlds := ["forest", "haunted", "future"]
+var failures := 0
+var view := {}               ## what the guest sees, a few times a second
+var heard := 0               ## when that last came
+var felt := {}               ## slot -> {feeling: true}: every face seen on this PC
+var _send := 0.0
+var _pids: Array[int] = []
+
+func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		var value := arg.get_slice("=", 1)
+		if arg.begins_with("--role="): role = value
+		elif arg.begins_with("--case="): case = value
+		elif arg.begins_with("--worlds="): worlds = Array(value.split(","))
+	await get_tree().process_frame
+	get_tree().current_scene = null      # so changing scenes keeps this script alive
+	if role == "guest":
+		_be_guest()
+		return
+	if role == "victim":
+		_be_victim()
+		return
+	await call("_" + case)
+	for pid in _pids:
+		OS.kill(pid)
+	print("NET CHECK %s %s failures=%d" % [case, "PASS" if failures == 0 else "FAIL", failures])
+	get_tree().quit(1 if failures else 0)
+
+func ok(good: bool, what: String) -> bool:
+	print("%s  %s" % ["PASS" if good else "FAIL", what])
+	failures += 0 if good else 1
+	return good
+
+func wait(t: float) -> void: await get_tree().create_timer(t, true, false, true).timeout
+
+## Waits for something and says how long it took.
+func until(what: String, test: Callable, limit := 15.0) -> bool:
+	var start := Time.get_ticks_msec()
+	while not test.call() and Time.get_ticks_msec() - start < limit * 1000:
+		await get_tree().process_frame
+	return ok(test.call(), "%s (%.1f s)" % [what, (Time.get_ticks_msec() - start) / 1000.0])
+
+func start(extra: Array) -> int:
+	var args := ["--headless", "--audio-driver", "Dummy", "--path", ProjectSettings.globalize_path("res://"), "res://dev/net_check.tscn", "--", "--autopilot=", "--port=%d" % Net.PORT]
+	var pid := OS.create_process(OS.get_executable_path(), args + extra)
+	_pids.append(pid)
+	return pid
+
+func crash(pid: int) -> void:
+	OS.kill(pid)
+	_pids.erase(pid)
+
+func scene() -> String:
+	return str(get_tree().current_scene.name) if get_tree().current_scene else ""
+
+func _process(delta: float) -> void:
+	if Net.world:
+		for p: Player in Net.world.players.values():
+			var life := p.visual.life
+			var faces: Dictionary = felt.get_or_add(p.slot, {})
+			if life._feeling_left > 0.0:
+				faces[life._feeling] = true
+			if life.worried:
+				faces["worried"] = true
+	_send -= delta
+	if role == "guest" and Net.active and _send <= 0.0 and multiplayer.get_unique_id() != 1:
+		_send = 0.1
+		see.rpc_id(1, _my_view())
+
+func _my_view() -> Dictionary:
+	var out := {"scene": scene(), "phase": Net.phase, "players": Net.players.size(), "felt": felt}
+	if out.scene == "Lobby":
+		out.world = get_tree().current_scene.world_id
+	if Net.world and Net.world.local_player():
+		var w := Net.world
+		var me: Player = w.local_player()
+		out.merge({"world": w.realm.world_id, "pos": me.global_position, "hp": me.hp, "max": me.max_hp, "down": me.is_down(), "over": w.over, "foes": w.living_enemies(),
+			"state": w.mission.state, "speed": me.velocity.length(), "awake": me.controls_enabled, "wisps": w.twist._wisps.filter(is_instance_valid).size() if w.twist and "_wisps" in w.twist else 0,
+			"toys": w.players.values().map(func(p): return [p.slot, p.is_visible_in_tree(), p.global_position]), "gold": Profile.run.gold})
+	return out
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func see(what: Dictionary) -> void:
+	view = what
+	heard = Time.get_ticks_msec()
+
+# --- The guest does as it is told ---------------------------------------------------------------
+
+func _be_guest() -> void:
+	var port := Net.PORT
+	if "--bad" in OS.get_cmdline_user_args():
+		var line := BadLine.new()
+		add_child(line)
+		line.open(port + BAD_PORT, port)
+		Net.PORT = port + BAD_PORT
+	Net.my_name = "Guest"
+	Net.join_failed.connect(func(why): print("[guest] ", why); get_tree().quit())
+	Net.join("127.0.0.1")
+	while true:       # an orphan must not stay behind
+		await wait(3.0)
+		if not Net.active and Net._join_timer <= 0.0:
+			get_tree().quit()
+
+@rpc("authority", "call_remote", "reliable")
+func order(what: String, data: Array) -> void:
+	var me: Player = Net.world.local_player() if Net.world else null
+	match what:
+		"leave": Net.leave()
+		"go":
+			me.global_position = data[0]
+			me.velocity = Vector3.ZERO
+		"press": Input.action_press(data[0])
+		"release": Input.action_release(data[0])
+		"swing":
+			if Net.world.enemies:
+				await Autopilot.swing(Net.world.enemies.values()[0])
+		"flood": _send_nonsense()
+
+## Everything a guest can send, with values no honest game would send.
+func _send_nonsense() -> void:
+	var far := Vector3(1e30, 1e30, -1e30)
+	var deep := {"class": "x".repeat(100000), "look": {"hair": [], "hide": {"armor": {}}}, "talents": {"might": NAN}, "level": INF, "abilities": ["leap", null],
+		"equip": {"weapon": {"id": "tin_sword", "rarity": -INF, "level": NAN, "keep": {}, "uid": "u".repeat(2000000), "affixes": [{"stat": "power", "value": NAN}, {"stat": "max_hp", "value": INF}, {"stat": "crit", "value": -5}]}}}
+	Net._submit_loadout.rpc_id(1, "\n\t" + "n".repeat(500000), deep)
+	Net._register.rpc_id(1, 4, "again", deep)
+	Net._submit_ready.rpc_id(1, true)
+	for bad: Vector3 in [far, Vector3(NAN, 0, 0), Vector3(INF, INF, INF), Vector3(0, 1e9, 0)]:
+		Net.submit_state.rpc_id(1, bad, NAN, 99)
+		Net.submit_state.rpc_id(1, bad, 1e30, -99)
+		Net.submit_attack.rpc_id(1, -2147483648, bad, 1e30)
+		Net.submit_ability.rpc_id(1, 2147483647, bad, 0.0, bad)
+		Net.submit_ultimate.rpc_id(1, bad, bad)
+		Net.submit_consumable.rpc_id(1, "firecracker", bad, bad)
+		Net.submit_consumable.rpc_id(1, "nonsense".repeat(50000), bad, bad)
+	# Only the host may say these.
+	for kind in ["twist_moon", "twist_caught", "mission_pull", "foe_wave", "ult", "loot", "hit"]:
+		Net.world_event.rpc_id(1, kind, [])
+		Net.world_event.rpc_id(1, kind, ["x", {}, null, 9999999])
+	Net.mission_state.rpc_id(1, {})
+	Net._set_phase.rpc_id(1, "lobby", {})
+	Net._sync_players.rpc_id(1, {})
+	Net._mission_over.rpc_id(1, true)
+	Net.snapshot.rpc_id(1, PackedFloat32Array([0, NAN]), PackedFloat32Array([1]))
+	Net.world_ready.rpc_id(1)
+	if scene() == "Lobby":
+		get_tree().current_scene._tell_choice.rpc_id(1, 99, "../../x")
+		get_tree().current_scene._ask_choice.rpc_id(1)
+
+# --- A party, world after world, without restarting ---------------------------------------------------
+
+func _open() -> void:
+	Net.host()
+	await until("the host's lobby opens", func(): return scene() == "Lobby")
+	get_tree().current_scene.difficulty = 0
+
+func invite(where: String, extra := []) -> int:
+	view = {}
+	var pid := start(["--role=guest"] + extra)
+	await until("a guest arrives in the %s" % where, func(): return Net.players.size() == 2 and view.get("scene") == ("Lobby" if Net.phase == "lobby" else "World") and view.has("world"), 25.0)
+	return pid
+
+func other() -> int: return Net.players.keys().filter(func(id): return id != 1).front()
+
+func tell(what: String, data := []) -> void: order.rpc_id(other(), what, data)
+
+func me_go(pos: Vector3) -> void:
+	var me: Player = Net.world.local_player()
+	me.global_position = pos
+	me.velocity = Vector3.ZERO
+
+func both_go() -> void:
+	var m: Mission = Net.world.mission
+	if m.state.goal is Vector3:
+		me_go(m.state.goal + Vector3(0.6, 0.3, 0))
+		if Net.players.size() > 1:
+			tell("go", [m.state.goal + Vector3(-0.6, 0.3, 0)])
+
+func clear_foes() -> void:
+	for foe: Enemy in Net.world.enemies.values():
+		if not foe.is_dead() and foe.id != Net.world.mission.state.boss:
+			Net.world.host_strike(foe, 99999.0, 1, Vector3.RIGHT)
+
+func same_view() -> bool:
+	if not view.has("state") or not Net.world:
+		return false
+	var s: Dictionary = Net.world.mission.state
+	return view.state.fight == s.fight and view.state.closed == s.closed and view.foes == Net.world.living_enemies() and view.toys.size() == Net.world.players.size() \
+		and view.toys.all(func(t): return t[1]) and view.awake and Net.world.mission.plan.inside(maxi(s.fight, 0), view.pos, -1.0) if s.fight >= 0 else true
+
+func _party() -> void:
+	await _open()
+	var before := {}
+	for round in worlds.size():
+		var id: String = worlds[round]
+		print("--- %s" % id)
+		await _one_mission(id)
+		await until("%s: back in the lobby" % id, func(): return scene() == "Lobby" and Net.world == null)
+		await wait(2.0)
+		var now := {"nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT), "orphans": Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT),
+			"objects": Performance.get_monitor(Performance.OBJECT_COUNT), "memory": roundi(OS.get_static_memory_usage() / 1048576.0), "toys": CharacterVisual.around.size()}
+		print("LEFT after %s: %s" % [id, now])
+		if before:
+			ok(now.nodes <= before.nodes + 40 and now.orphans <= before.orphans + 5 and now.toys <= before.toys + 1, "nothing is left over")
+		before = now
+		ok(get_tree().get_processed_tweens().size() < 60, "no pile of tweens (%d)" % get_tree().get_processed_tweens().size())
+
+func _one_mission(id: String) -> void:
+	var lobby := get_tree().current_scene
+	var guest: int = await invite("lobby") if Net.players.size() == 1 else _pids[-1]
+	lobby.choose_world("haunted" if id != "haunted" else "future")
+	await wait(0.3)
+	lobby.choose_world(id)
+	await until("the guest sees %s chosen" % id, func(): return view.get("world") == id and view.scene == "Lobby")
+	crash(guest)
+	await until("a crashed guest is gone from the lobby", func(): return Net.players.size() == 1, 40.0)
+	guest = await invite("lobby")
+	ok(view.world == id, "and a new one hears the choice")
+	lobby.start()
+	await until("both are in the mission", func(): return Net.world != null and view.get("scene") == "World" and view.get("world") == id, 25.0)
+	var w := Net.world
+	var m: Mission = w.mission
+	await wait(0.5)
+	me_go(m.state.goal + Vector3(0, 0.3, 0))
+	await until("the room waits for the guest", func(): return m.state.waiting != null and m.state.waiting.need == 2)
+	crash(guest)
+	await until("it stops waiting for a crashed guest", func(): return m.state.fight != -1, 40.0)
+	await until("foes come", func(): return w.living_enemies() > 0)
+	guest = await invite("fight")
+	await until("who sees the same fight", same_view)
+	ok(m.state.fight == 1 and m.state.closed.size() > 0, "and is shut in with the rest")
+	tell("swing")
+	await wait(0.5)
+	var slot: int = Net.players[other()].slot
+	ok(felt.get(slot, {}).has("effort"), "the guest's face shows effort here")
+	w.sheets[other()].safe_until = 0.0
+	w.host_hurt_player(other(), w.sheets[other()].hp * 0.93 / (1.0 - w.sheets[other()].stats.armor))
+	await wait(0.5)
+	ok(felt[slot].has("hurt") and view.felt.get(slot, {}).has("hurt"), "hurt shows on both PCs")
+	await until("then worry, on both PCs", func(): return felt[slot].has("worried") and view.felt.get(slot, {}).has("worried"), 3.0)
+	w.sheets[other()].safe_until = 0.0
+	w.host_hurt_player(other(), 9999.0)
+	await until("the guest falls", func(): return view.get("down", false))
+	tell("leave")
+	await until("a fallen guest who leaves is gone at once", func(): return w.sheets.size() == 1 and w.players.size() == 1, 3.0)
+	guest = await invite("fight again")
+	await until("back in the same party, standing", func(): return same_view() and not view.down)
+	if id == "haunted":
+		w.twist._wait = 0.0
+		await until("the moon hides for both", func(): return view.wisps > 0 and w.twist._wisps.size() > 0)
+		tell("leave")
+		await until("and the guest leaves", func(): return w.sheets.size() == 1, 3.0)
+		guest = await invite("dark")
+		await wait(0.5)
+		ok(not w.twist._spots.is_empty() and view.wisps > 0, "someone who joins in the dark sees the wisps")
+		tell("leave")
+		await until("and may leave in the dark", func(): return w.sheets.size() == 1, 3.0)
+		guest = await invite("fight")
+	await _to_boss()
+	await until("the boss is there for both", func(): return m.state.boss != -1 and view.get("state", {}).get("boss") == m.state.boss, 20.0)
+	await wait(2.0)
+	crash(guest)
+	await until("the boss fight loses a crashed guest", func(): return w.sheets.size() == 1, 40.0)
+	guest = await invite("boss fight")
+	await until("who is in the arena", same_view)
+	tell("leave")
+	await until("leaves", func(): return w.sheets.size() == 1, 3.0)
+	guest = await invite("boss fight")
+	var end := Time.get_ticks_msec() + 45000
+	while not w.over and Time.get_ticks_msec() < end:
+		for s in w.sheets.values():
+			s.hp = s.stats.max_hp
+			s.down = false
+		clear_foes()
+		if w.enemies.has(m.state.boss) and not w.enemies[m.state.boss].is_dead():
+			w.host_strike(w.enemies[m.state.boss], 400.0, 1, Vector3.ZERO)
+		await wait(0.25)
+	await until("the mission is won for both", func(): return w.over and view.get("over", false), 5.0)
+	await wait(0.5)
+	ok(felt[0].has("joy") and view.felt.get(slot, {}).has("joy"), "and both cheer")
+	crash(guest)
+	await wait(0.3)
+	guest = await invite("results")
+	Net.return_to_lobby()
+	await until("someone who joined at the results follows to the lobby", func(): return view.scene == "Lobby" and scene() == "Lobby")
+
+func _to_boss() -> void:
+	var m: Mission = Net.world.mission
+	var end := Time.get_ticks_msec() + 90000
+	while m.state.boss == -1 and Time.get_ticks_msec() < end:
+		for s in Net.world.sheets.values():
+			s.hp = s.stats.max_hp
+		if m.state.fight == -1:
+			both_go()
+		else:
+			clear_foes()
+		await wait(0.3)
+
+# --- The host goes away ---------------------------------------------------------------------------------
+
+func _be_victim() -> void:
+	Net.host()
+	await until("[victim] lobby", func(): return scene() == "Lobby")
+	if case != "lobby":
+		await until("[victim] guest", func(): return Net.players.size() == 2, 20.0)
+		Net.start_mission(0, case)
+		if "--polite" in OS.get_cmdline_user_args():
+			await wait(6.0)
+			Net.leave()
+			await wait(1.0)
+			get_tree().quit()
+
+func _orphan() -> void:
+	for how in ["lobby", "forest", "haunted", "future", "polite"]:
+		var pid := start(["--role=victim", "--case=" + (how if how != "polite" else "haunted")] + (["--polite"] if how == "polite" else []))
+		await wait(4.0)
+		Net.join("127.0.0.1")
+		var place := "Lobby" if how == "lobby" else "World"
+		await until("in the %s of a host (%s)" % [place, how], func(): return scene() == place, 20.0)
+		await wait(2.0)
+		if how != "polite":
+			crash(pid)
+		await until("back at the menu when the host is gone (%s)" % how, func(): return scene() == "Menu" and not Net.active, 40.0)
+		ok(Net.world == null and not get_tree().paused, "nothing keeps running")
+
+# --- Nonsense from a guest ----------------------------------------------------------------------------------
+
+func _flood_here(where: String) -> void:
+	var state := Net.phase
+	tell("flood")
+	await wait(2.5)
+	ok(Net.players.size() == 2 and Net.phase == state, "nonsense changes nothing (%s)" % where)
+	var info: Dictionary = Net.players[other()]
+	ok(info.name.length() <= 16 and var_to_bytes(info).size() < 4000, "and is not passed on (%d bytes)" % var_to_bytes(info).size())
+	ok(is_finite(Stats.compute(info.loadout).max_hp) and is_finite(Stats.compute(info.loadout).power), "stats stay numbers")
+
+func _flood() -> void:
+	await _open()
+	await invite("lobby")
+	await _flood_here("lobby")
+	ok(scene() == "Lobby" and get_tree().current_scene.world_id in GameData.WORLDS, "the choice is still the host's")
+	Net.start_mission(0, "haunted")
+	await until("both are in the mission", func(): return Net.world != null and view.get("scene") == "World", 25.0)
+	await _flood_here("mission")
+	var s: Dictionary = Net.world.sheets[other()]
+	ok(is_finite(s.hp) and s.pos.length() < 1000.0 and is_finite(s.yaw), "the guest is still somewhere sensible")
+	s.state = 0
+	Net.world.host_player_state(other(), s.pos, 0.0, Player.State.DODGE)
+	s.quick_since = Net.world.now() - 5.0
+	Net.world.host_player_state(other(), s.pos, 0.0, Player.State.DODGE)
+	s.safe_until = 0.0
+	var hp: float = s.hp
+	Net.world.host_hurt_player(other(), 20.0)
+	ok(s.hp < hp, "nobody can dodge forever")
+
+# --- A bad line -----------------------------------------------------------------------------------------------
+
+func _badline() -> void:
+	await _open()
+	await invite("lobby", ["--bad"])
+	Net.start_mission(0, worlds[0])
+	await until("both are in the mission", func(): return Net.world != null and view.get("scene") == "World", 25.0)
+	var w := Net.world
+	await wait(1.0)
+	var id := other()
+	var from: Vector3 = w.sheets[id].pos
+	tell("press", ["move_up"])
+	var jumps := 0.0
+	var last: Vector3 = w.players[id].global_position
+	for i in 60:
+		await get_tree().physics_frame
+		jumps = maxf(jumps, w.players[id].global_position.distance_to(last))
+		last = w.players[id].global_position
+	tell("release", ["move_up"])
+	await wait(1.0)
+	ok(from.distance_to(w.sheets[id].pos) > 2.0, "the guest walks (%.1f m)" % from.distance_to(w.sheets[id].pos))
+	ok(jumps < 1.2, "and is seen walking smoothly (biggest step %.2f m)" % jumps)
+	await until("both agree where the guest stands", func(): return view.pos.distance_to(w.sheets[id].pos) < 0.3, 3.0)
+	both_go()
+	await until("a fight starts", func(): return w.living_enemies() > 0)
+	var hits := 0
+	for i in 12:
+		clear_far(w, id)
+		var foe: Enemy = w.enemies.values().filter(func(e): return not e.is_dead()).front() if w.living_enemies() else null
+		if foe == null:
+			await wait(0.5)
+			continue
+		foe.hp = 5000.0
+		foe.max_hp = 5000.0
+		w.sheets[id].hp = w.sheets[id].stats.max_hp
+		tell("go", [foe.global_position + Vector3(1.4, 0.2, 0)])
+		await wait(0.45)
+		tell("swing")
+		var hp := foe.hp
+		await wait(0.9)
+		if not is_instance_valid(foe) or foe.hp < hp:
+			hits += 1
+	ok(hits >= 9, "swings of the guest land: %d of 12" % hits)
+	ok(Net.players.size() == 2, "the line holds")
+
+## Leaves one foe, so the guest's swings have one target.
+func clear_far(w: Node, _id: int) -> void:
+	var left: Array = w.enemies.values().filter(func(e): return not e.is_dead())
+	for foe: Enemy in left.slice(1):
+		w.host_strike(foe, 99999.0, 1, Vector3.ZERO)

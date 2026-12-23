@@ -20,6 +20,8 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 
 - `touch_peek` (with `tools/peek`): plays with real touch events. `--touch` forces touch controls on a PC,
   `--phone` the phone settings, `--safe=110,0,60,45` a notch, `--rendering-method mobile` the phone renderer
+- `net_check`: separate processes; guests join, leave and crash at every moment of a mission. `save_check`: killed while
+  saving, damaged, old and newer saves. Both with `--autopilot= --port=N`; the other cases are listed in the files
 - `away_check`: a guest whose phone shows another app for 35 seconds stays in the party (see the file)
 
 ## Phones

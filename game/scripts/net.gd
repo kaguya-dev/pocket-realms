@@ -15,8 +15,10 @@ signal mission_over(victory: bool)
 
 const PROTOCOL := 4
 const MAX_PLAYERS := 4
+const FAR_OUT := 5000.0        ## no level reaches this far
 const QUERY := "POCKET_REALMS?"
 const JOIN_TIMEOUT := 6.0
+const SILENT_LIMIT := 9000     ## ms without a word before someone counts as gone; loading a world must fit in
 const AWAY_LIMIT := 60000     ## ms a phone may show another app before it counts as gone
 
 var PORT := 24565            ## tests may move it with --port=
@@ -38,6 +40,8 @@ var _searcher: PacketPeerUDP    # menu: searches
 var _search_timer := 0.0
 var _join_timer := 0.0
 var _joining_ip := ""
+var _asker: PacketPeerUDP       # guest: asks the host for its version while joining
+var _ask_timer := 0.0
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -48,6 +52,7 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(func(): _fail("Couldn't reach that game."))
 	multiplayer.server_disconnected.connect(func(): leave("The host closed the game."))
+	multiplayer.peer_connected.connect(func(id): _be_patient(false, id))
 	multiplayer.peer_disconnected.connect(_on_peer_left)
 
 ## A hidden window must keep its pace, because the host runs the game for everyone.
@@ -61,7 +66,7 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_RESUMED and active:
 		# Our own patience ends once the first packets had time to arrive.
 		get_tree().create_timer(5.0).timeout.connect(_be_patient.bind(false))
-		_away.rpc(false)
+		zoned_out.rpc(false)
 
 func set_background(on: bool) -> void:
 	Settings.set_background(on)
@@ -78,7 +83,7 @@ func _step_away() -> void:
 	if not active:
 		return
 	_be_patient(true)
-	_away.rpc(true)
+	zoned_out.rpc(true)
 	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 	if peer and peer.host:
 		peer.host.flush()
@@ -91,10 +96,12 @@ func _be_patient(on: bool, only := 0) -> void:
 	for id in multiplayer.get_peers():
 		var link := peer.get_peer(id) if (only == 0 or id == only) and (multiplayer.is_server() or id == 1) else null
 		if link:
-			link.set_timeout(32, AWAY_LIMIT if on else 5000, AWAY_LIMIT if on else 30000)
+			link.set_timeout(32, AWAY_LIMIT if on else SILENT_LIMIT / 2, AWAY_LIMIT if on else SILENT_LIMIT)
 
+## Godot numbers these messages by name. Any new one has to come after _reject in the alphabet, or
+## games of other versions can't be told why they may not join.
 @rpc("any_peer", "call_remote", "reliable")
-func _away(on: bool) -> void:
+func zoned_out(on: bool) -> void:
 	_be_patient(on, multiplayer.get_remote_sender_id())
 
 # --- Hosting and joining -------------------------------------------------------------
@@ -129,6 +136,20 @@ func join(ip: String) -> void:
 	multiplayer.multiplayer_peer = peer
 	_joining_ip = ip
 	_join_timer = JOIN_TIMEOUT
+	_asker = PacketPeerUDP.new()
+	_asker.set_dest_address(ip, DISCOVERY_PORT)
+	_ask_timer = 0.0
+
+## Another version may not even understand our greeting, but every version answers a search.
+func _ask_version(delta: float) -> void:
+	_ask_timer -= delta
+	if _ask_timer <= 0.0:
+		_ask_timer = 1.0
+		_asker.put_packet(QUERY.to_utf8_buffer())
+	while _asker and _asker.get_available_packet_count() > 0:
+		var info: Variant = JSON.parse_string(_asker.get_packet().get_string_from_utf8())
+		if info is Dictionary and (info.get("v") is float) and int(info.v) != PROTOCOL:
+			_fail("Your game version is different from the host's.")
 
 func leave(message := "") -> void:
 	_close()
@@ -139,6 +160,7 @@ func leave(message := "") -> void:
 func _close() -> void:
 	active = false
 	_join_timer = 0.0
+	_asker = null
 	players = {}
 	if _responder:
 		_responder.close()
@@ -197,7 +219,8 @@ func _reject(reason: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _set_phase(new_phase: String, new_mission: Dictionary) -> void:
 	phase = new_phase
-	mission = new_mission
+	mission = {"seed": int(new_mission.get("seed", 7)), "difficulty": clampi(int(new_mission.get("difficulty", 0)), 0, GameData.DIFFICULTIES.size() - 1),
+		"world": new_mission.world if new_mission.get("world") in GameData.WORLDS else "forest"}
 	if active:
 		_enter_phase()
 
@@ -207,6 +230,7 @@ func _sync_players(list: Dictionary) -> void:
 	if not active:
 		active = true
 		_join_timer = 0.0
+		_asker = null
 		stop_search()
 		Profile.account.last_host = {"ip": _joining_ip, "name": list[1].name}
 		Profile.save()
@@ -295,16 +319,20 @@ func _sender() -> int:
 func _accepts(id: int) -> bool:
 	return is_host() and world != null and players.has(id)
 
+## A spot in the world, not a made-up number.
+static func _is_spot(pos: Vector3) -> bool:
+	return pos.is_finite() and absf(pos.x) < FAR_OUT and absf(pos.y) < FAR_OUT and absf(pos.z) < FAR_OUT
+
 @rpc("any_peer", "call_local", "unreliable_ordered", 1)
 func submit_state(pos: Vector3, yaw: float, state: int) -> void:
 	var id := _sender()
-	if _accepts(id) and pos.is_finite() and is_finite(yaw):
+	if _accepts(id) and _is_spot(pos) and is_finite(yaw):
 		world.host_player_state(id, pos, yaw, clampi(state, 0, 5))
 
 @rpc("any_peer", "call_local", "reliable")
 func submit_attack(step: int, pos: Vector3, yaw: float) -> void:
 	var id := _sender()
-	if _accepts(id) and pos.is_finite() and is_finite(yaw):
+	if _accepts(id) and _is_spot(pos) and is_finite(yaw):
 		world.host_attack(id, step, pos, yaw)
 
 @rpc("any_peer", "call_local", "reliable")
@@ -316,19 +344,19 @@ func submit_fell() -> void:
 @rpc("any_peer", "call_local", "reliable")
 func submit_ability(slot: int, pos: Vector3, yaw: float, aim: Vector3) -> void:
 	var id := _sender()
-	if _accepts(id) and pos.is_finite() and is_finite(yaw) and aim.is_finite():
+	if _accepts(id) and _is_spot(pos) and is_finite(yaw) and aim.is_finite():
 		world.host_ability(id, clampi(slot, 0, 1), pos, yaw, aim)
 
 @rpc("any_peer", "call_local", "reliable")
 func submit_ultimate(pos: Vector3, aim: Vector3) -> void:
 	var id := _sender()
-	if _accepts(id) and pos.is_finite() and aim.is_finite():
+	if _accepts(id) and _is_spot(pos) and aim.is_finite():
 		world.ults.host_use(id, pos, aim)
 
 @rpc("any_peer", "call_local", "reliable")
 func submit_consumable(item: String, pos: Vector3, aim: Vector3) -> void:
 	var id := _sender()
-	if _accepts(id) and pos.is_finite() and aim.is_finite() and GameData.consumables().has(item):
+	if _accepts(id) and _is_spot(pos) and aim.is_finite() and GameData.consumables().has(item):
 		world.host_consumable(id, item, pos, aim)
 
 @rpc("authority", "call_local", "unreliable_ordered", 2)
@@ -374,6 +402,8 @@ func _process(delta: float) -> void:
 		_join_timer -= delta
 		if _join_timer <= 0.0:
 			_fail("No answer from that game. Check the IP and the host's firewall.")
+	if _asker:
+		_ask_version(delta)
 	if _responder:
 		_answer_searches()
 	if _searcher:
