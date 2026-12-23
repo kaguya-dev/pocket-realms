@@ -18,7 +18,8 @@ const MAX_PLAYERS := 4
 const FAR_OUT := 5000.0        ## no level reaches this far
 const QUERY := "POCKET_REALMS?"
 const JOIN_TIMEOUT := 6.0
-const SILENT_LIMIT := 9000     ## ms without a word before someone counts as gone; loading a world must fit in
+const SILENT_LIMIT := 9000     ## ms without a word before someone counts as gone
+const LOADING_LIMIT := 25000  ## the same while a world loads, which can freeze a slow phone for a while
 const AWAY_LIMIT := 60000     ## ms a phone may show another app before it counts as gone
 
 var PORT := 24565            ## tests may move it with --port=
@@ -52,7 +53,7 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(func(): _fail("Couldn't reach that game."))
 	multiplayer.server_disconnected.connect(func(): leave("The host closed the game."))
-	multiplayer.peer_connected.connect(func(id): _be_patient(false, id))
+	multiplayer.peer_connected.connect(func(id): _be_patient(SILENT_LIMIT, id))
 	multiplayer.peer_disconnected.connect(_on_peer_left)
 
 ## A hidden window must keep its pace, because the host runs the game for everyone.
@@ -65,7 +66,7 @@ func _notification(what: int) -> void:
 		_step_away()
 	elif what == NOTIFICATION_APPLICATION_RESUMED and active:
 		# Our own patience ends once the first packets had time to arrive.
-		get_tree().create_timer(5.0).timeout.connect(_be_patient.bind(false))
+		get_tree().create_timer(5.0).timeout.connect(_be_patient.bind(SILENT_LIMIT))
 		zoned_out.rpc(false)
 
 func set_background(on: bool) -> void:
@@ -82,27 +83,28 @@ func my_id() -> int:
 func _step_away() -> void:
 	if not active:
 		return
-	_be_patient(true)
+	_be_patient(AWAY_LIMIT)
 	zoned_out.rpc(true)
 	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 	if peer and peer.host:
 		peer.host.flush()
 
-## Waits longer for everyone we are connected to, or for one of them.
-func _be_patient(on: bool, only := 0) -> void:
+## How many ms everyone we are connected to, or one of them, may stay silent.
+func _be_patient(limit: int, only := 0) -> void:
 	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 	if peer == null:
 		return
 	for id in multiplayer.get_peers():
 		var link := peer.get_peer(id) if (only == 0 or id == only) and (multiplayer.is_server() or id == 1) else null
 		if link:
-			link.set_timeout(32, AWAY_LIMIT if on else SILENT_LIMIT / 2, AWAY_LIMIT if on else SILENT_LIMIT)
+			@warning_ignore("integer_division")
+			link.set_timeout(32, SILENT_LIMIT / 2 if limit == SILENT_LIMIT else limit, limit)
 
 ## Godot numbers these messages by name. Any new one has to come after _reject in the alphabet, or
 ## games of other versions can't be told why they may not join.
 @rpc("any_peer", "call_remote", "reliable")
 func zoned_out(on: bool) -> void:
-	_be_patient(on, multiplayer.get_remote_sender_id())
+	_be_patient(AWAY_LIMIT if on else SILENT_LIMIT, multiplayer.get_remote_sender_id())
 
 # --- Hosting and joining -------------------------------------------------------------
 
@@ -208,6 +210,8 @@ func _register(version: int, player_name: String, loadout: Dictionary) -> void:
 		slot += 1
 	var who := clean_name(player_name)
 	players[id] = {"name": who, "slot": slot, "ready": false, "loadout": Loadout.clean(loadout)}
+	if phase == "mission":
+		_be_patient(LOADING_LIMIT, id)      # until world_ready
 	_set_phase.rpc_id(id, phase, mission)
 	_sync_players.rpc(players)
 	_notice.rpc("%s joined", who)
@@ -240,6 +244,9 @@ func _sync_players(list: Dictionary) -> void:
 func _enter_phase() -> void:
 	if phase == "mission":
 		Profile.begin_run()
+		_be_patient(LOADING_LIMIT)          # the host goes back to normal at world_ready, guests after a while
+		if not is_host():
+			get_tree().create_timer(LOADING_LIMIT / 1000.0).timeout.connect(_be_patient.bind(SILENT_LIMIT))
 	get_tree().change_scene_to_file("res://scenes/%s.tscn" % ("world" if phase == "mission" else "lobby"))
 
 # --- Party ---------------------------------------------------------------------------
@@ -380,6 +387,7 @@ func mission_state(state: Dictionary) -> void:
 func world_ready() -> void:
 	var id := _sender()
 	if _accepts(id):
+		_be_patient(SILENT_LIMIT, id)
 		mission_state.rpc_id(id, world.mission.state)
 		if world.twist and world.twist.has_method("host_greet"):
 			world.twist.host_greet(id)       # shows a latecomer what is going on

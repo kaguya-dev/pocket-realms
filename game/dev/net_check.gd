@@ -254,8 +254,7 @@ func _one_mission(id: String) -> void:
 	ok(felt.get(slot, {}).has("effort"), "the guest's face shows effort here")
 	w.sheets[other()].safe_until = 0.0
 	w.host_hurt_player(other(), w.sheets[other()].hp * 0.93 / (1.0 - w.sheets[other()].stats.armor))
-	await wait(0.5)
-	ok(felt[slot].has("hurt") and view.felt.get(slot, {}).has("hurt"), "hurt shows on both PCs")
+	await until("hurt shows on both PCs", func(): return felt[slot].has("hurt") and view.felt.get(slot, {}).has("hurt"), 3.0)
 	await until("then worry, on both PCs", func(): return felt[slot].has("worried") and view.felt.get(slot, {}).has("worried"), 3.0)
 	w.sheets[other()].safe_until = 0.0
 	w.host_hurt_player(other(), 9999.0)
