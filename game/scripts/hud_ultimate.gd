@@ -4,13 +4,15 @@ extends Control
 ## gold, and breathes slowly until you use it.
 
 const SIZE := 108.0
+var cls := ""
 var _icon: IconView
 var _behind := Control.new()
 var _shade := Control.new()
 var _part := -1.0
 var _pop := 0.0
 
-func _init(cls: String) -> void:
+func _init(the_class: String) -> void:
+	cls = the_class
 	custom_minimum_size = Vector2(SIZE, SIZE + 12)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_behind.mouse_filter = Control.MOUSE_FILTER_IGNORE

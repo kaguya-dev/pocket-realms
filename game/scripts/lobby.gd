@@ -245,6 +245,7 @@ func _build_ui() -> void:
 	_root.theme = LobbyKit.theme()
 	_layer.add_child(_root)
 	_root.add_child(_main)
+	Handheld.keep_safe(_main)
 	_build_plates()
 	_notes.position = Vector2(22, 84)
 	_notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -386,7 +387,7 @@ func _place_plates() -> void:
 	for slot in _plates.size():
 		var plate: Control = _plates[slot].plate
 		var at := stage.plate_point(slot)
-		plate.position = Vector2(at.x - plate.size.x / 2, minf(at.y, _root.size.y - plate.size.y - 10))
+		plate.position = Vector2(at.x - plate.size.x / 2, minf(at.y, _root.size.y - plate.size.y - 10)) - _main.position
 		# Close up, only your own plate fits.
 		var is_mine: bool = slot == int(mine().get("slot", 0))
 		plate.visible = page == "play" or (is_mine and at.x + plate.size.x / 2 < open + 20)

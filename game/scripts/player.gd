@@ -39,6 +39,7 @@ var dodge_cooldown := 0.0
 var controls_enabled := true
 var aim_hint := Vector3.ZERO         ## where the mouse points, 0..1 long; the camera leans that way
 var aim_override := Vector3.ZERO     ## used by the autopilot instead of the mouse
+var touch_aim := Callable()          ## asked for a direction when a finger presses something, see TouchControls.aim()
 
 var _interp := Interp.new()
 var _dodge_time := 0.0
@@ -50,7 +51,6 @@ var _combo_window := 0.0
 var _lunge := Vector3.ZERO
 var _safe_pos := Vector3.ZERO
 var _send_timer := 0.0
-var _using_pad := false
 var _tag: Label3D
 var _leap_time := 0.0
 var _leap := Vector3.ZERO
@@ -250,20 +250,14 @@ func _process(_delta: float) -> void:
 
 func _update_aim_hint() -> void:
 	aim_hint = Vector3.ZERO
-	if _using_pad or not controls_enabled or Autopilot.active:
+	if not InputMode.is_mouse() or not controls_enabled or Autopilot.active:
 		return
 	var view := get_viewport().get_visible_rect().size
 	var m := ((get_viewport().get_mouse_position() / view) * 2.0 - Vector2.ONE).limit_length(1.0)
 	aim_hint = Vector3(m.x, 0, m.y).rotated(Vector3.UP, GameCamera.YAW)
 
-func _input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.4):
-		_using_pad = true
-	elif event is InputEventMouse or event is InputEventKey:
-		_using_pad = false
-
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_local or not controls_enabled:
+	if not is_local or not controls_enabled or (event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION):
 		return
 	if event.is_action_pressed("attack"):
 		_attack_buffered = true
@@ -271,17 +265,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("ability_%d" % (i + 1)):
 			_use_ability(i)
 	if event.is_action_pressed("ultimate") and ult >= 1.0 and not is_down() and is_on_floor():
-		Net.submit_ultimate.rpc_id(1, global_position, _aim_offset())
+		Net.submit_ultimate.rpc_id(1, global_position, _aim_offset("ultimate"))
 	for i in GameData.BELT.size():
 		if event.is_action_pressed("belt_%d" % (i + 1)):
-			_use_consumable(GameData.BELT[i])
+			_use_consumable(GameData.BELT[i], "belt_%d" % (i + 1))
 
 func _use_ability(slot: int) -> void:
 	var kind: Dictionary = GameData.abilities()[abilities[slot]]
 	if ability_wait[slot] > 0.0 or is_down() or _leap_time > 0.0 or not is_on_floor():
 		return
 	ability_wait[slot] = kind.cooldown * (1.0 - stats.cooldown)
-	var aim := _aim_offset()
+	var aim := _aim_offset("ability_%d" % (slot + 1))
 	visual.rotation.y = atan2(aim.x, aim.z)
 	_attack_time = 0.0
 	Net.submit_ability.rpc_id(1, slot, global_position, visual.rotation.y, aim)
@@ -290,9 +284,9 @@ func _use_ability(slot: int) -> void:
 		_leap = aim.limit_length(6.0) / LEAP_TIME
 		velocity.y = GRAVITY * LEAP_TIME / 2.0
 
-func _use_consumable(item: String) -> void:
+func _use_consumable(item: String, action: String) -> void:
 	if Profile.count(item) > 0 and is_down() == (item == "spare_key"):
-		Net.submit_consumable.rpc_id(1, item, global_position, _aim_offset())
+		Net.submit_consumable.rpc_id(1, item, global_position, _aim_offset(action))
 
 func _physics_process(delta: float) -> void:
 	if not is_local:
@@ -302,6 +296,8 @@ func _physics_process(delta: float) -> void:
 	if can_act:
 		stick = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var wish := Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW)
+	if can_act and InputMode.is_touch() and Input.is_action_pressed("attack"):
+		_attack_buffered = true      # a thumb rests on the button, it doesn't hammer
 	dodge_cooldown = maxf(dodge_cooldown - delta, 0.0)
 	for i in 2:
 		ability_wait[i] = maxf(ability_wait[i] - delta, 0.0)
@@ -394,14 +390,17 @@ func _swing_direction() -> Vector3:
 	return visual.basis.z
 
 func _aim_direction() -> Vector3:
-	return _aim_offset().normalized()
+	return _aim_offset("attack").normalized()
 
-## From the player to where they point: the mouse, or a few steps ahead on a gamepad.
-func _aim_offset() -> Vector3:
+## From the player to where they point: the mouse, a finger, or a few steps ahead on a gamepad.
+func _aim_offset(action: String) -> Vector3:
 	if aim_override != Vector3.ZERO:
 		return aim_override
+	if InputMode.is_touch() and touch_aim.is_valid():
+		var pointed: Vector3 = touch_aim.call(action)
+		return pointed if pointed != Vector3.ZERO else visual.basis.z * 4.0
 	var cam := get_viewport().get_camera_3d()
-	if not _using_pad and cam:
+	if InputMode.is_mouse() and cam:
 		var mouse := get_viewport().get_mouse_position()
 		var ground := Plane(Vector3.UP, global_position.y + 0.9)
 		var hit: Variant = ground.intersects_ray(cam.project_ray_origin(mouse), cam.project_ray_normal(mouse))

@@ -278,6 +278,7 @@ func _build_ui() -> void:
 	_root.theme = LobbyKit.theme()
 	layer.add_child(_root)
 	_root.add_child(_main)
+	Handheld.keep_safe(_main)
 	_main.add_child(_shelf_ui)
 	_shelf_ui.visible = false
 	var heading := UiKit.sign_text("Your toys", 44)
@@ -360,7 +361,7 @@ func _place_cards() -> void:
 		var left := _cam.unproject_position(base + Vector3(-BOX.x / 2, BOX.y, 0))
 		var right := _cam.unproject_position(base + Vector3(BOX.x / 2, -0.16, 0))
 		var b: Button = _cards[slot].button
-		b.position = left
+		b.position = left - _main.position
 		b.size = Vector2(right.x - left.x, right.y - left.y + _cards[slot].plate.size.y + 4)
 
 # --- The room ------------------------------------------------------------------------

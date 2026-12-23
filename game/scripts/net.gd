@@ -17,6 +17,7 @@ const PROTOCOL := 4
 const MAX_PLAYERS := 4
 const QUERY := "POCKET_REALMS?"
 const JOIN_TIMEOUT := 6.0
+const AWAY_LIMIT := 60000     ## ms a phone may show another app before it counts as gone
 
 var PORT := 24565            ## tests may move it with --port=
 var DISCOVERY_PORT := 24566
@@ -55,6 +56,12 @@ func _notification(what: int) -> void:
 		set_background(true)
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		set_background(false)
+	elif what == NOTIFICATION_APPLICATION_PAUSED:
+		_step_away()
+	elif what == NOTIFICATION_APPLICATION_RESUMED and active:
+		# Our own patience ends once the first packets had time to arrive.
+		get_tree().create_timer(5.0).timeout.connect(_be_patient.bind(false))
+		_away.rpc(false)
 
 func set_background(on: bool) -> void:
 	Settings.set_background(on)
@@ -64,6 +71,31 @@ func is_host() -> bool:
 
 func my_id() -> int:
 	return multiplayer.get_unique_id() if active else 0
+
+## Android stops the whole game while another app is in front. The others are told, so nobody is
+## thrown out for looking at a message.
+func _step_away() -> void:
+	if not active:
+		return
+	_be_patient(true)
+	_away.rpc(true)
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if peer and peer.host:
+		peer.host.flush()
+
+## Waits longer for everyone we are connected to, or for one of them.
+func _be_patient(on: bool, only := 0) -> void:
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if peer == null:
+		return
+	for id in multiplayer.get_peers():
+		var link := peer.get_peer(id) if (only == 0 or id == only) and (multiplayer.is_server() or id == 1) else null
+		if link:
+			link.set_timeout(32, AWAY_LIMIT if on else 5000, AWAY_LIMIT if on else 30000)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _away(on: bool) -> void:
+	_be_patient(on, multiplayer.get_remote_sender_id())
 
 # --- Hosting and joining -------------------------------------------------------------
 
@@ -81,6 +113,7 @@ func host() -> String:
 	if _responder.bind(DISCOVERY_PORT) != OK:
 		_responder = null
 		push_warning("Discovery port busy; friends must join by IP.")
+	Handheld.hear_broadcasts(_responder != null)
 	_enter_phase()
 	return ""
 
@@ -110,6 +143,7 @@ func _close() -> void:
 	if _responder:
 		_responder.close()
 		_responder = null
+		Handheld.hear_broadcasts(false)
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -384,12 +418,12 @@ func _broadcast_addresses() -> Array[String]:
 		out.append(ip.get_slice(".", 0) + "." + ip.get_slice(".", 1) + "." + ip.get_slice(".", 2) + ".255")
 	return out
 
-## This PC's home-network IPv4 addresses, ignoring VPN, container and VM adapters.
+## This PC's home-network IPv4 addresses, ignoring VPN, container, VM and mobile data adapters.
 func lan_addresses() -> Array[String]:
 	var out: Array[String] = []
 	for iface in IP.get_local_interfaces():
 		var label: String = (str(iface.name) + str(iface.friendly)).to_lower()
-		if ["docker", "br-", "veth", "virbr", "tailscale", "vethernet"].any(func(s): return label.contains(s)):
+		if ["docker", "br-", "veth", "virbr", "tailscale", "vethernet", "rmnet", "ccmni", "wwan"].any(func(s): return label.contains(s)):
 			continue
 		for ip: String in iface.addresses:
 			var second := int(ip.get_slice(".", 1))

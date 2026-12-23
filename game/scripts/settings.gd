@@ -65,13 +65,15 @@ func set_value(key: String, value: Variant) -> void:
 # --- Keeping -------------------------------------------------------------------------
 
 func _defaults() -> Dictionary:
-	var out := {"v": 1, "preset": _fitting_preset() if _keep else "high", "fps_limit": 0, "vsync": true, "fullscreen": false, "show_fps": false,
+	var out := {"v": 1, "preset": _fitting_preset() if _keep else "high", "fps_limit": 60 if Handheld.is_phone() else 0, "vsync": true, "fullscreen": false, "show_fps": false,
 		"music": 0.7, "sfx": 0.9, "language": "pt_BR" if _keep and OS.get_locale().begins_with("pt") else "en"}
 	out.merge(PRESETS[out.preset])
 	return out
 
 ## A guess from the graphics chip's kind and name; the player can always change it.
 func _fitting_preset() -> String:
+	if Handheld.is_phone():
+		return "low"
 	if RenderingServer.get_video_adapter_type() != RenderingDevice.DEVICE_TYPE_DISCRETE_GPU:
 		return "low"
 	var strong := RegEx.create_from_string("RTX ?(\\d0[6-9]0|A[4-6]000)|RX ?(6[6-9]|7[6-9]|90)\\d0")
@@ -122,6 +124,10 @@ func _exit_tree() -> void:
 	if _dirty > 0.0:
 		save()
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED and _dirty > 0.0:      # Android may never come back
+		save()
+
 func _process(delta: float) -> void:
 	if _dirty > 0.0:
 		_dirty -= delta
@@ -144,14 +150,14 @@ func _apply(key: String) -> void:
 		"language": TranslationServer.set_locale(_data.language)
 		"show_fps": _show_counter(_data.show_fps)
 		"fullscreen":
-			if _keep and DisplayServer.get_name() != "headless":
+			if _keep and DisplayServer.get_name() != "headless" and not Handheld.is_phone():
 				var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
 				if full != _data.fullscreen:
 					DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if _data.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 
 func _apply_picture() -> void:
 	var root := get_tree().root
-	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if _data.scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if _data.scale < 0.99 and full_renderer() else Viewport.SCALING_3D_MODE_BILINEAR
 	root.scaling_3d_scale = _data.scale
 	root.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][_data.smoothing]
 	root.msaa_2d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][_data.smoothing]
@@ -192,12 +198,16 @@ func _show_counter(on: bool) -> void:
 		_counter.get_parent().queue_free()
 		_counter = null
 
+## The Mobile renderer has no FSR and no contact shadows (SSAO).
+func full_renderer() -> bool:
+	return RenderingServer.get_current_rendering_method() == "forward_plus"
+
 # --- For scenes ----------------------------------------------------------------------
 
 ## Sets up the sky and sun of a scene.
 func dress_light(env: Environment, sun: DirectionalLight3D) -> void:
 	sun.shadow_enabled = _data.shadows > 0
-	env.ssao_enabled = _data.shadows == 2
+	env.ssao_enabled = _data.shadows == 2 and full_renderer()
 	env.glow_enabled = _data.effects >= 0.75
 
 ## Hides part of the grass or flowers, now and whenever the setting changes.

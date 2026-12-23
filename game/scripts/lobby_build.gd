@@ -96,7 +96,7 @@ func _gadget_side(left: VBoxContainer) -> void:
 		words.alignment = BoxContainer.ALIGNMENT_CENTER
 		LobbyKit.grow(words)
 		line.add_child(words)
-		words.add_child(UiKit.label(LobbyKit.t("Gadget on %s") % KEYS[i], 14, UiKit.INK.lightened(0.15)))
+		words.add_child(UiKit.label(LobbyKit.t("Gadget %d") % (i + 1) if InputMode.is_touch() else LobbyKit.t("Gadget on %s") % KEYS[i], 14, UiKit.INK.lightened(0.15)))
 		var label := LobbyKit.trimmed(LobbyKit.title("", 17))
 		words.add_child(label)
 		LobbyKit.fill(b, line, Vector4(8, 3, 5, 8))

@@ -610,5 +610,12 @@
  "Graphics": "Gráficos",
  "Sound": "Som",
  "Language": "Idioma",
- "Done": "Pronto"
+ "Done": "Pronto",
+ "Walk with your left thumb, anywhere on that side.": "Ande com o polegar esquerdo, em qualquer ponto desse lado.",
+ "Hold the big button to keep attacking.": "Segure o botão grande para continuar atacando.",
+ "Drag from a button to aim, then let go.": "Arraste um botão para mirar e depois solte.",
+ "Tap": "Toque",
+ "Mind the edge!": "Cuidado com a borda!",
+ "Gadget %d": "Engenhoca %d",
+ "30 makes the battery last longer.": "30 faz a bateria durar mais."
 }

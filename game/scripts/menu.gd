@@ -163,6 +163,7 @@ func _build_ui() -> void:
 	_root.theme = LobbyKit.theme()
 	layer.add_child(_root)
 	_root.add_child(_page)
+	Handheld.keep_safe(_page)
 
 	_build_logo(_page)
 
