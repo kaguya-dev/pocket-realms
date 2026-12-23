@@ -28,12 +28,21 @@ func _ready() -> void:
 		Net.leave()
 		await _wait(1.6)
 		await _shot("menu")
-		get_tree().current_scene.show_join(true)
 		Net.games["192.168.1.30"] = {"name": "Maximilianoooooo", "players": 2, "max": 4, "v": Net.PROTOCOL, "seen": Time.get_ticks_msec() + 9000, "phase": "mission"}
 		Net.games["192.168.1.31"] = {"name": "Bia", "players": 4, "max": 4, "v": Net.PROTOCOL, "seen": Time.get_ticks_msec() + 9000}
 		Net.games_changed.emit()
 		await _wait(0.6)
+		_expect(_menu_now()._again.visible, "offers to rejoin the party you know, once it is seen")
+		await _shot("menu_parties")
+		_menu_now().show_join(true)
+		await _wait(0.6)
 		await _shot("menu_join")
+		_menu_now().show_address(true)
+		_menu_now()._set_status("Joining…")
+		await _wait(0.4)
+		await _shot("menu_address")
+		_menu_now().show_join(false)
+		await _menu_keys()
 		get_tree().quit()
 		return
 	await _wait(1.4)
@@ -191,6 +200,39 @@ func _key(code: Key) -> void:
 		await get_tree().process_frame
 	await get_tree().process_frame
 
+## The whole title screen without a mouse.
+func _menu_keys() -> void:
+	_menu_now()._host_button.grab_focus()
+	await _key(KEY_DOWN)
+	await _key(KEY_ENTER)
+	await _wait(0.4)
+	_expect(_menu_now()._join_page.visible and _menu_now()._join_back.has_focus(), "keys open the list of parties")
+	await _key(KEY_ESCAPE)
+	_expect(_menu_now()._main_page.visible and _menu_now()._join_button.has_focus(), "escape goes back to where you were")
+	await _key(KEY_UP)
+	await _key(KEY_UP)
+	await _key(KEY_ENTER)
+	await _wait(0.8)
+	var shelf: LobbyShelf = _menu_now()._shelf
+	_expect(shelf != null, "keys open the shelf")
+	await _shot("shelf_keys")
+	await _key(KEY_ENTER)
+	await _wait(0.3)
+	_expect(_menu_now()._shelf == null, "pressing the picked toy again plays it")
+	_menu_now()._open_settings()
+	await _wait(0.5)
+	var sign: SettingsPopup = _menu_now()._popup
+	await _key(KEY_E)
+	_expect(sign._shown == "picture", "E turns to the next page of the settings")
+	await _key(KEY_Q)
+	Settings.set_value("ui_size", "normal" if LobbyKit.large() else "large")
+	await _wait(0.5)
+	await _shot("size_changed")
+	await _key(KEY_ESCAPE)
+	await _wait(1.5)
+	await _shot("menu_resized")
+	Settings.set_value("ui_size", "normal" if LobbyKit.large() else "large")
+
 ## What a guest sees, without a real connection.
 func _guest() -> void:
 	var peer := ENetMultiplayerPeer.new()
@@ -221,7 +263,7 @@ func _create() -> void:
 		shelf._create._classes.pick(cls)
 		await _wait(0.4)
 		var panel: Control = shelf._create._panel
-		if panel.get_combined_minimum_size().y > get_viewport().get_visible_rect().size.y - 30:
+		if panel.get_combined_minimum_size().y > get_viewport().get_visible_rect().size.y - 16:
 			print("TOO TALL class ", cls, " ", panel.size.y)
 	await _wait(0.4)
 	await _shot("create_class_maker")
@@ -229,7 +271,7 @@ func _create() -> void:
 	for group in ["face", "clothes", "extras", "body"]:
 		shelf._create._editor.open_group(group)
 		await _wait(1.1)
-		if shelf._create._panel.get_combined_minimum_size().y > get_viewport().get_visible_rect().size.y - 30:
+		if shelf._create._panel.get_combined_minimum_size().y > get_viewport().get_visible_rect().size.y - 16:
 			print("TOO TALL group ", group, " ", shelf._create._panel.size.y)
 		await _shot("create_" + group)
 	shelf._create._next()

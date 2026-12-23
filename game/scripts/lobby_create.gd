@@ -31,7 +31,8 @@ var _editor := LobbyEditor.new()
 var _go: Button
 var _back: Button
 var _forever: Label
-var _plate: PanelContainer
+var _plate: HBoxContainer        # the name, and a dice for one
+var _foot: HBoxContainer
 var _name := LineEdit.new()
 
 func _init(toy := {}, called := "") -> void:
@@ -55,67 +56,66 @@ func _ready() -> void:
 	_show_step(true)
 
 func _build_panel() -> void:
-	_panel = LobbyKit.board(LobbyKit.OAK, 12)
+	_panel = LobbyKit.board(LobbyKit.OAK, 9)
 	add_child(_panel)
 	_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	_panel.offset_right = -16
-	_panel.offset_top = 16
-	_panel.offset_bottom = -14
-	_tray = LobbyKit.felt(Color("3f6f9e"), 16)
+	_panel.offset_top = 8
+	_panel.offset_bottom = -8
+	_tray = LobbyKit.felt(Color("3f6f9e"), 14)
 	_panel.add_child(_tray)
-	var stack := LobbyKit.column(9)
+	var stack := LobbyKit.column(10)
 	_tray.add_child(stack)
 	stack.add_child(_classes)
 	stack.add_child(_editor)
-	var line := LobbyKit.row(12)
-	stack.add_child(line)
-	_forever = LobbyKit.wrapped(UiKit.label("", 17, UiKit.GOLD))
+	_foot = LobbyKit.row(12)
+	stack.add_child(_foot)
+	_forever = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL, UiKit.GOLD))
 	_forever.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	line.add_child(_forever)
-	_go = LobbyKit.button("", UiKit.CORAL, 26)
-	_go.custom_minimum_size = Vector2(300, 62)
+	_foot.add_child(_forever)
+	_go = LobbyKit.go_button("", 24)
+	_go.custom_minimum_size.x = 250
 	_go.pressed.connect(_next)
-	line.add_child(_go)
+	_foot.add_child(_go)
 
 func _build_side() -> void:
-	_heading = UiKit.sign_text("", 38)
-	_heading.position = Vector2(28, 18)
+	_heading = UiKit.sign_text("", 36)
+	_heading.position = Vector2(28, 14)
 	add_child(_heading)
-	_hint = LobbyKit.wrapped(UiKit.sign_text("", 19))
-	_hint.position = Vector2(30, 66)
+	_hint = LobbyKit.wrapped(UiKit.sign_text("", UiKit.BODY))
+	_hint.position = Vector2(30, 60)
 	add_child(_hint)
-	_back = LobbyKit.button("Back", UiKit.SAND, 22, "ui_back")
+	_back = LobbyKit.button("Back", UiKit.SAND, UiKit.BUTTON, "ui_back")
+	_back.custom_minimum_size = Vector2(110, LobbyKit.tap(52))
 	_back.pressed.connect(back)
 	add_child(_back)
 	_back.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 20)
 	_back.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_plate = LobbyKit.paper(LobbyKit.PAPER, 10)
-	add_child(_plate)
-	var stack := LobbyKit.column(4)
-	_plate.add_child(stack)
-	stack.add_child(UiKit.label("Name", 16, UiKit.MUTED.darkened(0.2)))
-	var line := LobbyKit.row(8)
-	stack.add_child(line)
+	_plate = LobbyKit.row(12)
 	_name.max_length = NAME_LENGTH
 	_name.placeholder_text = "Name your toy"
-	_name.custom_minimum_size = Vector2(250, 48)
-	_name.add_theme_font_size_override("font_size", 23)
+	_name.custom_minimum_size = Vector2(0, LobbyKit.tap(52))
+	_name.add_theme_font_size_override("font_size", UiKit.BUTTON)
 	_name.text_submitted.connect(func(_t): _next())
-	line.add_child(_name)
-	var dice := LobbyKit.sign_button("dice", UiKit.TEAL, 48, "Any name")
+	LobbyKit.grow(_name)
+	_plate.add_child(_name)
+	var dice := LobbyKit.sign_button("dice", UiKit.SAND, 52, "Any name")
 	dice.pressed.connect(func(): _name.text = NAMES.pick_random())
-	line.add_child(dice)
+	_plate.add_child(dice)
+	LobbyKit.grow(_plate)
+	_foot.add_child(_plate)
+	_foot.move_child(_plate, 0)
 
 func _show_step(classes: bool) -> void:
 	_classes.visible = classes
 	_editor.visible = not classes
-	width = 800.0 if classes else 540.0
+	var room := get_viewport_rect().size.x
+	width = minf(800.0, room - 250.0) if classes else 620.0
 	_panel.offset_left = -width - 16
 	_plate.visible = not classes
 	_back.visible = not only_class
 	_forever.visible = classes
-	_go.size_flags_horizontal = Control.SIZE_FILL if classes else Control.SIZE_EXPAND_FILL
-	_hint.size.x = maxf(280.0, get_viewport_rect().size.x - width - 70)
+	_hint.size.x = maxf(200.0, room - width - 70)
 	if classes:
 		_heading.text = "Pick a class" if not only_class else "Welcome back!"
 		_hint.text = "First, who is this toy?" if not only_class else LobbyKit.t("Toys have classes now, so pick one for %s. Your level, gold and items all stay with you.") % _name.text
@@ -127,6 +127,8 @@ func _show_step(classes: bool) -> void:
 		_go.text = "Bring it to life"
 		_editor.show_look(_look)
 		_editor.open_group("face")
+	var wide := UiKit.title_font().get_string_size(tr(_heading.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x
+	_heading.add_theme_font_size_override("font_size", clampi(int(36.0 * (room - width - 62.0) / wide), 24, 36))
 	_focus.call_deferred()
 
 func _focus() -> void:
@@ -135,7 +137,7 @@ func _focus() -> void:
 func _choose(cls: String) -> void:
 	if not _own_look and not only_class:
 		_look = Loadout.look(STARTS[cls])
-	_tray.add_theme_stylebox_override("panel", UiKit.block(Color(GameData.classes()[cls].color).darkened(0.5), 16, 16, 4))
+	_tray.add_theme_stylebox_override("panel", UiKit.block(Color(GameData.classes()[cls].color).darkened(0.5), 16, 14, 4))
 	_go.text = LobbyKit.t("Be a %s") % LobbyKit.t(GameData.classes()[cls].name)
 	framed.emit("whole", false)
 	_tell()
@@ -170,6 +172,3 @@ func back() -> void:
 
 ## Where the open space beside the panel is, as a share of the screen.
 func free_share() -> float: return 1.0 - (width + 24.0) / get_viewport_rect().size.x
-
-func _process(_delta: float) -> void:
-	_plate.position = Vector2(free_share() * size.x / 2 - _plate.size.x / 2, size.y - _plate.size.y - 82)

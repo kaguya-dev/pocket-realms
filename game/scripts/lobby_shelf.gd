@@ -70,8 +70,9 @@ func pick(slot: int) -> void:
 		_picked = slot
 		_open_create(slot, null)
 		return
-	if slot == _picked and _toys.has(slot):
-		_toys[slot].visual.once("Cheer", 1.1)
+	if slot == _picked:      # pressing it again plays it
+		_play_picked()
+		return
 	_picked = slot
 	if _toys.has(slot):
 		_toys[slot].visual.squash(-1.2)
@@ -120,7 +121,7 @@ func _ask_delete() -> void:
 	var ask := LobbyKit.wrapped(UiKit.label(LobbyKit.t("Type %s to go ahead.") % hero.name, 20))
 	var field := LineEdit.new()
 	field.max_length = 16
-	field.custom_minimum_size.y = 52
+	field.custom_minimum_size.y = LobbyKit.tap(52)
 	field.add_theme_font_size_override("font_size", 23)
 	for node in [text, ask, field]:
 		box.body.add_child(node)
@@ -169,7 +170,7 @@ func _created(cls: String, called: String, look: Dictionary, slot: int) -> void:
 		var text := LobbyKit.wrapped(UiKit.label("A class can't be changed later.", 20))
 		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.body.add_child(text)
-		box.buttons([["Yes, that's me", UiKit.CORAL, "class_pick", func(): Profile.choose_class(cls); _celebrate()], ["Look again", UiKit.SAND, "ui_back", null]])
+		box.buttons([["Yes, that's me", UiKit.TEAL, "class_pick", func(): Profile.choose_class(cls); _celebrate()], ["Look again", UiKit.SAND, "ui_back", null]])
 		_open_popup(box)
 	elif Profile.create_character(slot, cls, called, look):
 		if Net.active:
@@ -281,31 +282,34 @@ func _build_ui() -> void:
 	Handheld.keep_safe(_main)
 	_main.add_child(_shelf_ui)
 	_shelf_ui.visible = false
-	var heading := UiKit.sign_text("Your toys", 44)
+	var heading := UiKit.sign_text("Your toys", UiKit.TITLE)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_shelf_ui.add_child(heading)
 	heading.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	heading.offset_top = 12
+	heading.offset_top = 10
 	for slot in Profile.CHARACTERS:
 		_cards.append(_card(slot))
-	var line := LobbyKit.row(14)
+	var line := LobbyKit.row(12)
 	_shelf_ui.add_child(line)
 	line.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	line.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	line.offset_left = 24
 	line.offset_right = -24
-	line.offset_top = -82
-	line.offset_bottom = -18
-	_back = LobbyKit.button("Back", UiKit.SAND, 24, "ui_back")
+	line.offset_top = -16
+	line.offset_bottom = -16
+	_back = LobbyKit.button("Back", UiKit.SAND, UiKit.BUTTON, "ui_back")
+	_back.custom_minimum_size = Vector2(110, LobbyKit.tap(62))
 	_back.pressed.connect(_finish)
 	line.add_child(_back)
-	_throw = LobbyKit.button("Throw away", UiKit.SAND, 20)
+	_throw = LobbyKit.danger_button("Throw away")
+	_throw.custom_minimum_size.y = LobbyKit.tap(62)
 	_throw.pressed.connect(_ask_delete)
 	line.add_child(_throw)
-	_why = LobbyKit.wrapped(UiKit.sign_text("", 17))
+	_why = LobbyKit.wrapped(UiKit.sign_text("", UiKit.BODY))
 	_why.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(_why)
-	_play = LobbyKit.as_is_button(LobbyKit.button("", UiKit.CORAL, 30, "ui_equip"))
-	_play.custom_minimum_size.x = 360
+	_play = LobbyKit.as_is_button(LobbyKit.go_button("", 26, "ui_equip"))
+	_play.custom_minimum_size = Vector2(340, LobbyKit.tap(62))
 	_play.pressed.connect(_play_picked)
 	line.add_child(_play)
 
@@ -316,9 +320,6 @@ func _card(slot: int) -> Dictionary:
 		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	b.add_theme_stylebox_override("focus", LobbyKit.focus_ring(14))
 	b.pressed.connect(pick.bind(slot))
-	b.gui_input.connect(func(e):
-		if e is InputEventMouseButton and e.double_click and e.button_index == MOUSE_BUTTON_LEFT and Profile.characters()[slot] != null and _create == null:
-			_play_picked.call_deferred())
 	_shelf_ui.add_child(b)
 	var plate := LobbyKit.paper(LobbyKit.PAPER, 8)
 	b.add_child(plate)
@@ -327,7 +328,7 @@ func _card(slot: int) -> Dictionary:
 	var stack := LobbyKit.column(-1)
 	plate.add_child(stack)
 	var name := LobbyKit.trimmed(LobbyKit.as_is(LobbyKit.title("", 22)))
-	var what := LobbyKit.trimmed(UiKit.label("", 16))
+	var what := LobbyKit.trimmed(UiKit.label("", UiKit.SMALL))
 	for l in [name, what]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		stack.add_child(l)
