@@ -61,6 +61,15 @@ static func compute(loadout: Dictionary) -> Dictionary:
 		total[stat] = minf(total[stat], CAPS[stat])
 	return total
 
+## One number for how strong a build is: damage times how much it can take. Only for comparing.
+static func score(loadout: Dictionary) -> float:
+	var s := compute(loadout)
+	var swings: float = (1.0 + s.power) * (1.0 + s.crit) * (1.0 + s.haste)
+	var gadgets: float = (1.0 + s.power) * (1.0 + s.focus) / (1.0 - s.cooldown)
+	var toughness: float = s.max_hp / (1.0 - s.armor) * (1.0 + 2.0 * s.lifesteal) * (1.0 + 0.5 * s.speed)
+	var extras: float = 1.0 + 0.1 * s.gold_find + 0.2 * (s.dodge + s.range + s.healing + s.ult)
+	return (swings * 0.75 + gadgets * 0.25) * toughness * extras
+
 static func _add(total: Dictionary, gives: Dictionary, times := 1.0) -> void:
 	for stat in gives:
 		total[stat] += gives[stat] * times

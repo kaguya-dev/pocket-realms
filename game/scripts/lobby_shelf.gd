@@ -124,8 +124,7 @@ func _ask_delete() -> void:
 	field.add_theme_font_size_override("font_size", 23)
 	for node in [text, ask, field]:
 		box.body.add_child(node)
-	box.buttons([["Keep it", UiKit.TEAL, "ui_back", null], ["Throw away", UiKit.CORAL, "ui_click", _delete.bind(_picked)]])
-	var sure: Button = box.body.get_child(-1).get_child(1)
+	var sure: Button = box.buttons([["Keep it", UiKit.TEAL, "ui_back", null], ["Throw away", UiKit.CORAL, "ui_click", _delete.bind(_picked)]])[1]
 	LobbyKit.enable(sure, false)
 	field.text_changed.connect(func(t: String): LobbyKit.enable(sure, t.strip_edges().to_lower() == hero.name.to_lower()))
 	_open_popup(box)

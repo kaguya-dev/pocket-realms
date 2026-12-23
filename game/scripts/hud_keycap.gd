@@ -4,6 +4,7 @@ extends Control
 ## while the player uses their fingers.
 
 const KEYS := {"move": ["WASD", "Stick"], "attack": ["Click", "X"], "dodge": ["Space", "A"], "ability_1": ["Q", "Y"], "ability_2": ["E", "B"],
+	"back": ["Esc", "B"], "accept": ["Enter", "A"], "pages": ["Q E", "LB RB"], "keep": ["F", "Y"], "tidy": ["T", "X"],
 	"belt_1": ["1", "^"], "belt_2": ["2", ">"], "belt_3": ["3", "v"], "belt_4": ["4", "<"], "pause": ["Esc", "Start"], "ultimate": ["R", "RB"], "map": ["M", "Back"], "gadgets": ["Q E", "Y B"], "belt": ["1-4", "D-pad"]}
 
 static var pad: bool:

@@ -1,6 +1,7 @@
 extends Node
 ## Development only: fills a party and a full bag, then photographs every lobby page.
 ##   tools/peek res://dev/lobby_peek.tscn -- --autopilot=none --port=25400 --dir=/abs/dir --only=gear,look
+## The same on a phone: SIZE=2400x1080 tools/peek ... --large. Every picture is also audited, see menu_audit.gd.
 
 var _dir := "/tmp"
 var _only := ""
@@ -75,6 +76,9 @@ func _expect(ok: bool, what: String) -> void: print("PASS  " if ok else "FAIL  "
 
 ## Presses the real buttons and checks what they did.
 func _actions(lobby: Node) -> void:
+	if lobby._popup:         # left open by the "popups" pictures
+		lobby._popup.close()
+		await _wait(0.3)
 	lobby.open_page("play")
 	lobby._pages.play.first_focus().grab_focus()
 	for code in [KEY_UP, KEY_UP, KEY_RIGHT]:
@@ -256,7 +260,7 @@ func _shelf() -> void:
 	shelf._create._next()
 	await _wait(0.5)
 	await _shot("old_save_sure")
-	shelf._popup.body.get_child(-1).get_child(0).pressed.emit()
+	shelf._popup.bar.get_child(-1).pressed.emit()
 	await _wait(1.5)
 	_expect(Profile.data["class"] == "puppet" and Profile.data.level == 7 and Profile.data.gold == 640, "it keeps its things")
 	Profile.account.characters[3] = Profile.fresh("brawler", "Maximilianoooo", LobbyEditor.random_look())
@@ -272,7 +276,7 @@ func _shelf() -> void:
 	shelf._throw.pressed.emit()
 	await _wait(0.5)
 	var field: LineEdit = shelf._popup.body.get_child(2)
-	var sure: Button = shelf._popup.body.get_child(-1).get_child(1)
+	var sure: Button = shelf._popup.bar.get_child(-1)
 	_expect(sure.disabled, "throwing away needs the name")
 	field.text = "maximilianoooo"
 	field.text_changed.emit(field.text)
@@ -348,6 +352,7 @@ func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 
 func _shot(file: String) -> void:
+	MenuAudit.report(get_tree().root, file)
 	if DisplayServer.get_name() == "headless":
 		return
 	await RenderingServer.frame_post_draw

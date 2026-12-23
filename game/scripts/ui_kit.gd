@@ -7,7 +7,14 @@ const SAND := Color("f1d9ab")
 const CORAL := Color("ff6b52")
 const TEAL := Color("22b5ad")
 const GOLD := Color("ffc53d")
-const MUTED := Color("8a6a80")
+const MUTED := Color("6e5566")
+
+# Letter sizes for every menu. Nothing is smaller than SMALL.
+const TITLE := 40
+const HEAD := 28
+const BUTTON := 22
+const BODY := 18
+const SMALL := 16
 
 static var _text_font: FontVariation
 
@@ -37,7 +44,7 @@ static func block(color: Color, radius := 18, pad := 14, depth := 9) -> StyleBox
 static func theme() -> Theme:
 	var t := Theme.new()
 	t.default_font = text_font()
-	t.default_font_size = 19
+	t.default_font_size = BODY
 	t.set_color("font_color", "Label", INK)
 	t.set_stylebox("panel", "PanelContainer", block(CREAM, 26, 22, 12))
 	_button_styles(func(n, v): t.set_stylebox(n, "Button", v), SAND)
@@ -62,13 +69,7 @@ static func _button_styles(put: Callable, color: Color) -> void:
 	down.content_margin_top = 17
 	put.call("pressed", down)
 	put.call("disabled", block(color.lerp(CREAM, 0.6), 18, 12, 4))
-	var ring := StyleBoxFlat.new()
-	ring.draw_center = false
-	ring.border_color = Color.WHITE
-	ring.set_border_width_all(3)
-	ring.set_corner_radius_all(22)
-	ring.set_expand_margin_all(4)
-	put.call("focus", ring)
+	put.call("focus", Ring.new(18))
 
 static func button(text: String, color := SAND, size := 22) -> Button:
 	var b := Button.new()
@@ -119,3 +120,22 @@ static func sign_text(text: String, size: int, color := CREAM) -> Label:
 	l.add_theme_color_override("font_outline_color", INK)
 	l.add_theme_constant_override("outline_size", int(size * 0.36))
 	return l
+
+## Marks what a key or gamepad would press: white inside ink, so it shows on any colour.
+class Ring extends StyleBox:
+	var _white := StyleBoxFlat.new()
+	var _ink := StyleBoxFlat.new()
+
+	func _init(radius: int) -> void:
+		for part in [[_white, Color.WHITE, 5], [_ink, INK, 9]]:
+			var line: StyleBoxFlat = part[0]
+			line.draw_center = false
+			line.border_color = part[1]
+			line.set_border_width_all(5)
+			line.set_corner_radius_all(radius + part[2])
+			line.set_expand_margin_all(part[2])
+			line.corner_detail = 12
+
+	func _draw(to: RID, rect: Rect2) -> void:
+		_ink.draw(to, rect)
+		_white.draw(to, rect)

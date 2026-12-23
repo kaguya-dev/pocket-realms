@@ -21,6 +21,7 @@ const CHOICES := {"preset": ["low", "medium", "high", "custom"], "shadows": [0, 
 	"pointer_size": ["small", "normal", "large"]}      ## fps_limit: 0 = like the screen, -1 = none
 const RANGES := {"scale": [0.5, 1.0], "scenery": [0.0, 1.0], "effects": [0.25, 1.0], "music": [0.0, 1.0], "sfx": [0.0, 1.0]}
 const BACKGROUND_FPS := 60
+const UI_SIZES := {"normal": 1.0, "large": 1.25}      ## "ui_size": how big menus and letters are
 
 var _data := {}
 var _keep := true            ## false for test players: they use the defaults and never write
@@ -37,6 +38,8 @@ func _ready() -> void:
 	_data = _defaults()
 	if "--portuguese" in OS.get_cmdline_user_args():      # for test pictures
 		_data.language = "pt_BR"
+	if "--large" in OS.get_cmdline_user_args():
+		_data.ui_size = "large"
 	if _keep and not _load():
 		_data.merge(_preset(_data.preset), true)
 		_adopt_old_volumes()
@@ -73,6 +76,7 @@ func _defaults() -> Dictionary:
 	var out := {"v": 1, "preset": _fitting_preset() if _keep else "high", "fps_limit": 60 if Handheld.is_phone() else 0, "vsync": true, "fullscreen": false, "show_fps": false, "pointer_size": "normal",
 		"music": 0.7, "sfx": 0.9, "world": GameData.WORLDS[0], "language": "pt_BR" if _keep and OS.get_locale().begins_with("pt") else "en"}
 	out.merge(_preset(out.preset))
+	out.ui_size = "large" if Handheld.is_phone() else "normal"
 	return out
 
 func _preset(id: String) -> Dictionary:
@@ -105,6 +109,8 @@ func _load() -> bool:
 
 ## The value if it is allowed (JSON turns whole numbers into floats), or null.
 func _clean(key: String, value: Variant) -> Variant:
+	if key == "ui_size":
+		return value if value is String and UI_SIZES.has(value) else null
 	if RANGES.has(key):
 		return clampf(value, RANGES[key][0], RANGES[key][1]) if value is float or value is int else null
 	if CHOICES.has(key):
@@ -151,7 +157,7 @@ func _process(delta: float) -> void:
 
 func _apply_all() -> void:
 	_apply("preset")
-	for key in ["fps_limit", "fullscreen", "show_fps", "language"]:
+	for key in ["fps_limit", "fullscreen", "show_fps", "language", "ui_size"]:
 		_apply(key)
 
 func _apply(key: String) -> void:
@@ -159,6 +165,7 @@ func _apply(key: String) -> void:
 		"preset", "scale", "smoothing", "shadows": _apply_picture()
 		"fps_limit", "vsync": _apply_pace()
 		"language": TranslationServer.set_locale(_data.language)
+		"ui_size": get_tree().root.content_scale_factor = UI_SIZES[_data.ui_size]
 		"show_fps": _show_counter(_data.show_fps)
 		"fullscreen":
 			if _keep and DisplayServer.get_name() != "headless" and not Handheld.is_phone():
