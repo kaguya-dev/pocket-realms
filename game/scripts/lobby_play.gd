@@ -50,7 +50,6 @@ func _shelf() -> Control:
 	var shelf := LobbyKit.column(-7)
 	var line := LobbyKit.row(0)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	line.z_index = 1           # the globes stand on the plank
 	shelf.add_child(line)
 	for id in GameData.WORLDS:
 		var globe := LobbyGlobeButton.new(id)
@@ -61,6 +60,7 @@ func _shelf() -> Control:
 	plank.add_theme_stylebox_override("panel", UiKit.block(LobbyKit.OAK, 7, 0, 7))
 	plank.material = LobbyKit.surface("wood")
 	plank.custom_minimum_size.y = 26
+	plank.show_behind_parent = true      # the globes stand in front of its edge
 	shelf.add_child(plank)
 	return shelf
 

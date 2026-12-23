@@ -24,6 +24,7 @@ var _level: Label
 var _xp: XpBar
 var _dirty := false
 var _told := []                # guests whose lobby is ready for our messages
+var _heard := false            # a guest knows what the host picked
 var _shelf: LobbyShelf
 var _switch: Button            # "Change toy", under your own plate
 var _language := ""            # what the texts on screen were made in
@@ -47,7 +48,7 @@ func _ready() -> void:
 	open_page("play")
 	Iris.open_on(self, Globes.prepare)
 	if not Net.is_host() and Net.active:
-		_ask_choice.rpc_id(1)
+		_ask_until_told()
 	_show_gains()
 
 # --- For the pages and the test bot --------------------------------------------------
@@ -161,6 +162,12 @@ func note(text: String) -> void:
 
 # --- Telling guests what the host picked ---------------------------------------------
 
+## A question or answer can get lost while one side is still loading its lobby.
+func _ask_until_told() -> void:
+	while not _heard and Net.active:
+		_ask_choice.rpc_id(1)
+		await get_tree().create_timer(1.0).timeout
+
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_choice() -> void:
 	var id := multiplayer.get_remote_sender_id()
@@ -171,6 +178,7 @@ func _ask_choice() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _tell_choice(value: int, world: String) -> void:
+	_heard = true
 	difficulty = clampi(value, 0, GameData.DIFFICULTIES.size() - 1)
 	world_id = world if world in GameData.WORLDS else GameData.WORLDS[0]
 	_changed()
