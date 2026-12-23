@@ -1,6 +1,14 @@
 # Pocket Realms
 
-Co-op action RPG for 1-6 players on a local network. Godot 4.8, GDScript.
+Co-op action RPG for 1-6 players on a local network, on Windows, Linux and Android. Wind-up toys explore worlds inside
+snow globes: a floating forest, a haunted hollow and a neon city in the clouds. Made with Godot 4.8, in English and Portuguese.
+
+![The lobby with six players](screenshots/lobby.png)
+
+| | |
+|---|---|
+| ![Floating Forest](screenshots/forest_fight.png) | ![Haunted Hollow](screenshots/haunted_fight.png) |
+| ![Neon Skyworks](screenshots/future_fight.png) | ![Count Cobweb](screenshots/boss_haunted.png) |
 
 ## Install
 Download the file for your device from the release. Everyone in a party needs the same version and the same network (Wi-Fi or cable).
@@ -19,7 +27,7 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - `tools/run`: play (memory capped at 3 GB)
 - `tools/export [Windows|Linux|Android]`: ready-to-run games in `build/<version>/`. Needs the Godot 4.8 export templates in `.tools/templates`
 - `tools/pack`: exports all three and packs the release files in `build/<version>/release/`
-- `tools/test [--world=haunted] [--port=N] [--out=/abs/dir]`: four real game processes play together; checks results and refreshes `screenshots/`
+- `[BOTS=4] tools/test [--world=haunted] [--port=N] [--out=/abs/dir]`: four real game processes play together; checks results and saves pictures in `build/test/`
 
 - `tools/peek <scene>`: run one scene in a small window, for screenshots
 - `[WORLD=haunted] tools/smooth [logdir]`: play a whole mission in a window, silently, and list every freeze, with a cold and a warm shader cache

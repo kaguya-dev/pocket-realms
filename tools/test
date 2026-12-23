@@ -1,9 +1,9 @@
 #!/bin/sh
 # Four real game processes on one PC: a host, a guest and two bots, playing over the network.
 #   [BOTS=4] tools/test [--world=forest|haunted|future] [--port=N] [--out=/abs/dir for the screenshots]
-# Plays lobby, mission, boss, lobby and a second mission. Opens one nested window for about a minute and saves screenshots to screenshots/.
+# Plays lobby, mission, boss, lobby and a second mission. Opens one nested window for about a minute and saves screenshots to build/test/.
 cd "$(dirname "$0")/.." || exit 1
-LOG=$(mktemp -d); OUT=$PWD/screenshots; X=:77
+LOG=$(mktemp -d); OUT=$PWD/build/test; X=:77
 for a in "$@"; do case "$a" in --out=*) OUT=${a#--out=}; shift;; *) shift; set -- "$@" "$a";; esac; done
 mkdir -p "$OUT"
 echo "logs: $LOG"
