@@ -17,6 +17,16 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - Headless checks: `tools/run --headless res://dev/<name>.tscn -- --autopilot=none` with
   `rules_check` (combat, classes, saving), `look_check` (every outfit) and `level_check` (24 level seeds); `foe_check` (enemies, boss) with `--autopilot=`
 
+- `touch_peek` (with `tools/peek`): plays with real touch events. `--touch` forces touch controls on a PC,
+  `--phone` the phone settings, `--safe=110,0,60,45` a notch, `--rendering-method mobile` the phone renderer
+- `away_check`: a guest whose phone shows another app for 35 seconds stays in the party (see the file)
+
+## Phones
+- `input_mode.gd`: mouse, gamepad or touch, asked by everyone. `handheld.gd`: notches, button sizes, Wi-Fi lock
+- `touch_controls.gd`: joystick and buttons in missions. `touch_menus.gd`: scrolling, hints and keyboard in menus
+- Android permissions: INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANGE_WIFI_MULTICAST_STATE.
+  Target SDK 36 at most: from 37 on, Android also wants ACCESS_LOCAL_NETWORK, asked for while running.
+
 ## Layout
 - `game/data/`: enemies, items, gadgets, consumables, looks and weapon combos (JSON). Tune the feel here.
 - `game/scripts/net.gd`: the party, joining, discovery and all network messages

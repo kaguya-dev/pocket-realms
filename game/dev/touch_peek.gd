@@ -221,6 +221,9 @@ func _switching(hud: Hud) -> void:
 	await wait(0.4)
 	check(InputMode.is_touch() and hud._touch != null, "a finger brings touch back")
 	await shot("back_to_touch")
+	Settings.set_value("preset", "low")
+	await wait(0.6)
+	await shot("low")
 
 func _menus() -> void:
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")
@@ -251,7 +254,7 @@ func _menus() -> void:
 	await wait(0.6)
 	var lift_by: float = _touch_menus().lift_for(menu._ip_box, 380.0)
 	check(menu._ip_box.get_global_rect().end.y - lift_by <= menu._root.size.y - 380.0, "a text field can rise above the keyboard (by %d)" % lift_by)
-	for i in 24:
+	for i in 50:
 		Profile.data.bag.append(Loot.make(GameData.items().keys()[i % 19], i % 4, 3))
 	Net.host()
 	await wait(2.5)

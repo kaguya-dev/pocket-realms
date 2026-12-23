@@ -19,6 +19,7 @@ var _fingers := {}            # finger index -> {what, start, now, dragged}
 var _aims := {}               # action -> where it points, or zero for the nearest enemy
 var _let_go: Array = []       # [action, physics frames until it is released]
 var _stick_at := Vector2.ZERO
+var _was_busy := false
 var _attack := IconView.new("item", Profile.equipped("weapon").id, ATTACK * 0.62, 0)
 var over := Control.new()    ## drawn over the pictures
 
@@ -204,8 +205,13 @@ func _physics_process(_delta: float) -> void:
 func _process(_delta: float) -> void:
 	if not _fingers.is_empty() and _busy():
 		drop_all()
-	queue_redraw()
-	over.queue_redraw()
+	# Drawing costs a phone some time, so only while something changes.
+	var me: Player = hud.world.local_player()
+	var busy := not _fingers.is_empty() or (me != null and me.dodge_cooldown > 0.0)
+	if busy or _was_busy:
+		queue_redraw()
+		over.queue_redraw()
+	_was_busy = busy
 
 ## The player asks where a button points. Zero means straight ahead.
 func aim(what: String) -> Vector3:

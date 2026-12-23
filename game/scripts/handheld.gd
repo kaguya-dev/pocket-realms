@@ -6,8 +6,9 @@ static var _safe: Array[WeakRef] = []
 static var _margins := Vector4.ZERO
 static var _wifi_lock: Object = null
 
+## `--phone` pretends, for tests on a PC.
 static func is_phone() -> bool:
-	return OS.has_feature("mobile")
+	return OS.has_feature("mobile") or "--phone" in OS.get_cmdline_user_args()
 
 ## Could a finger ever arrive? Also true for PCs with a touchscreen.
 static func has_touch() -> bool:
@@ -23,7 +24,7 @@ static func safe_margins(window: Window) -> Vector4:
 		if arg.begins_with("--safe="):
 			var n := arg.get_slice("=", 1).split_floats(",")
 			px = Vector4(n[0], n[1], n[2], n[3])
-	if is_phone():
+	if OS.has_feature("mobile"):
 		var free := Rect2(DisplayServer.get_display_safe_area())
 		if free.has_area():
 			px = Vector4(free.position.x, free.position.y, window.size.x - free.end.x, window.size.y - free.end.y)

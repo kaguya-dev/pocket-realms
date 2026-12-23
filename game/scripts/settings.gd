@@ -13,6 +13,8 @@ const PRESETS := {
 	"medium": {"scale": 1.0, "shadows": 1, "smoothing": 1, "blur": false, "scenery": 0.65, "effects": 1.0},
 	"high": {"scale": 1.0, "shadows": 2, "smoothing": 3, "blur": true, "scenery": 1.0, "effects": 1.0},
 }
+## A phone packs so many pixels that nobody sees the difference, but its graphics chip does.
+const PHONE_SCALE := {"low": 0.6, "medium": 0.75, "high": 1.0}
 ## Allowed values: a list to pick from, or [lowest, highest] for the RANGES.
 const CHOICES := {"preset": ["low", "medium", "high", "custom"], "shadows": [0, 1, 2], "smoothing": [0, 1, 2, 3],
 	"fps_limit": [0, 30, 60, 120, 144, -1], "language": ["en", "pt_BR"]}      ## fps_limit: 0 = like the screen, -1 = none
@@ -35,7 +37,7 @@ func _ready() -> void:
 	if "--portuguese" in OS.get_cmdline_user_args():      # for test pictures
 		_data.language = "pt_BR"
 	if _keep and not _load():
-		_data.merge(PRESETS[_data.preset], true)
+		_data.merge(_preset(_data.preset), true)
 		_adopt_old_volumes()
 		_dirty = 0.1
 	_apply_all()
@@ -48,7 +50,7 @@ func set_value(key: String, value: Variant) -> void:
 		return
 	_data[key] = value
 	if key == "preset":
-		_data.merge(PRESETS.get(value, {}), true)
+		_data.merge(_preset(value), true)
 	elif PRESETS.high.has(key):
 		_data.preset = "custom"
 	_dirty = 0.5             # a dragged slider changes many times a second
@@ -67,7 +69,13 @@ func set_value(key: String, value: Variant) -> void:
 func _defaults() -> Dictionary:
 	var out := {"v": 1, "preset": _fitting_preset() if _keep else "high", "fps_limit": 60 if Handheld.is_phone() else 0, "vsync": true, "fullscreen": false, "show_fps": false,
 		"music": 0.7, "sfx": 0.9, "language": "pt_BR" if _keep and OS.get_locale().begins_with("pt") else "en"}
-	out.merge(PRESETS[out.preset])
+	out.merge(_preset(out.preset))
+	return out
+
+func _preset(id: String) -> Dictionary:
+	var out: Dictionary = PRESETS.get(id, {}).duplicate()
+	if Handheld.is_phone() and PHONE_SCALE.has(id):
+		out.scale = PHONE_SCALE[id]
 	return out
 
 ## A guess from the graphics chip's kind and name; the player can always change it.
