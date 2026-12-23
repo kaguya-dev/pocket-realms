@@ -563,6 +563,8 @@
  "That isn't a valid IP address. It should look like 192.168.1.30": "Esse IP não é válido. Ele deve ser parecido com 192.168.1.30",
  "Couldn't start the connection.": "Não foi possível iniciar a conexão.",
  "Your game version is different from the host's.": "A versão do seu jogo é diferente da do anfitrião.",
+ "Your save was damaged, so the last backup was loaded.": "Seu jogo salvo estava danificado, então a última cópia de segurança foi carregada.",
+ "Your save couldn't be read. It was put aside, in case it can be repaired.": "Não deu para ler o seu jogo salvo. Ele foi guardado à parte, caso dê para consertar.",
  "That game is full.": "Esse jogo está cheio.",
  "No answer from that game. Check the IP and the host's firewall.": "Esse jogo não respondeu. Confira o IP e o firewall do anfitrião.",
  "%s left": "%s saiu",

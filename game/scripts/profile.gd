@@ -11,6 +11,7 @@ const CHARACTERS := 5
 const BUILDS := 3
 const BAG_SIZE := 60
 const SLOTS := ["weapon", "armor", "charm"]
+const BACKUP_EVERY := 60000        ## ms between copies of the save, for when it gets damaged
 const WHOLE := ["gold", "xp", "level", "wins", "best", "build"]    # JSON turns whole numbers into decimals
 
 var account := {}
@@ -19,6 +20,7 @@ var run := {}      ## what you gained in the current mission: {gold, xp, items: 
                    ## sold: [items a full bag gave up], seen: the results were on screen}
 var _path := "user://profile.json"
 var _dirty := 0.0
+var _backed_up := -BACKUP_EVERY
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -97,21 +99,54 @@ func _load() -> void:
 	if _path == "":
 		account.characters[0] = fresh()     # test players start playing at once
 	elif FileAccess.file_exists(_path):
-		var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(_path))
-		if saved is Dictionary and (saved.get("v") is float or saved.get("v") is int) and saved.v >= 1 and saved.v <= VERSION:
-			if int(saved.v) < VERSION:
-				_keep_copy("before-v%d" % VERSION)
-				for step in range(int(saved.v), VERSION):
-					saved = _upgrade(saved, step)
-			account.merge(saved, true)
-			account.v = VERSION
-		else:
-			_keep_copy("unreadable")   # broken, or from a newer game: never throw it away
+		var saved := _read(_path)
+		if saved.is_empty():
+			_put_aside()               # broken, or from a newer game: never throw it away
+			saved = _read_spare()
+		_take(saved)
+	elif FileAccess.file_exists(_path + ".new") or FileAccess.file_exists(_path + ".bak"):
+		_take(_read_spare())           # stopped in the moment between two files
 	account.current = clampi(int(account.current), 0, CHARACTERS - 1)
-	for i in CHARACTERS:
-		if account.characters[i] is Dictionary:
-			account.characters[i] = _complete(account.characters[i])
+	account.characters.resize(maxi(account.characters.size(), CHARACTERS))
+	for i in account.characters.size():
+		account.characters[i] = _complete(account.characters[i]) if account.characters[i] is Dictionary else null
 	data = account.characters[account.current] if has_character() else fresh()
+
+## A save file's contents, or {} when this game can't read it.
+func _read(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
+		return {}
+	var saved: Dictionary = json.data
+	var v: Variant = saved.get("v")
+	return saved if (v is float or v is int) and v >= 1 and v <= VERSION and (v < 2 or saved.get("characters") is Array) else {}
+
+## The save that was just being written, or else the last backup.
+func _read_spare() -> Dictionary:
+	var saved := _read(_path + ".new")
+	if saved.is_empty():
+		saved = _read(_path + ".bak")
+	Net.last_message = "Your save couldn't be read. It was put aside, in case it can be repaired." if saved.is_empty() else "Your save was damaged, so the last backup was loaded."
+	return saved
+
+func _take(saved: Dictionary) -> void:
+	if saved.is_empty():
+		return
+	if int(saved.v) < VERSION:
+		_keep_copy("before-v%d" % VERSION)
+		for step in range(int(saved.v), VERSION):
+			saved = _upgrade(saved, step)
+	_fill(account, saved)
+	account.v = VERSION
+
+## Copies everything from `from`, except values of the wrong kind. What we don't know stays as it is.
+func _fill(into: Dictionary, from: Dictionary) -> void:
+	for key in from:
+		var number: bool = into.get(key) is int or into.get(key) is float
+		if not into.has(key) or typeof(into[key]) == typeof(from[key]) or (number and (from[key] is int or from[key] is float)):
+			into[key] = from[key]
 
 ## Turns a save written by version `from` into the next one. Add a step here whenever the
 ## format changes, and never edit old steps: people skip versions.
@@ -143,20 +178,59 @@ func _named_look(old: Dictionary) -> Dictionary:
 
 ## Fills in anything a newer game expects and drops what no longer exists.
 func _complete(hero: Dictionary) -> Dictionary:
-	var out := fresh(hero.get("class", ""), str(hero.get("name", "Player")))
-	out.merge(hero, true)
+	var cls: String = hero["class"] if hero.get("class") is String else ""
+	var out := fresh(cls, str(hero.get("name", "Player")))
+	var builds: Array = out.builds
+	_fill(out, hero)
+	out["class"] = cls if GameData.classes().has(cls) else ""
 	out.look = Loadout.look(hero.get("look"))
-	out.bag = out.bag.filter(func(item): return item is Dictionary and GameData.items().has(item.get("id")))
+	# Items this game doesn't know wait in "unknown" for a game that does.
+	var items: Array = out.bag + (out.unknown if out.get("unknown") is Array else [])
+	var known := func(item): return item is Dictionary and item.get("id") is String and GameData.items().has(item.id)
+	out.bag = items.filter(known)
+	out.erase("unknown")
+	if out.bag.size() < items.size():
+		out.unknown = items.filter(func(item): return item is Dictionary and not known.call(item))
 	for item in out.bag:
-		item.rarity = int(item.rarity)
-		item.level = int(item.level)
+		_fill_item(item)
+	out.builds.resize(maxi(out.builds.size(), 1))
+	for i in out.builds.size():
+		out.builds[i] = _whole_build(out.builds[i], builds[i % BUILDS])
 	for key in WHOLE:
 		out[key] = int(out[key])
+	out.level = clampi(out.level, 1, 30)
+	out.build = clampi(out.build, 0, out.builds.size() - 1)
+	return out
+
+func _fill_item(item: Dictionary) -> void:
+	item.rarity = Loadout._int(item.get("rarity"), 0, 3)
+	item.level = Loadout._int(item.get("level"), 1, 30)
+	if not item.get("uid") is String:
+		item.uid = "%x%x" % [Time.get_ticks_usec(), randi()]
+	if not item.get("affixes") is Array:
+		item.affixes = []
+	item.affixes = item.affixes.filter(func(a): return a is Dictionary and a.get("stat") is String and a.stat in Stats.NAMES and (a.get("value") is float or a.get("value") is int))
+
+func _whole_build(raw: Variant, spare: Dictionary) -> Dictionary:
+	var out := spare.duplicate(true)
+	if raw is Dictionary:
+		_fill(out, raw)
+	for slot in SLOTS:
+		if not out.equip.get(slot) is String:
+			out.equip[slot] = ""
+	if out.abilities.size() != 2 or not out.abilities.all(func(a): return a is String and GameData.abilities().has(a)):
+		out.abilities = ["whirl", "leap"]
 	return out
 
 func _keep_copy(why: String) -> void:
-	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
-	DirAccess.copy_absolute(_path, _path.trim_suffix(".json") + ".%s.%s.json" % [why, stamp])
+	DirAccess.copy_absolute(_path, _aside(why))
+
+## Moves the save away, which works even on a full disk, so it never becomes the backup.
+func _put_aside() -> void:
+	DirAccess.rename_absolute(_path, _aside("unreadable"))
+
+func _aside(why: String) -> String:
+	return _path.trim_suffix(".json") + ".%s.%s.json" % [why, Time.get_datetime_string_from_system().replace(":", "-")]
 
 ## Marks the save as changed. It's written within two seconds, or at once with `now`,
 ## because writing on every coin makes the game stutter.
@@ -181,12 +255,18 @@ func flush() -> void:
 	_dirty = 0.0
 	if _path == "" or account.is_empty():
 		return
-	# Write aside first, so a crash can't leave half a save.
+	# Write aside first, so a crash or a full disk can't leave half a save.
 	var file := FileAccess.open(_path + ".new", FileAccess.WRITE)
+	var written := file != null and file.store_string(JSON.stringify(account, "\t"))
 	if file:
-		file.store_string(JSON.stringify(account, "\t"))
+		file.flush()
+		written = written and file.get_error() == OK
 		file.close()
-		DirAccess.rename_absolute(_path + ".new", _path)
+	if written and Time.get_ticks_msec() - _backed_up >= BACKUP_EVERY and FileAccess.file_exists(_path):
+		_backed_up = Time.get_ticks_msec()
+		DirAccess.copy_absolute(_path, _path + ".bak")
+	if not written or DirAccess.rename_absolute(_path + ".new", _path) != OK:
+		_dirty = 0.001          # try again soon
 
 # --- Builds --------------------------------------------------------------------------
 
@@ -330,9 +410,9 @@ func sell(uid: String) -> bool:
 # --- Sorting out the bag -------------------------------------------------------------
 # Items may carry two marks of their own, "keep" and "new". Older saves simply don't have them.
 
-func is_kept(item: Dictionary) -> bool: return item.get("keep", false) == true
+func is_kept(item: Dictionary) -> bool: return item.get("keep") is bool and item.keep
 
-func is_new(item: Dictionary) -> bool: return item.get("new", false) == true
+func is_new(item: Dictionary) -> bool: return item.get("new") is bool and item["new"]
 
 ## Kept items can't be sold, not one by one and not together.
 func set_keep(uid: String, on: bool) -> void: _mark(uid, "keep", on)
