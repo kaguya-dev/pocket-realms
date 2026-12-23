@@ -1,7 +1,7 @@
 {
 	"name": "Neon Skyworks",
-	"text": "PLACEHOLDER",
-	"boss": "boss",
+	"text": "Find and beat Rebootron.",
+	"boss": "f_boss",
 	"music": "future",
 	"boss_music": "boss",
 	"accent": "5fc8f0",
@@ -22,10 +22,10 @@
 		"side": "Secret Prize Vault"
 	},
 	"kinds": {
-		"m": "minion",
-		"r": "rogue",
-		"d": "mage",
-		"w": "warrior"
+		"m": "f_bot",
+		"r": "f_scoot",
+		"d": "f_drone",
+		"w": "f_fork"
 	},
 	"landmarks": {
 		"rocket": {
@@ -234,7 +234,119 @@
 	"scripts": {
 		"dressing": "res://scripts/future_dressing.gd",
 		"sky": "res://scripts/future_sky.gd",
-		"twist": ""
+		"twist": "res://scripts/future_twist.gd"
 	},
-	"foes": {}
+	"foes": {
+		"f_bot": {
+			"name": "Blip",
+			"scene": "res://assets/enemies/Skeleton_Minion.glb",
+			"hp": 34,
+			"damage": 8,
+			"speed": 4.2,
+			"knockback": 1.0,
+			"gold": [
+				1,
+				4
+			],
+			"xp": 6,
+			"item_chance": 0.03,
+			"consumable_chance": 0.04,
+			"script": "res://scripts/future_bot.gd",
+			"dress": "res://scripts/future_bot_look.gd",
+			"look": {
+				"size": 0.9,
+				"key": "ff7eb0",
+				"cloth": "ffffff"
+			}
+		},
+		"f_scoot": {
+			"name": "Zipwheel",
+			"scene": "res://assets/enemies/Skeleton_Minion.glb",
+			"hp": 28,
+			"damage": 9,
+			"speed": 5.6,
+			"knockback": 1.1,
+			"gold": [
+				2,
+				5
+			],
+			"xp": 8,
+			"item_chance": 0.05,
+			"consumable_chance": 0.05,
+			"script": "res://scripts/future_scoot.gd",
+			"dress": "res://scripts/future_scoot_look.gd",
+			"look": {
+				"size": 1.0,
+				"key": "5fd0e8",
+				"cloth": "ffffff"
+			}
+		},
+		"f_drone": {
+			"name": "Beam Buzzer",
+			"scene": "res://assets/enemies/Skeleton_Minion.glb",
+			"hp": 30,
+			"damage": 10,
+			"speed": 3.4,
+			"knockback": 1.2,
+			"gold": [
+				3,
+				6
+			],
+			"xp": 10,
+			"item_chance": 0.06,
+			"consumable_chance": 0.08,
+			"script": "res://scripts/future_drone.gd",
+			"dress": "res://scripts/future_drone_look.gd",
+			"look": {
+				"size": 1.05,
+				"key": "ffd23f",
+				"cloth": "ffffff"
+			}
+		},
+		"f_fork": {
+			"name": "Big Lifty",
+			"scene": "res://assets/enemies/Skeleton_Minion.glb",
+			"hp": 130,
+			"damage": 18,
+			"speed": 2.9,
+			"knockback": 0.35,
+			"gold": [
+				8,
+				14
+			],
+			"xp": 24,
+			"item_chance": 0.22,
+			"consumable_chance": 0.15,
+			"script": "res://scripts/future_fork.gd",
+			"dress": "res://scripts/future_fork_look.gd",
+			"look": {
+				"size": 1.2,
+				"key": "5fd0e8",
+				"cloth": "ffffff"
+			}
+		},
+		"f_boss": {
+			"name": "Rebootron",
+			"scene": "res://assets/enemies/Skeleton_Minion.glb",
+			"hp": 2200,
+			"damage": 20,
+			"speed": 2.6,
+			"knockback": 0.0,
+			"gold": [
+				70,
+				100
+			],
+			"xp": 150,
+			"item_chance": 0,
+			"consumable_chance": 1,
+			"sure_items": 2,
+			"script": "res://scripts/future_boss.gd",
+			"dress": "res://scripts/future_boss_look.gd",
+			"look": {
+				"size": 2.25,
+				"key": "ffc53d",
+				"cloth": "ffffff"
+			}
+		}
+	}
 }
