@@ -27,6 +27,7 @@ var phase := 0
 var _next := 0
 var _safe := true                ## can't be hurt: entrance and phase changes
 var _too_far := 0.0
+var _spot := Vector3.ZERO        ## where the drop will land
 var _parts: HauntedCountLook
 var _bubble: MeshInstance3D
 var _seen_through := false
@@ -178,6 +179,7 @@ func on_show(what: String, d: Array) -> void:
 
 func _go_limp(on: bool) -> void:
 	_limp = on
+	_parts.knot.visible = on
 	visual._busy = false
 	visual._loop = ""
 	visual.loop("Sit_Floor_Idle" if on else "Jump_Idle")
@@ -397,14 +399,15 @@ func _yank() -> void:
 
 func _aim_drop() -> void:
 	_choose_target()
-	var spot := _clamped(global_position if _target.is_empty() else _target.pos, 3.0)
+	_spot = _clamped(global_position if _target.is_empty() else _target.pos, 3.0)
 	_look_at_target()
-	_mark("circle", spot, 0.0, LAND, 0.0, 1.15)
+	_mark("circle", _spot, 0.0, LAND, 0.0, 1.15)
 	_tell("fall", [1.15])
-	_motion = (spot - global_position) * Vector3(1, 0, 1) / 1.15
+	_motion = (_spot - global_position) * Vector3(1, 0, 1) / 1.15
 
 func _crash() -> void:
 	_motion = Vector3.ZERO
+	global_position = _spot + Vector3.UP * 0.05     # exactly on the mark, whatever was in the way
 	_show_state(State.ATTACK)
 	_tell("ghost", [false])
 	Net.world_event.rpc("boom", [global_position * Vector3(1, 0, 1), LAND, "boss_slam"])

@@ -3,7 +3,7 @@ extends Node3D
 ## A shadow of the Count: rises at the start of a lane, waits for its mark, then rushes along it.
 ## Only a picture; the host decides who gets hurt.
 
-const DARK := Color(0.50, 0.36, 0.95, 0.9)
+const TINT := Color("b86cff", 0.92)
 
 var _length := 1.0
 var _wait := 1.0
@@ -17,7 +17,7 @@ func _init(length: float, wait: float, rush: float) -> void:
 
 func _ready() -> void:
 	add_child(_body)
-	var dark := Toy.shared_flat(DARK)
+	var dark := Toy.shared_flat(TINT)
 	for part in [["count_cape", HauntedCountLook.cape_mesh, 1.25], ["count_body", HauntedCountLook.body_mesh, 0.97], ["count_head", HauntedCountLook.head_mesh, 1.24]]:
 		HauntedKit.put(_body, HauntedKit.once(part[0], part[1]), dark, Vector3.UP * part[2], false)
 	HauntedKit.put(_body, HauntedKit.once("count_eyes", HauntedCountLook.eyes_mesh), Toy.shared_flat(Color.WHITE), Vector3.UP * 1.24, false)

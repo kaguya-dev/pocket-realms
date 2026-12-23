@@ -14,6 +14,7 @@ const BAR_HEIGHT := 6.9
 var cape: MeshInstance3D
 var bow: MeshInstance3D
 var bar: MeshInstance3D
+var knot: MeshInstance3D          ## his own strings around his belly, while he is tangled
 var _visual: CharacterVisual
 var _eyes: ShaderMaterial
 var _strings: Array = []          ## [mesh, place on the bar, what it holds]
@@ -22,12 +23,14 @@ var _slack := 0.0                 ## 0 = tight, 1 = hanging loose
 func _init(visual: CharacterVisual) -> void:
 	_visual = visual
 	HauntedKit.bare(visual)
-	var mat := HauntedKit.paint(visual, 0.045)
+	var mat := HauntedKit.paint(visual, 0.045, 0.14)
 	var chest := FoeLook.on_bone(visual, "chest")
 	var head := FoeLook.on_bone(visual, "head")
 	HauntedKit.put(chest, HauntedKit.once("count_body", body_mesh), mat)
 	cape = HauntedKit.put(chest, HauntedKit.once("count_cape", cape_mesh), mat, Vector3(0, 0.26, 0))
 	bow = HauntedKit.put(chest, HauntedKit.once("count_bow", _bow_tie), mat, Vector3(0, 0.13, 0.42))
+	knot = HauntedKit.put(chest, HauntedKit.once("count_knot", _loops), mat)
+	knot.visible = false
 	HauntedKit.put(head, HauntedKit.once("count_head", head_mesh), mat)
 	_eyes = HauntedKit.paint(visual, 0.0, 0.5)
 	HauntedKit.put(head, HauntedKit.once("count_eyes", eyes_mesh), _eyes, Vector3.ZERO, false)
@@ -98,6 +101,12 @@ static func body_mesh() -> Mesh:
 		kit.ball(0.045, GOLD, Vector3(0, 0.04 - i * 0.15, 0.405 - i * 0.025))
 	# A medal, because he is a count after all.
 	kit.tube(0.1, 0.1, 0.05, GOLD, Vector3(0.24, 0.0, 0.34), Vector3(PI / 2, 0.5, 0))
+	return kit.mesh()
+
+func _loops() -> Mesh:
+	var kit := HauntedKit.new()
+	for loop in [[0.0, 0.25, 0.2], [-0.14, -0.3, -0.25], [-0.3, 0.2, -0.35], [-0.2, -0.1, 0.45]]:
+		kit.ring(0.62, 0.04, CREAM, Vector3(0, loop[0], 0.04), Vector3(loop[1], 0, loop[2]))
 	return kit.mesh()
 
 func _bow_tie() -> Mesh:

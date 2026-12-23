@@ -13,7 +13,7 @@ static var _thin: ShaderMaterial
 func _init(visual: CharacterVisual) -> void:
 	HauntedKit.bare(visual)
 	visual._body.add_child(toy)
-	_solid = HauntedKit.paint(visual)
+	_solid = HauntedKit.paint(visual, 0.026, 0.1)
 	_sheet = HauntedKit.put(toy, HauntedKit.once("ghost", _build), _solid)
 	HauntedKit.put(toy, HauntedKit.once("ghost_face", _face), HauntedKit.paint(visual, 0.0), Vector3.ZERO, false)
 	HauntedKit.move_key(visual, toy, Vector3(0, 1.05, -0.66))

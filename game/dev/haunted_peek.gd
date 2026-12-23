@@ -1,6 +1,6 @@
 extends Node
 ## Development only: pictures of Haunted Hollow's enemies, its boss and its twist.
-##   tools/peek res://dev/haunted_peek.tscn -- --autopilot=none --port=N --world=haunted --out=/abs/dir --what=close|play|boss|twist [--moves=cape,bats,drop,web,mirror,tangle]
+##   tools/peek res://dev/haunted_peek.tscn -- --autopilot=none --port=N --world=haunted --out=/abs/dir --what=close|play|boss|twist [--moves=cape,bats,drop,web,mirror,tangle,die]
 var out := ""
 var what := "close"
 var moves: Array = []             ## --moves=cape,web: only these of the boss
@@ -78,7 +78,9 @@ func _boss() -> void:
 		await wait(0.65)
 		await shot("boss_arrive_%d" % i)
 	await wait(1.5 if moves.is_empty() else 4.0)
-	for move in moves:
+	for move in moves if moves else ["cape", "bats", "drop"]:
+		if move == "die":
+			break
 		boss.phase = {"bats": 1, "drop": 1, "web": 2, "mirror": 2}.get(move, 0)
 		boss._drop_plan()
 		boss._rest = 1e6
@@ -93,15 +95,16 @@ func _boss() -> void:
 		boss._drop_plan()
 		boss._tell("untangle")
 		await wait(0.8)
-	if moves:
+	if moves and not "die" in moves:
 		return
 	boss.phase = 0
 	boss._safe = false
 	boss.host_damage(1e6, Vector3.ZERO)
 	await wait(0.7)
 	await shot("boss_phase")
-	await wait(2.5)
+	await wait(2.0)
 	boss.phase = 2
+	boss._safe = false
 	boss.host_damage(1e6, Vector3.ZERO)
 	for i in 6:
 		await wait(0.55)
