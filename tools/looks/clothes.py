@@ -1,5 +1,7 @@
 """The KayKit clothes, sorted into parts that can be dyed one by one."""
+import numpy as np
 from kaykit import Hero
+from mitts import mitten
 from model import recipe, KNIGHT
 
 TOP = {"Knight": {"Body": [(3, 0), (7, 0)], "Arm": [(3, 0), (7, 0)]}, "Barbarian": {"Body": [(0, 1)], "Arm": [(1, 1)]},
@@ -20,7 +22,13 @@ def top(m, name):
 
 
 def arm(m, name, side):
-    m.raw(HEROES[name].part(f"{name}_Arm{side}"), {**pick(TOP[name]["Arm"], "top"), **pick(SKIN.get(name, []), "skin")})
+    part = HEROES[name].part(f"{name}_Arm{side}")
+    slots = {**pick(TOP[name]["Arm"], "top"), **pick(SKIN.get(name, []), "skin")}
+    out = np.abs(part["v"][:, 0])
+    tip = np.argmax(out)
+    m.raw(part, slots, tris=np.where((out[part["i"]] < 0.768).any(1))[0])     # without the plain ball of a hand
+    cell = tuple(np.floor(part["uv"][tip] * [8, 4]).astype(int))
+    mitten(m, side, part["c"][tip], slots.get(cell, "fixed"), wrist=False)
 
 
 def leg(m, name, side):

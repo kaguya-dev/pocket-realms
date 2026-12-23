@@ -2,7 +2,7 @@
 import numpy as np
 from extras import bow, CREAM, GOLD
 from face import oval
-from kaykit import Hero
+from mitts import mitten
 from model import BONES, body_weights, mix, recipe, rgb
 from shapes import *
 
@@ -11,7 +11,6 @@ _line = curve([(0, 0.42, 0), (0.30, 0.42, 0), (0.392, 0.50, 0), (0.392, 0.66, 0)
 FLAT = 0.90                         # bodies are a little flatter than round
 _round_torso = turned(np.clip(_line, [0, 0], None))
 torso = lambda p: _round_torso(p * [1, 1, 1 / FLAT]) * FLAT
-HANDS = {side: Hero("Mage").part(f"Mage_Arm{side}") for side in ("Left", "Right")}
 
 
 def around(deg, y, off=0.0, f=None):
@@ -32,14 +31,7 @@ def body_mesh(f, h=0.045, keep=0.6, low=0.2):
 
 def hands(m, color=None, slot="skin"):
     for side in ("Left", "Right"):
-        part = HANDS[side]
-        cell = np.floor(part["uv"] * [8, 4]).astype(int)
-        skin = (cell[:, 0] == 7) & (cell[:, 1] == 2)
-        tris = part["i"][skin[part["i"][:, 0]]]
-        used, back = np.unique(tris, return_inverse=True)
-        w = np.zeros((len(used), len(BONES)))
-        np.add.at(w, (np.arange(len(used))[:, None], part["b"][used]), part["w"][used])
-        m.add((part["v"][used], part["n"][used], back.reshape(-1, 3)), color or "f6c39f", slot, w, shade=(0.92, 1.04))
+        mitten(m, side, color or "f6c39f", slot)
 
 
 def sleeve(m, color, slot, to=0.72, r=(0.112, 0.108, 0.105), shade=(0.86, 1.06), start=0.13, line=1.0, h=0.044):

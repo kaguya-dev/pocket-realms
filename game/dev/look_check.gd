@@ -23,6 +23,12 @@ func _ready() -> void:
 			_try("hat %s, hair %s" % [hat[0], hair[0]], {"hat": hat[0], "hair": hair[0]})
 		for horns: Array in looks.parts.horns:
 			_try("hat %s, horns %s" % [hat[0], horns[0]], {"hat": hat[0], "horns": horns[0]})
+	for hair: Array in looks.parts.hair:
+		for back: Array in looks.parts.back:
+			for hat in ["none", "crown", "beanie"]:
+				_try("hair %s, back %s, hat %s" % [hair[0], back[0], hat], {"hair": hair[0], "back": back[0], "hat": hat})
+	for eyes: Array in looks.parts.eyes:
+		_ok(eyes[0] in LookLife.EYES, "nobody paints %s eyes" % eyes[0])
 	for id: String in GameData.items():
 		var slot: String = GameData.items()[id].slot
 		for rarity in 4:
@@ -90,7 +96,13 @@ func _try(what: String, changes: Dictionary, equip := {}) -> void:
 	visual.once(play, 0.5)
 	visual.flash()
 	visual.squash(0.5)
-	visual._process(0.016)
+	for feeling in ["hurt", LookLife.FACES.keys()[_built % LookLife.FACES.size()]]:
+		visual.feel(feeling)
+		visual._process(0.016)
+		visual.life.live(0.016)
+	for habit: String in LookLife.HABITS:
+		visual.life.start(habit)
+		visual.life.live(0.016)
 	visual.free()
 
 ## How long a toy takes to build, the first time and again.

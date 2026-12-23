@@ -20,7 +20,7 @@ def on_head(m, piece, *look, **more):
 def helmet(m):
     part = KNIGHT.part("Knight_Helmet")
     part["v"] = (part["v"] - [0, 1.7, 0]) * [1.03, 1.04, 1.04] + [0, 1.69, 0]
-    m.raw(part, {(3, 0): "hat", (7, 0): "hat"})
+    m.raw(part, {(3, 0): "hat", (7, 0): "hat"}, shine={(3, 0): 0.3, (7, 0): 0.3})
 
 
 @recipe("hat_barbarian")
@@ -32,7 +32,7 @@ def bear(m):
 def wizard(m):
     part = Hero("Mage").part("Mage_Hat")
     part["v"] = (part["v"] - [0, 1.8, 0]) * [1.06, 1.0, 1.06] + [0, 1.83, 0]
-    m.raw(part, {(1, 1): "hat"})
+    m.raw(part, {(1, 1): "hat"}, sway=lambda v: np.clip((v[:, 1] - 2.25) / 0.6, 0, 1) ** 1.5 * 0.28)
 
 
 def wavy_brim(inner, outer, thick, rise, wave=0.0, sides=40, waves=3, edge=0.0):
@@ -59,12 +59,12 @@ def top_hat(m):
 @recipe("hat_beanie")
 def beanie(m):
     ribs = lambda p: 0.011 * np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 13)) * np.clip(np.hypot(p[:, 0], p[:, 2]) * 4, 0, 1)
-    cap = both(bumpy(join(grow(dome, 0.075), ball((0, 0.33, -0.03), (0.40, 0.32, 0.42)), k=0.1), ribs), lambda p: -p[:, 1], k=0.02)
-    on_head(m, mesh(cap, (-0.6, -0.1, -0.6), (0.6, 0.75, 0.6), 0.048, 0.6), "3aa6a0", "hat", shade=(0.88, 1.08))
+    cap = both(bumpy(join(grow(dome, 0.075), ball((0, 0.33, -0.03), (0.40, 0.32, 0.42)), k=0.1), ribs), lambda p: 0.10 - p[:, 1], k=0.02)
+    on_head(m, mesh(cap, (-0.6, 0.0, -0.6), (0.6, 0.75, 0.6), 0.044, 0.6), "3aa6a0", "hat", shade=(0.88, 1.08))
     cuff = bumpy(turned([(0.44, -0.02), (0.475, -0.02), (0.475, 0.12), (0.44, 0.12)], round=0.058), lambda p: 0.014 * np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 13)))
     on_head(m, mesh(cuff, (-0.62, -0.15, -0.62), (0.62, 0.25, 0.62), 0.046, 0.7), "3aa6a0", "hat", shade=(1.12, 1.28))
     fluff = bumpy(ball((0, 0.72, -0.03), 0.145), lambda p: 0.018 * np.sin(p[:, 0] * 48) * np.sin(p[:, 1] * 48) * np.sin(p[:, 2] * 48 + 1))
-    on_head(m, mesh(fluff, (-0.2, 0.5, -0.25), (0.2, 0.92, 0.2), 0.036, 0.8), CREAM)
+    on_head(m, mesh(fluff, (-0.2, 0.5, -0.25), (0.2, 0.92, 0.2), 0.036, 0.8), CREAM, sway=0.07)
 
 
 @recipe("hat_crown")
@@ -101,13 +101,29 @@ def crown(m):
 
 @recipe("hat_cap")
 def cap(m):
-    crown_ = both(join(grow(dome, 0.068), ball((0, 0.22, 0), (0.50, 0.32, 0.50)), k=0.05), lambda p: -p[:, 1], k=0.02)
-    for k in range(6):
-        a = np.radians(60 * k)
-        wedge = both(crown_, half((0, 0, 0), (np.cos(a + np.pi / 6), 0, -np.sin(a + np.pi / 6))), half((0, 0, 0), (-np.cos(a - np.pi / 6), 0, np.sin(a - np.pi / 6))), k=0.012)
-        on_head(m, mesh(wedge, (-0.6, -0.05, -0.6), (0.6, 0.62, 0.6), 0.046, 0.6), *(("3f86e0", "hat") if k % 2 == 0 else ("ffd24d", "fixed")), shade=(0.92, 1.06))
+    crown_ = join(grow(dome, 0.068), ball((0, 0.22, 0), (0.50, 0.32, 0.50)), k=0.05)
+    rows, sides = 11, 48
+    v = np.zeros((rows * (sides + 1), 3))
+    for r in range(rows):
+        up = np.radians(90 * r / (rows - 1)) if r else 0
+        for k in range(sides + 1):
+            a = 2 * np.pi * (k - 4) / sides
+            d = np.array([np.sin(a) * np.cos(up), np.sin(up), np.cos(a) * np.cos(up)])
+            low, high = 0.0, 1.0
+            for _ in range(18):
+                mid = (low + high) / 2
+                low, high = (mid, high) if crown_((d * mid)[None])[0] < 0 else (low, mid)
+            v[r * (sides + 1) + k] = d * low
+    n = slope(crown_, v, 0.01)
+    v[:sides + 1, 1] -= 0.02
+    for k in range(6):            # six panels with crisp seams, each darker along its edges
+        cols = np.arange(k * 8, k * 8 + 9)
+        spots = (np.arange(rows)[:, None] * (sides + 1) + cols).ravel()
+        tri = [t for r in range(rows - 1) for c in range(8) for t in ((r * 9 + c, r * 9 + c + 1, (r + 1) * 9 + c), (r * 9 + c + 1, (r + 1) * 9 + c + 1, (r + 1) * 9 + c))]
+        edge = np.tile(np.abs(np.arange(9) - 4) == 4, rows)
+        on_head(m, (v[spots], n[spots], np.array(tri)), *(("3f86e0", "hat") if k % 2 == 0 else ("ffd24d", "fixed")), shade=np.interp(v[spots][:, 1], [0, 0.55], [0.92, 1.06]) - 0.10 * edge)
     peak = both(ball((0, 0.05, 0.42), (0.40, 0.055, 0.42)), lambda p: 0.40 - p[:, 2], k=0.02)
-    pv, pn, pi = mesh(peak, (-0.45, -0.05, 0.35), (0.45, 0.15, 0.9), 0.036)
+    pv, pn, pi = mesh(peak, (-0.45, -0.05, 0.35), (0.45, 0.15, 0.9), 0.032)
     pv = pv - np.stack([0 * pv[:, 0], 0.5 * pv[:, 0] ** 2 + 0.03, 0 * pv[:, 0]], 1)
     on_head(m, (pv, pn, pi), "3f86e0", "hat", shade=0.86)
     on_head(m, lathe([(0.0, 0.52), (0.045, 0.52), (0.045, 0.555), (0.018, 0.565), (0.018, 0.70), (0.0, 0.70)], 12), RED)
@@ -140,7 +156,7 @@ def straw(m):
 def chef(m):
     pleats = lambda p: 0.012 * np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 9))
     band = bumpy(turned([(0, 0.0), (0.485, 0.0), (0.465, 0.30), (0, 0.30)], round=0.03), pleats)
-    on_head(m, mesh(band, (-0.6, -0.06, -0.6), (0.6, 0.36, 0.6), 0.05, 0.6), "fbf3e4", "hat", shade=(0.86, 0.98))
+    on_head(m, mesh(band, (-0.6, -0.06, -0.6), (0.6, 0.36, 0.6), 0.040, 0.6), "fbf3e4", "hat", shade=(0.86, 0.98))
     puffs = [ball((np.sin(a) * 0.33, 0.55 + 0.035 * np.sin(a * 3), np.cos(a) * 0.33), (0.27, 0.235, 0.27)) for a in np.linspace(0, 2 * np.pi, 7)[:-1]]
     on_head(m, mesh(join(*puffs, ball((0, 0.66, 0), (0.33, 0.24, 0.33)), k=0.045), (-0.75, 0.2, -0.75), (0.75, 1.0, 0.75), 0.054, 0.7), "fbf3e4", "hat", shade=(0.88, 1.06))
 
@@ -181,8 +197,9 @@ def bunny(m):
         turn = (-6, 0, -13 * side) if side == 1 else (6, 0, 20)
         ear = mesh(carve(ball((0, 0.36, 0), (0.125, 0.40, 0.070)), ball((0, 0.37, 0.085), (0.075, 0.31, 0.05)), k=0.02), (-0.16, -0.06, -0.1), (0.16, 0.8, 0.12), 0.036)
         inner = mesh(ball((0, 0.37, 0.025), (0.082, 0.31, 0.035)), (-0.1, 0.04, -0.02), (0.1, 0.7, 0.08), 0.036)
-        m.add(placed(ear, (side * 0.18, 2.06, -0.02), turn), CREAM, "extra", shade=(0.9, 1.04))
-        m.add(placed(inner, (side * 0.18, 2.06, -0.02), turn), "ff9fb4", line=0)
+        soft = lambda v: np.clip((v[:, 1] - 2.15) / 0.7, 0, 1) ** 1.5 * 0.24
+        m.add(placed(ear, (side * 0.18, 2.06, -0.02), turn), CREAM, "extra", shade=(0.9, 1.04), sway=soft)
+        m.add(placed(inner, (side * 0.18, 2.06, -0.02), turn), "ff9fb4", line=0, sway=soft)
 
 
 @recipe("horns_antenna")
@@ -190,5 +207,5 @@ def antenna(m):
     for side in (-1, 1):
         t = np.linspace(0, 1, 46)
         coil = np.stack([side * (0.14 + 0.20 * t) + 0.030 * np.cos(t * 44), 2.12 + 0.46 * t, 0.03 + 0.030 * np.sin(t * 44)], 1)
-        m.add(tube(coil, [0.013, 0.013], 6), "c9d3e0", line=0.45, shine=0.6)
-        m.add(mesh(ball((side * 0.35, 2.64, 0.03), 0.088), (side * 0.35 - 0.1, 2.54, -0.07), (side * 0.35 + 0.1, 2.74, 0.13), 0.036), RED, "extra", shine=0.8)
+        m.add(tube(coil, [0.013, 0.013], 6), "c9d3e0", line=0.45, shine=0.6, sway=lambda v: np.clip((v[:, 1] - 2.12) / 0.5, 0, 1) ** 1.5 * 0.35)
+        m.add(mesh(ball((side * 0.35, 2.64, 0.03), 0.088), (side * 0.35 - 0.1, 2.54, -0.07), (side * 0.35 + 0.1, 2.74, 0.13), 0.036), RED, "extra", shine=0.8, sway=0.35)

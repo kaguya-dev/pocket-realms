@@ -22,11 +22,30 @@ func _ready() -> void:
 				"s", "l": model[key] = raw.to_vector2_array()
 				"c": model[key] = raw.to_color_array()
 				"b", "i": model[key] = raw.to_int32_array()
-				"w": model[key] = raw.to_float32_array()
+				"w", "o": model[key] = raw.to_float32_array()
+		_simplify(model)
 		out.models[part] = model
 	var error := ResourceSaver.save(out, FOLDER + "parts.res", ResourceSaver.FLAG_COMPRESS)
 	print("packed %d parts: %s" % [out.models.size(), error_string(error)])
 	get_tree().quit(maxi(error, _save_rig()))
+
+## Two lighter triangle lists over the same points, for toys far from the camera.
+func _simplify(model: Dictionary) -> void:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = model.v
+	arrays[Mesh.ARRAY_NORMAL] = model.n
+	arrays[Mesh.ARRAY_INDEX] = model.i
+	var mesh := ImporterMesh.new()
+	mesh.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.generate_lods(45.0, 60.0, [])
+	for level in LookParts.FAR.size():
+		var best: PackedInt32Array = model.i
+		for k in mesh.get_surface_lod_count(0):
+			var fewer := mesh.get_surface_lod_indices(0, k)
+			if mesh.get_surface_lod_size(0, k) <= LookParts.FAR[level] and fewer.size() < best.size():
+				best = fewer
+		model["i%d" % (level + 1)] = best
 
 ## The shared skeleton with its animations, without anybody's clothes.
 func _save_rig() -> int:

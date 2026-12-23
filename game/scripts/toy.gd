@@ -83,6 +83,7 @@ static func look(dyes: PackedColorArray, bend := 1.0, outline := 0.026) -> Shade
 	line.shader = LOOK_OUTLINE
 	line.set_shader_parameter("width", outline)
 	line.set_shader_parameter("bend", bend)
+	line.set_shader_parameter("dyes", dyes)
 	var m := ShaderMaterial.new()
 	m.shader = LOOK
 	m.set_shader_parameter("dyes", dyes)

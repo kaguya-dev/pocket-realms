@@ -86,6 +86,7 @@ func _show_toy(slot: int, loadout: Dictionary) -> void:
 	_stands[slot].add_child(visual)
 	visual.position.y = STAND
 	visual.setup_hero(loadout)
+	visual.life.watch_pointer = true
 	visual.loop("Idle")
 	visual.rotation.y = old.visual.rotation.y if old else cam.facing(spot(slot))
 	_toys[slot] = {"visual": visual, "key": key}

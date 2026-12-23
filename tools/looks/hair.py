@@ -1,4 +1,5 @@
-"""Hair. Every style also gets a "_hat" version that lies flat under a brim."""
+"""Hair. Every style also gets a "_hat" version that lies flat under a brim, and a "_crown" version
+that is gathered inside an open crown."""
 import numpy as np
 from face import MID, reach, skull
 from model import recipe
@@ -32,30 +33,51 @@ def combed(count, deep=0.010, twist=0.0):
     return by
 
 
-def style(name, h=0.042, keep=0.6, low=LOW, high=HIGH):
+def loose(v):
+    """Locks that hang free move a little; hair on the skull does not."""
+    away = np.clip((skull(v) - 0.12) / 0.35, 0, 1)
+    hangs = np.clip((1.25 - v[:, 1]) / 0.5, 0, 1)
+    return 0.30 * np.maximum(away, hangs) ** 1.3
+
+
+def in_crown(p):
+    """The room a crown leaves: a well inside its band, and open space under it."""
+    q = (p - [0, 1.80, 0]) @ euler((-10.2, 0, 0))
+    return np.minimum(np.hypot(q[:, 0], q[:, 2]) - 0.535, q[:, 1] - 0.085)
+
+
+def style(name, h=0.036, keep=0.6, low=LOW, high=HIGH):
     def keep_it(f):
         STYLES[name] = f
         recipe("hair_" + name, f, False, h, keep, low, high)(grown)
         recipe("hair_" + name + "_hat", f, True, h, keep, low, high)(grown)
+        recipe("hair_" + name + "_crown", f, "crown", h, keep, low, high)(grown)
         return f
     return keep_it
 
 
 def grown(m, f, hat, h, keep, low, high):
     shape, *extra = f(hat) if f.__code__.co_argcount else f()
-    if hat:
+    if hat == "crown":
+        shape = both(shape, in_crown, k=0.02)
+        extra = [e for e in extra if e[2] or e[0][0][:, 1].min() > 2.1]
+    elif hat:
         # Nothing above the hat's edge, and thin where the band sits.
         edge = lambda p: p[:, 1] - 1.80 - 0.18 * p[:, 2]
-        near = lambda p: skull(p) - 0.050 - 2.5 * np.maximum(1.62 - p[:, 1], 0)
+        near = lambda p: skull(p) - 0.050 - 3.5 * np.maximum(1.62 - p[:, 1], 0)
+        if f.__name__ != "mohawk":       # a little hairline peeks out under the brim, so nobody looks bald
+            wave = lambda p: 0.030 * np.abs(np.sin(p[:, 0] * 13 + 0.6))
+            peek = both(bumpy(grow(skull, 0.032), wave), lambda p: 1.815 + 0.022 * np.sin(p[:, 0] * 13 + 0.6) - p[:, 1], lambda p: 0.10 - p[:, 2], k=0.015)
+            shape = join(shape, peek, k=0.02)
         shape = both(shape, edge, near, k=0.02)
         extra = [e for e in extra if e[2]]
     v, n, i = mesh(shape, low, high, h, keep)
     if len(v):
         # Darker at the tips and in the grooves, lighter where light would hit the crown.
         bright = np.interp(v[:, 1], [1.0, 1.5, 2.0, 2.3], [0.80, 0.92, 1.0, 1.08]) + 0.05 * n[:, 1]
-        m.add((v, n, i), slot="hair", shade=bright)
+        m.add((v, n, i), slot="hair", shade=bright, sway=loose)
     for piece, look, _ in extra:
-        m.add(piece, **look)
+        m.add(piece, sway=loose, **look)
 
 
 @style("short")
@@ -95,6 +117,15 @@ def long():
     return (join(bumpy(cap, combed(15, 0.008)), *part, *fall, k=0.05),)
 
 
+@style("long_tucked", low=(-0.85, 0.75, -0.85))
+def long_tucked():
+    """Long hair drawn over the shoulders, so there is room for things on the back."""
+    cap = scalp(0.07, 1.96, 1.40, 1.27, 1.45)
+    part = [strand((s * 4, 62, 0.05), (s * 26, 44, 0.075), (s * 46, 22, 0.065), (s * 60, -4, 0.06), (s * 64, -32, 0.08), fat=[0.07, 0.115, 0.11, 0.085, 0.015]) for s in (-1, 1)]
+    front = [lock([(s * 0.44, 1.62, -0.10), (s * 0.50, 1.36, 0.02), (s * 0.43, 1.16, 0.20), (s * 0.33, 0.98, 0.37), (s * 0.30, 0.84, 0.42)], [0.10, 0.135, 0.12, 0.095, 0.015], steps=18) for s in (-1, 1)]
+    return (join(bumpy(cap, combed(15, 0.008)), *part, *front, k=0.05),)
+
+
 def tie(c, r, axis, color="fixed"):
     return (soften_ring(c, r, axis), dict(color="ff6b8a", slot="extra", shade=1.0), True)
 
@@ -105,7 +136,7 @@ def soften_ring(c, r, axis):
 
 @style("ponytail", low=(-0.7, 0.7, -1.2))
 def ponytail(hat):
-    down = 0.33 if hat else 0.0         # tied lower to clear a brim
+    down = 0.33 if hat is True else 0.0         # tied lower to clear a brim
     cap = bumpy(scalp(0.055, 1.95, 1.60, 1.36, 1.55), combed(17, 0.008))
     tail = lock([(0, 1.86 - down, -0.42), (0, 1.90 - down, -0.66), (0, 1.62 - down * 0.8, -0.84), (0, 1.30 - down * 0.6, -0.80), (0, 1.05 - down * 0.5, -0.90)], [0.07, 0.14, 0.175, 0.135, 0.015], steps=18)
     side = [lock([(s * 0.05, 1.80 - down, -0.66), (s * 0.12, 1.5 - down * 0.8, -0.82), (s * 0.09, 1.22 - down * 0.6, -0.80)], [0.08, 0.11, 0.02]) for s in (-1, 1)]
@@ -123,7 +154,7 @@ def bun():
     return join(join(cap, *wisps, k=0.035), knot, k=0.02), (piece, look, False)
 
 
-@style("curly", h=0.046, keep=0.55)
+@style("curly", h=0.042, keep=0.55)
 def curly():
     rng = np.random.default_rng(5)
     balls = []
@@ -136,7 +167,7 @@ def curly():
     return (join(scalp(0.07, 1.95, 1.50, 1.32, 1.52), *balls, k=0.022),)
 
 
-@style("mohawk", high=(0.4, 2.95, 0.72), h=0.04)
+@style("mohawk", high=(0.4, 2.95, 0.72), h=0.036)
 def mohawk():
     shaved = scalp(0.018, 1.96, 1.60, 1.38, 1.56, 0.02)
     spikes = []
@@ -163,7 +194,7 @@ def spiky():
 
 @style("pigtails", low=(-1.05, 0.7, -0.75), high=(1.05, 2.5, 0.72))
 def pigtails(hat):
-    down = 0.26 if hat else 0.0
+    down = 0.32 if hat is True else 0.0
     cap = bumpy(scalp(0.055, 1.96, 1.58, 1.36, 1.53), combed(17, 0.008))
     part = [strand((s * 3, 62, 0.04), (s * 24, 44, 0.07), (s * 46, 24, 0.055), (s * 58, 2, 0.03), fat=[0.06, 0.10, 0.085, 0.015]) for s in (-1, 1)]
     tail = twin(lock([(0.44, 1.80 - down, -0.12 - down * 0.7), (0.68, 1.80 - down, -0.14 - down * 0.7), (0.78, 1.52 - down, -0.12 - down * 0.7), (0.70, 1.24 - down * 0.8, -0.08 - down * 0.7), (0.78, 1.04 - down * 0.7, -0.05 - down * 0.7)], [0.06, 0.125, 0.15, 0.115, 0.012], steps=16))
