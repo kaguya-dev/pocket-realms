@@ -81,6 +81,7 @@ func setup_hero(loadout: Dictionary, bend := 1.0) -> void:
 	toy.mesh = LookParts.mesh(plan.parts, plan.moved)
 	toy.material_override = paint
 	toy.extra_cull_margin = 0.6      # loose cloth and long hats
+	toy.lod_bias = 0.5               # lighter versions from mission distance on
 	_skeleton.add_child(toy)
 	toy.skin = LookBody.skin(look, _skeleton)
 	toy.skeleton = NodePath("..")

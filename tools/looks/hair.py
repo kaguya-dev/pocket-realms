@@ -65,6 +65,10 @@ def grown(m, f, hat, h, keep, low, high):
         # Nothing above the hat's edge, and thin where the band sits.
         edge = lambda p: p[:, 1] - 1.80 - 0.18 * p[:, 2]
         near = lambda p: skull(p) - 0.050 - 3.5 * np.maximum(1.62 - p[:, 1], 0)
+        if f.__name__ != "mohawk":       # a little hairline peeks out under the brim, so nobody looks bald
+            wave = lambda p: 0.030 * np.abs(np.sin(p[:, 0] * 13 + 0.6))
+            peek = both(bumpy(grow(skull, 0.032), wave), lambda p: 1.815 + 0.022 * np.sin(p[:, 0] * 13 + 0.6) - p[:, 1], lambda p: 0.10 - p[:, 2], k=0.015)
+            shape = join(shape, peek, k=0.02)
         shape = both(shape, edge, near, k=0.02)
         extra = [e for e in extra if e[2]]
     v, n, i = mesh(shape, low, high, h, keep)
@@ -132,7 +136,7 @@ def soften_ring(c, r, axis):
 
 @style("ponytail", low=(-0.7, 0.7, -1.2))
 def ponytail(hat):
-    down = 0.33 if hat else 0.0         # tied lower to clear a brim
+    down = 0.33 if hat is True else 0.0         # tied lower to clear a brim
     cap = bumpy(scalp(0.055, 1.95, 1.60, 1.36, 1.55), combed(17, 0.008))
     tail = lock([(0, 1.86 - down, -0.42), (0, 1.90 - down, -0.66), (0, 1.62 - down * 0.8, -0.84), (0, 1.30 - down * 0.6, -0.80), (0, 1.05 - down * 0.5, -0.90)], [0.07, 0.14, 0.175, 0.135, 0.015], steps=18)
     side = [lock([(s * 0.05, 1.80 - down, -0.66), (s * 0.12, 1.5 - down * 0.8, -0.82), (s * 0.09, 1.22 - down * 0.6, -0.80)], [0.08, 0.11, 0.02]) for s in (-1, 1)]
@@ -190,7 +194,7 @@ def spiky():
 
 @style("pigtails", low=(-1.05, 0.7, -0.75), high=(1.05, 2.5, 0.72))
 def pigtails(hat):
-    down = 0.26 if hat else 0.0
+    down = 0.32 if hat is True else 0.0
     cap = bumpy(scalp(0.055, 1.96, 1.58, 1.36, 1.53), combed(17, 0.008))
     part = [strand((s * 3, 62, 0.04), (s * 24, 44, 0.07), (s * 46, 24, 0.055), (s * 58, 2, 0.03), fat=[0.06, 0.10, 0.085, 0.015]) for s in (-1, 1)]
     tail = twin(lock([(0.44, 1.80 - down, -0.12 - down * 0.7), (0.68, 1.80 - down, -0.14 - down * 0.7), (0.78, 1.52 - down, -0.12 - down * 0.7), (0.70, 1.24 - down * 0.8, -0.08 - down * 0.7), (0.78, 1.04 - down * 0.7, -0.05 - down * 0.7)], [0.06, 0.125, 0.15, 0.115, 0.012], steps=16))
