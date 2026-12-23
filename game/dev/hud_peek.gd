@@ -181,6 +181,8 @@ func _perks() -> void:
 func wait(s: float) -> void: await get_tree().create_timer(s).timeout
 
 func shot(suffix := "") -> void:
+	if state in ["win", "lose", "guest", "pause", "map"]:
+		MenuAudit.report(get_tree().root, state + suffix)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.replace(".png", suffix + ".png"))
 

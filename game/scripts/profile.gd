@@ -15,7 +15,8 @@ const WHOLE := ["gold", "xp", "level", "wins", "best", "build"]    # JSON turns 
 
 var account := {}
 var data := {}
-var run := {}      ## what you gained in the current mission: {gold, xp, items: [], consumables: {}, level_before}
+var run := {}      ## what you gained in the current mission: {gold, xp, items: [], consumables: {}, level_before,
+                   ## sold: [items a full bag gave up], seen: the results were on screen}
 var _path := "user://profile.json"
 var _dirty := 0.0
 
@@ -267,7 +268,7 @@ func loadout() -> Dictionary:
 func xp_needed(level: int = data.level) -> int: return 120 + 110 * (level - 1)
 
 func begin_run() -> void:
-	run = {"gold": 0, "xp": 0, "items": [], "consumables": {}, "level_before": data.level}
+	run = {"gold": 0, "xp": 0, "items": [], "consumables": {}, "level_before": data.level, "sold": [], "seen": false}
 
 ## Adds a drop from the host and saves it right away.
 func collect(drop: Dictionary) -> void:
@@ -275,11 +276,11 @@ func collect(drop: Dictionary) -> void:
 	run.gold += drop.gold
 	run.xp += drop.xp
 	for item in drop.items:
-		if data.bag.size() < BAG_SIZE:
-			data.bag.append(item)
-		else:
-			data.gold += Stats.sell_value(item)     # a full bag sells the extra automatically
+		item["new"] = true
+		data.bag.append(item)
 		run.items.append(item)
+		if data.bag.size() > BAG_SIZE:
+			_give_up(_least(item))
 	for id in drop.consumables:
 		run.consumables[id] = run.consumables.get(id, 0) + 1
 		add_consumable(id, 1)
@@ -312,15 +313,92 @@ func buy_mystery_item() -> Dictionary:
 		return {}
 	data.gold -= mystery_price()
 	var item := Loot.item(data.level, 0.1)
+	item["new"] = true
 	data.bag.append(item)
 	save()
 	return item
 
 func sell(uid: String) -> bool:
 	var item := find(uid)
-	if item.is_empty() or is_equipped_anywhere(uid):
+	if item.is_empty() or not _is_free(item):
 		return false
 	data.gold += Stats.sell_value(item)
 	data.bag.erase(item)
 	save()
 	return true
+
+# --- Sorting out the bag -------------------------------------------------------------
+# Items may carry two marks of their own, "keep" and "new". Older saves simply don't have them.
+
+func is_kept(item: Dictionary) -> bool: return item.get("keep", false) == true
+
+func is_new(item: Dictionary) -> bool: return item.get("new", false) == true
+
+## Kept items can't be sold, not one by one and not together.
+func set_keep(uid: String, on: bool) -> void: _mark(uid, "keep", on)
+
+## Takes the "new" mark off.
+func seen(uid: String) -> void:
+	if is_new(find(uid)):
+		_mark(uid, "new", false)
+
+func _mark(uid: String, mark: String, on: bool) -> void:
+	var item := find(uid)
+	if item.is_empty():
+		return
+	if on:
+		item[mark] = true
+	else:
+		item.erase(mark)
+	save()
+
+## How much stronger the chosen build gets with this item: 1.1 is a tenth stronger.
+func gain(item: Dictionary) -> float:
+	var now := loadout()
+	var then := now.duplicate(true)
+	then.equip[GameData.items()[item.id].slot] = item
+	return Stats.score(then) / Stats.score(now)
+
+## Clearly better than what the chosen build wears, or useful in an empty place.
+func better(item: Dictionary) -> bool:
+	var worn := equipped(GameData.items()[item.id].slot)
+	return worn.get("uid", "") != item.uid and gain(item) > (1.001 if worn.is_empty() else 1.05)
+
+## Everything in the bag that is better than what you wear.
+func stronger() -> Array: return data.bag.filter(better)
+
+func _is_free(item: Dictionary) -> bool: return not is_kept(item) and not is_equipped_anywhere(item.uid)
+
+## What can go in one sweep, up to a rarity: nothing kept, nothing any build wears, nothing better.
+func sellable(max_rarity := 1) -> Array:
+	return data.bag.filter(func(item): return item.rarity <= max_rarity and _is_free(item) and not better(item))
+
+## Sells those of these items that sellable() allows. Returns the gold.
+func sell_many(uids: Array) -> int:
+	var going := {}
+	var gold := 0
+	for item in sellable(3):
+		if item.uid in uids:
+			going[item.uid] = true
+			gold += Stats.sell_value(item)
+	if going.is_empty():
+		return 0
+	data.bag = data.bag.filter(func(item): return not going.has(item.uid))
+	data.gold += gold
+	save()
+	return gold
+
+## What a full bag gives up for `fresh_one`: the cheapest free thing that isn't better, or else the
+## cheapest free thing. When everything is kept or worn, only the new one is left to sell.
+func _least(fresh_one: Dictionary) -> Dictionary:
+	var free: Array = data.bag.filter(_is_free)
+	free.sort_custom(func(a, b): return Stats.sell_value(a) < Stats.sell_value(b))
+	for item in free:
+		if not better(item):
+			return item
+	return free[0] if free else fresh_one
+
+func _give_up(item: Dictionary) -> void:
+	data.bag = data.bag.filter(func(other): return other.uid != item.uid)
+	data.gold += Stats.sell_value(item)
+	run.sold.append(item)

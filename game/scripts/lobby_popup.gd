@@ -4,8 +4,10 @@ extends Control
 
 signal closed
 
-var body := LobbyKit.column(14)      ## put your content here
+var body := LobbyKit.column(14)      ## put your content here; it scrolls when the screen is too short
+var bar := LobbyKit.row(12)          ## the buttons under it
 var card: PanelContainer
+var _window := ScrollContainer.new()
 var _behind: Control
 var _had_focus: Control
 
@@ -29,7 +31,29 @@ func _init(heading: String, width := 460.0, color := LobbyKit.OAK) -> void:
 	var sheet := LobbyKit.paper(LobbyKit.PAPER, 20)
 	sheet.custom_minimum_size.x = width
 	stack.add_child(sheet)
-	sheet.add_child(body)
+	var inside := LobbyKit.column(14)
+	sheet.add_child(inside)
+	_window.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_window.follow_focus = true
+	inside.add_child(_window)
+	LobbyKit.grow(body)
+	_window.add_child(body)
+	inside.add_child(bar)
+	bar.visible = false
+	body.minimum_size_changed.connect(_fit)
+	card.minimum_size_changed.connect(_fit)
+	resized.connect(_fit)
+
+## As tall as its content, or as the screen allows.
+func _fit() -> void:
+	if not is_inside_tree():
+		return
+	var need := body.get_combined_minimum_size().y
+	var rest := card.get_combined_minimum_size().y - _window.get_combined_minimum_size().y
+	var tall := minf(need, maxf(size.y - rest - 16.0, 80.0))
+	_window.clip_contents = tall < need      # rays and focus rings may reach outside when all of it fits
+	if not is_equal_approx(_window.custom_minimum_size.y, tall):
+		_window.custom_minimum_size.y = tall
 
 ## Opens over `behind`, which can't be focused until the popup closes.
 func open(root: Control, behind: Control) -> void:
@@ -37,6 +61,7 @@ func open(root: Control, behind: Control) -> void:
 	_had_focus = root.get_viewport().gui_get_focus_owner()
 	_behind.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	root.add_child(self)
+	_fit()
 	UiKit.pop_in(card)
 
 func close() -> void:
@@ -48,19 +73,34 @@ func close() -> void:
 	closed.emit()
 	queue_free()
 
-## Buttons side by side: [[text, color, sound, action], ...]. The first one gets the focus.
-func buttons(list: Array) -> void:
-	var line := LobbyKit.row(12)
-	body.add_child(line)
+## Buttons side by side: [[text, color, sound, action], ...], in any order. The coral or teal one goes
+## to the right. The focus starts on it, unless it is coral: then on the safe answer.
+## Returns the buttons in the order of the list.
+func buttons(list: Array) -> Array[Button]:
+	var made: Array[Button] = []
+	var risky := list.any(func(entry): return entry[1] == UiKit.CORAL)
+	var main: Button
+	bar.visible = true
 	for entry in list:
-		var b := LobbyKit.button(entry[0], entry[1], 24, entry[2])
+		var color: Color = UiKit.SAND if risky and entry[1] == UiKit.TEAL else entry[1]
+		var b := LobbyKit.button(entry[0], color, 24, entry[2])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size.y = 58
+		b.custom_minimum_size.y = LobbyKit.tap(58)
+		if color in [UiKit.CORAL, UiKit.TEAL]:
+			main = b
 		b.pressed.connect(func():
 			close()
 			if entry[3] is Callable:
 				entry[3].call())
-		line.add_child(b)
-	line.get_child(0).ready.connect(func(): line.get_child(0).grab_focus(true), CONNECT_DEFERRED)
+		bar.add_child(b)
+		made.append(b)
+	if main:
+		bar.move_child(main, -1)
+	var first: Button = bar.get_child(0) if risky or main == null else main
+	if first.is_node_ready():
+		first.grab_focus.call_deferred(true)
+	else:
+		first.ready.connect(func(): first.grab_focus(true), CONNECT_DEFERRED)
+	return made
 
 static func settings() -> LobbyPopup: return SettingsPopup.new()

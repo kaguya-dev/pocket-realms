@@ -75,6 +75,7 @@ func _profile_rules() -> void:
 	for i in 80:
 		Profile.collect({"gold": 0, "xp": 0, "items": [Loot.item(3)], "consumables": []})
 	ok(Profile.data.bag.size() == Profile.BAG_SIZE, "a full bag turns extras into gold")
+	_bag_rules()
 	Profile.delete_character(0)
 	ok(Profile.data.name == "Bia" and Profile.characters()[0] == null, "deleting one leaves the others")
 	_old_save()
@@ -90,6 +91,51 @@ func _profile_rules() -> void:
 	ok(junk.look == Loadout.default_look() and junk.equip.weapon.id == "tin_sword" and junk.equip.charm.affixes[0].value < 1.0, "bad data from the network is cleaned")
 	ok(junk["class"] == "guard" and junk.talents.might == 2 and not junk.talents.has("piercing"), "cheated perks are cut to the level")
 	ok(Stats.compute(Loadout.clean({})).max_hp == 125.0, "an empty loadout still works")
+
+## Keeping, selling together, and what a full bag gives up.
+func _bag_rules() -> void:
+	Profile.use_character(0)
+	var d: Dictionary = Profile.data
+	Profile.begin_run()
+	d.bag = d.bag.filter(func(i): return Profile.is_equipped_anywhere(i.uid))
+	var worn: Array = d.bag.map(func(i): return i.uid)
+	while d.bag.size() < Profile.BAG_SIZE:
+		d.bag.append(Loot.make("tiny_top", 1, 2))
+	var weakest := Loot.make("tin_sword", 0, 1)
+	d.bag[-1] = weakest
+	var prize := Loot.make("ruler_greatsword", 3, 9)
+	var gold: int = d.gold
+	Profile.collect({"gold": 0, "xp": 0, "items": [prize], "consumables": []})
+	ok(not Profile.find(prize.uid).is_empty() and Profile.find(weakest.uid).is_empty() and d.bag.size() == Profile.BAG_SIZE, "a full bag keeps a better new item and gives up the weakest")
+	ok(d.gold == gold + Stats.sell_value(weakest) and Profile.run.sold.map(func(i): return i.uid) == [weakest.uid], "you get its gold and are told about it")
+	ok(Profile.better(prize) and Profile.stronger().has(prize) and Profile.is_new(prize), "the new item is marked stronger and new")
+	var cheap := Loot.make("tin_sword", 0, 1)
+	d.bag[-2] = cheap
+	Profile.set_keep(cheap.uid, true)
+	ok(not Profile.sell(cheap.uid), "a kept item can't be sold")
+	Profile.collect({"gold": 0, "xp": 0, "items": [Loot.make("tin_sword", 2, 9)], "consumables": []})
+	ok(not Profile.find(cheap.uid).is_empty(), "a full bag never gives up a kept item")
+	gold = d.gold
+	var before: Array = d.bag.duplicate()
+	var got := Profile.sell_many(before.map(func(i): return i.uid))
+	var gone: Array = before.filter(func(i): return Profile.find(i.uid).is_empty())
+	ok(got > 0 and d.gold == gold + got and got == gone.reduce(func(sum, i): return sum + Stats.sell_value(i), 0), "selling together pays what the items are worth")
+	ok(not Profile.find(cheap.uid).is_empty() and not Profile.find(prize.uid).is_empty() and worn.all(func(uid): return not Profile.find(uid).is_empty()), "it leaves kept, worn and better items alone")
+	ok(Profile.sell_many([cheap.uid, prize.uid, "nonsense"]) == 0, "even when asked for exactly those")
+	Profile.flush()
+	Profile._load()
+	ok(Profile.is_kept(Profile.find(cheap.uid)) and Profile.is_new(Profile.find(prize.uid)), "the marks survive a restart")
+	Profile.seen(prize.uid)
+	Profile.set_keep(cheap.uid, false)
+	ok(not Profile.find(prize.uid).has("new") and not Profile.find(cheap.uid).has("keep") and Profile.sell(cheap.uid), "and can be taken off")
+	var sent := Loadout.clean({"equip": {"weapon": prize.merged({"keep": true})}})
+	ok(not sent.equip.weapon.has("keep") and not sent.equip.weapon.has("new"), "friends never see the marks")
+	d = Profile.data
+	d.bag = d.bag.filter(func(i): return Profile.is_equipped_anywhere(i.uid))
+	while d.bag.size() < Profile.BAG_SIZE:
+		d.bag.append(Loot.make("tin_sword", 0, 1).merged({"keep": true}))
+	Profile.collect({"gold": 0, "xp": 0, "items": [Loot.make("tin_sword", 0, 1)], "consumables": []})
+	ok(d.bag.size() == Profile.BAG_SIZE and d.bag.all(func(i): return Profile.is_kept(i) or Profile.is_equipped_anywhere(i.uid)), "with everything kept, the new item is sold")
 
 ## A save exactly as version 0.2.0 wrote it.
 func _old_save() -> void:
@@ -110,6 +156,12 @@ func _old_save() -> void:
 	ok(Profile.data["class"] == "puppet" and not Profile.needs_class() and Profile.data.gold == 635, "the converted save loads again")
 	Profile.choose_class("guard")
 	ok(Profile.data["class"] == "puppet", "a class is permanent")
+	# A save as 0.3.0 wrote it, from before items could be kept: loading and saving changes nothing.
+	Profile.flush()
+	var file_before: Variant = JSON.parse_string(FileAccess.get_file_as_string(Profile._path))
+	Profile._load()
+	Profile.save(true)
+	ok(JSON.parse_string(FileAccess.get_file_as_string(Profile._path)) == file_before and not "keep" in FileAccess.get_file_as_string(Profile._path), "a 0.3.0 save loads and saves unchanged")
 
 func _write(text: String) -> void:
 	var file := FileAccess.open(Profile._path, FileAccess.WRITE)

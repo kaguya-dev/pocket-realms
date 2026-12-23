@@ -25,6 +25,7 @@ var _boss := HudBoss.new()
 var _down := HudDown.new()
 var _pointers: HudPointers
 var _items_shown := 0
+var _bag_told := false
 var _results: HudResults
 var _ultimate: HudUltimate
 var _mini: HudMiniMap
@@ -219,6 +220,9 @@ func _process(delta: float) -> void:
 	while _items_shown < Profile.run.items.size():
 		_show_card(Profile.run.items[_items_shown])
 		_items_shown += 1
+	if not _bag_told and Profile.run.sold:
+		_bag_told = true
+		toast("Your bag is full. The least useful things turn into gold.")
 
 ## Twice a second is plenty for rooms; the maps move the players themselves.
 func _refresh_map(delta: float) -> void:
