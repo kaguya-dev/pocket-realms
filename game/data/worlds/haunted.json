@@ -1,7 +1,7 @@
 {
 	"name": "Haunted Hollow",
-	"text": "PLACEHOLDER",
-	"boss": "boss",
+	"text": "Cross the spooky hollow, find Count Cobweb and cut his strings.",
+	"boss": "h_count",
 	"music": "forest",
 	"boss_music": "boss",
 	"accent": "7fc646",
@@ -22,10 +22,10 @@
 		"side": "Treasure Nook"
 	},
 	"kinds": {
-		"m": "minion",
-		"r": "rogue",
-		"d": "mage",
-		"w": "warrior"
+		"m": "h_ghost",
+		"r": "h_jack",
+		"d": "h_witch",
+		"w": "h_bear"
 	},
 	"landmarks": {
 		"windmill": {
@@ -208,7 +208,119 @@
 	"scripts": {
 		"dressing": "res://scripts/haunted_dressing.gd",
 		"sky": "res://scripts/haunted_sky.gd",
-		"twist": ""
+		"twist": "res://scripts/haunted_twist.gd"
 	},
-	"foes": {}
+	"foes": {
+		"h_ghost": {
+			"name": "Bedsheet",
+			"scene": "res://assets/enemies/Skeleton_Minion.glb",
+			"hp": 34,
+			"damage": 8,
+			"speed": 4.2,
+			"knockback": 1.0,
+			"gold": [
+				1,
+				4
+			],
+			"xp": 6,
+			"item_chance": 0.03,
+			"consumable_chance": 0.04,
+			"script": "res://scripts/haunted_ghost.gd",
+			"look": {
+				"size": 0.95,
+				"key": "ff7eb0",
+				"cloth": "9a5cf0"
+			},
+			"dress": "res://scripts/haunted_ghost_look.gd"
+		},
+		"h_jack": {
+			"name": "Jack Lantern",
+			"scene": "res://assets/enemies/Skeleton_Rogue.glb",
+			"hp": 28,
+			"damage": 9,
+			"speed": 5.4,
+			"knockback": 1.1,
+			"gold": [
+				2,
+				5
+			],
+			"xp": 8,
+			"item_chance": 0.05,
+			"consumable_chance": 0.05,
+			"script": "res://scripts/haunted_jack.gd",
+			"look": {
+				"size": 0.95,
+				"key": "ffd23f",
+				"cloth": "9a5cf0"
+			},
+			"dress": "res://scripts/haunted_jack_look.gd"
+		},
+		"h_witch": {
+			"name": "Sweetwitch",
+			"scene": "res://assets/enemies/Skeleton_Mage.glb",
+			"hp": 30,
+			"damage": 10,
+			"speed": 3.2,
+			"knockback": 1.2,
+			"gold": [
+				3,
+				6
+			],
+			"xp": 10,
+			"item_chance": 0.06,
+			"consumable_chance": 0.08,
+			"script": "res://scripts/haunted_witch.gd",
+			"look": {
+				"size": 1.0,
+				"key": "b9e35a",
+				"cloth": "9a5cf0"
+			},
+			"dress": "res://scripts/haunted_witch_look.gd"
+		},
+		"h_bear": {
+			"name": "Mummy Bear",
+			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
+			"hp": 130,
+			"damage": 18,
+			"speed": 2.9,
+			"knockback": 0.35,
+			"gold": [
+				8,
+				14
+			],
+			"xp": 24,
+			"item_chance": 0.22,
+			"consumable_chance": 0.15,
+			"script": "res://scripts/haunted_bear.gd",
+			"look": {
+				"size": 1.5,
+				"key": "5fd0e8",
+				"cloth": "9a5cf0"
+			},
+			"dress": "res://scripts/haunted_bear_look.gd"
+		},
+		"h_count": {
+			"name": "Count Cobweb",
+			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
+			"hp": 2200,
+			"damage": 20,
+			"speed": 3.0,
+			"knockback": 0.0,
+			"gold": [
+				70,
+				100
+			],
+			"xp": 150,
+			"item_chance": 0,
+			"consumable_chance": 1,
+			"sure_items": 2,
+			"script": "res://scripts/haunted_count.gd",
+			"look": {
+				"size": 2.05,
+				"key": "ffc53d",
+				"cloth": "9a5cf0"
+			},
+			"dress": "res://scripts/haunted_count_look.gd"
+		}
+	}
 }
