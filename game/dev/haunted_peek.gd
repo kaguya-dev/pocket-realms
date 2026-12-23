@@ -1,6 +1,7 @@
 extends Node
 ## Development only: pictures of Haunted Hollow's enemies, its boss and its twist.
 ##   tools/peek res://dev/haunted_peek.tscn -- --autopilot=none --port=N --world=haunted --out=/abs/dir --what=close|play|boss|twist [--moves=cape,bats,drop,web,mirror,tangle,die]
+## What a guest sees: --what=host headless and --what=guest in a window, both on the same --port.
 var out := ""
 var what := "close"
 var moves: Array = []             ## --moves=cape,web: only these of the boss
@@ -14,17 +15,26 @@ func _ready() -> void:
 		if arg.begins_with("--moves="): moves = Array(arg.get_slice("=", 1).split(","))
 	await get_tree().process_frame
 	get_tree().current_scene = null
-	Net.host()
-	await wait(0.4)
-	Net.start_mission(0)
+	if what == "guest":
+		Net.join("127.0.0.1")
+	else:
+		Net.host()
+		await wait(0.4)
+		while what == "host" and Net.players.size() < 2:
+			await wait(0.2)
+		await wait(0.5)
+		Net.start_mission(0)
 	while Net.world == null:
 		await get_tree().process_frame
 	world = Net.world
 	world.mission._running = false
+	if what == "guest":
+		await _guest()
+		return
 	await wait(2.0)
 	world.sheets[1].safe_until = INF
 	var plan: LevelPlan = world.realm.plan
-	home = plan.boss_spot if what == "boss" else plan.islands[1].center
+	home = plan.boss_spot if what in ["boss", "host"] else plan.islands[1].center
 	world.local_player().global_position = home + Vector3(0, 0.1, 5)
 	world.camera.snap()
 	await call("_" + what)
@@ -128,3 +138,37 @@ func _twist() -> void:
 	await shot("twist_3")
 	await wait(10.5)
 	await shot("twist_4")
+
+## Every foe and boss move, for a guest to look at.
+func _host() -> void:
+	for sheet in world.sheets.values(): sheet.safe_until = INF
+	for kind in world.realm.plan.world.kinds.values():
+		world.spawn_enemy(kind, home + Vector3(randf_range(-6, 6), 0.1, -4))
+	world.twist._wait = 1.0
+	await wait(6.0)
+	for foe in world.enemies.values(): world.host_strike(foe, 1e6, 1, Vector3.ZERO)
+	await wait(1.5)
+	var boss = world.spawn_enemy(world.realm.plan.world.boss, home)
+	await wait(4.2)
+	for move in ["mirror", "drop", "tangle"]:
+		boss.phase = 1
+		boss._drop_plan()
+		boss._rest = 1e6
+		boss._choose_target()
+		boss.call("_do_" + move)
+		await wait(6.5 if move == "mirror" else 5.0)
+	boss._safe = false
+	boss.phase = 2
+	boss.host_damage(1e6, Vector3.ZERO)
+	await wait(4.0)
+
+func _guest() -> void:
+	var i := 0
+	while is_instance_valid(world) and Net.world == world and i < 64:
+		if world.realm and world.local_player():
+			world.local_player().global_position = world.realm.plan.boss_spot + Vector3(1, 0.1, 6)
+		await wait(0.55)
+		if is_instance_valid(world):
+			await shot("guest_%02d" % i)
+		i += 1
+	get_tree().quit()
