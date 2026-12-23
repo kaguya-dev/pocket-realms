@@ -239,6 +239,7 @@ func _menus() -> void:
 		await wait(2.0)
 		menu = get_tree().current_scene
 	await shot("menu")
+	MenuAudit.report(menu, "title")
 	menu._open_settings()
 	await wait(0.6)
 	var sign: SettingsPopup = menu._popup
@@ -260,6 +261,22 @@ func _menus() -> void:
 	await wait(0.6)
 	var lift_by: float = _touch_menus().lift_for(menu._ip_box, 380.0)
 	check(menu._ip_box.get_global_rect().end.y - lift_by <= menu._root.size.y - 380.0, "a text field can rise above the keyboard (by %d)" % lift_by)
+	await _typing(menu, "address")
+	MenuAudit.report(menu, "address")
+	await shot("address")
+	menu._step_back()
+	await wait(0.4)
+	MenuAudit.report(menu, "parties")
+	menu._step_back()
+	menu.open_shelf()
+	await wait(1.5)
+	menu._shelf._open_create(0, null)
+	await wait(1.0)
+	menu._shelf._create._next()
+	await wait(0.8)
+	await _typing(menu._shelf, "a new toy's name")
+	await shot("create")
+	menu._shelf.queue_free()
 	for i in 50:
 		Profile.data.bag.append(Loot.make(GameData.items().keys()[i % 19], i % 4, 3))
 	Net.host()
@@ -272,7 +289,22 @@ func _menus() -> void:
 		check(lobby.page == page, "a tap opens " + page)
 		await shot("lobby_" + page)
 		if page == "gear": await _bag(lobby)
+		else: await _typing(lobby, "a build's name")
 	Net.leave()
+
+## With --keyboard=500 every field that takes letters must stay in sight.
+func _typing(where: Node, what: String) -> void:
+	var tall := Handheld.keyboard(get_window())
+	for field: LineEdit in where.find_children("*", "LineEdit", true, false):
+		if tall == 0.0 or not field.is_visible_in_tree():
+			continue
+		field.grab_focus()
+		await wait(0.4)
+		var end := (field.get_global_transform_with_canvas() * Vector2(0, field.size.y)).y
+		check(end <= get_viewport().get_visible_rect().size.y - tall, "%s stays above the keyboard" % what)
+		await shot("typing_" + what.replace(" ", "_").replace("'", ""))
+		field.release_focus()
+		await wait(0.2)
 
 func _bag(lobby: Node) -> void:
 	var scroll: ScrollContainer = lobby._pages.gear._scroll

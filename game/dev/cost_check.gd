@@ -4,12 +4,17 @@ extends Node
 ## Prints the middle value of many frames. Counts are exact; times depend on what else the PC is doing.
 const PRESETS := ["low", "medium", "high"]
 var _out := ""
+var _ticks: Array[float] = []        ## the same for every _physics_process()
 var _scripts := 0.0          ## how long every _process() of the last frame took together, in ms
 
 ## Runs before or after every other node.
 class Edge extends Node:
 	var act: Callable
 	func _process(_delta: float) -> void: act.call()
+
+class Tick extends Edge:
+	func _process(_delta: float) -> void: pass
+	func _physics_process(_delta: float) -> void: act.call()
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -18,6 +23,12 @@ func _ready() -> void:
 	for edge in [[-1000000, func(): from[0] = Time.get_ticks_usec()], [1000000, func(): _scripts = (Time.get_ticks_usec() - from[0]) / 1000.0]]:
 		var node := Edge.new()
 		node.process_priority = edge[0]
+		node.process_mode = PROCESS_MODE_ALWAYS
+		node.act = edge[1]
+		add_child(node)
+	for edge in [[-1000000, func(): from[0] = Time.get_ticks_usec()], [1000000, func(): _ticks.append((Time.get_ticks_usec() - from[0]) / 1000.0)]]:
+		var node := Tick.new()
+		node.process_physics_priority = edge[0]
 		node.process_mode = PROCESS_MODE_ALWAYS
 		node.act = edge[1]
 		add_child(node)
@@ -69,13 +80,14 @@ func measure(place: String, presets: Array) -> void:
 		Settings.set_value("preset", preset)
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		await wait(0.5)
+		_ticks.clear()
 		var rows := {}
 		var view := get_viewport().get_viewport_rid()
 		for i in 60:
 			await RenderingServer.frame_post_draw
 			var now := {"gpu": RenderingServer.viewport_get_measured_render_time_gpu(view),
 				"draw_cpu": RenderingServer.viewport_get_measured_render_time_cpu(view) + RenderingServer.get_frame_setup_time_cpu(),
-				"script": _scripts, "physics": Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0}
+				"script": _scripts}
 			for part in [["seen", RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE], ["shadow", RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW], ["flat", RenderingServer.VIEWPORT_RENDER_INFO_TYPE_CANVAS]]:
 				now[part[0]] = RenderingServer.viewport_get_render_info(view, part[1], RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 				now[part[0] + "_ktris"] = RenderingServer.viewport_get_render_info(view, part[1], RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000.0
@@ -86,6 +98,8 @@ func measure(place: String, presets: Array) -> void:
 		for key in rows:
 			rows[key].sort()
 			text += " %s=%s" % [key, snappedf(rows[key][30], 0.01 if key == "script" else 0.1)]
+		_ticks.sort()
+		if _ticks: text += " tick=%.2f" % _ticks[_ticks.size() / 2]
 		text += " gpu_best=%.1f" % rows.gpu[3]
 		print(text, " vram=%d" % _mb(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)))
 		if _out: get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [_out, place, preset])

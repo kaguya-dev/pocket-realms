@@ -369,6 +369,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_popup.close()
 		elif _join_page.visible:
 			_step_back()
+		elif Handheld.is_phone() and event is InputEventAction:      # Android's back, with nothing left to close
+			get_tree().quit()
 
 func show_join(on: bool) -> void:
 	_main_page.visible = not on

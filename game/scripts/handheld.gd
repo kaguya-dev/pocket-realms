@@ -31,6 +31,13 @@ static func safe_margins(window: Window) -> Vector4:
 	px = px.max(Vector4.ZERO)
 	return px / units(window)
 
+## How much of the screen the on-screen keyboard covers, in interface units. Tests fake one with --keyboard=500.
+static func keyboard(window: Window) -> float:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--keyboard="):
+			return float(arg.get_slice("=", 1)) / units(window)
+	return DisplayServer.virtual_keyboard_get_height() / units(window) if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) else 0.0
+
 ## Screen pixels per interface unit.
 static func units(window: Window) -> float:
 	return maxf(window.size.x / maxf(window.get_visible_rect().size.x, 1.0), 0.01)

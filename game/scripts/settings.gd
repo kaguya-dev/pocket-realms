@@ -13,20 +13,25 @@ const PRESETS := {
 	"medium": {"scale": 1.0, "shadows": 1, "smoothing": 1, "blur": false, "scenery": 0.65, "effects": 1.0},
 	"high": {"scale": 1.0, "shadows": 2, "smoothing": 3, "blur": true, "scenery": 1.0, "effects": 1.0},
 }
-## A phone packs so many pixels that nobody sees the difference, but its graphics chip does.
-const PHONE_SCALE := {"low": 0.6, "medium": 0.75, "high": 1.0}
+## What the presets mean on a phone, where it differs. It packs so many pixels that nobody sees
+## the difference, but its graphics chip and its battery do.
+const ON_PHONE := {"low": {"scale": 0.6}, "medium": {"scale": 0.75}, "high": {"scale": 0.9, "smoothing": 2, "blur": false}}
 ## Allowed values: a list to pick from, or [lowest, highest] for the RANGES.
 const CHOICES := {"preset": ["low", "medium", "high", "custom"], "shadows": [0, 1, 2], "smoothing": [0, 1, 2, 3],
 	"fps_limit": [0, 30, 60, 120, 144, -1], "language": ["en", "pt_BR"], "world": GameData.WORLDS,
 	"pointer_size": ["small", "normal", "large"]}      ## fps_limit: 0 = like the screen, -1 = none
 const RANGES := {"scale": [0.5, 1.0], "scenery": [0.0, 1.0], "effects": [0.25, 1.0], "music": [0.0, 1.0], "sfx": [0.0, 1.0]}
 const BACKGROUND_FPS := 60
+const RESTING_FPS := 30      ## a phone lying in the menus, to save its battery
+const RESTS_AFTER := 5.0     ## seconds without a touch
 const UI_SIZES := {"normal": 1.0, "large": 1.25}      ## "ui_size": how big menus and letters are
 
 var _data := {}
 var _keep := true            ## false for test players: they use the defaults and never write
 var _dirty := 0.0            ## seconds until the file is written; 0 = nothing to write
 var _hidden := false         ## another window is in front
+var _resting := false
+var _untouched := 0.0        ## seconds
 var _counter: Label
 var _plants: Array[WeakRef] = []     ## grass and flowers of the scenes that are open
 
@@ -81,8 +86,8 @@ func _defaults() -> Dictionary:
 
 func _preset(id: String) -> Dictionary:
 	var out: Dictionary = PRESETS.get(id, {}).duplicate()
-	if Handheld.is_phone() and PHONE_SCALE.has(id):
-		out.scale = PHONE_SCALE[id]
+	if Handheld.is_phone():
+		out.merge(ON_PHONE.get(id, {}), true)
 	return out
 
 ## A guess from the graphics chip's kind and name; the player can always change it.
@@ -145,11 +150,23 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED and _dirty > 0.0:      # Android may never come back
 		save()
 
+func _input(_event: InputEvent) -> void:
+	_untouched = 0.0
+	_rest(false)
+
+func _rest(on: bool) -> void:
+	if on != _resting:
+		_resting = on
+		_apply_pace()
+
 func _process(delta: float) -> void:
 	if _dirty > 0.0:
 		_dirty -= delta
 		if _dirty <= 0.0:
 			save()
+	if Handheld.is_phone():
+		_untouched += delta
+		_rest(_untouched > RESTS_AFTER and Net.phase != "mission")
 	if _counter:
 		_counter.text = str(roundi(Engine.get_frames_per_second()))
 
@@ -180,7 +197,8 @@ func _apply_picture() -> void:
 	root.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][_data.smoothing]
 	root.msaa_2d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][_data.smoothing]
 	root.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if _data.smoothing == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
-	RenderingServer.directional_shadow_atlas_set_size(4096 if _data.shadows == 2 else 2048, true)
+	root.mesh_lod_threshold = {"low": 2.0, "medium": 1.5, "high": 1.0}.get(_data.preset, 2.0 if Handheld.is_phone() else 1.0)      # how soon models get simpler, in pixels
+	RenderingServer.directional_shadow_atlas_set_size([256, 2048, 4096][_data.shadows], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if _data.shadows == 2 else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 
 ## The frame rate. Desktops slow hidden windows down to about 1 frame per second through V-Sync,
@@ -192,6 +210,8 @@ func _apply_pace() -> void:
 	var screen := roundi(DisplayServer.screen_get_refresh_rate()) if DisplayServer.get_name() != "headless" else 0
 	if _hidden:
 		Engine.max_fps = BACKGROUND_FPS if Net.is_host() or limit <= 0 else mini(limit, BACKGROUND_FPS)
+	elif _resting:
+		Engine.max_fps = RESTING_FPS
 	elif limit > 0:
 		# V-Sync alone already holds the pace of the screen; a second limit beside it would stutter.
 		Engine.max_fps = 0 if vsync and screen > 0 and limit >= screen else limit

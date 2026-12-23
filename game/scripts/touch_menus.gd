@@ -82,7 +82,7 @@ func _hide_hint() -> void:
 
 ## Moves the whole menu up while the keyboard would cover the field being typed in.
 func _lift_field() -> void:
-	var tall := DisplayServer.virtual_keyboard_get_height() / Handheld.units(get_window()) if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) else 0.0
+	var tall := Handheld.keyboard(get_window())
 	var field := get_viewport().gui_get_focus_owner() as LineEdit
 	var need := lift_for(field, tall) if field and tall > 0.0 else 0.0
 	var layer: CanvasLayer = field.get_canvas_layer_node() if field else null
