@@ -1,70 +1,102 @@
 class_name LobbyPlay
 extends LobbyPage
-## Mission card: how hard, who is ready, and the big start button.
+## Where to go: the shelf of snow globes, how hard, and the big start button.
 
 const WORDS := ["Gentle toys. Lovely for a first trip.", "A fair fight with a few surprises.", "Bring a build you trust.",
 	"Stick together, or else.", "Every spring wound far too tight."]
 
-var _rows: Array[Button] = []
-var _host_part := LobbyKit.column(7)
-var _guest_part := LobbyKit.column(6)
-var _guest_word: Label
+var _heading: Label
+var _globes := {}              ## world id -> LobbyGlobeButton
+var _name: Label
+var _about: Label
+var _level: Label
+var _stars: Array[LobbyGlyph] = []
+var _easier: Button
+var _harder: Button
 var _hint: Label
 var _big: Button
 var _warned := false
 
 func build_page() -> void:
-	var stack := LobbyKit.column(10)
+	var stack := LobbyKit.column(7)
 	tray.add_child(stack)
-	var note := LobbyKit.paper(LobbyKit.PAPER, 12)
-	stack.add_child(note)
-	var lines := LobbyKit.column(0)
-	note.add_child(lines)
-	lines.add_child(LobbyKit.title("The Floating Forest", 28))
-	lines.add_child(LobbyKit.trimmed(UiKit.label("Find and beat The Grand Winder.", 17, UiKit.MUTED)))
-
-	stack.add_child(_host_part)
-	for i in GameData.DIFFICULTIES.size():
-		var b := LobbyKit.button("", UiKit.SAND, 22)
-		b.custom_minimum_size.y = 48
-		b.pressed.connect(func(): lobby.choose_difficulty(i))
-		var line := LobbyKit.row(3)
-		line.add_child(LobbyKit.title(GameData.DIFFICULTIES[i], 22))
-		line.add_child(LobbyKit.space())
-		var tip := UiKit.label("Fits you", 16, LobbyKit.GOOD.darkened(0.35))
-		tip.name = "Tip"
-		line.add_child(tip)
-		var gap := Control.new()
-		gap.custom_minimum_size.x = 6
-		line.add_child(gap)
-		for k in 5:
-			line.add_child(LobbyGlyph.new("star", 18, UiKit.INK if k <= i else Color(UiKit.INK, 0.18)))
-		LobbyKit.fill(b, line, Vector4(16, 4, 14, 9))
-		_host_part.add_child(b)
-		_rows.append(b)
-
-	stack.add_child(_guest_part)
-	var told := LobbyKit.paper(Color("ffe39a"), 16)
-	_guest_part.add_child(told)
-	var words := LobbyKit.column(2)
-	told.add_child(words)
-	_guest_word = LobbyKit.wrapped(LobbyKit.title("", 26))
-	words.add_child(_guest_word)
-
-	_hint = LobbyKit.wrapped(UiKit.label("", 18, UiKit.CREAM))
-	_hint.custom_minimum_size.y = 48
+	_heading = heading("", 22)
+	_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	stack.add_child(_heading)
+	stack.add_child(_shelf())
+	var words := LobbyKit.column(0)
+	stack.add_child(words)
+	_name = UiKit.sign_text("", 28, UiKit.GOLD)
+	_about = LobbyKit.wrapped(UiKit.label("", 17, UiKit.CREAM))
+	_about.custom_minimum_size.y = 44
+	for l: Label in [_name, _about]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		words.add_child(l)
+	stack.add_child(LobbyKit.space())
+	stack.add_child(_difficulty())
+	_hint = LobbyKit.wrapped(UiKit.label("", 17, UiKit.CREAM))
+	_hint.custom_minimum_size.y = 44
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(_hint)
-	_hint.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stack.add_child(LobbyKit.space())
 	_big = LobbyKit.button("Start", UiKit.CORAL, 40)
-	_big.custom_minimum_size.y = 80
+	_big.custom_minimum_size.y = 74
 	_big.pressed.connect(_pressed)
 	stack.add_child(_big)
+
+func _shelf() -> Control:
+	var shelf := LobbyKit.column(-7)
+	var line := LobbyKit.row(0)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	shelf.add_child(line)
+	for id in GameData.WORLDS:
+		var globe := LobbyGlobeButton.new(id)
+		globe.pressed.connect(func(): lobby.choose_world(id))
+		line.add_child(globe)
+		_globes[id] = globe
+	var plank := PanelContainer.new()
+	plank.add_theme_stylebox_override("panel", UiKit.block(LobbyKit.OAK, 7, 0, 7))
+	plank.material = LobbyKit.surface("wood")
+	plank.custom_minimum_size.y = 26
+	plank.show_behind_parent = true      # the globes stand in front of its edge
+	shelf.add_child(plank)
+	return shelf
+
+## One strip: easier, the name with its stars, harder.
+func _difficulty() -> Control:
+	var strip := LobbyKit.row(8)
+	_easier = LobbyKit.sign_button("left", UiKit.SAND, 60, "Easier")
+	_harder = LobbyKit.sign_button("right", UiKit.SAND, 60, "Harder")
+	_easier.pressed.connect(_step.bind(-1))
+	_harder.pressed.connect(_step.bind(1))
+	var note := LobbyKit.grow(LobbyKit.paper(LobbyKit.PAPER, 6))
+	var lines := LobbyKit.column(-1)
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	note.add_child(lines)
+	_level = LobbyKit.title("", 23)
+	_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lines.add_child(_level)
+	var stars := LobbyKit.row(4)
+	stars.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in GameData.DIFFICULTIES.size():
+		_stars.append(LobbyGlyph.new("star", 18))
+		stars.add_child(_stars[i])
+	lines.add_child(stars)
+	for part in [_easier, note, _harder]:
+		strip.add_child(part)
+	return strip
+
+func _step(by: int) -> void:
+	lobby.choose_difficulty(clampi(lobby.difficulty + by, 0, GameData.DIFFICULTIES.size() - 1))
 
 func opened() -> void: _warned = false
 
 func first_focus() -> Control: return _big
+
+## The picture of a world on the shelf, as a button.
+func globe(id: String) -> Button: return _globes[id]
 
 func _pressed() -> void:
 	if not Net.is_host():
@@ -79,13 +111,27 @@ func _pressed() -> void:
 func refresh() -> void:
 	var host := Net.is_host()
 	var chosen: int = lobby.difficulty
-	_host_part.visible = host
-	_guest_part.visible = not host
-	for i in _rows.size():
-		LobbyKit.recolor(_rows[i], UiKit.GOLD if i == chosen else UiKit.SAND)
-		_rows[i].find_child("Tip", true, false).visible = i == lobby.fitting_difficulty()
-	_hint.text = LobbyKit.t(WORDS[chosen]) + "\n" + LobbyKit.t("Enemies are about level %d.") % (1 + chosen * 3)
+	var world := GameData.world(lobby.world_id)
+	_heading.text = LobbyKit.t("Pick a snow globe") if host else LobbyKit.t("%s picks the trip") % lobby.host_name()
+	for id in _globes:
+		var one: LobbyGlobeButton = _globes[id]
+		one.disabled = not host
+		one.focus_mode = Control.FOCUS_ALL if host else Control.FOCUS_NONE
+		one.chosen = id == lobby.world_id
+	_name.text = world.name
+	_about.text = world.text
+	_level.text = GameData.DIFFICULTIES[chosen]
+	for i in _stars.size():
+		_stars[i].color = UiKit.INK if i <= chosen else Color(UiKit.INK, 0.18)
+	_easier.visible = host
+	_harder.visible = host
+	for arrow in [[_easier, chosen > 0], [_harder, chosen < GameData.DIFFICULTIES.size() - 1]]:
+		LobbyKit.enable(arrow[0], arrow[1])
+		arrow[0].modulate.a = 1.0 if arrow[1] else 0.4
 	_hint.add_theme_color_override("font_color", UiKit.CREAM)
+	_hint.text = LobbyKit.t(WORDS[chosen]) + "\n" + LobbyKit.t("Enemies: level %d") % (1 + chosen * 3)
+	if chosen == lobby.fitting_difficulty():
+		_hint.text += " · " + LobbyKit.t("Fits you")
 	var waiting: Array = lobby.not_ready()
 	if waiting.is_empty():
 		_warned = false
@@ -96,9 +142,9 @@ func refresh() -> void:
 			_hint.add_theme_color_override("font_color", UiKit.GOLD)
 			_hint.text = LobbyKit.t("%s isn't ready yet.") % waiting[0] if waiting.size() == 1 else LobbyKit.t("%d friends aren't ready yet.") % waiting.size()
 	else:
-		_guest_word.text = LobbyKit.t("%s picked %s") % [lobby.host_name(), LobbyKit.t(GameData.DIFFICULTIES[chosen])]
 		var ready: bool = lobby.mine().get("ready", false)
 		_big.text = "Ready!" if ready else "I'm ready"
 		LobbyKit.recolor(_big, UiKit.TEAL if ready else UiKit.CORAL)
 		_big.set_meta("sfx", "ui_back" if ready else "ui_ready")
-		_hint.text += "\n" + LobbyKit.t("Waiting for the host to start.") if ready else ""
+		if ready:
+			_hint.text = LobbyKit.t("Waiting for the host to start.")

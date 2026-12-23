@@ -26,7 +26,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	if active:
 		Net.my_name = called
-		get_tree().create_timer(100.0, true, false, true).timeout.connect(func(): check(false, "finished in time"); get_tree().quit(1))
+		get_tree().create_timer(115.0, true, false, true).timeout.connect(func(): check(false, "finished in time"); get_tree().quit(1))
 		call_deferred("_run_" + role)
 		if not "--keep-vsync" in OS.get_cmdline_user_args():
 			Net.set_background.call_deferred(true)   # test windows are often hidden
@@ -182,9 +182,14 @@ func _run_host() -> void:
 		get_tree().current_scene.open_page(page)
 		await wait(0.7)
 		await shot("04_lobby_" + page)
+	await _pick_world()
 	get_tree().current_scene.start()
 	await until(func(): return in_world(), "host starts the mission", 20.0)
-	await wait(2.0)
+	check(Net.world.realm.world_id == _expected_world(), "the mission is in the chosen world")
+	_check_trees()
+	await wait(0.8)
+	await shot("05_arrival")
+	await wait(1.6)
 	await shot("05_start_island")
 	await _play_mission(true)
 	await wait(2.0)
@@ -196,6 +201,7 @@ func _run_host() -> void:
 	await wait(1.0)
 	check(Net.players.size() == 4, "the party stayed together")
 	check(Profile.data.gold == gold, "gold came back to the lobby")
+	check(get_tree().current_scene.world_id == _expected_world(), "the lobby remembers the chosen world")
 	await shot("11_lobby_after")
 	# A second mission without anyone reconnecting.
 	get_tree().current_scene.start()
@@ -206,12 +212,33 @@ func _run_host() -> void:
 	await wait(1.0)
 	done()
 
+## The host presses the globe button. Every PC expects the same world: --world, or the haunted one.
+func _expected_world() -> String: return world_id if world_id != "" else "haunted"
+
+## The globes on tables switch wind and see-through off on their own copies. Real trees keep theirs.
+func _check_trees() -> void:
+	var clear := 0
+	var windy := 0
+	for part: MultiMeshInstance3D in Net.world.realm.find_children("*", "MultiMeshInstance3D", true, false):
+		for i in part.multimesh.mesh.get_surface_count():
+			var m := part.multimesh.mesh.surface_get_material(i) as ShaderMaterial
+			if m and m.get_shader_parameter("see_through"): clear += 1
+			if m and m.get_shader_parameter("sway"): windy += 1
+	check(clear > 0 and windy > 0, "trees still dissolve and sway after the lobby (%d, %d)" % [clear, windy])
+
+func _pick_world() -> void:
+	var lobby := get_tree().current_scene
+	lobby._pages.play.globe(_expected_world()).pressed.emit()
+	await wait(1.4)
+	check(lobby.world_id == _expected_world() and lobby.stage.shown_world() == _expected_world(), "the picked globe is on the workbench")
+	await shot("04_lobby_world")
+
 func _play_mission(is_host_role: bool) -> void:
 	var fought := false
 	var last := ""
 	var seen_boss := false
 	var began := Time.get_ticks_msec()
-	while in_world() and not Net.world.over and Time.get_ticks_msec() - began < 60000:
+	while in_world() and not Net.world.over and Time.get_ticks_msec() - began < 72000:
 		var stage := "%s %s/%s" % [Net.world.mission.state.text, Net.world.mission.state.get("wave"), Net.world.mission.state.get("waves")]
 		if is_host_role and stage != last:
 			last = stage
@@ -301,7 +328,11 @@ func _guest_plays() -> void:
 	await until(func(): return in_lobby(), "joins the lobby")
 	check(Net.players[Net.my_id()].loadout.look.top == Profile.data.look.top, "own look arrives in the lobby")
 	Net.set_ready(true)
+	await until(func(): return in_world() or in_lobby() and get_tree().current_scene.world_id == _expected_world(), "hears which world the host picked", 60.0)
+	await wait(0.4)      # the host gives everyone time to look
+	if in_lobby(): check(get_tree().current_scene.stage.shown_world() == _expected_world(), "sees it on the workbench")
 	await until(func(): return in_world(), "follows the host into the mission", 60.0)
+	check(Net.world.realm.world_id == _expected_world(), "enters the same world as the host")
 	await _play_mission(false)
 	await wait(1.5)
 	if role == "guest": await shot("12_guest_results")

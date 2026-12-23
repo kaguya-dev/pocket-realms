@@ -30,11 +30,16 @@ func _init(victory: bool) -> void:
 	col.add_theme_constant_override("separation", 12)
 	_card.add_child(col)
 	_add_title(victory)
+	col.add_child(_centred(_where(), 20, UiKit.MUTED))
 	col.add_child(_centred("Every toy made it home with full pockets." if victory else "Nobody could wind the last spring. Try again, or pick an easier mission!", 19))
 	col.add_child(_score_row())
 	_add_prizes(col)
 	col.add_child(_centred("All of it is saved to your character already.", 18, UiKit.MUTED))
 	col.add_child(_buttons())
+
+## The world and how hard it was.
+func _where() -> String:
+	return "%s · %s" % [tr(GameData.world(Net.mission.world).name), tr(GameData.DIFFICULTIES[int(Net.mission.difficulty)])]
 
 func _centred(words: String, size_px: int, tint := UiKit.INK) -> Label:
 	var l := UiKit.label(words, size_px, tint)

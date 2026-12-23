@@ -53,14 +53,15 @@ func _process(delta: float) -> void:
 		_logo[i].rotation = sin(_time * 1.8 + i * 0.9) * 0.08
 		_logo[i].scale = Vector2.ONE * (1.0 + sin(_time * 2.4 - i * 0.55) * 0.035)
 
-# --- Backdrop: the forest inside its snow-globe --------------------------------------
+# --- Backdrop: the world you chose last, inside its snow globe -----------------------
 
 func _build_scene() -> void:
 	add_child(_globe)
-	var realm := Realm.new()
-	_globe.add_child(realm)
-	realm.build(7, true)
+	var little := WorldGlobe.new(1.0)
+	_globe.add_child(little)
+	little.show_now(Globes.last_chosen())
 	var sky := Realm.new()
+	sky.world_id = Globes.last_chosen()
 	add_child(sky)
 	_sky = sky
 	sky.add_atmosphere(false)

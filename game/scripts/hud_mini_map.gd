@@ -44,6 +44,8 @@ func _draw() -> void:
 			draw_polyline(line, Color("e8b070") if bridge.open else Color("a5546a"), 4.5)
 	for room in map.rooms:
 		for part in Geometry2D.intersect_polygons(put * room.shape, face):
+			if Geometry2D.triangulate_polygon(part).is_empty():
+				continue         # a sliver with no area
 			HudArt.fill(ci, part, HudMap.COLORS[room.status])
 			part.append(part[0])
 			draw_polyline(part, UiKit.INK, 2.5, true)
