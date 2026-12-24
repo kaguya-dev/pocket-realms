@@ -128,6 +128,8 @@ func _tips() -> void:
 	var told := {}
 	for i in 12:
 		told[Tips.pick("forest")] = true
+	for text: String in Tips.all().map(func(t): return t.text) + SettingsPopup.TABS.map(func(t): return t[1]) + KeyMap.NAMES.values():
+		ok(TranslationServer.get_translation_object("pt_BR").get_message(text) != &"", "in Portuguese: " + text)
 	ok(told.size() == 12 and not told.has(""), "no tip comes twice in a row")
 
 # --- Pages ---------------------------------------------------------------------------
@@ -242,9 +244,12 @@ func _numbers(world: Node, me: Player) -> void:
 func _help(world: Node) -> void:
 	var help: HudHelp = world.hud._help
 	ok(is_instance_valid(help) and help._rows.size() == HudHelp.LINES.size(), "a newcomer sees every key")
-	Input.action_press("map")
-	await wait(0.1)
-	Input.action_release("map")
+	for down in [true, false]:
+		var e := InputEventAction.new()
+		e.action = "map"
+		e.pressed = down
+		Input.parse_input_event(e)
+		await wait(0.1)
 	ok(not help._rows.has("map") and "map" in Settings.get_value("learned"), "a used key leaves the list")
 	HudHelp.forget("map")
 	ok(not "map" in Settings.get_value("learned"), "until it changes")

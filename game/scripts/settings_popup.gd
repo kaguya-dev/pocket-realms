@@ -14,7 +14,7 @@ const PAGES := {
 		["In a mission", [
 			["numbers", "Damage numbers", "How much every hit took.", [["all", "Everybody's"], ["mine", "Only mine"], ["off", "Off"]]],
 			["name_tags", "Names above friends", "Out of the way in a fight, always there, or never.", [["calm", "Not in fights"], ["always", "Always"], ["off", "Off"]]],
-			["scenes", "Scenes", "Short ones show only the best part.", [["full", "Full"], ["short", "Short"], ["off", "Off"]]],
+			["scenes", "Scenes", "Brief ones show only the best part.", [["full", "In full"], ["short", "Brief"], ["off", "Off"]]],
 			["pointer_size", "Pointer size", "The arrow in menus and the ring you aim with.", [["small", "Small"], ["normal", "Normal"], ["large", "Large"]]]]]],
 	"picture": [
 		["The whole picture", [

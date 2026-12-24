@@ -31,6 +31,7 @@ if [ ! -f "$KEY" ]; then
 fi
 export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$PWD/$KEY" GODOT_ANDROID_KEYSTORE_RELEASE_USER=pocketrealms
 GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$(cat .tools/android/password); export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD
+cp CHANGELOG.md game/assets/CHANGELOG.txt      # shown under "What's new"
 for P in ${*:-Windows Linux Android}; do
   case $P in Windows) F=PocketRealms.exe;; Linux) F=PocketRealms.x86_64;; Android) F=PocketRealms-$V.apk;; *) echo "unknown: $P"; exit 1;; esac
   tools/run --headless --export-release "$P" "$OUT/$F"
