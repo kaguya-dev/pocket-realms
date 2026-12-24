@@ -36,11 +36,11 @@ def write(t):
     os.rename(path + ".new", path)
 
 class Lock:
+    f = None
     def __enter__(self):
-        self.f = open(HOME + "/lock", "w")
-        try: fcntl.flock(self.f, fcntl.LOCK_EX)
-        except BaseException: self.f.close(); raise       # stopped right here: never keep the lock, everybody waits for it
-    def __exit__(self, *_): self.f.close()
+        if Lock.f: Lock.f.close()       # stopped in the middle of taking it: it would wait for itself, and everybody for it
+        Lock.f = open(HOME + "/lock", "w"); fcntl.flock(Lock.f, fcntl.LOCK_EX)
+    def __exit__(self, *_): Lock.f.close(); Lock.f = None
 
 def show():
     with Lock(): all_ = tickets()
@@ -82,7 +82,6 @@ try:
     child = subprocess.Popen((["timeout", "-k", "3", str(limit)] if limit else []) + args, env=env)
     code = child.wait()
 finally:
-    for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP): signal.signal(s, signal.SIG_IGN)
     with Lock():
         try: os.unlink(os.path.join(HOME, "%d.json" % me["pid"]))
         except OSError: pass

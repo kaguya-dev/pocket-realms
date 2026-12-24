@@ -72,7 +72,7 @@ func set_value(key: String, value: Variant) -> void:
 	_dirty = 0.5             # a dragged slider changes many times a second
 	if key == "world":
 		return               # only remembered: the globe the host picked last
-	if key == "learned":
+	if key in ["learned", "news_seen"]:
 		return
 	if key in VOLUMES:
 		changed.emit()       # nothing to redraw
@@ -90,7 +90,7 @@ func _defaults() -> Dictionary:
 	var out := {"v": 1, "preset": _fitting_preset() if _keep else "high", "fps_limit": 60 if Handheld.is_phone() else 0, "vsync": true, "fullscreen": false, "show_fps": false, "pointer_size": "normal",
 		"music": 0.7, "sfx": 0.9, "world": GameData.WORLDS[0], "scenes": "full", "menu_sounds": 0.9, "surroundings": 0.9,
 		"shake": 1.0, "cam_sway": true, "cam_lead": 1.0, "cam_far": "normal", "cam_follow": "soft", "flashes": true, "numbers": "all", "name_tags": "calm", "subtitles": "normal", "patterns": false, "brightness": 1.0,
-		"attack_mode": "hold", "aim_help": "pad", "moves_by": "mouse", "crate_sell": "off", "crate_show": "on", "vibration": 0.7, "keys": KeyMap.clean({}), "learned": [], "language": "pt_BR" if _keep and OS.get_locale().begins_with("pt") else "en"}
+		"attack_mode": "hold", "aim_help": "pad", "moves_by": "mouse", "crate_sell": "off", "crate_show": "on", "vibration": 0.7, "keys": KeyMap.clean({}), "learned": [], "news_seen": "", "language": "pt_BR" if _keep and OS.get_locale().begins_with("pt") else "en"}
 	out.merge(_preset(out.preset))
 	out.ui_size = "large" if Handheld.is_phone() else "normal"
 	return out
@@ -136,6 +136,8 @@ func _clean(key: String, value: Variant) -> Variant:
 		return KeyMap.clean(value)
 	if key == "learned":
 		return value.filter(func(action): return action is String) if value is Array else null
+	if key == "news_seen":
+		return value.left(20) if value is String else null
 	if RANGES.has(key):
 		return clampf(value, RANGES[key][0], RANGES[key][1]) if value is float or value is int else null
 	if CHOICES.has(key):

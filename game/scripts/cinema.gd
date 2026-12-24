@@ -26,6 +26,7 @@ static var running: Cinema    ## the one on screen, or null
 var can_skip := true          ## guests in a party may have to wait for the host, see `skip_asked`
 var skip_asked := Callable()  ## if set, a press calls this instead of ending the film
 var hold := 0.0               ## seconds a press must last to skip; 0 = a tap will do
+var waits := false           ## stands still while the window is in the background, see StoryScenes.alone
 var hint := "Press to skip"   ## "" for none
 
 var _shots: Array
@@ -47,6 +48,8 @@ var _hint := Label.new()
 var _held := -1.0             ## how long the press has lasted, or -1
 var _held_by := ""            ## the action that is held, "touch" for a finger
 var _shake := 0.0
+var _away := false            ## the player is looking at another window
+var _paused := false
 
 static func play(host: Node, shots: Array) -> Cinema:
 	if is_instance_valid(running):
@@ -116,7 +119,30 @@ func _next() -> void:
 	if shot.has("do"):
 		shot.do.call()
 
+## Whoever comes back sees the rest, and the click that brought them back skips nothing.
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT: _away = true
+		NOTIFICATION_WM_WINDOW_FOCUS_IN, NOTIFICATION_APPLICATION_FOCUS_IN: _come_back()
+
+func _come_back() -> void:
+	if _away:
+		_away = false
+		_all = 0.0
+		_held = -1.0
+
+## Alone nothing else needs to go on meanwhile; with a party only the film waits.
+func _pause(on: bool) -> void:
+	if on == _paused:
+		return
+	_paused = on
+	if not on or not Net.active:
+		get_tree().paused = on
+
 func _process(delta: float) -> void:
+	_pause(waits and _away and not _ending)
+	if _paused:
+		return
 	delta = minf(delta / Engine.time_scale, 0.1)      # slow motion slows the world, not the film
 	_all += delta
 	_bars = move_toward(_bars, 0.0 if _ending else 1.0, delta / IN)
@@ -166,6 +192,7 @@ func _tremble(delta: float) -> void:
 	_camera.v_offset = randf_range(-1, 1) * _shake
 
 func _input(event: InputEvent) -> void:
+	_come_back()      # some desktops forget to say that the window is in front again
 	if _ending or event is InputEventMouseMotion or event is InputEventJoypadMotion or event is InputEventScreenDrag:
 		return
 	var by := "touch" if event is InputEventScreenTouch else ""
@@ -199,6 +226,7 @@ func finish(skipped: bool) -> void:
 	if _ending:
 		return
 	_ending = true
+	_pause(false)
 	for label: Label in [_card, _under, _line, _hint]:
 		label.text = ""
 	if is_instance_valid(_before) and _before.is_inside_tree():
