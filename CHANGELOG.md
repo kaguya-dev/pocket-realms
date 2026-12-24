@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.5.0: two worlds to unlock, Tic's shop and a lot more to do
+
+**New**
+- **Two snow globes to unlock.** Only the host needs them unlocked.
+  - **Frozen Music Box:** penguins, dancers, snowmen and crackers on ice that moves in time with the music. Boss: Maestro Tusk. Opens when you have beaten the bosses of the first three worlds.
+  - **Sandbox Desert:** crabs, wigglesnakes, cactus pots and camels among sand geysers. Boss: Sir Sandalot. Opens when you have found the secret room in each of the first three worlds.
+- **15 more bosses.** Beat a world's boss once, and next time one of three others may be waiting, each with its own look and attacks.
+- **Three ultimates for every class,** 15 in all, with a dramatic entrance. Some of them mix with a friend's into nine **team combos**.
+- **Perks are now a tree** with three branches, and at levels 10, 20 and 30 you pick one of two **class paths**.
+- **Physical and magic damage.** Every class has its own kind and deals a little less with the other. Some enemies resist one and are weak to the other; a small icon shows it.
+- **Hats are gear,** the fourth thing to wear. Each one makes something stronger: magic, damage, protection and more.
+- **House rules** for a mission: No reviving, Giant toys, Turbo, Glass toys, Lights out or Easy ride. The harder ones pay more.
+- **Goals in every mission** for extra coins and XP, plus surprises: a runaway piggy bank, a golden toy, a sudden toy rain.
+- **Helpers to find:** sometimes a lost toy on an island joins you. It has only one life.
+- **Tic's toy stall:** the shop now has a grumpy little owl behind the counter, goods on shelves, three offers that change after every mission, and a mystery crate worth opening.
+- **Ultra Gems and 25 cosmetics,** five for each world. Try them on in the mirror first. What you buy is for all your characters, new ones too.
+- **Fuse** two items of the same kind and rarity into a better one, and **swap items with friends:** one for one, same rarity, two swaps each until the next finished mission.
+- **Nine emotes** on G: dance, cry, laugh, wave, cheer, clap, angry, sleep and flex.
+- **Golden toys:** finish the six feats of a class to turn that toy gold.
+- **Come back after a crash:** if your game closes or the connection drops, you can rejoin the same mission. Nobody new can enter in the middle.
+- **Funny titles** for everyone on the results page.
+- Something is odd about the clocks. Keep your eyes open.
+
+**Changed**
+- **Hold the button to keep shooting** with wands and staves.
+- **Later worlds are harder** and pay better, and enemies follow the party's level, a little slower. Higher difficulties bring new attacks and champions, not only more health.
+- **Coins matter:** they open perk branches, upgrade gadgets, make bag space, and pay for chests, shortcuts and helpers during a mission.
+- **Winding up a friend** takes 6 seconds alone, 4 with two and 3 with three or more. It stops when you are hit, gives back less health and works twice per player and mission.
+- **No Spare Key with friends.** It works only when you play alone.
+- **New Gear, Build, Look and Shop pages.**
+
+**Fixed**
+- Glasses and several other pieces now take the colour you choose.
+- Trouser legs no longer hide the boots.
+
+**Good to know**
+- Everyone in a party needs 0.5.0. It can't play together with older versions.
+- Characters, items and coins from 0.4.0 carry over. A copy of the old save is kept beside it.
+- Your perks stay. Points that no longer fit the new tree are given back to spend again.
+- The bosses and prices are new and nobody has played them for long. Tell us what feels unfair.
+
 ## 0.4.0: two new worlds, phones and clearer menus
 
 **New**
