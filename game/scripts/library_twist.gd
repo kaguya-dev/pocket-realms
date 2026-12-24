@@ -246,7 +246,7 @@ func on_event(kind: String, d: Array) -> void:
 		"twist_shut":
 			if is_instance_valid(_book):
 				_book.shut(d[0])
-				_warn(LibraryPopup.DEEP * 1.5, LibraryPopup.DEEP * 2.0, _book.rotation.y, d[0])
+				_warn(LibraryPopup.DEEP * 1.5, LibraryPopup.DEEP * 2.0, _book.rotation.y, d[0], LibraryPopup.THICK * 0.5)
 		"twist_slam": _show_slam(d[0], d[1])
 		"twist_gone":
 			if is_instance_valid(_book):
@@ -266,10 +266,10 @@ func _drop(spot: Vector3, yaw: float, fall: float) -> void:
 	if fall > 0.3:
 		FoeFx.add(world, 0, FoeMark.new("circle", CRUSH, 0.0, fall), spot)
 
-## A lane over the pages, from its far end back toward the ribbon.
-func _warn(far: float, length: float, yaw: float, seconds: float) -> void:
+## A lane from the far page back toward the ribbon. It lies on the pages once they are open.
+func _warn(far: float, length: float, yaw: float, seconds: float, up := 0.0) -> void:
 	if seconds > 0.2:
-		FoeFx.add(world, 0, FoeMark.new("lane", length, LibraryPopup.WIDE, seconds), _book.global_position - LevelPlan.toward(yaw) * far, yaw)
+		FoeFx.add(world, 0, FoeMark.new("lane", length, LibraryPopup.WIDE, seconds), _book.global_position - LevelPlan.toward(yaw) * far + Vector3.UP * up, yaw)
 
 func _show_slam(caught: Array, flat: bool) -> void:
 	if is_instance_valid(_book):

@@ -83,10 +83,13 @@ func _book_lies(foes := ["l_worm", "l_tome"]) -> Dictionary:
 		twist._yaw = 0.0
 		twist._go(1, 0.1)
 		Net.world_event.rpc("twist_book", [spot, 0.0, 0.1])
-		me().global_position = world.realm.plan.islands[0].center + Vector3.UP * 0.1      # out of the way, without falling off
+		me().global_position = _far_off()
 		await wait(0.8)
 		return {"twist": twist, "foes": out, "spot": spot}
 	return {}
+
+## On solid ground, away from the book.
+func _far_off() -> Vector3: return world.realm.plan.islands[0].center + Vector3.UP * 0.1
 
 ## Bumps it, from wherever there is room.
 func _bump(fight: Dictionary) -> void:
@@ -118,7 +121,7 @@ func _press() -> void:
 	var fight := await _book_lies()
 	var twist: Node = fight.twist
 	await _bump(fight)
-	me().global_position = world.realm.plan.islands[0].center + Vector3.UP * 0.1      # out of the way, without falling off
+	me().global_position = _far_off()
 	await until(func(): return twist._step == 4, 2.0)
 	await wait(1.0)
 	var fold: Vector3 = fight.spot + twist._way() * LibraryPopup.DEEP * 0.5
@@ -151,7 +154,7 @@ func _cover() -> void:
 	var fight := await _book_lies(["l_worm"])
 	var twist: Node = fight.twist
 	await _bump(fight)
-	me().global_position = world.realm.plan.islands[0].center + Vector3.UP * 0.1      # out of the way, without falling off
+	me().global_position = _far_off()
 	await until(func(): return twist._step == 4, 2.0)
 	await wait(0.2)
 	var fold: Vector3 = fight.spot + twist._way() * LibraryPopup.DEEP * 0.5
@@ -183,9 +186,9 @@ func _greet() -> void:
 	me().global_position = fight.spot - twist._way() * LibraryPopup.TAB + Vector3.UP * 0.1
 	await wait(1.5)
 	check(twist._step == 4, "whoever opened it may stay at the ribbon")
-	me().global_position = world.realm.plan.islands[0].center + Vector3.UP * 0.1      # out of the way, without falling off
+	me().global_position = _far_off()
 	twist.host_greet(1)
-	await wait(0.4)                    # any longer and the parked toy is put back on the island
+	await wait(1.0)
 	check(is_instance_valid(twist._book) and twist._book._wall != null and twist._book._castle.visible and absf(angle_difference(twist._book.rotation.y, twist._yaw)) < 0.05, "a returning friend sees the open book")
 	twist._leave()
 
