@@ -10,14 +10,14 @@ const WOOD := BossPaper.WALNUT
 ## Turns a lying book so that it stands and shows its spine to the front.
 static var STANDING := Basis(Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 1, 0)).get_euler()
 
-const UPRIGHT := 0.32
+const UPRIGHT := -0.42
 
 var _drawers: MeshInstance3D
 
 func _init(visual: CharacterVisual) -> void:
 	super(visual)
 	var chest: Node3D = towers[0].get_parent()
-	for part: Node3D in chest.get_children():      # the skeleton leans back; furniture stands straight
+	for part: Node3D in chest.get_children():      # the skeleton leans forward; furniture stands straight
 		part.transform = Transform3D(Basis(Vector3.RIGHT, UPRIGHT), Vector3.ZERO) * part.transform
 	var out := _shape("open")
 	if out:
@@ -26,7 +26,7 @@ func _init(visual: CharacterVisual) -> void:
 		_drawers.visible = false
 
 func _lift() -> float: return 0.95
-func _tilt() -> float: return -0.2
+func _tilt() -> float: return -0.5
 
 ## Only the pieces that a variant has; null for "nothing extra".
 func _shape(part: String) -> Mesh:
@@ -103,12 +103,16 @@ func _lamp() -> Mesh:
 		BossPaper.feather(kit, 0.62, Color("fffaf0"), Vector3(side * 0.04, 0.27, 0.42), Vector3(0, side * 0.32, -side * 1.68))
 		kit.ball(0.11, PAPER, Vector3(side * 0.23, 0.76, 0.38), Vector3(1.5, 0.5, 0.6), Vector3(0, side * 0.4, side * 0.3))
 	kit.ball(0.07, HauntedKit.INK, Vector3(0, 0.21, 0.4), Vector3(1.2, 0.7, 0.5))
-	# The shade, pleated, with brass at both ends, a knob, and a chain to pull.
-	kit.tube(0.98, 0.42, 0.66, BossPaper.GREEN, Vector3(0, 1.14, 0)).ring(0.98, 0.05, BRASS, Vector3(0, 0.82, 0)).ring(0.42, 0.045, BRASS, Vector3(0, 1.47, 0))
-	for i in 16:
-		var a := TAU * i / 16.0
-		kit.tube(0.05, 0.025, 0.84, BossPaper.GREEN.lightened(0.2), Vector3(sin(a) * 0.71, 1.14, cos(a) * 0.71), (Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, -0.7)).get_euler())
-	kit.tube(0.1, 0.07, 0.16, BRASS, Vector3(0, 1.54, 0)).ball(0.1, BRASS, Vector3(0, 1.66, 0))
+	# The shade, pleated, with brass at both ends, a knob, and a chain to pull. Pushed back like a hat, or
+	# nobody would see his face from above.
+	var back := Basis(Vector3.RIGHT, -0.3)
+	var top := Vector3(0, 1.14, -0.1)
+	var lean := back.get_euler()
+	kit.tube(0.86, 0.38, 0.62, BossPaper.GREEN, top, lean).ring(0.86, 0.05, BRASS, top + back * Vector3(0, -0.31, 0), lean).ring(0.38, 0.045, BRASS, top + back * Vector3(0, 0.31, 0), lean)
+	for i in 14:
+		var a := TAU * i / 14.0
+		kit.tube(0.045, 0.022, 0.76, BossPaper.GREEN.lightened(0.2), top + back * Vector3(sin(a) * 0.63, 0, cos(a) * 0.63), (back * Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, -0.66)).get_euler())
+	kit.tube(0.1, 0.07, 0.16, BRASS, top + back * Vector3(0, 0.38, 0), lean).ball(0.1, BRASS, top + back * Vector3(0, 0.5, 0))
 	for i in 6:
 		kit.ball(0.032, BRASS, Vector3(0.72, 0.76 - i * 0.075, 0.2))
 	kit.ball(0.075, BRASS.lightened(0.2), Vector3(0.72, 0.29, 0.2), Vector3(1, 1.4, 1))
@@ -122,7 +126,7 @@ func _glasses() -> Mesh:
 		var turn := Vector3(PI / 2.0, 0, 0)
 		kit.ball(0.16, Color("fff3b8"), at, Vector3(1, 1, 0.45)).ring(0.17, 0.032, BRASS, at + Vector3(0, 0, 0.05), turn)
 		kit.ball(0.065, HauntedKit.INK, at + Vector3(-side * 0.03, -0.02, 0.075), Vector3(0.9, 1.2, 0.4))
-	return kit.box(Vector3(0.1, 0.035, 0.035), BRASS, Vector3(0, 0.58, 0.47)).tube(0.9, 0.9, 0.05, Color("fff0a8"), Vector3(0, 0.83, 0)).mesh()
+	return kit.box(Vector3(0.1, 0.035, 0.035), BRASS, Vector3(0, 0.58, 0.47)).tube(0.78, 0.78, 0.05, Color("fff0a8"), Vector3(0, 1.14, -0.1) + Basis(Vector3.RIGHT, -0.3) * Vector3(0, -0.29, 0), Vector3(-0.3, 0, 0)).mesh()
 
 func _sleeve() -> Mesh:
 	return HauntedKit.new().ball(0.18, VELVET).tube(0.14, 0.17, 0.26, VELVET.lightened(0.08), Vector3(0, 0.12, 0)).ring(0.165, 0.03, BRASS, Vector3(0, 0.18, 0)).mesh()
