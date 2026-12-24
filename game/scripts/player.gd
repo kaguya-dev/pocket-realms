@@ -99,6 +99,7 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	_build_bubble()
 	visual.once("Jump_Land", 0.7)
 	visual.loop("Idle")
+	_bring_pet.call_deferred(info.loadout)
 
 	var color := GameData.SLOT_COLORS[info.slot]
 	var ring := MeshInstance3D.new()
@@ -126,6 +127,13 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.no_depth_test = true
 	add_child(tag)
+
+func _bring_pet(loadout: Dictionary) -> void:
+	var pet := Pet.of(loadout)
+	if pet and is_inside_tree():
+		pet.follow(self)
+	elif pet:
+		pet.free()
 
 func _build_bubble() -> void:
 	_bubble = MeshInstance3D.new()
@@ -286,11 +294,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	for i in 2:
 		if event.is_action_pressed("ability_%d" % (i + 1)):
 			_use_ability(i)
-	if event.is_action_pressed("ultimate") and ult >= 1.0 and not is_down() and is_on_floor():
+	if get_parent().finisher.wants(event):
+		Net.submit_together.rpc_id(1)
+	elif event.is_action_pressed("ultimate") and ult >= 1.0 and not is_down() and is_on_floor():
 		Net.submit_ultimate.rpc_id(1, global_position, _aim_offset("ultimate"))
 	for i in GameData.BELT.size():
 		if event.is_action_pressed("belt_%d" % (i + 1)):
 			_use_consumable(GameData.BELT[i], "belt_%d" % (i + 1))
+
+## Gadgets are ready sooner; slot -1 means both.
+func wind_gadgets(slot: int, seconds: float) -> void:
+	for i in ability_wait.size():
+		if slot in [-1, i]:
+			ability_wait[i] = maxf(ability_wait[i] - seconds, 0.0)
 
 func _use_ability(slot: int) -> void:
 	var kind: Dictionary = GameData.abilities()[abilities[slot]]

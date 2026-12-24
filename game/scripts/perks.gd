@@ -4,7 +4,11 @@ class_name Perks
 
 const NEAR := 6.0
 
-var world: Node
+var world: Node:
+	set(value):
+		world = value
+		late = LatePerks.new(value)
+var late: LatePerks
 
 func points(id: int, perk: String) -> int:
 	return int(world.sheets[id].talents.get(perk, 0)) if world.sheets.has(id) else 0
@@ -32,7 +36,7 @@ func taken(id: int) -> float:
 		out *= 0.6
 	if world.now() < world.sheets[id].perk.get("absorb", 0.0):
 		out *= 1.0 - 0.07 * points(id, "shock_absorber")
-	return out
+	return out * late.taken(id)
 
 func hurt_by(id: int, from: Vector3, _amount: float) -> void:
 	var spikes := points(id, "spiky_shell")
@@ -74,23 +78,25 @@ func dealt(id: int, enemy: Enemy, heavy: bool, spark: bool) -> float:
 		out += 0.08
 	if world.now() < s.perk.get("march", 0.0):
 		out += 0.3
-	return out + 0.04 * duet + world.archers.dealt(id, enemy)
+	return out + 0.04 * duet + late.dealt(id, enemy, heavy, spark) + world.archers.dealt(id, enemy)
 
 func sure_crit(id: int) -> bool:
 	var s: Dictionary = world.sheets[id]
 	if has(id, "smoke_step") and s.perk.get("smoke", false):
 		s.perk.smoke = false
 		return true
-	return false
+	return late.sure_crit(id)
 
 func dodged(id: int) -> void:
 	world.sheets[id].perk.smoke = true
 	world.sheets[id].perk.phantom = world.now() + 2.3
+	late.dodged(id)
 	world.archers.dodged(id)
 
 func landed(id: int, enemy: Enemy, amount: float, heavy: bool, spark: bool, crit: bool) -> void:
 	var s: Dictionary = world.sheets[id]
 	s.perk.absorb = world.now() + 1.5
+	late.landed(id, enemy, crit)
 	if heavy and has(id, "shield_bash"):
 		s.shield = minf(s.shield + 4.0 * points(id, "shield_bash"), 40.0)
 	if spark and randf() < 0.12 * points(id, "static") + (1.0 if path(id, "storm") else 0.0):
@@ -103,8 +109,9 @@ func landed(id: int, enemy: Enemy, amount: float, heavy: bool, spark: bool, crit
 		for other in _near(id):
 			world.host_heal(other, 1.0 * points(id, "high_note"), false, id)
 
-func beat(id: int, enemy: Enemy, heavy: bool, echo: bool) -> void:
+func beat(id: int, enemy: Enemy, heavy: bool, echo: bool, spark := false) -> void:
 	var s: Dictionary = world.sheets[id]
+	late.beat(id, enemy, spark, echo)
 	world.archers.beaten(id, enemy)
 	if has(id, "momentum"):
 		s.perk.stacks = mini(momentum(id) + 1, 5)
@@ -121,7 +128,8 @@ func momentum(id: int) -> int:
 	var perk: Dictionary = world.sheets[id].perk
 	return perk.get("stacks", 0) if world.now() < perk.get("stacks_until", 0.0) else 0
 
-func used_gadget(id: int) -> void:
+func used_gadget(id: int, slot := 0) -> void:
+	late.used_gadget(id, slot)
 	if has(id, "overclock"):
 		world.sheets[id].perk.overclock = world.now() + 4.0
 	if has(id, "encore"):

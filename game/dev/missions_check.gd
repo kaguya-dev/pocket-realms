@@ -114,10 +114,11 @@ func _locks() -> void:
 	ok(Net._rule("nonsense") == "" and Net._rule(7) == "" and Net._rule("dark") == "dark", "only real house rules count")
 
 func _average(roll: Callable) -> float:
+	const MANY := 20000      # items are rare; fewer tries would leave it to chance
 	var sum := 0.0
-	for i in 1500:
+	for i in MANY:
 		sum += roll.call()
-	return sum / 1500.0
+	return sum / MANY
 
 func _rules() -> void:
 	var foe: Dictionary = GameData.enemies().minion

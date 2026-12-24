@@ -131,3 +131,6 @@ static func _stitch(st: SurfaceTool, mid: Vector3, along: Vector3, part: float, 
 	for k in range(1, 5):
 		for corner: Vector3 in [hull[0], hull[k], hull[k + 1]]:
 			st.add_vertex(corner + up)
+
+## The turn that moves a ring on by exactly one stitch.
+static func step(radius: float) -> float: return TAU / maxi(roundi(TAU * radius / (STITCH + GAP)), 6)

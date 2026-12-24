@@ -140,7 +140,7 @@ static func dress(cls: String, level: int) -> void:
 		if level >= 20:
 			hero.builds[0].ult = own[6]
 			hero.builds[0].abilities = ["whirl", "bomb"]
-			for at in ["10", "20"]:
+			for at in ["10", "20", "30"].slice(0, 3 if level >= 40 else 2):
 				hero.specs[at] = GameData.classes()[cls].specs[at].keys()[0]
 	Profile.changed.emit()
 

@@ -7,7 +7,7 @@ static func item(level: int, luck := 0.0, stats := {}) -> Dictionary:
 	luck += stats.get("luck", 0.0)
 	if randf() < 2.0 * stats.get("luck", 0.0):
 		ids = ids.filter(func(id): return Stats.suits(stats.get("cls", ""), id))
-	return make(ids.pick_random(), _rarity(luck), clampi(level + randi_range(-1, 1), 1, 30))
+	return make(ids.pick_random(), _rarity(luck), clampi(mini(level + randi_range(-1, 1), stats.get("level", Stats.MAX_LEVEL) + 5), 1, Stats.MAX_LEVEL))
 
 static func make(id: String, rarity: int, level: int) -> Dictionary:
 	var out := {"id": id, "rarity": rarity, "level": level, "affixes": [], "uid": "%x%x" % [Time.get_ticks_usec(), randi()]}

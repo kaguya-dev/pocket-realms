@@ -345,6 +345,9 @@ func _fill_card() -> void:
 		_stats.add_child(line)
 	if lines.is_empty():
 		_stats.add_child(UiKit.label("No bonuses.", 18))
+	var over: int = int(item.level) - Profile.data.level
+	if over > 0 and not Stats.too_high(item, Profile.data.level):
+		_stats.add_child(_signed("down", LobbyKit.BAD, LobbyKit.t("Made for level %d. Until then it gives you %d%% less, already counted.") % [item.level, over * 20], LobbyKit.BAD, UiKit.SMALL))
 	if Stats.likes(Profile.data["class"], item):
 		_stats.add_child(_signed("heart", UiKit.CORAL, "Your class loves this: 10% more damage, already counted.", UiKit.MUTED, UiKit.SMALL))
 	if LobbyItems.slot_of(item) == "weapon":
@@ -359,6 +362,10 @@ func _fill_card() -> void:
 func _verdict(item: Dictionary) -> Control:
 	if _wears(item):
 		return Verdict.new("check", Color("5b8fc9"), "You wear this")
+	if Stats.too_high(item, Profile.data.level):
+		return Verdict.new("lock", Color("9c8fb0"), LobbyKit.t("You can wear this from level %d") % (int(item.level) - Stats.REACH))
+	if Profile.later(item):
+		return Verdict.new("up", Color("8f7fe0"), LobbyKit.t("Stronger for you from level %d") % item.level)
 	if Profile.better(item):
 		return Verdict.new("up", Color("4cae57"), "Stronger for you")
 	if Profile.gain(item) < 0.95:
@@ -382,7 +389,7 @@ func _buttons(item: Dictionary) -> void:
 	if _show_it.visible:
 		_show_button(Profile.data.look.hide[slot])
 	_equip.text = "Take off" if on and slot != "weapon" else "In use" if on else "Equip"
-	LobbyKit.enable(_equip, not (on and slot == "weapon"))
+	LobbyKit.enable(_equip, not (on and slot == "weapon") and (on or not Stats.too_high(item, Profile.data.level)))
 	LobbyKit.recolor(_equip, UiKit.SAND if on else UiKit.TEAL)
 	_equip.set_meta("sfx", "ui_back" if on else "ui_equip")
 	var users := []

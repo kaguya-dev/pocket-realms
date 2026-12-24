@@ -23,6 +23,7 @@ static func mission(world: Node3D) -> void:
 	Sound.prepare_music(world.realm.plan.world.boss_music)
 	_effects(stage)
 	_visitors(stage)
+	UltFx.warm(world, stage)
 	if world.twist and world.twist.has_method("warm"):
 		world.twist.warm(stage)        # what only this world's foes and tricks use
 	for i in FRAMES:

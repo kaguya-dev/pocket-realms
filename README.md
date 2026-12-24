@@ -70,7 +70,7 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - `player.gd`, `enemy.gd`, `foe_*.gd`, `boss_winder.gd`: characters
 - `profile.gd`, `stats.gd`, `loot.gd`, `loadout.gd`: saved character, builds, drops, checking other players' data
 - `lobby*.gd`, `menu.gd`, `hud*.gd`, `icon_view.gd`: interface; `shop_*.gd`, `offers.gd`, `trade.gd`: Tic's stall and swapping
-- `perks.gd`, `ultimates.gd`, `ult_*.gd`, `combos.gd`, `mastery.gd`, `data/classes.json`: the classes
+- `perks.gd`, `ultimates.gd`, `ult_*.gd`, `combos.gd`, `party_finisher.gd`, `mastery.gd`, `data/classes.json`: the classes
 - `modifiers.gd`, `goals.gd`, `surprises.gd`, `coin_spot*.gd`, `helper_bot.gd`, `comeback.gd`: what else happens in a mission
 - `haunted_*.gd`, `future_*.gd`, `frozen_*.gd`, `desert_*.gd`, `data/worlds/`: the worlds; `boss_*.gd`, `data/bosses.json`: the other bosses
 - `character_visual.gd`, `look_*.gd`: how characters and their gear look

@@ -289,10 +289,11 @@ func _faces(after: float, lasts: float) -> void:
 		frame.size = Vector2(1280, 520)
 		frame.position = Vector2(0, [-84, 142, 368][i])
 		var cut := UltCut.new()
-		cut._face = UltCut._faces.get(hash(Net.players[hero].loadout))
+		cut._who = [UltCut._faces.get(hash(Net.players[hero].loadout))]
 		cut._color = Color(GameData.classes()[HEROES[hero - 1]["class"]].color)
 		cut._words = tr(GameData.ultimate(which).name).to_upper() + "!"
 		frame.add_child(cut)
+		cut._begin()
 		cut._long = lasts - i * 1.2
 		await _pictures(1.2)
 	await _pictures(maxf(lasts - 3.6, 0.0) + 0.3)
