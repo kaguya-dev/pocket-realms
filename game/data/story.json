@@ -46,8 +46,8 @@
 				["Snatchet", "I only came for the ice cream.", "flee"]]},
 			"after": {"title": "The Collar", "lines": [
 				["Tic", "The collar. It keeps the key from turning too far.", "*can"],
-				["Snatchet", "And what happens then, old owl? When it turns too far?", "peek"],
-				["Tic", "The line is bad. Crackle, crackle. Hoo.", "crackle"]]}},
+				["Snatchet", "And if it does turn too far, old owl?", "peek"],
+				["Tic", "Bad line. Crackle, crackle. Hoo.", "crackle"]]}},
 		{"world": "desert", "key": true, "piece": "The Heart",
 			"before": {"title": "Sand in the Gears", "lines": [
 				["Snatchet", "Sand in my feet, sand in my beak. He never said it was sandy.", "jump"],

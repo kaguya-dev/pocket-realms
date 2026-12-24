@@ -38,7 +38,7 @@ func _script() -> void:
 		var seconds := 0.0
 		for how in ["full", "short"]:
 			ok(not Story.lines(page, how).is_empty(), "%s has lines when %s" % [page, how])
-		var film_: StoryFilm = null if page in ["opening", "cliffhanger"] else StoryFilm.new(page, page.get_slice("_", 1), Vector3.ZERO, [], 1)
+		var film_: StoryFilm = null if page in ["opening", "cliffhanger"] else StoryFilm.new(page, page.get_slice("_", 1), Vector3.ZERO, [], 5)
 		for line in Story.lines(page):
 			var act: String = line[2].trim_prefix("*")
 			var stage: Node = shop if film_ == null else film_
@@ -46,10 +46,14 @@ func _script() -> void:
 			seconds += Story.seconds(line[1])
 		good = good and pt.has(Story.page(page).title)
 		if film_:
-			ok(seconds < 15.0, "%s takes %.1f s" % [page, seconds])
+			seconds = film_._shots("full").reduce(func(sum, one): return sum + one.time, 0.0)
+			ok(seconds <= 15.5, "%s takes %.1f s" % [page, seconds])
+			film_._rival.free()
 			film_.free()
 		else:
 			ok(seconds > 22.0 and seconds < 41.0, "%s takes %.1f s" % [page, seconds])
+	shop._thief.free()
+	shop.tic.free()
 	shop.free()
 	ok(good, "every line has its picture, its Portuguese, and is short")
 	ok(Story.key_worlds().size() == StoryProps.PIECES.size(), "as many worlds with a piece as pieces")

@@ -6,7 +6,6 @@ extends Node3D
 ## Every line in story.json names what happens meanwhile: a function _act_<name> and a view.
 
 const PHONE := Vector3(-2.5, 1.9, 1.5)
-const STAGE := Vector3(0, 0, 0)
 
 ## What the camera sees while something happens: [from, looks at, opening] and where it glides to.
 const VIEWS := {
@@ -30,9 +29,9 @@ var _world_id := ""
 var _count := 0                ## pieces, this one included
 var _party := Vector3(0.8, 0, 6.5)      ## where the toys stand, seen from the stage
 var _phone: Node3D
-var _phone_home := PHONE
 var _talk := 0.0               ## how much the can wobbles
-var _rival: CharacterVisual
+var _rival := RivalLook.toy()  ## made before the film, so nothing stutters in it
+var _came := false             ## he is on stage
 var _piece: Node3D
 var _under: Node3D             ## the small table the piece lies on
 var _shade: Node3D
@@ -53,8 +52,10 @@ func _init(page: String, world_id: String, spot: Vector3, party: Array, count :=
 		_party = (middle - spot).rotated(Vector3.UP, -GameCamera.YAW)
 
 func _ready() -> void:
+	_rival.visible = false
+	add_child(_rival)
 	_phone = StoryProps.phone(self)
-	_phone.position = _phone_home + Vector3.UP * 14.0
+	_phone.position = PHONE + Vector3.UP * 14.0
 	_phone.rotation.y = 0.35
 	if _page.begins_with("before_"):
 		_under = StoryProps.pedestal(self, Color(GameData.world(_world_id).accent))
@@ -79,7 +80,7 @@ func _shots(how: String) -> Array:
 	var out := []
 	if _page.begins_with("after_"):
 		var words := tr("Piece %d of %d") % [_count, Story.key_worlds().size()] if Story.of(_world_id).key else tr("A piece of... something")
-		out.append(_shot("drop", "", "").merged({"time": 2.7, "card": [Story.of(_world_id).piece, words]}, true))
+		out.append(_shot("drop", "", "").merged({"time": 2.5, "card": [Story.of(_world_id).piece, words]}, true))
 	for line in Story.lines(_page, how):
 		out.append(_shot(line[2].trim_prefix("*"), line[0], line[1]))
 	if _page.begins_with("after_") and how == "full" and Story.of(_world_id).key and _count > 0:
@@ -147,9 +148,8 @@ func _act_take() -> void:
 	_tween().tween_property(_piece, "position:y", 3.0, 2.2).set_trans(Tween.TRANS_SINE)
 
 func _get_rival(at: Vector3, face: Vector3) -> CharacterVisual:
-	if _rival == null:
-		_rival = RivalLook.toy()
-		add_child(_rival)
+	_came = true
+	_rival.visible = true
 	_rival.position = at
 	_look(face)
 	return _rival
@@ -190,7 +190,7 @@ func _act_jump() -> void:
 ## Off he runs, and something enormous takes the piece away.
 func _act_flee() -> void:
 	_take_away()
-	if _rival == null:
+	if not _came:
 		_get_rival(Vector3(1.5, 0, 0.2), Vector3.RIGHT)
 	_rival.once("Hit_B", 0.4)
 	_rival.squash(-1.0)
@@ -204,7 +204,7 @@ func _act_rumble() -> void:
 	for i in 5:
 		var at := to_world(Vector3(randf_range(-4, 4), 0, randf_range(-2, 2)))
 		get_tree().create_timer(i * 0.3, true, false, true).timeout.connect(func(): if is_inside_tree(): Fx.dust(get_parent(), at, UiKit.CREAM, 8, 0.4))
-	if _rival:
+	if _came:
 		_look(Vector3(-0.8, 0, -1), 0.2)
 		_rival.once("Hit_B", 0.6)
 
@@ -220,7 +220,7 @@ func _take_away() -> void:
 	tw.tween_property(_under, "position:y", -2.6, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 
 func _act_peek() -> void:
-	if _rival == null:
+	if not _came:
 		_get_rival(Vector3(6.4, 0, 0.6), Vector3.LEFT)
 		_walk(Vector3(2.4, 0, 0.4), 1.2, "Walking_A", 0.8)
 	_turn_later(Vector3(-0.1, 0, 1))
@@ -232,7 +232,7 @@ func _turn_later(way: Vector3) -> void:
 
 ## Turns round to go, and there is the hole where a key should be.
 func _act_back() -> void:
-	if _rival == null:
+	if not _came:
 		_get_rival(Vector3(2.4, 0, 0.4), Vector3(0, 0, 1))
 	_rival.loop("Idle")
 	await get_tree().create_timer(1.1, true, false, true).timeout
@@ -243,13 +243,13 @@ func _act_land() -> void:
 	_act_jump()
 
 func _act_snip() -> void:
-	if _rival == null:
+	if not _came:
 		_get_rival(Vector3(1.5, 0, 0), Vector3(0.45, 0, 1))
 	_rival.once("Cheer", 1.4)
 	_rival.get_meta("look").snip(6)
 
 func _act_sit() -> void:
-	if _rival:
+	if _came:
 		return
 	_get_rival(Vector3(1.5, 0, 0.2), Vector3(0.4, 0, 1))
 	_rival.loop("Sit_Floor_Idle")

@@ -11,7 +11,7 @@ const TIC := Vector3(-0.4, 1.42, 0.75)
 const KEY_AT := Vector3(2.7, 1.95, 1.9)  ## over the counter, beside Tic
 const SHELF := Vector3(12.6, 2.5, -4.6)
 const WINDOW := Vector3(-10.6, 6.0, -6.9)
-const TOYS := [[Vector3(-4.6, 0, 2.6), "guard", 0.5], [Vector3(-7.0, 0, 0.4), "bruiser", 0.8], [Vector3(-2.4, 0, 4.2), "sparker", 0.15]]
+const TOYS := [[Vector3(-4.6, 0, 2.6), "guard", 0.5], [Vector3(-7.0, 0, 0.4), "brawler", 0.8], [Vector3(-2.4, 0, 4.2), "tinker", 0.15]]
 const NIGHT := Color("171233")
 
 const VIEWS := {
@@ -53,7 +53,7 @@ var _parts := {}
 var _turning := 0.0
 var _toys: Array[CharacterVisual] = []
 var _you: CharacterVisual
-var _thief: CharacterVisual
+var _thief := RivalLook.toy()  ## made before the film, so nothing stutters in it
 var _time := 0.0
 
 func _init(page: String) -> void: _page = page
@@ -81,6 +81,8 @@ func _ready() -> void:
 		_key.position = KEY_AT
 		_key.rotation = Vector3.ZERO
 		_scatter()
+	_thief.visible = false
+	add_child(_thief)
 	_set_hands()
 
 func play(on: Node, how: String) -> Cinema:
@@ -353,8 +355,7 @@ func _act_globes() -> void:
 			Fx.star(self, to_global(to + Vector3(0, 0, 1.1)), 1.8, StoryProps.BRASS))
 		i += 1
 	# Somebody small, with a long beak, was about that night.
-	_thief = RivalLook.toy()
-	add_child(_thief)
+	_thief.visible = true
 	_thief.position = SHELF + Vector3(7.6, 0, -1.9)
 	_thief.rotation.y = -PI / 2
 	_thief.scale = Vector3.ONE * 1.15
@@ -440,8 +441,7 @@ func _act_mask() -> void:
 	_shape.visible = false
 	_lamp.position = WINDOW + Vector3(3.0, 1.0, 5.0)
 	_lamp.light_energy = 1.6
-	_thief = RivalLook.toy()
-	add_child(_thief)
+	_thief.visible = true
 	_thief.position = WINDOW + Vector3(0.1, -1.96, 0.35)
 	_thief.rotation.y = PI + 0.25
 	_thief.loop("Idle")
@@ -458,8 +458,7 @@ func _act_away() -> void:
 	tic.act("rare")
 
 func _act_dark() -> void:
-	if _thief:
-		_thief.visible = false
+	_thief.visible = false
 	tic.act("hide")
 	await _wait(0.5)
 	if is_inside_tree():
