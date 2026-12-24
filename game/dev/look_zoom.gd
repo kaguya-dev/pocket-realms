@@ -25,7 +25,7 @@ const CASTS := {
 	"eyes": [{"eyes": "dots"}, {"eyes": "round"}, {"eyes": "sleepy"}, {"eyes": "sharp"}, {"eyes": "sparkle"}, {"eyes": "button"}],
 	"face": [{"face": "round_glasses", "eyes": "round"}, {"face": "square_glasses"}, {"face": "monocle", "eyes": "sparkle"}, {"face": "eye_patch"}, {"face": "mask", "eyes": "sharp"}, {"beard": "long", "neck": "scarf"}, {"beard": "moustache"}, {"beard": "stubble"}]}
 
-var _args := {"part": "face", "cast": "plain", "yaw": "0,35", "pose": "idle", "out": "/tmp/zoom.png", "cell": "440", "cols": "4", "mood": "", "mixed": "0", "seed": "1", "drag": "0"}
+var _args := {"part": "face", "cast": "plain", "yaw": "0,35", "pose": "idle", "out": "/tmp/zoom.png", "cell": "440", "cols": "4", "mood": "", "mixed": "0", "seed": "1", "drag": "0", "emotes": ""}
 var _view := SubViewport.new()
 var _cam := Camera3D.new()
 
@@ -103,6 +103,21 @@ func _shoot(loadout: Dictionary) -> Array[Image]:
 	visual.setup_hero(loadout)
 	if _args.mood and visual.has_method("feel"):
 		visual.feel(_args.mood, 99.0)
+	if _args.emotes:                  # --emotes=all or dance,cry: one picture of each, in the middle of its pose
+		for which: String in (Emotes.KINDS.keys() if _args.emotes == "all" else Array(_args.emotes.split(","))):
+			visual.loop("Idle")
+			visual.show_emote(which)
+			var tall_one := LookBody.tall(loadout.look)
+			visual.rotation.y = deg_to_rad(float(_args.yaw.get_slice(",", 0)))
+			_cam.position = Vector3(0, 1.3 * tall_one + 1.0, 2.9 / 2.0 / tan(deg_to_rad(9.0)))
+			_cam.look_at(Vector3(0, 1.3 * tall_one, 0))
+			await get_tree().create_timer(1.3).timeout
+			await RenderingServer.frame_post_draw
+			out.append(_view.get_texture().get_image())
+			visual.stop_emote()
+			await get_tree().create_timer(0.5).timeout
+		visual.queue_free()
+		return out
 	var pose: Array = POSES[_args.pose]
 	visual.anim.play(pose[0])
 	visual.anim.seek(pose[1], true)
