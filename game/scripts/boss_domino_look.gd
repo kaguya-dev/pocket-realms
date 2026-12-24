@@ -11,10 +11,13 @@ func _shape(part: String) -> Mesh:
 static func _stone(kit: HauntedKit, tall: float, pos: Vector3, turn: Vector3, high: int, low: int, color := STONE) -> void:
 	TableKit.pour(TableKit.domino(LevelKit.new(), tall, Vector3.ZERO, Basis.IDENTITY, high, low, color), kit, pos, turn)
 
+func _lift() -> float: return 0.5
+func _tilt() -> float: return -0.42
+
 ## He stands on what he won: dominoes, crosswise.
 func _pile() -> Mesh:
 	var kit := HauntedKit.new()
-	for i in 4:
+	for i in 3:
 		for side: float in [-1.0, 1.0]:
 			var across := i % 2 == 0
 			_stone(kit, 1.72 - i * 0.12, Vector3(0.0 if across else side * 0.4, 0.13 + i * 0.25, side * 0.4 if across else 0.0), Vector3(-PI / 2.0, 0, PI / 2.0) if across else Vector3(-PI / 2.0, 0, 0), 1 + i, 6 - i, STONE if i % 2 else STONE.darkened(0.08))
@@ -25,7 +28,7 @@ func _body() -> Mesh:
 	_stone(kit, 1.3, Vector3(0, 0.0, 0.04), Vector3.ZERO, 5, 5)
 	kit.box(Vector3(0.7, 1.24, 0.32), HAT, Vector3(0, 0.0, -0.1))
 	# A scarf and a watch chain.
-	kit.ring(0.33, 0.1, TableKit.PLUM, Vector3(0, 0.56, 0.0), Vector3(0.2, 0, 0)).box(Vector3(0.2, 0.44, 0.07), TableKit.PLUM, Vector3(0.24, 0.32, 0.26), Vector3(-0.1, 0, 0.12))
+	kit.ring(0.33, 0.1, TableKit.PLUM, Vector3(0, 0.46, 0.0), Vector3(0.2, 0, 0)).box(Vector3(0.2, 0.44, 0.07), TableKit.PLUM, Vector3(0.24, 0.24, 0.26), Vector3(-0.1, 0, 0.12))
 	for i in 6:
 		kit.ball(0.03, GOLD, Vector3(-0.25 + i * 0.1, -0.06 - 0.09 * sin(i * PI / 5.0), 0.17))
 	return kit.mesh()
@@ -43,9 +46,9 @@ func _face() -> Mesh:
 	for side: float in [-1.0, 1.0]:
 		kit.box(Vector3(0.18, 0.05, 0.06), HauntedKit.INK, Vector3(side * 0.3, 0.2, 0.315), Vector3(0, 0, side * 0.5)).ball(0.06, HauntedKit.INK, Vector3(side * 0.4, 0.09, 0.3), Vector3(1, 1, 0.3))
 		kit.box(Vector3(0.28, 0.07, 0.07), HauntedKit.INK, Vector3(side * 0.24, 0.62, 0.31), Vector3(0, 0, side * 0.3))
-	kit.tube(0.8, 0.78, 0.08, HAT, Vector3(0, 0.76, 0.05), Vector3(0.08, 0, 0)).tube(0.5, 0.42, 0.42, HAT, Vector3(0, 0.98, 0.02)).tube(0.51, 0.5, 0.11, TableKit.PLUM, Vector3(0, 0.86, 0.03))
-	kit.ball(0.3, HAT.darkened(0.12), Vector3(0, 1.18, 0.02), Vector3(0.6, 0.2, 1.2))
-	_stone(kit, 0.42, Vector3(0.42, 1.0, 0.22), Vector3(-0.1, 0.6, -0.3), 6, 6)
+	kit.tube(0.7, 0.68, 0.08, HAT, Vector3(0, 0.78, -0.1), Vector3(-0.12, 0, 0)).tube(0.5, 0.42, 0.42, HAT, Vector3(0, 0.98, -0.12)).tube(0.51, 0.5, 0.11, TableKit.PLUM, Vector3(0, 0.86, -0.11))
+	kit.ball(0.3, HAT.darkened(0.12), Vector3(0, 1.18, -0.12), Vector3(0.6, 0.2, 1.2))
+	_stone(kit, 0.42, Vector3(0.42, 1.0, 0.08), Vector3(-0.1, 0.6, -0.3), 6, 6)
 	return kit.mesh()
 
 func _sly_eyes() -> Mesh:

@@ -64,7 +64,7 @@ static func card(kit: LevelKit, wide: float, pos: Vector3, turn: Basis, suit: in
 	kit.box(Vector3(wide * 0.84, tall * 0.88, thick), Vector3(0, 0, -thick * 0.3), back, thick * 0.3)
 	kit.at(pos + turn * Vector3(0, 0, -thick * 0.8), turn * Basis(Vector3.BACK, PI / 4.0)).box(Vector3(wide * 0.36, wide * 0.36, thick * 0.4), Vector3.ZERO, BRASS, thick * 0.1)
 	sign_(kit, suit, wide * 0.27, pos + turn * Vector3(0, 0, thick * 0.55), turn, color)
-	for corner: float in [-1.0, 1.0]:
+	for corner: float in [-1.0, 1.0] if wide > 0.65 else []:      # too small to be seen on the others
 		sign_(kit, suit, wide * 0.09, pos + turn * Vector3(corner * wide * 0.35, -corner * tall * 0.38, thick * 0.55), turn * Basis(Vector3.BACK, PI if corner > 0.0 else 0.0), color)
 	return kit.at(Vector3.ZERO)
 

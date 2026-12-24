@@ -12,7 +12,7 @@ var _legs: MeshInstance3D
 func _build(visual: CharacterVisual) -> void:
 	_part("card", _body, Vector3(0, 0.98, 0))
 	_legs = _part("card_legs", _feet, Vector3(0, 0.24, 0))
-	HauntedKit.move_key(visual, toy, Vector3(-0.2, 0.7, -0.14), Vector3.ZERO, 0.85)
+	HauntedKit.move_key(visual, toy, Vector3(-0.2, 0.7, -0.3), Vector3.ZERO, 0.85)
 
 func move(age: float, speed: float, delta: float, dizzy: bool) -> void:
 	var fast := clampf(speed / 4.0, 0.0, 1.2)
