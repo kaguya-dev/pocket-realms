@@ -499,6 +499,7 @@ func collect(drop: Dictionary) -> void:
 		item["new"] = true
 		data.bag.append(item)
 		run.items.append(item)
+		met(item.id)
 		if data.bag.size() > bag_size():
 			_give_up(_least(item))
 	for id in drop.consumables:

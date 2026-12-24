@@ -350,6 +350,18 @@ func _round() -> void:
 	await wait(2.5)
 	for go_home in [false, true]:
 		var lobby: Node = get_tree().current_scene
+		if not go_home:
+			await tap(lobby._pages.play.map_button().get_global_rect().get_center())
+			await wait(0.8)
+			await shot("map")
+			check(lobby.map.is_open, "a tap opens the map")
+			await tap(lobby.map.on_screen("haunted"))
+			await wait(1.8)
+			check(lobby.world_id == "haunted", "a tap on a globe goes there")
+			MenuAudit.report(lobby._main, "map")
+			await tap(lobby.map.on_screen("forest"))
+			await wait(1.8)
+			check(lobby.world_id == "forest", "and back")
 		await tap(lobby._pages.play._big.get_global_rect().get_center())
 		await wait(5.0)
 		check(Net.phase == "mission" and Net.world != null, "a tap starts the mission")

@@ -15,6 +15,7 @@ static var _joined := {}
 static func all() -> LookParts:
 	if _all == null:
 		_all = load("res://assets/looks/parts.res")
+		_all.models.merge(load("res://assets/looks/eggs_parts.res").models)      # made by tools/looks/eggs.py
 	return _all
 
 static func has(part: String) -> bool:

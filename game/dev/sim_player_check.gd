@@ -14,6 +14,9 @@ const WHO := {
 	"newcomer": {"react": [0.75, 0.25], "sees": 0.60, "rolls": 0.15, "tap": [0.30, 0.90], "gadget": 0.05, "ult": 9.0, "heals": 0.25, "keeps": 4.0, "idle": 0.15, "bold": 0.0, "sorts": 0.5},
 	"average": {"react": [0.50, 0.15], "sees": 0.80, "rolls": 0.35, "tap": [0.18, 0.50], "gadget": 0.14, "ult": 4.0, "heals": 0.35, "keeps": 6.0, "idle": 0.06, "bold": 0.5, "sorts": 0.9},
 	"expert": {"react": [0.33, 0.07], "sees": 0.95, "rolls": 0.70, "tap": [0.12, 0.30], "gadget": 0.30, "ult": 1.5, "heals": 0.45, "keeps": 7.5, "idle": 0.01, "bold": 1.0, "sorts": 1.0},
+	## The first real person in a diary (24 December 2026, a Guard, four missions): rolls all the time, danger or
+	## not, stays close, and keeps the ultimate for almost a minute.
+	"roller": {"react": [0.30, 0.08], "sees": 0.95, "rolls": 0.75, "habit": 0.45, "tap": [0.10, 0.24], "gadget": 0.12, "ult": 50.0, "heals": 0.5, "keeps": 5.0, "idle": 0.02, "bold": 1.0, "sorts": 1.0},
 	"greedy": {"react": [0.50, 0.15], "sees": 0.55, "rolls": 0.30, "tap": [0.12, 0.35], "gadget": 0.25, "ult": 1.0, "heals": 0.12, "keeps": 5.0, "idle": 0.01, "bold": 1.0, "sorts": 0.9}}
 
 var _p: Dictionary = WHO.average
@@ -204,6 +207,8 @@ func _think(delta: float) -> void:
 		return
 	if randf() < delta * _p.idle:
 		_idle_until = now + randf_range(0.4, 1.5)
+	if randf() < delta * _p.get("habit", 0.0):      # just because it feels faster
+		_press("dodge")
 	if _foe == null or not is_instance_valid(_foe) or _foe.is_dead() or randf() < delta * 0.3:
 		_foe = Autopilot.nearest_foe()
 	if _foe == null:

@@ -367,7 +367,8 @@
 			"weak": "phys"
 		},
 		"t_baron": {
-			"name": "Baron Boardom", "text": "His favourite game is one that nobody else may win.",
+			"name": "Baron Boardom",
+			"text": "He wrote the rules. In pencil.",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 2300,
 			"damage": 22,

@@ -1,7 +1,8 @@
 class_name LobbyCamera
 extends Camera3D
 ## Glides between views and keeps the subject in the part of the screen that panels leave open.
-## A view is {focus, height: how much of the world fits vertically, lift, free: open share of the width}.
+## A view is {focus, height: how much of the world fits vertically, lift, free: open share of the width},
+## and may say how many metres behind the focus things stay sharp.
 
 const FOV := 30.0
 ## Where to look on a toy: [height above its feet, view height].
@@ -49,7 +50,7 @@ func _place() -> void:
 	var half_width: float = now.height / 2.0 * aspect()
 	position = now.focus + Vector3((1.0 - now.free) * half_width, now.lift, distance)
 	rotation = Vector3(-atan2(now.lift, distance), 0, 0)
-	(attributes as CameraAttributesPractical).dof_blur_far_distance = distance + 1.8
+	(attributes as CameraAttributesPractical).dof_blur_far_distance = distance + now.get("sharp", 1.8)
 
 ## The turn that makes something standing at `spot` look at the camera.
 func facing(spot: Vector3) -> float:

@@ -172,10 +172,14 @@ class Express extends UltProp:
 	var _smoke := 0.0
 	func build() -> void:
 		_tall = 0.66 if basis.z.dot(AWAY) < -0.5 else 1.0
+		# Seen from the side a tunnel is only a slab of card, so both mouths turn a little to the camera.
+		var eye := basis.inverse() * -AWAY
+		var turn := clampf((Vector3.BACK if eye.z >= 0.0 else Vector3.FORWARD).signed_angle_to(eye, Vector3.UP) * 0.45, -0.6, 0.6)
 		for i in PIECES:
 			_rails.append(add("rails", _piece, Vector3(0, 0, -HALF + 1.0 + i * 2.0)))
 		for side: float in [-1.0, 1.0]:
 			_hills.append(add("tunnel", _tunnel, Vector3(0, 0, side * (HALF - 0.4))))
+			_hills[-1].rotation.y = turn
 		for i in 4:
 			var paint: Color = [Color("fff27a"), Color("4cc3b5"), CREAM, Color("8f9ff0")][i]
 			_cars.append(add("engine", _engine) if i == 0 else add(["wagon", i], _wagon.bind(paint)))
@@ -228,14 +232,15 @@ class Express extends UltProp:
 		for i in 3:
 			kit.ball(0.34, Vector3(-0.2 + 0.2 * i, 1.68, 0.6 - 0.6 * i), [Color("fff27a"), Color("8fd4ff"), Color("b9a2ff")][i], 9)
 	func act(delta: float) -> void:
-		var fold := part(2.55, 2.85)
 		for i in PIECES:
-			var down := snap(0.02 * i, 0.02 * i + 0.16) * (1.0 - part(2.5 + 0.02 * i, 2.62 + 0.02 * i))
+			var down := snap(0.02 * i, 0.02 * i + 0.16) * (1.0 - part(gone(i * 2.0 + 2.0), gone(i * 2.0 + 2.0) + 0.14))
 			_rails[i].scale = Vector3(maxf(down, 0.001), maxf(down, 0.001), 1.0)
 			_rails[i].visible = down > 0.01
 		for i in 2:
+			var fold := part(gone(26.0 * i + 1.0), gone(26.0 * i + 1.0) + 0.25)
 			var up := snap(0.05 + 0.15 * i, 0.35 + 0.15 * i) * (1.0 - fold * fold)
 			_hills[i].scale = Vector3(1.0, maxf(up * _tall, 0.001), 1.0)
+			_hills[i].visible = up > 0.01
 		var front := -HALF + Ultimates.TRACK * (time - GO) / RUN
 		for i in 4:
 			var z := front - i * 2.6
@@ -251,6 +256,8 @@ class Express extends UltProp:
 				_smoke_ring(to_global(_cars[0].position + Vector3(0, 2.8, 0.85)))
 		if past(GO, delta):
 			kick(12.0)
+	## When the last wagon has left this spot, in metres from the start: everything folds up behind the train.
+	static func gone(along: float) -> float: return GO + RUN * (along + 9.0) / Ultimates.TRACK
 	func _smoke_ring(at: Vector3) -> void:
 		var one := MeshInstance3D.new()
 		one.mesh = UltBrawler.ring_mesh()

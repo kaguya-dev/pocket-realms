@@ -1,15 +1,18 @@
 extends Node
-## Development only: packs what tools/looks/bake.py sculpted into assets/looks/parts.res.
+## Development only: packs what tools/looks/bake.py sculpted into assets/looks/parts.res, or --into= another file there.
 
 const FOLDER := "res://assets/looks/"
 
 func _ready() -> void:
+	var into := "parts.res"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--into="): into = arg.get_slice("=", 1)
 	var file := FileAccess.open(FOLDER + "parts.raw", FileAccess.READ)
 	var head: Dictionary = JSON.parse_string(file.get_buffer(file.get_32()).get_string_from_utf8())
 	var start := file.get_position()
 	var out := LookParts.new()
 	if "--add" in OS.get_cmdline_user_args():
-		out = load(FOLDER + "parts.res")
+		out = load(FOLDER + into)
 	out.bones = PackedStringArray(head.bones)
 	for part: String in head.models:
 		var model := {}
@@ -25,9 +28,9 @@ func _ready() -> void:
 				"w", "o": model[key] = raw.to_float32_array()
 		_simplify(model)
 		out.models[part] = model
-	var error := ResourceSaver.save(out, FOLDER + "parts.res", ResourceSaver.FLAG_COMPRESS)
+	var error := ResourceSaver.save(out, FOLDER + into, ResourceSaver.FLAG_COMPRESS)
 	print("packed %d parts: %s" % [out.models.size(), error_string(error)])
-	get_tree().quit(maxi(error, _save_rig()))
+	get_tree().quit(maxi(error, _save_rig() if into == "parts.res" else 0))
 
 ## Two lighter triangle lists over the same points, for toys far from the camera.
 func _simplify(model: Dictionary) -> void:

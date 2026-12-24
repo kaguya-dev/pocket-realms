@@ -51,6 +51,8 @@ func _ready() -> void:
 	_refresh_hero()
 	if not Story.opening_due():
 		_ask_for_toy.call_deferred()
+	add_child(TitleCode.new(_globe, func(): return _popup == null and _page.visible))
+	_root.add_child(StickerNote.new(func(): return _popup == null))
 	if Net.last_message != "":
 		_set_status(Net.last_message, true)
 		Net.last_message = ""

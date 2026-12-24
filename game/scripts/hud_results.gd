@@ -69,8 +69,7 @@ func _run() -> void:
 	for plate in stage.make_plates():
 		_show.tween_callback(func():
 			plate.visible = true
-			UiKit.pop_in(plate)
-			Sound.play("ui_open"))
+			UiKit.pop_in(plate))
 		_show.tween_interval(0.16)
 	_show.tween_interval(STAGE_FIRST - ResultsStage.OPENS)
 	_show.tween_callback(_come_in)

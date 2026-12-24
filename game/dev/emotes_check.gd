@@ -17,6 +17,8 @@ func _ready() -> void:
 	_prices()
 	Net.emoted.connect(func(id, which): shown.append([id, which]))
 	Net.host()
+	while get_tree().current_scene == null or not "stage" in get_tree().current_scene:
+		await get_tree().process_frame
 	await wait(1.0)
 	var lobby := get_tree().current_scene
 	var toy: CharacterVisual = lobby.stage.toy(0)
@@ -102,7 +104,7 @@ func _host_rules(_me: Player) -> void:
 	ok(shown.size() == 1, "twenty at once count as one")
 	await wait(0.8)
 	shown.clear()
-	for bad in [-1, 9, 2147483647]:
+	for bad in [-1, Emotes.KINDS.size(), 2147483647]:
 		Net.submit_emote.rpc_id(1, bad)
 	ok(shown.is_empty(), "made-up emotes are refused")
 	Net.world.sheets[1].down = true
