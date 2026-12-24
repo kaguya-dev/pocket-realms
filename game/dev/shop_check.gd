@@ -225,7 +225,7 @@ func _shop_page() -> void:
 	await wait(3.5)
 	ok(Profile.data.bag.size() == bag + 2 and _lobby._popup == null and _lobby.stage.visible, "leaving while it shakes: the thing is in the bag, nothing else opens")
 	_lobby.open_page("shop")
-	await wait(0.5)
+	await wait(1.2)              # after her greeting
 	ok(shop._side.visible and not shop._skip.visible, "and the stall is ready again")
 	shop._quiet = 100.0
 	await wait(0.2)
