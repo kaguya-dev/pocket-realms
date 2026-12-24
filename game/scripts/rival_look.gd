@@ -39,7 +39,7 @@ func _init(on: CharacterVisual) -> void:
 	var chest := FoeLook.on_bone(visual, "chest")
 	var head := FoeLook.on_bone(visual, "head")
 	_part(chest, "body", _body, paint)
-	_coat.position = Vector3(0, -0.36, -0.3)
+	_coat.position = Vector3(0, -0.3, -0.26)
 	chest.add_child(_coat)
 	_part(_coat, "coat", _tails, paint)
 	_part(chest, "hole", _keyhole, paint)
@@ -82,7 +82,7 @@ func _sway(delta: float) -> void:
 	_time += delta
 	var fast := clampf(Vector2(visual._speed.x, visual._speed.z).length() / 6.0, 0.0, 1.0)
 	_tail.rotation = Vector3(0.35 + fast * 1.0 + sin(_time * (3.0 + fast * 9.0)) * (0.06 + fast * 0.12), sin(_time * 2.1) * 0.12, 0.1)
-	_coat.rotation.x = 0.12 + fast * 0.6 + sin(_time * (2.3 + fast * 8.0)) * (0.04 + fast * 0.08)
+	_coat.rotation.x = fast * 0.35 + sin(_time * (2.3 + fast * 8.0)) * (0.04 + fast * 0.08)
 
 class Wind extends Node:
 	var look: RivalLook
@@ -103,18 +103,20 @@ func snip(times := 2) -> void:
 # --- Sewing -------------------------------------------------------------------------------------------------
 
 func _body(kit: HauntedKit) -> void:
-	kit.ball(0.5, COAT, Vector3(0, -0.2, 0), Vector3(0.92, 1.0, 0.84))
-	kit.ball(0.42, BELLY, Vector3(0, -0.2, 0.13), Vector3(0.84, 1.0, 0.8))
-	for y: float in [-0.08, -0.28]:
-		kit.ball(0.055, StoryProps.BRASS, Vector3(0, y, 0.475 - absf(y + 0.2) * 0.2))
-	for side: float in [-1.0, 1.0]:      # white shoulders, like the bird's
-		kit.ball(0.17, BELLY, Vector3(side * 0.38, 0.05, -0.04), Vector3(0.8, 1.1, 1.0))
-		kit.ball(0.15, COAT, Vector3(side * 0.43, 0.12, -0.02))
+	kit.ball(0.5, COAT, Vector3(0, -0.2, 0), Vector3(0.84, 1.02, 0.78))
+	kit.ball(0.4, BELLY, Vector3(0, -0.36, 0.11), Vector3(0.82, 0.78, 0.84))
+	for y: float in [0.02, -0.14]:
+		kit.ball(0.055, StoryProps.BRASS, Vector3(0, y, 0.37 - y * 0.12))
+	for side: float in [-1.0, 1.0]:      # a white flash on each shoulder, like the bird's
+		kit.ball(0.19, COAT, Vector3(side * 0.4, 0.08, -0.03), Vector3(0.85, 1.1, 1.0))
+		kit.ball(0.15, BELLY, Vector3(side * 0.47, 0.03, 0.0), Vector3(0.7, 1.35, 0.85), Vector3(0, 0, side * 0.2))
 
+## Long tails, the middle one the longest: more bird than gentleman.
 func _tails(kit: HauntedKit) -> void:
-	for side: float in [-1.0, 1.0]:
-		kit.ball(0.3, COAT, Vector3(side * 0.15, -0.22, -0.1), Vector3(0.56, 1.25, 0.3), Vector3(0.35, 0, side * 0.12))
-		kit.ball(0.17, SHEEN, Vector3(side * 0.2, -0.5, -0.2), Vector3(0.66, 1.3, 0.34), Vector3(0.35, 0, side * 0.12))
+	for i in 5:
+		var side := i - 2
+		var long := 1.0 - absf(side) * 0.17
+		kit.ball(0.5, SHEEN if side % 2 == 0 else COAT, Vector3(side * 0.13, -0.24 - 0.1 * long, -0.42 * long), Vector3(0.2, long, 0.12), Vector3(1.02, 0, side * 0.13))
 
 func _keyhole(kit: HauntedKit) -> void:
 	var back := Vector3(PI / 2, 0, 0)
@@ -142,7 +144,8 @@ func _hood(kit: HauntedKit) -> void:
 	kit.ring(0.545, 0.028, WOOL.darkened(0.25), Vector3(0, 0.45, -0.02), Vector3(0.12, 0, 0))      # what holds the mask
 
 func _mask(kit: HauntedKit) -> void:
-	kit.ball(0.5, CARD, Vector3(0, 0.41, 0.16), Vector3(0.98, 0.9, 0.86))
+	kit.ring(0.475, 0.045, CARD.darkened(0.28), Vector3(0, 0.41, 0.235), Vector3(PI / 2, 0, 0), Vector3(1.0, 1.0, 0.92))      # the cut edge
+	kit.ball(0.5, CARD, Vector3(0, 0.41, 0.17), Vector3(0.98, 0.9, 0.86))
 	# Dark feathers painted round the eyes, a little unevenly.
 	kit.ball(0.2, COAT, Vector3(-0.21, 0.5, 0.45), Vector3(0.95, 0.95, 0.6), Vector3(-0.2, -0.4, 0.2))
 	kit.ball(0.2, COAT, Vector3(0.21, 0.5, 0.45), Vector3(1.0, 0.9, 0.6), Vector3(-0.2, 0.4, -0.25))
@@ -159,7 +162,7 @@ func _mask(kit: HauntedKit) -> void:
 		for side: float in [-1.0, 1.0]:
 			if i in [0, 14] and side > 0.0:
 				continue
-			var at := Vector3(side * cos(a) * 0.475, 0.41 + sin(a) * 0.435, 0.245)
+			var at := Vector3(side * cos(a) * 0.44, 0.41 + sin(a) * 0.4, 0.36)
 			kit.tube(0.014, 0.014, 0.085, INK, at, Vector3(0, PI / 2 - side * 0.9, 0) + Vector3(PI / 2, 0, 0))
 	kit.box(Vector3(0.16, 0.13, 0.03), Color("9ad0c8"), Vector3(-0.3, 0.2, 0.5), Vector3(0.35, -0.6, 0.2))      # a patch
 
