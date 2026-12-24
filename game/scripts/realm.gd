@@ -9,6 +9,8 @@ var sky: LevelSky                       ## the world's light and small life
 var islands: Array:                     ## see LevelPlan
 	get: return plan.islands if plan else []
 
+var bridge_nodes: Array[Node3D] = []    ## in the order of plan.bridges
+
 var _spinners: Array = []               # [node, axis, speed]
 var _bobbers: Array = []                # [node, height, how far, phase]
 var _time := 0.0
@@ -25,7 +27,9 @@ func build(realm_seed: int, only_main := false, the_world := "forest") -> void:
 		dressing.dress(island)
 		sky.add_life(island, dressing.rng)
 	for info in plan.bridges:
+		var before := get_child_count()
 		dressing.bridge(info)
+		bridge_nodes.append(get_child(before))
 	if not only_main:
 		_add_islets(dressing)
 	WorkerThreadPool.wait_for_group_task_completion(job)

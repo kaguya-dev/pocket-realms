@@ -37,6 +37,7 @@ var _heard := false            # a guest knows what the host picked
 var _shelf: LobbyShelf
 var _switch: Button            # "Change toy", under your own plate
 var _emote: Button             # and the emotes beside it
+var _book: Button              # and the story so far
 var _wheel: EmoteWheel
 var _trophies: TrophyDoor
 var _view: TrophyView          # standing in front of the cabinet
@@ -66,6 +67,7 @@ func _ready() -> void:
 		_ask_until_told()
 	_show_gains()
 	add_child(TradeDesk.new(self))
+	_end_act()
 
 ## What takes a moment is made while the iris is closed.
 func _load() -> void:
@@ -144,6 +146,22 @@ func show_trophies() -> void:
 		_trophies.grab_focus.call_deferred(true))
 	_root.add_child(_view)
 	Handheld.keep_safe(_view)
+
+## Shows a page of the story book, then the book again.
+func watch(scene: String) -> void:
+	await StoryScenes.show_page(self, scene, [stage, _main])
+	if is_inside_tree():
+		popup(StoryBook.new(self))
+
+## The key is whole: that has consequences, once everything else has been looked at.
+func _end_act() -> void:
+	if not Story.cliffhanger_due():
+		return
+	await get_tree().create_timer(1.5).timeout
+	while is_inside_tree() and (_popup or _shelf or _view):
+		await get_tree().process_frame
+	if is_inside_tree():
+		StoryScenes.tell(self, "cliffhanger", [stage, _main])
 
 func start() -> void:
 	Profile.data.difficulty = difficulty
@@ -531,6 +549,10 @@ func _build_plates() -> void:
 	picture.draw.connect(func(): EmoteArt.face(picture, "wave", picture.size / 2.0 - Vector2(0, 2), picture.size.y * 0.36))
 	_emote.pressed.connect(func(): _wheel.show_wheel(_emote.position + _emote.size / 2.0))
 	_main.add_child(_emote)
+	_book = LobbyKit.sign_button("book", UiKit.CREAM, maxf(LobbyKit.tap(), 48.0), "Story book")
+	_book.custom_minimum_size = _emote.custom_minimum_size
+	_book.pressed.connect(func(): popup(StoryBook.new(self)))
+	_main.add_child(_book)
 	_refresh_plates()
 
 func _refresh_plates() -> void:
@@ -592,6 +614,7 @@ func _place_plates() -> void:
 			p.plate.visible = false
 		_switch.visible = false
 		_emote.visible = false
+		_book.visible = false
 		return
 	var floor: float = _root.size.y - (12.0 if LobbyKit.touch() else 48.0)      # the keys stand below
 	for slot in _plates.size():
@@ -610,6 +633,8 @@ func _place_plates() -> void:
 
 			_emote.visible = _switch.visible
 			_emote.position = _switch.position + Vector2(_switch.size.x + 6, 0)
+			_book.visible = page == "play"
+			_book.position = _emote.position + Vector2(_emote.size.x + 6, 0)
 
 func _toy_of(id: int) -> CharacterVisual:
 	return stage.toy(int(Net.players[id].slot)) if Net.players.has(id) else null

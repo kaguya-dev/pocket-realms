@@ -78,6 +78,10 @@ static func _visitors(stage: Node3D) -> void:
 		else:
 			HelperLook.new(visual, who)
 
+	stage.add_child(RivalLook.toy())
+	StoryProps.crank(stage, Vector3.ZERO, 0.0)
+	StoryProps.note(stage, Vector3.ZERO)
+
 static func _effects(stage: Node3D) -> void:
 	var at := stage.global_position
 	Fx.dust(stage, at)

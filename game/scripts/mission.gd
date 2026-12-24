@@ -26,13 +26,15 @@ var plan: LevelPlan
 var state := {"text": "", "say": [], "goal": null, "boss": -1, "stage": 0, "stages": LevelPlan.FIGHTS + 1, "next": 1, "at": 0, "fight": -1,
 	"waiting": null, "fallen": false, "visited": [0], "guarded": false,
 	"wave": 0, "waves": 0, "closed": [], "opened": [], "locked": [], "broken": [], "rested": false,
-	"goals": [], "spots": [], "awards": {}, "weather": ""}
+	"goals": [], "spots": [], "awards": {}, "weather": "", "rival": Rival.blank()}
 
 var goals := Goals.new()
 var spots := CoinSpots.new()
 var surprises := Surprises.new()
 var hands := BossHands.new()
 var weather := Weather.new()
+var scenes := StoryScenes.new()
+var rival := Rival.new()
 var helper: HelperBot          ## the found one, once it was wound up
 
 var _gates: Array[LevelGate] = []
@@ -62,7 +64,7 @@ var _last_acts := {}          ## player id -> when they last swung or used a gad
 func setup(the_world: Node) -> void:
 	world = the_world
 	plan = world.realm.plan
-	for part: Node in [goals, spots, surprises, hands, weather]:
+	for part: Node in [goals, spots, surprises, hands, weather, scenes, rival]:
 		part.set("mission", self)
 		part.set("world", world)
 		add_child(part)
@@ -134,6 +136,7 @@ func host_start() -> void:
 	goals.host_pick()
 	surprises.host_pick()
 	weather.host_pick()
+	rival.host_pick()
 	spots.host_place()
 	_show_state(true)
 
@@ -141,6 +144,7 @@ func host_enemy_died(enemy: Enemy) -> void:
 	_foes.erase(enemy.id)
 	_guards.erase(enemy.id)
 	surprises.host_enemy_died(enemy)
+	rival.host_enemy_died(enemy)
 	if enemy.id == state.boss:
 		_win()
 
@@ -151,6 +155,7 @@ func apply_state(new_state: Dictionary) -> void:
 	_write_text()
 	_note_secret()
 	_show_state(first and not Net.is_host())
+	scenes.greet()
 	# Someone who joins midway was placed at the start before this message arrived.
 	if first and not Net.is_host() and state.at > 0 and world.local_player():
 		_move_player(world.local_player(), spawn_point(Net.players[Net.my_id()].slot))
@@ -179,6 +184,8 @@ func on_event(kind: String, data: Array) -> void:
 		"mission_foe_special": _greet_special(data[0], data[1])
 		"mission_words": world.hud.show_last_words(tr(plan.world.last_words[data[0]]), tr(GameData.enemies()[plan.world.boss].name))
 		"mission_piggy", "mission_rain", "mission_present", "mission_gems": surprises.on_event(kind, data)
+		"mission_rival": rival.on_event(data)
+		"mission_scene": scenes.on_event(data)
 		"mission_guards": world.hud.toast(tr("The treasure is guarded!"))
 		"mission_pull":
 			if world.players.has(data[0]):
@@ -221,7 +228,7 @@ func map() -> Dictionary:
 	var chests := []
 	for i in plan.chests.size():
 		if plan.chests[i].island in state.visited:
-			chests.append({"pos": plan.chests[i].pos, "opened": i in state.opened})
+			chests.append({"pos": plan.chests[i].pos, "opened": i in state.opened or rival.has_taken(i)})
 	for spot in state.spots:
 		if spot.kind == "chest" and spot.island in state.visited:
 			chests.append({"pos": spot.pos, "opened": spot.done})
@@ -256,6 +263,7 @@ func _show_state(instant: bool) -> void:
 		if is_instance_valid(_crates[i]):
 			_crates[i].smash(instant)
 	spots.show_state(instant)
+	rival.show_state(instant)
 	if state.boss != -1 and not _boss_music:
 		_boss_music = true
 		Sound.music(plan.world.boss_music)
@@ -294,7 +302,7 @@ func _move_player(player: Player, pos: Vector3) -> void:
 # --- Host: the flow --------------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
-	if not _running or world.over or not Net.is_host():
+	if not _running or world.over or not Net.is_host() or scenes.on != "":
 		return
 	for i in range(_later.size() - 1, -1, -1):
 		_later[i][0] -= delta
@@ -438,6 +446,7 @@ func _arrive(island: int) -> void:
 			state.waves = plan.islands[island].waves.size()
 			goals.host_fight_began()
 			state.goal = null
+			rival.host_stop()
 			_shut_room()
 			_next_wave(1.2)
 		"rest":
@@ -460,11 +469,12 @@ func _arrive(island: int) -> void:
 			goals.host_boss_began()
 			surprises.host_stop()
 			weather.host_stop()
+			rival.host_stop()
 			state.fight = island
 			state.goal = null
 			_say("Here it comes!")
 			_shut_room()
-			_in(2.0, _call_boss)
+			_in(2.0, func(): scenes.before(_call_boss))
 	_send()
 
 func _shut_room() -> void:
@@ -587,7 +597,7 @@ func _run_waves() -> void:
 		if _foes.size() <= 2:
 			_next_wave(1.2 if _foes.is_empty() else 0.6)
 			_send()
-	elif _foes.is_empty():
+	elif _foes.is_empty() and not rival.host_wants_duel(state.fight):
 		_clear_island()
 
 func _clear_island() -> void:
@@ -603,6 +613,7 @@ func _clear_island() -> void:
 	goals.host_island_cleared()
 	surprises.host_island_cleared(done)
 	weather.host_island_cleared(done)
+	rival.host_island_cleared(done)
 	_send()
 
 ## Enemies that vanished without telling us must not hold up a fight.
@@ -659,7 +670,7 @@ func _win() -> void:
 	var lines: Array = plan.world.get("last_words", [])
 	if lines:
 		_in(1.8, func(): Net.world_event.rpc("mission_words", [int(Net.mission.seed) % lines.size()]))
-	_in(7.0 if lines else 6.0, func(): world.host_finish(true))      # let him finish falling apart
+	_in(7.0 if lines else 6.0, func(): scenes.after(world.host_finish.bind(true)))      # let him finish falling apart
 
 ## Everybody gets a title for the results.
 func host_closing() -> void:
@@ -721,6 +732,7 @@ func show_helper(row: PackedFloat32Array) -> void:
 # --- Host: the spring that skips an island -------------------------------------------------------------------
 
 func host_skip_room() -> void:
+	rival.host_moved_on()
 	var skipped: int = state.next
 	_open_room(skipped)
 	state.next += 1
@@ -736,7 +748,7 @@ func host_skip_room() -> void:
 
 func _touch_chests() -> void:
 	for i in _chests.size():
-		if i in state.opened or i in state.locked:
+		if i in state.opened or i in state.locked or rival.has_taken(i):
 			continue
 		var info: Dictionary = plan.chests[i]
 		if not world.host_targets().any(func(t): return t.pos.distance_to(info.pos) < (2.5 if info.grand else 2.0)):
@@ -777,6 +789,7 @@ func _watch_swings() -> void:
 			_smash_near(shot.global_position, 0.9, int(shot._opts.get("owner", 0)))
 
 func _smash_near(pos: Vector3, reach: float, id := 0) -> void:
+	rival.host_struck(pos, reach)
 	for i in _crates.size():
 		if i in state.broken or ((plan.crates[i].pos - pos) * Vector3(1, 0, 1)).length() > reach:
 			continue
