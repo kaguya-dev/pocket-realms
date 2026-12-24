@@ -3,35 +3,54 @@ extends LobbyPopup
 ## The settings sign, the same one in the menu, the lobby and the pause menu. Everything applies at once.
 
 const OFF_ON := [[false, "Off"], [true, "On"]]
-const TABS := [["game", "Game"], ["picture", "Picture"], ["sound", "Sound"], ["controls", "Controls"]]
-## key, name, explanation, and either the choices or "slider".
-const GAME := [
-	["language", "Language", "For every menu and every word in the game.", [["en", "English"], ["pt_BR", "Português (Brasil)"]]],
-	["ui_size", "Interface size", "Large has bigger letters and buttons.", [["normal", "Normal"], ["large", "Large"]]],
-	["pointer_size", "Pointer size", "The arrow in menus and the ring you aim with.", [["small", "Small"], ["normal", "Normal"], ["large", "Large"]]],
-	["moves_by", "Leaps go", "Where gadgets and moves that carry you take you.", [["mouse", "To the mouse"], ["keys", "Where you walk"]]],
-	["show_fps", "Frame counter", "Shows how many frames you get each second.", OFF_ON],
-]
-const GRAPHICS := [
-	["preset", "Quality", "Sets all the picture options below in one go.", [["low", "Low"], ["medium", "Medium"], ["high", "High"]]],
-	["fullscreen", "Fullscreen", "Fills the whole screen.", OFF_ON],
-	["scale", "Resolution", "Lower is a bit blurry, but helps a slow PC the most.", "slider"],
-	["shadows", "Shadows", "Soft shadows look best and cost the most.", [[0, "Off"], [1, "Simple"], [2, "Soft"]]],
-	["smoothing", "Edge smoothing", "Hides the little stairs on slanted edges.", [[0, "Off"], [1, "Fast (FXAA)"], [2, "Good (MSAA 2x)"], [3, "Best (MSAA 4x)"]]],
-	["blur", "Background blur", "Makes the world look like a tiny model.", OFF_ON],
-	["scenery", "Grass and flowers", "How much grows on the islands.", "slider"],
-	["effects", "Dust and sparks", "Less flies around in big fights. Warnings always stay.", "slider"],
-	["fps_limit", "Frame limit", "The pace of your screen looks smoothest.", [[0, "Like the screen"], [30, "30"], [60, "60"], [120, "120"], [144, "144"], [-1, "No limit"]]],
-	["vsync", "V-Sync", "Stops the picture from tearing in two.", OFF_ON],
-]
+const TABS := [["game", "Game"], ["picture", "Picture"], ["sound", "Sound"], ["controls", "Controls"], ["comfort", "Comfort"]]
+## Page -> groups of [heading, options]. An option is [key, name, explanation, and either the choices or "slider"].
+const PAGES := {
+	"game": [
+		["Reading", [
+			["language", "Language", "For every menu and every word in the game.", [["en", "English"], ["pt_BR", "Português (Brasil)"]]],
+			["ui_size", "Interface size", "Large has bigger letters and buttons.", [["normal", "Normal"], ["large", "Large"]]],
+			["subtitles", "Subtitle size", "What toys say in scenes.", [["small", "Small"], ["normal", "Normal"], ["large", "Large"]]]]],
+		["In a mission", [
+			["numbers", "Damage numbers", "How much every hit took.", [["all", "Everybody's"], ["mine", "Only mine"], ["off", "Off"]]],
+			["name_tags", "Names above friends", "Out of the way in a fight, always there, or never.", [["calm", "Not in fights"], ["always", "Always"], ["off", "Off"]]],
+			["scenes", "Scenes", "Brief ones show only the best part.", [["full", "In full"], ["short", "Brief"], ["off", "Off"]]],
+			["pointer_size", "Pointer size", "The arrow in menus and the ring you aim with.", [["small", "Small"], ["normal", "Normal"], ["large", "Large"]]]]]],
+	"picture": [
+		["The whole picture", [
+			["preset", "Quality", "Sets everything under Details in one go.", [["low", "Low"], ["medium", "Medium"], ["high", "High"]]],
+			["brightness", "Brightness", "For dark rooms and bright windows.", "slider"],
+			["fullscreen", "Fullscreen", "Fills the whole screen.", OFF_ON]]],
+		["Details", [
+			["scale", "Resolution", "Lower is a bit blurry, but helps a slow PC the most.", "slider"],
+			["shadows", "Shadows", "Soft shadows look best and cost the most.", [[0, "Off"], [1, "Simple"], [2, "Soft"]]],
+			["smoothing", "Edge smoothing", "Hides the little stairs on slanted edges.", [[0, "Off"], [1, "Fast (FXAA)"], [2, "Good (MSAA 2x)"], [3, "Best (MSAA 4x)"]]],
+			["blur", "Background blur", "Makes the world look like a tiny model.", OFF_ON],
+			["scenery", "Grass and flowers", "How much grows on the islands.", "slider"],
+			["effects", "Dust and sparks", "Less flies around in big fights. Warnings always stay.", "slider"]]],
+		["Pace", [
+			["fps_limit", "Frame limit", "The pace of your screen looks smoothest.", [[0, "Like the screen"], [30, "30"], [60, "60"], [120, "120"], [144, "144"], [-1, "No limit"]]],
+			["vsync", "V-Sync", "Stops the picture from tearing in two.", OFF_ON],
+			["show_fps", "Frame counter", "Shows how many frames you get each second.", OFF_ON]]]],
+	"sound": [
+		["", [
+			["music", "Music", "The tunes in the workshop and on missions.", "slider"],
+			["sfx", "Fights", "Hits, coins and gadgets.", "slider"],
+			["surroundings", "Surroundings", "Gates, sand and other things the world does.", "slider"],
+			["menu_sounds", "Menus", "Buttons, the map and Tic.", "slider"]]]],
+	"comfort": [
+		["Easier on the eyes", [
+			["shake", "Camera shake", "How much big hits rattle the picture.", "slider"],
+			["flashes", "Flashes", "Off: toys only glow a little when hit, and there are no big bursts of light.", OFF_ON],
+			["patterns", "Warnings with patterns", "Stripes and a \"!\" on the floor, for eyes that mix up red and green.", OFF_ON]]],
+		["Easier on the hands", [
+			["attack_mode", "Attack button", "One tap starts attacking, and the next one stops.", [["hold", "Hold"], ["tap", "Tap"]]],
+			["aim_help", "Aim help", "Turns you a little toward the enemy you nearly point at.", [["off", "Off"], ["pad", "With a gamepad"], ["always", "Always"]]]]]]}
+const LEAPS := ["moves_by", "Leaps go", "Where gadgets and moves that carry you take you.", [["mouse", "To the mouse"], ["keys", "Where you walk"]]]
+const VIBRATION := ["vibration", "Vibration", "Your gamepad buzzes when something big happens.", "slider"]
 ## Phones have no window, no arrow and no choice about V-Sync, but they do have a battery.
-const PHONE_SKIPS := ["vsync", "fullscreen", "fps_limit", "pointer_size", "moves_by"]
+const PHONE_SKIPS := ["vsync", "fullscreen", "pointer_size"]
 const PHONE_PACE := ["fps_limit", "Frame limit", "30 makes the battery last longer.", [[30, "30"], [60, "60"], [0, "Like the screen"]]]
-const SOUND := [
-	["music", "Music", "The tunes in the workshop and on missions.", "slider"],
-	["sfx", "Sounds", "Hits, coins and buttons.", "slider"],
-]
-const KEYS := [["move", "Move"], ["attack", "Attack"], ["dodge", "Dodge"], ["gadgets", "Gadgets"], ["ultimate", "Ultimate"], ["belt", "Belt"], ["map", "Map"], ["emote", "Emotes"], ["pause", "Menu"]]
 const FINGERS := [["Move", "Walk with your left thumb, anywhere on that side."], ["Attack", "Hold the big button to keep attacking."],
 	["Aim", "Drag from a button to aim, then let go."], ["Map", "Tap the compass to open it, and the map to close it."]]
 
@@ -40,9 +59,11 @@ var _scroll := ScrollContainer.new()
 var _page := LobbyKit.column(12)
 var _shown := ""
 var _done: Button
+var _about: Button
+var _over: LobbyPopup        ## a question or the credits, on top of this one
 
 func _init() -> void:
-	super("Settings", 780)
+	super("Settings", 820)
 	theme = LobbyKit.theme()
 	add_to_group("input_mode")
 	var line := LobbyKit.row(12)
@@ -67,25 +88,25 @@ func _init() -> void:
 	_done.size_flags_horizontal = Control.SIZE_FILL
 	bar.alignment = BoxContainer.ALIGNMENT_END
 	_done.custom_minimum_size.x = 240
+	_about = LobbyKit.SignedButton.new("info", "About the game")
+	_about.pressed.connect(func(): _open_over(AboutPopup.new()))
+	bar.add_child(_about)
+	bar.move_child(_about, 0)
+	bar.add_child(LobbyKit.space())
+	bar.move_child(bar.get_child(-1), 1)
 	_size_buttons()
 	show_page("game")
 
-## The list takes the height the screen has left, so Done stays in its place.
 func _fit() -> void:
-	if not is_inside_tree():
-		return
-	card.get_child(0).get_child(0).visible = size.y >= 640.0       # the tabs say enough on a short screen
-	var others := card.get_combined_minimum_size().y - _window.get_combined_minimum_size().y
-	others += body.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
-	var tall := clampf(size.y - others - 24.0, 120.0, 400.0)
-	if not is_equal_approx(_scroll.custom_minimum_size.y, tall):
-		_scroll.custom_minimum_size.y = tall
-	super()
+	if is_inside_tree():
+		_fit_list(_scroll, 440.0)
+		super()
 
 func _size_buttons() -> void:
 	for id in _tabs:
 		_tabs[id].custom_minimum_size.y = LobbyKit.tap(52)
-	_done.custom_minimum_size.y = LobbyKit.tap(58)
+	for b: Button in [_done, _about]:
+		b.custom_minimum_size.y = LobbyKit.tap(58)
 
 func _enter_tree() -> void: Settings.changed.connect(_resize)
 func _exit_tree() -> void: Settings.changed.disconnect(_resize)
@@ -100,24 +121,43 @@ func _resize() -> void:
 			knob.custom_minimum_size.y = LobbyKit.tap(48)
 	_fit()
 
+## Fingers, a gamepad and a mouse need different lines.
 func input_mode_changed() -> void:
-	if _shown == "controls":
-		show_page(_shown)
+	if is_instance_valid(_over):
+		await _over.closed
+	if is_inside_tree() and _shown in ["controls", "comfort"]:
+		show_page(_shown, false)
 
-func show_page(id: String) -> void:
+func show_page(id: String, from_the_top := true) -> void:
 	_shown = id
 	for other: String in _tabs:
 		LobbyKit.recolor(_tabs[other], UiKit.GOLD if other == id else UiKit.SAND)
 	LobbyKit.clear(_page)
-	_scroll.scroll_vertical = 0
-	match id:
-		"game": _add_options(_fitting(GAME))
-		"picture": _add_options(_fitting(GRAPHICS) + ([PHONE_PACE] if Handheld.is_phone() else []))
-		"sound": _add_options(SOUND)
-		"controls": _add_controls()
+	if from_the_top:
+		_scroll.scroll_vertical = 0
+	if id == "controls":
+		_add_controls()
+		return
+	for group in PAGES[id]:
+		var options := _fitting(group[1])
+		if options:
+			if group[0] != "":
+				_add_heading(group[0])
+			_add_options(options)
 
 func _fitting(list: Array) -> Array:
-	return list.filter(func(option): return not option[0] in PHONE_SKIPS) if Handheld.is_phone() else list
+	return list.map(func(option): return PHONE_PACE if Handheld.is_phone() and option[0] == "fps_limit" else option).filter(func(option):
+		return not (Handheld.is_phone() and option[0] in PHONE_SKIPS or InputMode.is_touch() and option[0] == "aim_help"))
+
+## A name on a stitched line.
+func _add_heading(text: String) -> void:
+	var line := LobbyKit.row(12)
+	line.add_child(LobbyKit.title(text, UiKit.BODY, LobbyKit.DARK_OAK.darkened(0.25)))
+	var thread := Control.new()
+	LobbyKit.grow(thread)
+	thread.draw.connect(func(): thread.draw_dashed_line(Vector2(0, thread.size.y / 2.0), Vector2(thread.size.x, thread.size.y / 2.0), Color(LobbyKit.DARK_OAK, 0.6), 2.5, 9.0, true, true))
+	line.add_child(thread)
+	_page.add_child(line)
 
 func _add_options(list: Array) -> void:
 	for option in list:
@@ -137,6 +177,8 @@ func _add_options(list: Array) -> void:
 		knob.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(knob)
 
+# --- Keys ----------------------------------------------------------------------------
+
 ## What does what, for the mouse, gamepad or fingers in use right now.
 func _add_controls() -> void:
 	if InputMode.is_touch():
@@ -146,25 +188,53 @@ func _add_controls() -> void:
 			words.add_child(LobbyKit.wrapped(UiKit.label(entry[1], UiKit.BODY, UiKit.MUTED)))
 			_page.add_child(words)
 		return
+	var on := KeyMap.side()
+	_add_options([VIBRATION if on == "pad" else LEAPS])
+	_add_heading("Gamepad" if on == "pad" else "Mouse and keyboard")
+	_page.add_child(LobbyKit.wrapped(UiKit.label("The left stick walks, the right one aims. Press a line to change its button." if on == "pad" else "Press a line to change its key. With a gamepad in your hands, this list shows its buttons.", UiKit.BODY, UiKit.MUTED)))
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 24)
-	grid.add_theme_constant_override("v_separation", 18)
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 12)
 	_page.add_child(grid)
-	for entry in KEYS:
-		var line := LobbyKit.row(12)
-		LobbyKit.grow(line)
-		var room := CenterContainer.new()
-		room.custom_minimum_size.x = 104
-		room.add_child(HudKeycap.new(entry[0], UiKit.BUTTON))
-		line.add_child(room)
-		var name := LobbyKit.title(entry[1], UiKit.BUTTON)
-		name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		line.add_child(name)
-		grid.add_child(line)
-	_page.add_child(LobbyKit.wrapped(UiKit.label("A gamepad works, too. Press a button on it and this list changes." if not InputMode.is_pad() else "Aim with the right stick.", UiKit.BODY, UiKit.MUTED)))
+	for action: String in KeyMap.changeable(on):
+		grid.add_child(_key_line(action, on))
+	var back := LobbyKit.SignedButton.new("turn", "Back to the usual keys")
+	back.custom_minimum_size.y = LobbyKit.tap(52)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	back.disabled = not KeyMap.is_changed(on)
+	back.pressed.connect(func(): _open_over(KeyAsk.usual(on)))
+	_page.add_child(back)
+
+func _key_line(action: String, on: String) -> Button:
+	var b := LobbyKit.button("", UiKit.SAND)
+	b.custom_minimum_size.y = LobbyKit.tap(54)
+	LobbyKit.grow(b)
+	b.set_meta("action", action)
+	var line := LobbyKit.row(10)
+	line.add_child(LobbyKit.trimmed(LobbyKit.title(KeyMap.NAMES[action], 20)))
+	line.add_child(LobbyKit.centered(HudKeycap.new(action, 20)))
+	LobbyKit.fill(b, line, Vector4(16, 3, 14, 8))
+	b.pressed.connect(func(): _open_over(KeyAsk.new(action, on)))
+	return b
+
+func _open_over(box: LobbyPopup) -> void:
+	_over = box
+	box.closed.connect(func():
+		if _shown == "controls" and box is KeyAsk:
+			_show_keys_again.call_deferred(box.action))
+	box.open(self, card.get_parent())
+
+## The new key is on its line, and a gamepad stays where it was.
+func _show_keys_again(action: String) -> void:
+	show_page("controls", false)
+	for b: Button in _page.find_children("*", "Button", true, false):
+		if b.get_meta("action", "") == action:
+			b.grab_focus(not InputMode.is_pad())
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_over) and not _over.is_queued_for_deletion():
+		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
@@ -244,6 +314,7 @@ class Slide extends HSlider:
 	const NUMBER := 62.0
 
 	var _key := ""
+	var _dragged := false
 
 	func _init(key: String) -> void:
 		_key = key
@@ -259,6 +330,11 @@ class Slide extends HSlider:
 		for texture in ["grabber", "grabber_highlight", "grabber_disabled"]:
 			add_theme_icon_override(texture, none)
 		value_changed.connect(_moved)
+		drag_started.connect(func(): _dragged = true)
+		drag_ended.connect(func(changed: bool):
+			_dragged = false
+			if changed:
+				_try_out())
 		focus_entered.connect(queue_redraw)
 		focus_exited.connect(queue_redraw)
 
@@ -271,13 +347,29 @@ class Slide extends HSlider:
 		queue_redraw()
 
 	func _moved(v: float) -> void:
-		if _key in ["music", "sfx"]:
+		if _key in Settings.VOLUMES:
 			Sound.set_volume(_key, v)
-			if _key == "sfx":
-				Sound.play("ui_click")
 		else:
 			Settings.set_value(_key, v)
 		queue_redraw()
+		if not _dragged:
+			_try_out()
+
+	## Hear, see or feel it once, after the bead was let go.
+	func _try_out() -> void:
+		match _key:
+			"sfx", "surroundings", "menu_sounds": Sound.play({"sfx": "item", "surroundings": "gate_close", "menu_sounds": "ui_click"}[_key])
+			"vibration": Rumble.buzz(0.6, 0.25)
+			"shake": _rattle()
+
+	func _rattle() -> void:
+		var tw := create_tween()
+		for i in 6:
+			tw.tween_property(self, "position:x", _home() + (6.0 - i) * value * (1.0 if i % 2 else -1.0) * 1.5, 0.035)
+		tw.tween_callback(get_parent().queue_sort)
+
+	## Its place in the row, where a rattle ends.
+	func _home() -> float: return get_parent().size.x - size.x
 
 	func _draw() -> void:
 		var y := size.y / 2

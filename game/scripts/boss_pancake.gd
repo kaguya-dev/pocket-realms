@@ -76,7 +76,7 @@ func _land() -> void:
 	_body.rotation = Vector3.ZERO
 	_pool = MeshInstance3D.new()
 	_pool.mesh = _pool_mesh()
-	_pool.material_override = Toy.shared_flat(Color.WHITE)
+	_pool.material_override = FoeMark.paint()
 	_pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_pool.position.y = 0.06
 	add_child(_pool)

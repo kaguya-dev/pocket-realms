@@ -71,10 +71,12 @@ func step_back(extra: float, seconds: float) -> void:
 	tw.tween_property(self, "_room", 0.0, 0.9).set_trans(Tween.TRANS_SINE)
 
 func shake(amount: float) -> void:
-	_shake = maxf(_shake, amount)
+	_shake = maxf(_shake, amount * Settings.get_value("shake"))
+	if amount >= 0.12:
+		Rumble.buzz(amount * 1.8, 0.12 + amount * 0.4)
 
 func punch(amount: float) -> void:
-	_kick_speed += amount
+	_kick_speed += amount * Settings.get_value("shake")
 
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
@@ -92,7 +94,7 @@ func _process(delta: float) -> void:
 		pos.y = maxf(pos.y, -2.5)
 		_focus = _focus.lerp(pos + _lead, 1.0 - exp(-8.0 * delta))
 		var sideways := speed.dot(Vector3.RIGHT.rotated(Vector3.UP, YAW))
-		_roll = lerpf(_roll, -sideways * 0.0042, 1.0 - exp(-4.0 * delta))
+		_roll = lerpf(_roll, -sideways * 0.0042 * Settings.get_value("shake"), 1.0 - exp(-4.0 * delta))
 		RenderingServer.global_shader_parameter_set("hero_pos", target.global_position)
 	_pulled = lerpf(_pulled, pull_back, 1.0 - exp(-2.0 * delta))
 	_slide = lerpf(_slide, _slide_for_boss(), 1.0 - exp(-3.0 * delta))

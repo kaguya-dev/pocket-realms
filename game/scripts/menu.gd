@@ -45,7 +45,7 @@ func _ready() -> void:
 	_build_ui()
 	Net.games_changed.connect(_show_games)
 	Net.join_failed.connect(func(reason): _set_status(reason, true))
-	Iris.open_on(self, Warmup.photos.bind(get_tree()))
+	Iris.open_on(self, _begin)
 	Net.start_search()
 	_show_games()
 	_refresh_hero()
@@ -54,6 +54,15 @@ func _ready() -> void:
 	if Net.last_message != "":
 		_set_status(Net.last_message, true)
 		Net.last_message = ""
+
+## Pictures get ready behind the opening logo.
+func _begin() -> void:
+	var tree := get_tree()
+	var developed := [false]
+	(func(): await Warmup.photos(tree); developed[0] = true).call()
+	await OpeningLogo.show_on(self)
+	while not developed[0]:
+		await tree.process_frame
 
 func _exit_tree() -> void:
 	Net.stop_search()
@@ -155,11 +164,13 @@ func _refresh_hero() -> void:
 func open_shelf() -> void:
 	if _shelf:
 		return
+	Iris.melt(self)
 	for node in [_globe, _sky, _hero_spot, _page]:
 		node.visible = false
 	_shelf = LobbyShelf.new()
 	_shelf.suggested = _old_name()
 	_shelf.done.connect(func():
+		Iris.melt(self)
 		_shelf = null
 		for node in [_globe, _sky, _hero_spot, _page]:
 			node.visible = true
@@ -251,6 +262,9 @@ func _build_corner() -> void:
 	var settings := LobbyKit.SignedButton.new("cog", "Settings")
 	settings.pressed.connect(_open_settings)
 	_corner.add_child(settings)
+	var about := LobbyKit.SignedButton.new("info", "About")
+	about.pressed.connect(_open_about)
+	_corner.add_child(about)
 	if Handheld.is_phone():      # phones close games in their own way
 		return
 	var quit := LobbyKit.SignedButton.new("door", "Quit")
@@ -358,7 +372,16 @@ func _open_settings() -> void:
 	_popup = LobbyPopup.settings()
 	_popup.closed.connect(func():
 		if _language != TranslationServer.get_locale() or _large != LobbyKit.large():
-			get_tree().reload_current_scene.call_deferred())      # everything again, in the new language or size
+			_make_again.call_deferred())
+	_popup.open(_root, _page)
+
+## Everything once more, in the new language or size.
+func _make_again() -> void:
+	Iris.melt(self)
+	get_tree().reload_current_scene()
+
+func _open_about() -> void:
+	_popup = AboutPopup.new()
 	_popup.open(_root, _page)
 
 func _unhandled_input(event: InputEvent) -> void:

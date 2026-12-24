@@ -27,7 +27,7 @@ func _ready() -> void:
 	var rack := LobbyKit.board(LobbyKit.DARK_OAK, 6, 16)
 	left.add_child(rack)
 	var window := ScrollContainer.new()
-	var columns := 4
+	var columns := 3 if get_viewport_rect().size.x < 1400.0 else 4      # words on the other side need the room more
 	window.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	window.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	window.follow_focus = true
@@ -48,7 +48,7 @@ func _ready() -> void:
 		cell.pressed.connect(_press.bind(item.uid))
 		_grid.add_child(cell)
 		_cells.append(cell)
-	var wide := 272.0 if narrow else 300.0
+	var wide := 314.0 if narrow else 340.0
 	for pair in [[_mine, "You give"], [_theirs, "You get"]]:
 		pair[0].custom_minimum_size.x = wide
 		pair[0].setup(pair[1])

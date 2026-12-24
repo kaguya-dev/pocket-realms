@@ -120,6 +120,11 @@ static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void
 		"hammer":
 			line.call([[5, 21], [13, 10]], 4.0)
 			shape.call([[8, 5], [13, 1.5], [21.5, 8.5], [17, 13.5]])
+		"info":
+			dot.call(12, 12, 11.0)
+			var inside := UiKit.SAND if tint.v < 0.5 else UiKit.INK
+			dot.call(12, 6.8, 2.1, inside)
+			on.draw_line(at.call(12, 11), at.call(12, 18), inside, 3.6 * unit, true)
 		"key":
 			on.draw_arc(at.call(6.5, 8), 4.2 * unit, 0, TAU, 24, tint, 3.4 * unit, true)
 			on.draw_arc(at.call(17.5, 8), 4.2 * unit, 0, TAU, 24, tint, 3.4 * unit, true)

@@ -114,11 +114,13 @@ func _focus_page() -> void:
 func change_character() -> void:
 	if _shelf:
 		return
+	Iris.melt(self)
 	stage.visible = false
 	_main.visible = false
 	var before := Profile.data
 	_shelf = LobbyShelf.new()
 	_shelf.done.connect(func():
+		Iris.melt(self)
 		_shelf = null
 		stage.visible = true
 		_main.visible = true
@@ -209,6 +211,7 @@ func _wanted() -> Array: return [TranslationServer.get_locale(), LobbyKit.tap(),
 func _check_made() -> void:
 	if not is_inside_tree() or _made_for == _wanted() or _popup or _shelf or _view:
 		return
+	Iris.melt(self)
 	var shown := page
 	page = ""
 	_root.queue_free()
@@ -462,7 +465,10 @@ func _build_beam() -> void:
 	line.add_child(_gems)
 	line.add_child(LobbyKit.space())
 	var settings := LobbyKit.sign_button("cog", UiKit.SAND, press, "Settings")
-	settings.pressed.connect(func(): popup(LobbyPopup.settings()))
+	settings.pressed.connect(func():
+		var sign := LobbyPopup.settings()
+		sign.closed.connect(_changed)      # the gadgets page names keys
+		popup(sign))
 	var door := LobbyKit.sign_button("door", UiKit.SAND, press, "Leave the party")
 	door.pressed.connect(_ask_leave)
 	for b in [settings, door]:
@@ -542,6 +548,7 @@ func _refresh_plates() -> void:
 			label.clip_text = small
 		p.word.size_flags_horizontal = Control.SIZE_EXPAND_FILL if small else Control.SIZE_FILL
 		p.name.add_theme_font_size_override("font_size", 18 if small else 21)
+		p.word.add_theme_font_size_override("font_size", UiKit.SMALL if small else 17)
 		p.plate.reset_size()
 		var style := UiKit.block(LobbyKit.PAPER if by_slot.has(slot) else Color("d9c19a"), 12, 8, 7)
 		if by_slot.has(slot):
@@ -556,8 +563,10 @@ func _refresh_plates() -> void:
 			p.sign.color = Color("b87a00") if id == 1 else LobbyKit.GOOD
 			var level: int = Profile.data.level if id == Net.my_id() else int(who.loadout.level)
 			var line := "Level %d" if small else "Level %d, host" if id == 1 else "Level %d, ready" if who.ready else "Level %d"
-			p.word.text = "Trying it on" if id == Net.my_id() and stage.is_trying() else LobbyKit.t(line) % level
-			p.kind.visible = true
+			var trying: bool = id == Net.my_id() and stage.is_trying()
+			p.word.text = "Trying it on" if trying else LobbyKit.t(line) % level
+			p.sign.visible = p.sign.visible and not (trying and small)
+			p.kind.visible = not stage.is_wide() and not (trying and small)      # words need the room, and the toy shows its class
 			p.kind.kind = LobbyClasses.SIGNS.get(who.loadout["class"], "shield")
 			p.kind.color = Color(GameData.classes().get(who.loadout["class"], GameData.classes().guard).color).darkened(0.4)
 		else:
@@ -582,6 +591,7 @@ func _place_plates() -> void:
 		for p in _plates:
 			p.plate.visible = false
 		_switch.visible = false
+		_emote.visible = false
 		return
 	var floor: float = _root.size.y - (12.0 if LobbyKit.touch() else 48.0)      # the keys stand below
 	for slot in _plates.size():

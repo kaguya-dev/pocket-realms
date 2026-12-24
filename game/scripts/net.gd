@@ -166,7 +166,7 @@ func leave(message := "") -> void:
 	_close()
 	last_message = message
 	get_tree().paused = false
-	get_tree().change_scene_to_file("res://scenes/menu.tscn")
+	Iris.travel(get_tree(), "res://scenes/menu.tscn")
 
 func _close() -> void:
 	active = false
@@ -319,7 +319,10 @@ func _enter_phase() -> void:
 		_be_patient(LOADING_LIMIT)          # the host goes back to normal at world_ready, guests after a while
 		if not is_host():
 			get_tree().create_timer(LOADING_LIMIT / 1000.0).timeout.connect(_be_patient.bind(SILENT_LIMIT))
-	get_tree().change_scene_to_file("res://scenes/%s.tscn" % ("world" if phase == "mission" else "lobby"))
+	if phase == "mission":
+		Iris.travel(get_tree(), "res://scenes/world.tscn", GameData.world(mission.world).name, true)
+	else:
+		Iris.travel(get_tree(), "res://scenes/lobby.tscn")
 
 # --- Party ---------------------------------------------------------------------------
 

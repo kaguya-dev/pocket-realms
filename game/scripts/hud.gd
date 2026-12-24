@@ -41,7 +41,8 @@ var mini: HudMiniMap
 var big: HudBigMap
 var emotes: EmoteWheel
 var _map_wait := 0.0
-var _aim_hint: Label
+var _help: HudHelp
+var _fight_left := 0.0      # seconds until things count as calm again
 ## Where the maps get their rooms. A dev scene may put a made-up map here.
 var map_source := func() -> Dictionary: return world.mission.map() if world.mission.world else {}
 
@@ -173,9 +174,8 @@ func _build_tray(abilities: Array, ult: String) -> void:
 
 ## Fingers need the pictures big and by the right thumb, and nothing important under the left one.
 func input_mode_changed() -> void:
-	get_tree().call_group("hud_keycaps_mouse", "set_visible", InputMode.is_mouse())
-	if is_instance_valid(_aim_hint):
-		_aim_hint.text = _aim_words()
+	if is_instance_valid(_help):
+		_help.say(_aim_words())
 	if InputMode.is_touch() == (_touch != null) or belt.is_empty():
 		return
 	if InputMode.is_touch():
@@ -259,37 +259,14 @@ func _shift_signs(by: float) -> void:
 func showing_results() -> bool:
 	return _results != null
 
-## The controls on a paper note. It leaves once you've had time to read it, and after a few
-## won missions it no longer comes: the settings list the keys too.
+## The controls on a paper note, until each was used once. The settings list the keys, too.
 func _build_hints() -> void:
 	if InputMode.is_touch():
 		_build_touch_hints()
-		return
-	if Profile.data.wins >= 3:
-		return
-	var note := HudArt.panel(HudPlate.Kind.NOTE, UiKit.CREAM, Vector2(14, 6))
-	note.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	grid.add_theme_constant_override("h_separation", 9)
-	grid.add_theme_constant_override("v_separation", 5)
-	var col := VBoxContainer.new()
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(grid)
-	note.add_child(col)
-	if Profile.data.wins == 0:
-		_aim_hint = UiKit.label(_aim_words(), 17, UiKit.CORAL.lerp(UiKit.INK, 0.35))
-		_aim_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(_aim_hint)
-	for pair in [["move", "Move"], ["gadgets", "Gadgets"], ["attack", "Attack"], ["belt", "Belt"], ["dodge", "Dodge"], ["map", "Map"], ["ultimate", "Ultimate"], ["emote", "Emotes"], ["pause", "Menu"]]:
-		var cap := HudKeycap.new(pair[0], 15)
-		cap.size_flags_horizontal = Control.SIZE_SHRINK_END
-		grid.add_child(cap)
-		grid.add_child(UiKit.label(pair[1], 17))
-	_news.add_child(note)
-	UiKit.pop_in(note, 1.5)
-	_leave(note, 16.0)
+	elif HudHelp.wanted():
+		_help = HudHelp.new(_aim_words() if Profile.data.wins == 0 else "")
+		_help.gone.connect(_help.queue_free)
+		_news.add_child(_help)
 
 ## Buttons that show themselves need no list, only the parts nobody would guess. Once is enough.
 func _build_touch_hints() -> void:
@@ -373,7 +350,10 @@ func _process(delta: float) -> void:
 	_goal.show_state(state, int(state.get("boss", -1)) != -1)
 	_waiting.show_state(null if big.unrolled else state.get("waiting"), str(state.get("text", "")), mini.map, _goal.bottom() + 16.0)
 	goals.full = _touch == null and _frame.size.y > 600.0 or big.unrolled
-	goals.show_goals(state.get("goals", []))
+	var busy := _is_busy(me, delta)
+	goals.show_goals(state.get("goals", []), busy and not big.unrolled)
+	if is_instance_valid(_help) and not _touch:
+		_help.step(busy, delta)
 	_place_goals()
 	_spot.show_spot(big.unrolled or pause_menu.visible or state.get("waiting") != null)
 	_count_gold(delta)
@@ -384,6 +364,13 @@ func _process(delta: float) -> void:
 	if not _bag_told and Profile.run.sold:
 		_bag_told = true
 		toast("Your bag is full. The least useful things turn into gold.")
+
+## A fight is on, or was until a moment ago, so nothing folds and unfolds between two enemies.
+func _is_busy(me: Player, delta: float) -> bool:
+	_fight_left -= delta
+	if _boss.active or me and not HudPointers.calm(world, me):
+		_fight_left = 2.5
+	return _fight_left > 0.0
 
 ## Twice a second is plenty for rooms; the maps move the players themselves.
 func _refresh_map(delta: float) -> void:
@@ -473,7 +460,7 @@ func show_last_words(words: String, who: String) -> void:
 		_frame.add_child(HudWords.new(words, who))
 
 func hurt_flash() -> void:
-	_hurt.modulate.a = 1.0
+	_hurt.modulate.a = Settings.flash()
 	create_tween().tween_property(_hurt, "modulate:a", 0.0, 0.6)
 
 func toggle_pause() -> void:

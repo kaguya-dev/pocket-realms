@@ -11,7 +11,7 @@ func _init(words: String, who: String) -> void:
 	var col := LobbyKit.column(4)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	note.add_child(col)
-	var line := LobbyKit.title("“%s”" % words, 25)
+	var line := LobbyKit.title("“%s”" % words, Settings.subtitle_size(25))
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.custom_minimum_size.x = 560
 	var by := UiKit.label(who, 17, UiKit.MUTED)

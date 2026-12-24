@@ -48,12 +48,12 @@ var _dodge_time := 0.0
 var _dodge_dir := Vector3.FORWARD
 var _attack_time := 0.0
 var _attack_buffered := false
+var _goes_on := false        ## with the setting "attack_mode" on "tap": attacking until the next press
 var _combo_step := 0
 var _combo_window := 0.0
 var _lunge := Vector3.ZERO
 var _safe_pos := Vector3.ZERO
 var _send_timer := 0.0
-var _tag: Label3D
 var _leap_time := 0.0
 var _leap := Vector3.ZERO
 var _shove := Vector3.ZERO
@@ -107,19 +107,8 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ring)
 
-	var tag := Label3D.new()
-	tag.text = info.name
-	tag.font = UiKit.title_font()
-	tag.modulate = color.lightened(0.45)
-	tag.outline_modulate = UiKit.INK
-	tag.font_size = 44
-	tag.outline_size = 16
-	tag.pixel_size = 0.0075
-	_tag = tag
-	tag.position.y = 2.95
-	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	tag.no_depth_test = true
-	add_child(tag)
+	if not is_local:
+		add_child(NameTag.new(self, info.name, color, visual.top()))
 
 func _bring_pet(loadout: Dictionary) -> void:
 	var pet := Pet.of(loadout)
@@ -260,9 +249,6 @@ func _process(_delta: float) -> void:
 		_interp.apply(self, visual)
 	else:
 		_update_aim_hint()
-	var cam := get_viewport().get_camera_3d() as GameCamera
-	if cam:
-		_tag.position.y = 2.95 - Toy.drop(global_position, cam._focus)
 
 func _update_aim_hint() -> void:
 	aim_hint = Vector3.ZERO
@@ -275,7 +261,7 @@ func _update_aim_hint() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_local or not controls_enabled or (event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION):
 		return
-	if event.is_action_pressed("attack") and not EmoteWheel.takes_clicks():
+	if event.is_action_pressed("attack") and not EmoteWheel.takes_clicks() and Settings.get_value("attack_mode") != "tap":
 		_attack_buffered = true
 	for i in 2:
 		if event.is_action_pressed("ability_%d" % (i + 1)):
@@ -320,9 +306,12 @@ func _physics_process(delta: float) -> void:
 	if can_act:
 		stick = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var wish := Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW)
-	if can_act and (InputMode.is_touch() or _shoots()) and Input.is_action_pressed("attack") and not EmoteWheel.takes_clicks():
-		_attack_buffered = true      # held down, a ranged weapon keeps shooting. So does any weapon under a thumb
-	elif can_act and InputMode.is_mouse() and Input.is_action_just_pressed("attack") and not EmoteWheel.takes_clicks():
+	var pressed := can_act and Input.is_action_just_pressed("attack") and not EmoteWheel.takes_clicks()
+	var tapping: bool = Settings.get_value("attack_mode") == "tap"
+	_goes_on = tapping and can_act and _goes_on != pressed
+	if can_act and _keeps_attacking() and not EmoteWheel.takes_clicks():
+		_attack_buffered = true
+	elif pressed and InputMode.is_mouse() and not tapping:
 		_attack_buffered = true      # asked here as well, so nothing on the display can ever swallow a blow
 	dodge_cooldown = maxf(dodge_cooldown - delta, 0.0)
 	for i in 2:
@@ -393,6 +382,13 @@ func _physics_process(delta: float) -> void:
 		_send_timer = fmod(_send_timer, SEND_RATE)
 		Net.submit_state.rpc_id(1, global_position, visual.rotation.y, state)
 
+## Held down, a ranged weapon keeps shooting. So does any weapon under a thumb. For hands that can't hold
+## a button, one press starts and the next one stops, with every weapon.
+func _keeps_attacking() -> bool:
+	if Settings.get_value("attack_mode") == "tap":
+		return _goes_on
+	return (InputMode.is_touch() or _shoots()) and Input.is_action_pressed("attack")
+
 func _start_attack() -> void:
 	_attack_buffered = false
 	var combo := moves
@@ -413,8 +409,8 @@ func _swing_direction() -> Vector3:
 		return aim_override.normalized()
 	var stick := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if stick.length() > 0.1:
-		return Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW).normalized()
-	return visual.basis.z
+		return AimHelp.improve(self, "swing", Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW)).normalized()
+	return AimHelp.improve(self, "swing", visual.basis.z).normalized()
 
 func _aim_direction() -> Vector3:
 	return _aim_offset("attack").normalized()
@@ -427,7 +423,9 @@ func _move_offset(action: String) -> Vector3:
 	return _swing_direction() * 6.0
 
 ## From the player to where they point: the mouse, a finger, or a few steps ahead on a gamepad.
-func _aim_offset(action: String) -> Vector3:
+func _aim_offset(action: String) -> Vector3: return AimHelp.improve(self, action, _pointed_at(action))
+
+func _pointed_at(action: String) -> Vector3:
 	if aim_override != Vector3.ZERO:
 		return aim_override
 	if InputMode.is_touch() and touch_aim.is_valid():
