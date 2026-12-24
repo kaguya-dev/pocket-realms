@@ -35,6 +35,8 @@ func _aim_ball(from: Vector3, number: int, many: int, wait: float) -> void:
 	if inward.length() > 6.0 and inward.angle_to(to) > 0.9:
 		to = inward
 	var dir := to.normalized() if to.length() > 0.5 else BossBits.toward(randf() * TAU)
+	if number == 0:
+		from = _clamped(from + dir * 2.6, 2.4)       # he rolls it together in front of him
 	var length := _way_to_edge(from, dir)
 	var yaw := BossBits.yaw_of(dir)
 	var small := 0.95 + 0.17 * number

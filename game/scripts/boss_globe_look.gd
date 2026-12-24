@@ -83,11 +83,11 @@ func _face_and_cap() -> Mesh:
 		kit.ball(0.16, WOOL, Vector3(side * 0.34, 1.32, 0.86), Vector3(1.3, 0.55, 0.6), Vector3(-0.3, side * 0.35, side * 0.25))
 		kit.ball(0.12, Color("ff9aa6"), Vector3(side * 0.6, 0.84, 0.78), Vector3(1, 0.75, 0.4), Vector3(0, side * 0.7, 0))
 	# The cap, with a bobble that hangs over one side.
-	kit.ring(0.66, 0.15, WOOL, Vector3(0, 1.66, 0))
+	kit.ring(0.66, 0.15, WOOL, Vector3(0, 1.58, 0))
 	for i in 9:
 		var t := i / 8.0
-		kit.ball(lerpf(0.62, 0.15, pow(t, 0.8)), CAP if i % 2 == 0 else CAP.lightened(0.2), Vector3(0.95 * t * t + 0.12 * t, 1.74 + 0.95 * sin(t * 2.3), -0.05 - 0.1 * t), Vector3(1, 0.75, 1))
-	kit.ball(0.22, WOOL, Vector3(1.14, 2.4, -0.15))
+		kit.ball(lerpf(0.62, 0.15, pow(t, 0.8)), CAP if i % 2 == 0 else CAP.lightened(0.2), Vector3(0.95 * t * t + 0.12 * t, 1.64 + 0.8 * sin(t * 2.3), -0.05 - 0.1 * t), Vector3(1, 0.75, 1))
+	kit.ball(0.22, WOOL, Vector3(1.14, 2.12, -0.15))
 	return kit.mesh()
 
 func _old_eyes() -> Mesh:

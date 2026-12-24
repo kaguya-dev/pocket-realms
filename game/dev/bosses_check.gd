@@ -88,7 +88,7 @@ func _fights() -> void:
 	Engine.time_scale = 10.0
 	Engine.physics_ticks_per_second = 400      # or every step would be a sixth of a second long
 	Engine.max_fps = 0
-	Engine.max_physics_steps_per_frame = 30
+	Engine.max_physics_steps_per_frame = 6     # marks count in frames, blows in steps: on a busy PC they must not drift apart
 	for kind: String in kinds:
 		await _fight(kind, kind == kinds[-1])
 
@@ -146,7 +146,21 @@ func _fight(kind: String, last: bool) -> void:
 		for phase in 3:
 			await _can_be_left(boss, move, phase, 1)
 		await _can_be_left(boss, move, 2, 6)
+	if kind == "i_mouse":
+		await _every_other(boss)
 	await _falls(boss, last)
+
+## Black squares, then white ones: nobody who just stands there is caught by both.
+func _every_other(boss: Enemy) -> void:
+	for i in 6:
+		await _play(boss, "traps", 2)
+		var hits := [0]
+		var had := [sheet().hp]
+		await until(func():
+			hits[0] += int(sheet().hp < had[0])
+			had[0] = sheet().hp
+			return boss._plan.is_empty(), 20.0)
+		check(hits[0] <= 3, "i_mouse: a square snaps every other time (%d of 5)" % hits[0])
 
 ## Plays one move from the start.
 func _play(boss: Enemy, move: String, phase: int) -> void:
@@ -231,7 +245,7 @@ func _leave_danger(delta: float) -> Vector3:
 		elif node is FoeMarble and node._mark:
 			threats.append([func(at): return (at - node.global_position).length() < node._radius + 0.5, node._delay + node._wait - node._age])
 		elif node.has_method("covers"):
-			threats.append([node.covers, node._time - node._age if node is BossFlood else 0.4])
+			threats.append([node.covers, node._time - node._age if node is BossFlood else node._wait - node._age if node is BossTraps else 0.4])
 	# While he dashes there is no mark any more, but nobody sensible steps in front of him.
 	for foe in world.enemies.values():
 		if foe._motion.length() > 6.0 and not foe.is_dead():
@@ -254,6 +268,9 @@ func _leave_danger(delta: float) -> Vector3:
 			for n in pools:      # walking through costs a little health, so better go around
 				if cost < best_cost and range(1, 6).any(func(k): return n.covers(home + here.lerp(spot, k / 6.0))):
 					cost += 6.0
+			for foe in world.enemies.values():      # nobody walks through a boss
+				if cost < best_cost and far and Geometry3D.get_closest_point_to_segment(foe.global_position, home + here, home + spot).distance_to(foe.global_position) < foe.body_radius + 0.55:
+					cost += 8.0
 			if cost < best_cost:
 				best_cost = cost
 				best = spot - here

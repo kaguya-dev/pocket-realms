@@ -7,6 +7,7 @@ var _size := 4.4
 var _reach := 14.0
 var _odd := 0
 var _wait := 1.3
+var _age := 0.0
 var _bars: Array[MeshInstance3D] = []
 
 func _init(size: float, reach: float, odd: int, wait: float) -> void:
@@ -53,6 +54,8 @@ func _ready() -> void:
 	tw.tween_interval(0.35)
 	tw.tween_callback(queue_free)
 
+func _process(delta: float) -> void: _age += delta
+
 func _snap() -> void:
 	for bar in _bars:
 		var board: MeshInstance3D = bar.get_parent()
@@ -80,3 +83,6 @@ static func _bar() -> Mesh:
 
 func clear() -> void:
 	queue_free()
+
+func covers(pos: Vector3) -> bool:
+	return armed(to_local(pos) * Vector3(1, 0, 1), _size, _reach, _odd, 0.5)

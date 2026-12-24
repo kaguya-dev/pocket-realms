@@ -33,8 +33,8 @@ func _snap(yaw: float, which: int) -> void:
 	Net.world_event.rpc("foe_cry", ["frost_pipe", home])
 	for t in world.host_targets():
 		var at: Vector3 = ((t.pos - home) * Vector3(1, 0, 1)).rotated(Vector3.UP, -yaw)
-		if BossTraps.armed(at, SQUARE, ARENA, which, 0.1) and t.pos.y < global_position.y + 1.5:
-			world.host_hurt_player(t.id, damage * 0.85, t.pos - Vector3(0.1, 0, 0), 4.0)
+		if BossTraps.armed(at, SQUARE, ARENA, which) and t.pos.y < global_position.y + 1.5:
+			world.host_hurt_player(t.id, damage * 0.85)      # no push: that could throw you onto the next one
 
 func _do_squeak() -> void:
 	_show_state(State.WINDUP)

@@ -13,6 +13,7 @@ var _eyes: ShaderMaterial
 
 func _init(visual: CharacterVisual) -> void:
 	_visual = visual
+	visual._body.get_child(0).position.y += _lift()
 	HauntedKit.bare(visual)
 	var mat := HauntedKit.paint(visual, 0.045, 0.06)
 	var chest := FoeLook.on_bone(visual, "chest")
@@ -25,6 +26,7 @@ func _init(visual: CharacterVisual) -> void:
 		towers.append(tower)
 	helmet = HauntedKit.put(head, _shape("helmet"), mat, Vector3(0, 0.13, 0.02))
 	helmet.scale = Vector3.ONE * 0.92
+	helmet.rotation.x = _tilt()
 	_eyes = HauntedKit.paint(visual, 0.0, 0.6)
 	HauntedKit.put(helmet, _shape("eyes"), _eyes, Vector3.ZERO, false)
 	for side in ["l", "r"]:
@@ -34,6 +36,12 @@ func _init(visual: CharacterVisual) -> void:
 	HauntedKit.put(FoeLook.on_bone(visual, "lowerarm.l"), _shape("shield"), mat, Vector3(0.3, 0.3, 0.0))
 	visual.key.scale = Vector3.ONE * 1.35
 	visual.key.position = Vector3(0, 0.0, -0.98)
+
+## How far the upper half stands above the lower one.
+func _lift() -> float: return 0.0
+
+## How far he looks up.
+func _tilt() -> float: return 0.0
 
 ## Every part of him; the variants of this boss bring their own.
 func _shape(part: String) -> Mesh:

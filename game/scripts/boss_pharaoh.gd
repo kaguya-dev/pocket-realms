@@ -49,8 +49,8 @@ func _aim_rise() -> void:
 	_graves = []
 	var turn := randf() * TAU
 	for i in 6:
-		var spot := _clamped(_spot + BossBits.toward(turn + i * TAU / 6.0) * 8.6, GRAVE - 1.0)
-		if _graves.size() < 2 + phase and spot.distance_to(_spot) > RISE + GRAVE + 1.2 and _graves.all(func(g): return g.distance_to(spot) > GRAVE * 2.0 + 1.2):
+		var spot := _clamped(_spot + BossBits.toward(turn + i * TAU / 6.0) * 9.4, GRAVE - 1.0)
+		if _graves.size() < 2 + mini(phase, 1) and spot.distance_to(_spot) > RISE + GRAVE + 2.0 and _graves.all(func(g): return g.distance_to(spot) > GRAVE * 2.0 + 2.0):
 			_graves.append(spot)
 			_mark("circle", spot, 0.0, GRAVE, 0.0, 1.2)
 

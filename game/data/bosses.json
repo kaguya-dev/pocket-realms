@@ -33,7 +33,7 @@
 		"script": "res://scripts/boss_mouse.gd", "dress": "res://scripts/boss_mouse_look.gd", "look": {"size": 2.0, "key": "ffc861", "cloth": "d23f55"}, "resist": "magic", "weak": "phys", "shouts": ["SQUEAK!", "SQUEAK SQUEAK!!"],
 		"moves": [["traps", "baton", "squeak", "slide", "snooze"], ["squeak", "traps", "chorus", "baton", "slide", "snooze"], ["traps", "slide", "squeak", "stage", "baton", "traps", "snooze"]], "fair": ["traps"]},
 	"i_globe": {"of": "i_maestro", "name": "Old Flurry", "text": "Please do not shake him. Too late.", "hp": 1950, "damage": 20, "speed": 2.8,
-		"script": "res://scripts/boss_globe.gd", "dress": "res://scripts/boss_globe_look.gd", "look": {"size": 2.0, "key": "ffc861", "cloth": "2f9e8f"}, "resist": "phys", "weak": "magic", "shouts": ["WHO SHOOK ME?", "BLIZZARD!!"],
+		"script": "res://scripts/boss_globe.gd", "dress": "res://scripts/boss_globe_look.gd", "look": {"size": 1.8, "key": "ffc861", "cloth": "2f9e8f"}, "resist": "phys", "weak": "magic", "shouts": ["WHO SHOOK ME?", "BLIZZARD!!"],
 		"moves": [["flakes", "baton", "twirl", "notes", "snooze"], ["twirl", "flakes", "chorus", "pipes", "baton", "snooze"], ["flakes", "twirl", "notes", "pipes", "baton", "flakes", "snooze"]], "fair": ["flakes", "twirl"]},
 	"d_pharaoh": {"of": "d_knight", "name": "Pharaoh Naptime", "text": "He was asleep for a thousand years. He wanted two.", "hp": 1950, "damage": 19, "speed": 2.8,
 		"script": "res://scripts/boss_pharaoh.gd", "dress": "res://scripts/boss_pharaoh_look.gd", "look": {"size": 2.0, "key": "ffc53d", "cloth": "2f6fd0"}, "resist": "magic", "weak": "phys", "shouts": ["WHO WOKE ME?", "NO MORE NAPS!"], "tired": "NAP TIME!",

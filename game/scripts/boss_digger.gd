@@ -3,7 +3,7 @@ extends "res://scripts/desert_knight.gd"
 ## falls into pieces. He also tips out a ring of sand around you: then the best place is where you are.
 
 const TRENCH := 2.7
-const OPEN := 3.4
+const OPEN := 3.2
 
 func on_show(what: String, d: Array) -> void:
 	match what:
@@ -14,24 +14,24 @@ func _do_trench() -> void:
 	var turn := randf() * PI
 	var steps := []
 	for i in 3 + phase:
-		steps.append([0.001 + i * 1.9, _dig.bind(turn + PI / 2.0 * i + randf_range(-0.25, 0.25))])
+		steps.append([0.001 + i * 2.1, _dig.bind(turn + PI / 2.0 * i + randf_range(-0.25, 0.25))])
 	steps.append([steps[-1][0] + 2.6, _finish_move.bind(0.6)])
 	_start_plan(steps)
 
-## Right through where somebody stands, from rim to rim.
+## Right through where somebody stands, from rim to rim, but never so far out that a dead end is left.
 func _dig(yaw: float) -> void:
 	_target = {}
 	_choose_target()
 	_show_state(State.WINDUP)
 	_look_at_target()
-	_tell("strike", ["2H_Melee_Attack_Chop", 1.35, 0.38, 0.49])
+	_tell("strike", ["2H_Melee_Attack_Chop", 1.45, 0.38, 0.49])
 	_cry("foe_windup")
 	var side := Vector3(cos(yaw), 0, -sin(yaw))
-	var off := 0.0 if _target.is_empty() else side.dot(_clamped(_target.pos, 2.5) - home)
+	var off := 0.0 if _target.is_empty() else side.dot(_clamped(_target.pos, 3.6) - home)
 	var lane := BossBits.chord(home, ARENA - 0.4, yaw, off)
-	_mark("lane", lane[0], yaw, lane[1], TRENCH, 1.35)
-	_tell("trench", [lane[0], yaw, lane[1], 1.35, damage])
-	_also(1.35, func():
+	_mark("lane", lane[0], yaw, lane[1], TRENCH, 1.45)
+	_tell("trench", [lane[0], yaw, lane[1], 1.45, damage])
+	_also(1.45, func():
 		_show_state(State.ATTACK)
 		Net.world_event.rpc("boom", [global_position * Vector3(1, 0, 1), 2.4, "land"]))
 

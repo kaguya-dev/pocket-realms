@@ -12,6 +12,8 @@ func _shape(part: String) -> Mesh:
 	return HauntedKit.once("digger_" + part, {"keep": _tracks, "chest": _engine, "tower1": _exhaust, "tower-1": _exhaust, "helmet": _cab,
 		"eyes": _lights, "arm": _boom, "fist": _joint, "spade": _scoop, "shield": _sign}[part])
 
+func _tilt() -> float: return -0.12
+
 func _tracks() -> Mesh:
 	var kit := HauntedKit.new()
 	for side: float in [-1.0, 1.0]:
@@ -45,7 +47,7 @@ func _engine() -> Mesh:
 func _exhaust() -> Mesh:
 	var kit := HauntedKit.new().ball(0.2, PAINT.darkened(0.12), Vector3.ZERO, Vector3(1.1, 0.7, 1.1)).tube(0.12, 0.12, 0.5, STEEL, Vector3(0, 0.26, 0)).tube(0.15, 0.17, 0.12, DARK, Vector3(0, 0.55, 0))
 	for i in 3:
-		kit.ball(0.13 + i * 0.035, Color("f4ecff"), Vector3(0.05 * i, 0.68 + i * 0.16, -0.05 * i))
+		kit.ball(0.09 + i * 0.03, Color("c9bfdc").lightened(0.2 * i), Vector3(0.09 * i, 0.68 + i * 0.17, -0.09 * i))
 	return kit.mesh()
 
 func _cab() -> Mesh:

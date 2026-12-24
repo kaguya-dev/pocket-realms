@@ -24,7 +24,8 @@ func _put_baton(hand: Node3D, mat: Material, _ice: Material) -> MeshInstance3D:
 func _tufts(kit: FrozenKit, wide: float, y: float, many: int, size: float, shift := 0.0, deep := 0.95) -> void:
 	for i in many:
 		var a := TAU * (i + shift) / many
-		kit.tube(0.0, size * 0.46, size, TIP if i % 3 == 0 else FUR, Vector3(sin(a) * wide, y, cos(a) * wide * deep), Vector3(cos(a) * -0.42, 0, sin(a) * 0.42))
+		var long := size * (1.0 + 0.3 * sin(i * 2.3 + y * 9.0))      # shaggy, not a row of teeth
+		kit.tube(0.0, size * 0.5, long, TIP if i % 3 == 0 else FUR, Vector3(sin(a) * wide, y, cos(a) * wide * deep), Vector3(cos(a) * -0.42, 0, sin(a) * 0.42))
 
 func _drum() -> Mesh:
 	var kit := FrozenKit.new()
@@ -67,9 +68,9 @@ func _mug() -> Mesh:
 		kit.ball(0.17, FUR, Vector3(side * 0.21, 0.66, 0.47), Vector3(1.35, 0.48, 0.6), Vector3(0, side * 0.3, side * 0.35))
 		# Horns that curl up and out.
 		var at := Vector3(side * 0.5, 0.72, -0.05)
-		for i in 7:
-			var t := i / 6.0
-			kit.ball(0.19 - 0.022 * i, HORN if i % 2 else HORN.darkened(0.14), at + Vector3(side * sin(t * 1.9) * 0.42, t * t * 0.75, 0))
+		for i in 9:
+			var t := i / 8.0
+			kit.ball(0.19 - 0.014 * i, HORN if i % 2 else HORN.darkened(0.14), at + Vector3(side * sin(t * 1.9) * 0.42, t * t * 0.75, 0))
 	return kit.mesh()
 
 func _glare() -> Mesh:

@@ -3,10 +3,10 @@ extends Node3D
 ## A whirlwind that circles through the arena, in and out again. Dots on the floor show the way it
 ## takes next. This node stands in the middle; the host's copy hurts whoever it touches.
 
-const WIDE := 1.7
+const WIDE := 1.5
 const SPEED := 4.3
 const AHEAD := 1.5           ## seconds of its way that are shown
-const DOTS := 6
+const DOTS := 5
 
 var _angle := 0.0
 var _way := 1.0
@@ -40,9 +40,9 @@ static func place(angle: float, way: float, t: float) -> Vector3:
 static func _funnel() -> Mesh:
 	var kit := HauntedKit.new()
 	for i in 7:
-		var wide := 0.42 + i * 0.2 + (0.12 if i == 6 else 0.0)
-		kit.ring(wide, 0.17 + i * 0.022, DesertKit.SAND.lightened(0.2) if i % 2 else DesertKit.PACKED, Vector3(sin(i * 1.7) * 0.14, 0.2 + i * 0.46, cos(i * 1.7) * 0.14), Vector3(0.12 * sin(i * 2.1), 0, 0.12 * cos(i * 2.1)))
-		kit.ball(0.15, DesertKit.CREAM, Vector3(sin(i * 2.3) * (wide + 0.15), 0.25 + i * 0.46, cos(i * 2.3) * (wide + 0.15)))
+		var wide := 0.5 + i * 0.13 + (0.1 if i == 6 else 0.0)
+		kit.ring(wide, 0.17 + i * 0.022, DesertKit.SAND.lightened(0.2) if i % 2 else DesertKit.PACKED, Vector3(sin(i * 1.7) * 0.14, 0.2 + i * 0.5, cos(i * 1.7) * 0.14), Vector3(0.12 * sin(i * 2.1), 0, 0.12 * cos(i * 2.1)))
+		kit.ball(0.15, DesertKit.CREAM, Vector3(sin(i * 2.3) * (wide + 0.15), 0.25 + i * 0.5, cos(i * 2.3) * (wide + 0.15)))
 	return kit.mesh()
 
 func _ready() -> void:
@@ -86,7 +86,7 @@ func _show() -> void:
 	var t := maxf(_age - _wait, 0.0)
 	var grown := smoothstep(0.0, _wait, _age) * smoothstep(_wait + _time, _wait + _time - 0.3, _age)
 	_body.position = place(_angle, _way, t)
-	_body.scale = Vector3.ONE * maxf(grown, 0.05) * 1.1
+	_body.scale = Vector3.ONE * maxf(grown, 0.05)
 	_body.rotation.y = -_way * _age * 13.0
 	# The dots stay where they are; the wind runs over them, and new ones appear in front.
 	var gap := AHEAD / DOTS
@@ -95,7 +95,7 @@ func _show() -> void:
 		var when := (first + i) * gap
 		_dots[i].visible = when < _time
 		_dots[i].position = place(_angle, _way, when) + Vector3.UP * (0.08 + i * 0.004)
-		_dots[i].scale = Vector3.ONE * (0.85 * smoothstep(t + AHEAD + 0.05, t + AHEAD - 0.4, when) * smoothstep(0.0, 0.4, _age) + 0.01)
+		_dots[i].scale = Vector3.ONE * (1.4 * smoothstep(t + AHEAD + 0.05, t + AHEAD - 0.4, when) * smoothstep(0.0, 0.4, _age) + 0.01)
 
 func clear() -> void:
 	queue_free()

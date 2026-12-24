@@ -1,15 +1,17 @@
 extends "res://scripts/frozen_maestro.gd"
 ## Old Flurry, a snow globe that shook itself awake. His snowflakes land first and then shoot out
-## their six arms. Two wedges of ice walk around the floor like the hands of a clock.
+## their six arms. A wedge of ice walks around
+## the floor like the hand of a clock.
 
 const FLAKE := 2.0
 const ARM := 6.6
 const ARM_WIDE := 1.7
+const HAND := 60.0               ## degrees
 
 func on_show(what: String, d: Array) -> void:
 	match what:
 		"flake": FoeFx.add(world, id, BossFlake.new(ARM, d[2], d[3]), d[0], d[1])
-		"twirl": FoeFx.add(world, id, FrozenRise.field(d[0], 180.0 / WEDGES, WEDGE_REACH), d[1])
+		"twirl": FoeFx.add(world, id, FrozenRise.field([d[0]], HAND, WEDGE_REACH), d[1])
 		_: super(what, d)
 
 func _do_flakes() -> void:
@@ -57,27 +59,31 @@ func _add_spot(spots: Array, spot: Vector3) -> void:
 	if spots.all(func(other): return other.distance_to(spot) > 7.5):
 		spots.append(spot)
 
+## One big hand of ice goes around like on a clock, a sector on every beat. Step through behind it.
+## Later it turns back halfway.
 func _do_twirl() -> void:
 	_show_state(State.WINDUP)
 	_tell("pose", ["up"])
 	_cry("boss_roar")
-	var turn := randf() * TAU
+	var yaw := randf() * TAU
 	var way := 1.0 if randf() < 0.5 else -1.0
-	var first := _on_beat(1.4)
-	var warn := 2.0 * FrozenBeat.BEAT
+	var at := _on_beat(2.0)
 	var steps := []
-	for i in 8 + 2 * phase:
-		var yaws := [turn + way * i * PI / WEDGES, turn + way * i * PI / WEDGES + PI]
-		var at := first + i * FrozenBeat.BEAT
-		var shown := maxf(at - warn, 0.001)
-		steps.append([shown, func():
-			for yaw: float in yaws:
-				_mark("fan", home, yaw, WEDGE_REACH, 180.0 / WEDGES, at - shown)])
-		steps.append([at, func():
-			_show_state(State.ATTACK)
-			_tell("twirl", [yaws, home])
-			for yaw: float in yaws:
-				_hurt_wedge(home, yaw, WEDGE_REACH, 180.0 / WEDGES, damage * 0.8, 3.0)])
+	for i in 9 + phase:
+		if i == 5 and phase > 0:
+			way = -way
+			at += 2.0 * FrozenBeat.BEAT
+		yaw += way * deg_to_rad(HAND)
+		# Three beats of warning: whoever is caught in front of it can still run back behind it.
+		var shown := maxf(at - 3.0 * FrozenBeat.BEAT, 0.001)
+		steps.append([shown, _mark.bind("fan", home, yaw, WEDGE_REACH, HAND, at - shown)])
+		steps.append([at, _strike_hour.bind(yaw)])
+		at += FrozenBeat.BEAT
 	steps.sort_custom(func(a, b): return a[0] < b[0])
 	steps.append([steps[-1][0] + 1.0, _finish_move.bind(0.6)])
 	_start_plan(steps)
+
+func _strike_hour(yaw: float) -> void:
+	_show_state(State.ATTACK)
+	_tell("twirl", [yaw, home])
+	_hurt_wedge(home, yaw, WEDGE_REACH, HAND, damage * 0.8, 3.0)

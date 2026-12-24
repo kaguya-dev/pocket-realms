@@ -4,6 +4,7 @@ extends Node3D
 ## The host's copy hurts whoever stands there when it opens, and a little whoever walks in later.
 
 const EVERY := 0.8           ## seconds between two bites
+const HOP := 0.55           ## who runs straight across isn't bitten
 
 var _length := 20.0
 var _wide := 2.7
@@ -70,7 +71,11 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 	elif Net.is_host():
 		for t in Net.world.host_targets():
-			if _in(t.pos, -0.1) and absf(t.pos.y - global_position.y) < 0.8 and _age > _bitten.get(t.id, -9.0) + EVERY:
+			if not _in(t.pos, -0.1) or absf(t.pos.y - global_position.y) > 0.8:
+				_bitten.erase(t.id)
+			elif not _bitten.has(t.id):
+				_bitten[t.id] = _age + HOP - EVERY       # just stepped in
+			elif _age > _bitten[t.id] + EVERY:
 				_bitten[t.id] = _age
 				Net.world.host_hurt_player(t.id, _damage * 0.3)
 

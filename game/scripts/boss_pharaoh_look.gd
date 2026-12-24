@@ -12,6 +12,9 @@ func _shape(part: String) -> Mesh:
 	return HauntedKit.once("pharaoh_" + part, {"keep": _steps, "chest": _wrapped, "tower1": _jar, "tower-1": _jar, "helmet": _headdress,
 		"eyes": _painted_eyes, "arm": _bandaged_arm, "fist": _bandaged_fist, "spade": _crook, "shield": _fan}[part])
 
+func _lift() -> float: return 0.35
+func _tilt() -> float: return -0.28
+
 ## A square step pyramid with a door.
 func _steps() -> Mesh:
 	var kit := HauntedKit.new().ball(1.0, DRY, Vector3(0, 0, 0), Vector3(1.15, 0.14, 1.15))
@@ -55,10 +58,10 @@ func _jar() -> Mesh:
 ## The striped cloth stands out wide at both sides; a snake of gold on the brow.
 func _headdress() -> Mesh:
 	var kit := HauntedKit.new().ball(0.4, FACE, Vector3(0, 0.36, 0.1), Vector3(0.92, 1.05, 0.92))
-	kit.ball(0.5, GOLD, Vector3(0, 0.55, -0.06), Vector3(1.08, 0.82, 1.0))
+	kit.ball(0.5, GOLD, Vector3(0, 0.62, -0.12), Vector3(1.08, 0.78, 0.98))
 	for i in 7:
 		var y := 0.66 - i * 0.135
-		var wide := 0.98 + 0.42 * sin(minf(i / 5.0, 1.0) * PI * 0.62)
+		var wide := 1.05 + 0.5 * sin(minf(i / 5.0, 1.0) * PI * 0.62)
 		kit.box(Vector3(wide, 0.14, 0.42), BLUE if i % 2 else GOLD, Vector3(0, y, -0.13 - i * 0.012))
 	for side: float in [-1.0, 1.0]:
 		# Two striped ends lie over the chest.
@@ -66,7 +69,7 @@ func _headdress() -> Mesh:
 			kit.box(Vector3(0.24 - i * 0.012, 0.12, 0.14), GOLD if i % 2 else BLUE, Vector3(side * 0.49, 0.06 - i * 0.115, 0.26 + i * 0.05), Vector3(-0.35, 0, 0))
 		kit.box(Vector3(0.22, 0.05, 0.08), DesertKit.INK, Vector3(side * 0.17, 0.58, 0.44), Vector3(0, side * 0.35, -side * 0.12))
 		kit.box(Vector3(0.14, 0.035, 0.05), DesertKit.INK, Vector3(side * 0.34, 0.41, 0.38), Vector3(0, side * 0.8, -side * 0.3))
-	kit.tube(0.5, 0.5, 0.11, GOLD.lightened(0.2), Vector3(0, 0.69, 0.02), Vector3(0.12, 0, 0), Vector3(1.0, 1, 0.94))
+	kit.tube(0.5, 0.5, 0.11, GOLD.lightened(0.2), Vector3(0, 0.72, -0.03), Vector3(-0.1, 0, 0), Vector3(1.0, 1, 0.94))
 	for i in 6:
 		kit.ball(0.085 - i * 0.004, GOLD if i % 2 else DesertKit.CORAL, Vector3(0, 0.72 + i * 0.09, 0.52 + 0.1 * sin(i * 1.1)), Vector3(1.3 if i > 2 else 1.0, 1, 0.8))
 	# A bandage around the chin, a yawn, and the long royal beard.

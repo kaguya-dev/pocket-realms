@@ -127,7 +127,7 @@ func _damaged() -> void:
 
 ## Files that can be read but are wrong inside, or come from a game that knows more.
 func _strange() -> void:
-	_write(JSON.stringify({"v": 2, "current": 1, "season": {"pass": 3}, "volume": 4, "last_host": null, "characters": [null, {"name": "Later", "class": "guard", "gold": 50, "xp": 1, "level": 4, "pet": "owl",
+	_write(JSON.stringify({"v": 2, "current": 1, "season": {"pass": 3}, "volume": 4, "bosses": ["b_chef", 7, null, "later_boss"], "last_host": null, "characters": [null, {"name": "Later", "class": "guard", "gold": 50, "xp": 1, "level": 4, "pet": "owl",
 		"bag": [{"id": "moon_hammer", "rarity": 5, "level": 9, "uid": "m"}, {"id": "tin_sword", "rarity": 1, "level": 2, "uid": "t", "affixes": [], "polish": 7}, {"id": "ruby_gear"}, 5],
 		"builds": [{"name": "A", "equip": {"weapon": "t", "armor": null}, "abilities": ["teleport", "leap"], "talents": {"might": 1}}, 3]}]}))
 	_start_again()
@@ -138,8 +138,10 @@ func _strange() -> void:
 	ok(d.pet == "owl" and Profile.account.season == {"pass": 3.0} and Profile.find("t").polish == 7.0, "and keeps what we don't know")
 	ok(d.get("unknown", []).size() == 1 and d.unknown[0].id == "moon_hammer" and d.bag.size() == 2, "items we don't know wait for a game that does")
 	ok(Profile.account.volume is Dictionary and d.build == 0, "wrong values become usual ones")
+	ok(Profile.account.bosses == ["b_chef", "later_boss"], "the album of bosses keeps names and drops nonsense")
 	Profile.begin_run()
 	Stats.compute(Loadout.clean(Profile.loadout()))
 	_write(JSON.stringify({"v": 2, "characters": [{}, {"class": "wizard", "bag": 3, "look": 5, "builds": {}, "consumables": []}]}))
 	_start_again()
 	ok(Profile.characters().size() == 5 and Profile.characters()[1]["class"] == "" and Profile.needs_class(), "nearly empty heroes still load")
+	ok(Profile.account.bosses == [], "a file from before the boss variants gets an empty album")
