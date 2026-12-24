@@ -24,6 +24,9 @@ func _ready() -> void:
 	if _args.only in ["", "pets"]:
 		_pet_rules()
 		await _pets()
+	if _args.only in ["", "lobby"]:
+		_day_rules()
+		await _lobby()
 	print("DONE failures=%d" % failures)
 	get_tree().quit(1 if failures else 0)
 
@@ -248,3 +251,106 @@ func _pets() -> void:
 		for one: Pet in all:
 			one._process(0.016)
 	print("six pets take %.3f ms a frame" % ((Time.get_ticks_usec() - began) / 200000.0))
+
+# --- Trophies and the living lobby -------------------------------------------------------------
+
+func _day_rules() -> void:
+	ok(LobbyDay.is_night(23.0) and LobbyDay.is_night(3.0) and not LobbyDay.is_night(12.0), "night is at night")
+	var jump := 0.0
+	for i in 1440:
+		var a := LobbyDay.mix(i / 60.0)
+		var b := LobbyDay.mix(fmod((i + 1) / 60.0, 24.0))
+		jump = maxf(jump, maxf(absf(a[4] - b[4]), absf(a[7] - b[7])))
+		if a[7] < 0.6 or a[7] > 0.9:
+			ok(false, "toys stay readable at %.1f h" % (i / 60.0))
+	ok(jump < 0.02, "the light never jumps, midnight included: %.3f" % jump)
+
+func _click_at(at: Vector2, off := Vector2.ZERO) -> void:
+	for down in [true, false]:
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.position = at if down else at + off
+		press.pressed = down
+		get_tree().current_scene._unhandled_input(press)
+
+func _lobby() -> void:
+	if get_tree().current_scene == self:
+		get_tree().current_scene = null
+	Net.leave()
+	await wait(1.2)
+	Profile.account.medals = {}
+	Net.host()
+	await wait(1.5)
+	var lobby: Node = get_tree().current_scene
+	var stage: LobbyStage = lobby.stage
+	var shelf := stage.trophies
+	var bosses := 0
+	for world in GameData.WORLDS:
+		bosses += GameData.bosses(world).size()
+	ok(shelf.places.size() == bosses and shelf.beaten() == 0 and shelf.places.all(func(p): return p.node == null), "%d places, all empty at first" % bosses)
+	Profile.won("forest", 0, "")
+	Profile.won("haunted", GameData.DIFFICULTIES.size() - 1, "h_moth")
+	Profile.changed.emit()
+	await wait(1.0)
+	ok(shelf.beaten() == 2 and shelf.places.filter(func(p): return p.node != null).size() == 2, "two wins, two figures")
+	ok(TrophyShelf.is_gold("h_moth") and not TrophyShelf.is_gold(GameData.world("forest").boss) and TrophyFigure.is_made("h_moth", true), "gold only for the highest difficulty")
+	for place in shelf.places:
+		if place.node:
+			var box: AABB = place.node.mesh.get_aabb()
+			ok(box.size.y <= TrophyFigure.TALL + 0.01 and box.size.x <= TrophyFigure.WIDE + 0.01 and absf(box.position.y) < 0.01, "%s fits its place: %.2v" % [place.boss, box.size])
+	ok(lobby._trophies.visible and lobby._trophies.size.y >= 48.0, "the cabinet can be pressed: %s" % lobby._trophies.get_rect())
+	lobby._trophies.pressed.emit()
+	await wait(1.6)
+	var view: TrophyView = lobby._view
+	ok(view != null and not lobby._main.visible and view._buttons.size() == bosses, "it opens close up")
+	var small := view._buttons.filter(func(b): return b.size.x < 48.0 or b.size.y < 48.0 or not view.get_rect().encloses(b.get_rect()) or b.get_rect().intersects(view._plate.get_rect()))
+	ok(small.is_empty(), "every place is big enough for a finger, on the screen and free of the plate (first: %s, plate %s)" % [view._buttons[0].get_rect(), view._plate.get_rect()])
+	view._buttons[0].grab_focus()
+	await wait(0.2)
+	ok(shelf.chosen == 0, "the focus picks a figure")
+	stage.view(false, 0.6)
+	ok(stage._gazing, "a friend who joins doesn't pull the camera away")
+	var back := InputEventAction.new()
+	back.action = "ui_cancel"
+	back.pressed = true
+	Input.parse_input_event(back)
+	await wait(0.3)
+	ok(lobby._view == null and lobby._main.visible and not stage._gazing, "Back closes it")
+	await wait(1.4)
+	# The rest of the bench.
+	for i in 2:
+		Net.players[200 + i] = {"name": "Friend", "slot": i + 1, "ready": false, "loadout": Loadout.clean({"look": {"pet": "radio"}})}
+	Net.players_changed.emit()
+	await wait(1.2)
+	var plates: Array = lobby._plates.filter(func(p): return p.plate.visible)
+	ok(plates.size() == 4, "three toys and one sign how to join: %d plates" % plates.size())
+	ok(lobby._plates[3].plate.visible and not lobby._plates[4].plate.visible, "the sign stands at the first empty place")
+	Net.players.erase(201)
+	Net.players_changed.emit()
+	await wait(0.4)
+	ok(lobby._plates.filter(func(p): return p.plate.visible).size() == 3, "a second empty place keeps quiet")
+	stage.life._on_emoted(200, Emotes.ids().find("cheer"))
+	ok(stage.toy(0).life.interest == stage.toy(1) and stage.toy(0).life.interest_left > 2.0, "toys look at a friend who cheers")
+	var hit := 0
+	for thing in stage.life._things:
+		var node: Node3D = thing.node
+		var on := stage.cam.unproject_position(node.global_position + Vector3.UP * thing.high)
+		if get_viewport().get_visible_rect().has_point(on) and stage.life.at(on).get("node") == node:
+			hit += 1
+	ok(hit >= 5, "%d things on the bench react" % hit)
+	var pet := stage.pet(0)
+	await wait(0.6)
+	_click_at(stage.cam.unproject_position(pet.global_position + Vector3.UP * 0.35))
+	ok(pet._jump > 0.0, "a pet can be tickled")
+	var spool: Node3D = stage.life._things.filter(func(t): return t.act == stage.life.spin)[0].node
+	for i in 6:
+		stage.life.spin(spool)
+	await wait(1.6)
+	ok(absf(spool.rotation.y - TAU) < 0.01, "pressing often doesn't break it")
+	pet._jump = 0.0
+	_click_at(stage.cam.unproject_position(pet.global_position + Vector3.UP * 0.35), Vector2(60, 0))
+	ok(pet._jump <= 0.0, "a drag is not a press")
+	var began := Time.get_ticks_usec()
+	for i in 200:
+		stage.life.at(Vector2(400, 400))
+	print("looking for a thing takes %.3f ms" % ((Time.get_ticks_usec() - began) / 200000.0))

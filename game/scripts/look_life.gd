@@ -35,6 +35,8 @@ const EYES := ["dots", "round", "sleepy", "sharp", "sparkle", "button"]
 const HABITS := {"look": 3.2, "stretch": 2.6, "key": 2.8, "tap": 2.4, "bounce": 1.2, "peer": 2.4}
 
 var watch_pointer := false            ## follows the mouse, on the workbench
+var interest: Node3D                  ## looks at this for `interest_left` seconds, whatever else there is
+var interest_left := 0.0
 var worried := false                  ## low on health
 var resting := true                   ## standing still in the idle animation
 var busy := false                     ## in the middle of a move
@@ -218,7 +220,10 @@ func _aim(delta: float) -> void:
 	if _next_glance <= 0.0:
 		_next_glance = randf_range(1.4, 4.2)
 		_glance = Vector2(randf_range(-0.5, 0.5), randf_range(-0.12, 0.16)) if randf() < 0.55 else Vector2.ZERO
-	if watch_pointer:
+	interest_left -= delta
+	if interest_left > 0.0 and is_instance_valid(interest) and interest.is_inside_tree():
+		want = _toward(interest.global_position + Vector3.UP * (1.1 if interest is CharacterVisual else 0.3))
+	elif watch_pointer:
 		want = _to_pointer(delta)
 	elif is_instance_valid(_target) and _target.is_inside_tree():
 		want = _toward(_target.global_position + Vector3.UP * 1.1)

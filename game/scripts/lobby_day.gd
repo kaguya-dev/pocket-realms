@@ -19,6 +19,7 @@ const WINDOW := Vector3(-7.25, 4.8, -8.0)
 static var fixed := -1.0          ## development: always this hour
 
 var lamps_on := true              ## somebody may switch them off
+var lamps_goal := 0.0          ## how bright they should be at this hour
 var lamps := 0.0                  ## how bright they are now, 0..1
 var _env: Environment
 var _sun: DirectionalLight3D
@@ -47,7 +48,7 @@ func _ready() -> void:
 	_outside()
 	_lights()
 	apply(hour())
-	lamps = _wanted_lamps(hour())
+	lamps = lamps_goal
 	_shine()
 
 static func hour() -> float:
@@ -64,7 +65,7 @@ static func mix(at: float) -> Array:
 		var a: Array = TIMES[i]
 		var b: Array = TIMES[i + 1]
 		if at >= a[0] and at <= b[0]:
-			var t := (at - a[0]) / (b[0] - a[0])
+			var t: float = (at - a[0]) / (b[0] - a[0])
 			var out := [at]
 			for k in range(1, a.size()):
 				out.append(Color(a[k]).lerp(Color(b[k]), t) if a[k] is String else lerpf(a[k], b[k], t))
@@ -76,12 +77,17 @@ func _process(delta: float) -> void:
 	if _wait <= 0.0:
 		_wait = 20.0
 		apply(hour())
-	var want := _wanted_lamps(hour()) if lamps_on else 0.0
+	var want := lamps_goal if lamps_on else 0.0
 	if not is_equal_approx(lamps, want):
 		lamps = move_toward(lamps, want, delta * 2.2)
 		_shine()
 
-func _wanted_lamps(at: float) -> float: return mix(at)[8]
+## The middle of the fairy lights, to be pressed.
+func switch() -> Node3D:
+	var spot := Node3D.new()
+	spot.position = WINDOW + Vector3(0, 2.45, 0.6)
+	add_child(spot)
+	return spot
 
 func apply(at: float) -> void:
 	var now := mix(at)
@@ -97,6 +103,7 @@ func apply(at: float) -> void:
 		_sun.light_energy = now[4]
 		_sun.rotation_degrees.x = now[5]
 	_near.light_energy = now[10]
+	lamps_goal = now[8]
 	var night: float = now[9]
 	_stars.set_shader_parameter("tint", Color(1.0, 0.97, 0.86, night))
 	_hills[0].set_shader_parameter("tint", (now[2] as Color).lerp(Color("6fae8c"), 0.55 - 0.3 * night).darkened(0.1 + 0.35 * night))
