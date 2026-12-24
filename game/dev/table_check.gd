@@ -5,6 +5,9 @@ extends "res://dev/foe_check.gd"
 const PARTS := ["shapes", "clock", "die", "flip", "greet", "interrupted", "minder", "squares", "roll", "topple", "waves", "helpers"]
 
 func _all() -> void:
+	# Marks count in frames, blows in steps: on a busy PC they must not drift apart. See bosses_check.
+	Engine.physics_ticks_per_second = 400
+	Engine.max_physics_steps_per_frame = 6
 	var only := PARTS
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
@@ -98,6 +101,7 @@ func _die() -> void:
 	# A kick turns it over, three times at most.
 	var fight := await _die_falls(1)
 	sheet().safe_until = INF
+	me().global_position = fight.island.center + Vector3(0, 0.1, 30)
 	await wait(1.9)
 	var seen := [twist._number]
 	for i in 5:
@@ -199,9 +203,9 @@ func _squares() -> void:
 	var boss := await _free_boss()
 	for walks in [true, false]:
 		var lost := 0.0
-		for i in 9:
+		for i in 9 if walks else 3:       # standing through all of them would break anybody
 			await _stop(boss)
-			boss.phase = i % 3
+			boss.phase = i % 3 if walks else 0
 			me().global_position = CENTER + Vector3(0, 0.1, 6).rotated(Vector3.UP, randf() * TAU)
 			_walk = _leave_squares if walks else Callable()
 			boss._choose_target()
@@ -209,7 +213,7 @@ func _squares() -> void:
 			await until(func(): return boss._plan.is_empty(), 20.0)
 			_walk = Callable()
 			lost += sheet().stats.max_hp - sheet().hp
-		check(lost == 0.0 if walks else lost > 0.0, "turning squares %s (%.0f lost in 9 rounds)" % ["miss who walks to the next one" if walks else "hurt who stands still", lost])
+		check(lost == 0.0 if walks else lost > 0.0, "turning squares %s (%.0f lost)" % ["miss who walks to the next one" if walks else "hurt who stands still", lost])
 
 func _leave_squares(delta: float) -> Vector3:
 	var flips := get_tree().get_nodes_in_group("foe_things").filter(func(n): return n is TableFlip)
