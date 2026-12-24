@@ -1,0 +1,14 @@
+{
+	"no_revive": {"name": "No reviving", "text": "Whoever falls stays down until the checkpoint.", "reward": "More coins and XP, rarer items", "glyph": "key", "color": "ff7a80",
+		"gold": 1.4, "xp": 1.4, "items": 1.3, "luck": 0.35, "chest_luck": 0.2},
+	"giant": {"name": "Giant toys", "text": "Fewer enemies, but huge and much tougher.", "reward": "Many more items", "glyph": "up", "color": "b98ae0",
+		"crowd": 0.5, "size": 1.45, "hp": 2.4, "damage": 1.35, "boss_hp": 1.25, "gold": 1.9, "xp": 2.0, "items": 3.6},
+	"turbo": {"name": "Turbo", "text": "Everybody is faster, toys and players.", "reward": "Much more XP", "glyph": "bolt", "color": "ffc53d",
+		"pace": 1.25, "xp": 1.6},
+	"glass": {"name": "Glass toys", "text": "Everyone deals and takes double damage.", "reward": "Many more coins", "glyph": "heart", "color": "8fdcf0",
+		"dealt": 2.0, "taken": 2.0, "gold": 1.7},
+	"dark": {"name": "Lights out", "text": "It is dark. You only see what is near you.", "reward": "Much better chests", "glyph": "eye_off", "color": "8f9be8",
+		"chest_luck": 0.9, "chest_items": 1, "gold_chest": 1.5},
+	"easy": {"name": "Easy ride", "text": "Weaker enemies, for a calm trip.", "reward": "Fewer coins, items and XP", "glyph": "note", "color": "8fe07a",
+		"hp": 0.65, "boss_hp": 0.65, "damage": 0.6, "gold": 0.6, "xp": 0.6, "items": 0.6, "luck": -0.08, "chest_luck": -0.1, "gold_chest": 0.6}
+}

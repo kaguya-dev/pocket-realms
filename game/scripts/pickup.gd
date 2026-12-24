@@ -2,6 +2,8 @@ class_name Pickup
 extends Node3D
 ## Loot that hops out of an enemy or chest and flies to the local player. Just for show.
 
+const GEM := Color("58e6d9")      ## Ultra Gems
+
 var _world: Node
 var _kind := ""
 var _rarity := 0
@@ -35,7 +37,7 @@ static func launch(world: Node, pos: Vector3, kind: String, id: String, rarity: 
 		gem.radial_segments = 5
 		gem.rings = 1
 		mesh.mesh = gem
-		var color := Color(GameData.rarity(rarity).color) if kind == "item" else Color(GameData.consumables()[id].color)
+		var color := GEM if kind == "gem" else Color(GameData.rarity(rarity).color) if kind == "item" else Color(GameData.consumables()[id].color)
 		var mat: ShaderMaterial = Toy.solid(color, 1.0).duplicate()
 		mat.set_shader_parameter("glow", 0.35)
 		mesh.material_override = mat

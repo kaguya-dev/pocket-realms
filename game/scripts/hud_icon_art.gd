@@ -311,6 +311,18 @@ func _draw_gold() -> void:
 	_solid(PackedVector2Array([Vector2(-0.42, 0.24), Vector2(-0.48, -0.3), Vector2(-0.24, -0.08), Vector2(-0.05, -0.42), Vector2(0.14, -0.08), Vector2(0.38, -0.3), Vector2(0.32, 0.24)]), Color("f08a2c"), 0.05, 0.05)
 	_shine(-0.52, -0.46, 0.09)
 
+## An Ultra Gem: a fat cut stone with a bright table.
+func _draw_gem() -> void:
+	var edge := PackedVector2Array([Vector2(-0.52, -0.62), Vector2(0.52, -0.62), Vector2(0.92, -0.14), Vector2(0, 0.88), Vector2(-0.92, -0.14)])
+	_solid(edge, Color("2fd0c8"), 0.1, 0.0)
+	_flat(PackedVector2Array([Vector2(-0.52, -0.62), Vector2(0, -0.62), Vector2(-0.34, -0.14), Vector2(-0.92, -0.14)]), Color("8ff5ea"))
+	_flat(PackedVector2Array([Vector2(0, -0.62), Vector2(0.34, -0.14), Vector2(-0.34, -0.14)]), Color("d6fffa"))
+	_flat(PackedVector2Array([Vector2(0.52, -0.62), Vector2(0.92, -0.14), Vector2(0.34, -0.14), Vector2(0, -0.62)]), Color("52e2d8"))
+	_flat(PackedVector2Array([Vector2(-0.92, -0.14), Vector2(-0.34, -0.14), Vector2(0, 0.88)]), Color("45d6dc"))
+	_flat(PackedVector2Array([Vector2(0.92, -0.14), Vector2(0, 0.88), Vector2(0.34, -0.14)]), Color("7a5fe0"))
+	_flat(PackedVector2Array([Vector2(-0.34, -0.14), Vector2(0.34, -0.14), Vector2(0, 0.88)]), Color("3aa9ea"))
+	_shine(-0.44, -0.4, 0.1)
+
 func _draw_weapon() -> void:      # until its model has been photographed
 	var t := Transform2D(PI / 4, Vector2(0.02, -0.02))
 	_solid(t * PackedVector2Array([Vector2(-0.14, 0.34), Vector2(-0.14, -0.78), Vector2(0, -0.98), Vector2(0.14, -0.78), Vector2(0.14, 0.34)]), STEEL)

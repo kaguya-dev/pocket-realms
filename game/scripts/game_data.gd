@@ -70,3 +70,4 @@ static func look_color(palette: String, id: String) -> Color:
 	return Color.WHITE
 
 static func looks() -> Dictionary: return _load("looks.json")
+static func goals() -> Dictionary: return _load("goals.json")
