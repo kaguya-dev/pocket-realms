@@ -97,7 +97,7 @@ func quiet() -> void:
 func _begin(hard: int, wish: Dictionary, rule := "") -> void:
 	Mission.wanted = wish
 	Net.start_mission(hard, "forest", rule)
-	await wait(1.6)
+	await wait(3.0)
 	w = Net.world
 	m = w.mission
 	w.sheets[1].safe_until = 1e9
@@ -145,6 +145,8 @@ func _mission() -> void:
 			await shot("rain")
 		if _wants("hands"):
 			var arena: Dictionary = m.plan.islands[m.plan.arena]
+			m.state.fight = m.plan.arena      # so nobody is brought back
+			m.state.next = m.plan.arena + 1
 			_look(arena.center + Vector3(3, 0.1, 5))
 			await wait(0.5)
 			w.sheets[1].safe_until = 1e9

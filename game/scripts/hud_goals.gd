@@ -3,7 +3,7 @@ extends PanelContainer
 ## The mission's extra goals as a short checklist under the purse, with the house rule on top.
 ## Where thumbs need the room only a line with the count stays, until the big map is open.
 
-const WIDE := 262.0
+const WIDE := 290.0
 
 var full := true:
 	set(value):
@@ -53,7 +53,7 @@ func show_goals(goals: Array) -> void:
 static func goal_row(goal: Dictionary, size_px: int, wide := WIDE) -> HBoxContainer:
 	var words := Goals.words(goal)
 	if Goals.counts(goal) and not goal.done and not goal.lost:
-		words += "  %d/%d" % [goal.have, goal.need]
+		words += "\u00a0\u00a0%d/%d" % [goal.have, goal.need]
 	var line := _row("check" if goal.done else "cross" if goal.lost else "", LobbyKit.GOOD if goal.done else LobbyKit.BAD, words, size_px, wide)
 	if goal.done or goal.lost:
 		line.get_child(1).modulate.a = 0.75 if goal.done else 0.5

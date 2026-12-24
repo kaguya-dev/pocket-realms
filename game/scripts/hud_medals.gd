@@ -12,12 +12,21 @@ func _init(state: Dictionary) -> void:
 	var awards: Dictionary = state.get("awards", {})
 	var list := Net.players.keys().filter(func(id): return awards.has(int(Net.players[id].slot)))
 	list.sort_custom(func(a, b): return Net.players[a].slot < Net.players[b].slot)
-	var goals := _goals(state.get("goals", []))
-	if list.size() == 1 and goals:      # alone, both fit side by side
-		var line := LobbyKit.row(18)
+	var goals := _goals(state.get("goals", []), 420.0 if list.size() == 1 else 236.0)
+	var beside := goals != null and list.size() in [1, 2, 3, 4]      # there is room next to the titles
+	if beside:
+		var line := LobbyKit.row(20)
 		line.alignment = BoxContainer.ALIGNMENT_CENTER
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		line.add_child(_medal(list[0], awards))
+		var grid := GridContainer.new()
+		grid.columns = 1 if list.size() == 1 else 2
+		grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		for gap in ["h_separation", "v_separation"]:
+			grid.add_theme_constant_override(gap, 8)
+		for id in list:
+			grid.add_child(_medal(id, awards))
+		line.add_child(grid)
 		line.add_child(goals)
 		add_child(line)
 		return
@@ -25,6 +34,7 @@ func _init(state: Dictionary) -> void:
 		var flow := HFlowContainer.new()
 		flow.alignment = FlowContainer.ALIGNMENT_CENTER
 		flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		flow.custom_minimum_size.x = 810.0      # three in a row
 		flow.add_theme_constant_override("h_separation", 10)
 		flow.add_theme_constant_override("v_separation", 8)
 		for id in list:
@@ -46,14 +56,14 @@ func _medal(id: int, awards: Dictionary) -> Control:
 	line.add_child(LobbyKit.centered(Portrait.new(info.loadout, GameData.SLOT_COLORS[int(info.slot)], 62)))
 	var col := LobbyKit.column(-3)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.custom_minimum_size.x = 186
+	col.custom_minimum_size.x = 168
 	line.add_child(col)
 	col.add_child(LobbyKit.as_is(UiKit.label(info.name, UiKit.SMALL, UiKit.MUTED)))
 	col.add_child(LobbyKit.wrapped(LobbyKit.title(words[0], 20)))
 	col.add_child(LobbyKit.wrapped(UiKit.label(words[1], UiKit.SMALL)))
 	return plate
 
-func _goals(goals: Array) -> Control:
+func _goals(goals: Array, wide: float) -> Control:
 	var rule := Modifiers.info(Modifiers.current())
 	if goals.is_empty() and rule.is_empty():
 		return null
@@ -67,7 +77,7 @@ func _goals(goals: Array) -> Control:
 		line.add_child(LobbyKit.title(rule.name, 19))
 		col.add_child(line)
 	for goal in goals:
-		col.add_child(HudGoals.goal_row(goal, UiKit.BODY, 420.0))
+		col.add_child(HudGoals.goal_row(goal, UiKit.BODY, wide))
 	return col
 
 ## A feat of the Golden Toys (see Mastery) that this mission finished.

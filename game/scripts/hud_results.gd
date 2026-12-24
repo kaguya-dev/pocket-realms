@@ -100,11 +100,13 @@ func _score_row() -> Control:
 	row.add_child(IconView.new("gold", "", 58))
 	_gold.custom_minimum_size.x = 112
 	row.add_child(_gold)
-	_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_badge)
 	if Profile.run.gems > 0:
 		row.add_child(IconView.new("gem", "", 52))
-		row.add_child(UiKit.sign_text("+%d" % Profile.run.gems, 34, Color("8ff0ff")))
+		var gems := UiKit.sign_text("+%d" % Profile.run.gems, 34, Color("8ff0ff"))
+		gems.custom_minimum_size.x = 72
+		row.add_child(gems)
+	_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_badge)
 	var col := LobbyKit.column(3)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_child(_xp_note)

@@ -86,7 +86,7 @@ func show_player(me: Player, world: Node) -> void:
 	_revive = me.revive
 	var help := ""
 	if me.revive < 0.0:
-		help = "Nobody can wind you up any more. Cheer for your friends!" if world.mission.state.rested else "You are out until the checkpoint. Your friends will get there!"
+		help = "Nobody can wind you up any more. Cheer for your friends!" if world.mission.state.rested else "You are out until the checkpoint.\nYour friends will get there!"
 	elif me.revive > 0.02:
 		help = "Someone is winding you up. Hold on!"
 	elif up > 0:

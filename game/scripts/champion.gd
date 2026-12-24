@@ -18,7 +18,7 @@ const MEND_REACH := 5.5
 const POP_REACH := 2.9
 const POP_AFTER := 1.25
 
-const HEADS := {"minion": 0.92, "rogue": 0.94, "warrior": 1.05, "mage": 1.62}      ## how high things sit on these heads
+const HEADS := {"minion": 0.92, "rogue": 0.94, "warrior": 1.2, "mage": 1.62}      ## how high things sit on these heads
 
 var foe: Enemy
 var bubble_up := true          ## shown
@@ -40,6 +40,8 @@ func _ready() -> void:
 	if HEADS.has(foe.kind):
 		FoeLook.on_bone(foe.visual, "head").add_child(_prop)
 		_prop.position.y = HEADS[foe.kind]
+		if foe.kind == "warrior":      # its head is as big as others are whole
+			_prop.scale = Vector3.ONE * 0.7
 	else:      # toys without such a head carry it above them, gently bobbing
 		foe.visual.add_child(_prop)
 		_prop.position.y = 2.2 * size / foe.visual.scale.y

@@ -2,6 +2,8 @@ class_name HudSpot
 extends Control
 ## The offer of a coin spot, while you stand near it: what you get, how much is missing, what you have.
 
+const START := 5.0          ## the name of the world is still on the screen
+
 var world: Node
 var _note := HudArt.panel(HudPlate.Kind.NOTE, UiKit.CREAM, Vector2(20, 8))
 var _title := LobbyKit.title("", 22)
@@ -27,7 +29,7 @@ func _init(the_world: Node) -> void:
 
 func show_spot(quiet: bool) -> void:
 	var spots: CoinSpots = world.mission.spots
-	var at := -1 if quiet else spots.here(3.4)
+	var at := -1 if quiet or world.now() < START else spots.here(3.4)
 	visible = at != -1
 	if visible:
 		var spot: Dictionary = world.mission.state.spots[at]

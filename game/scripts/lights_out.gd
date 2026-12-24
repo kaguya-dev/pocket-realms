@@ -3,9 +3,9 @@ extends Node3D
 ## The house rule "Lights out": sun and sky almost gone, a lamp around every player, one on the found
 ## helper and one over the boss. Warnings on the floor shine by themselves, so they stay readable.
 
-const SUN := 0.06
-const SKY := 0.12
-const AIR := 0.2
+const SUN := 0.03
+const SKY := 0.05
+const AIR := 0.07
 const LAMP := Color("ffdca0")
 
 var world: Node
