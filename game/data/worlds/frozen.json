@@ -1,248 +1,248 @@
 {
 	"name": "Frozen Music Box",
-	"text": "Cross the spooky hollow, find Count Cobweb and cut his strings.",
-	"boss": "i_count",
-	"music": "haunted",
-	"boss_music": "boss",
-	"accent": "ff8f3a",
+	"text": "Cross the ice palace in the music box, find Maestro Tusk and end his concert.",
+	"boss": "i_maestro",
+	"music": "frozen",
+	"boss_music": "frozen_boss",
+	"accent": "5fc8f0",
 	"main": [
-		"midnight",
-		"witchmoss",
-		"harvest",
-		"moonstone"
+		"snowfield",
+		"glacier",
+		"lilac",
+		"mint"
 	],
 	"rest": [
-		"candle",
-		"midnight"
+		"hearth",
+		"snowfield"
 	],
-	"arena": "eclipse",
+	"arena": "ballroom",
 	"rooms": {
-		"rest": "Candlelight Rest",
-		"arena": "Midnight Stage",
-		"side": "Trick-or-Treat Nook"
+		"rest": "Warm Lantern Rest",
+		"arena": "The Ice Ballroom",
+		"side": "Unopened Presents"
 	},
 	"kinds": {
-		"m": "i_ghost",
-		"r": "i_jack",
-		"d": "i_witch",
-		"w": "i_bear"
+		"m": "i_penguin",
+		"r": "i_dancer",
+		"d": "i_snowman",
+		"w": "i_cracker"
 	},
 	"landmarks": {
-		"dollhouse": {
-			"name": "Crooked Dollhouse",
-			"size": 2.8
-		},
-		"jack": {
-			"name": "Grinning Jack",
-			"size": 2.7
-		},
-		"graveyard": {
-			"name": "Sleepy Graveyard",
+		"palace": {
+			"name": "Palace of Ice",
 			"size": 2.9
 		},
-		"cauldron": {
-			"name": "Bubbling Cauldron",
+		"organ": {
+			"name": "Glacier Organ",
+			"size": 2.8
+		},
+		"globe": {
+			"name": "Giant Snow Globe",
 			"size": 2.4
 		},
-		"clock": {
-			"name": "Thirteen O'Clock",
-			"size": 1.9
+		"sleigh": {
+			"name": "Stuck Sleigh",
+			"size": 2.7
 		},
-		"carousel": {
-			"name": "Ghost Carousel",
-			"size": 3.0
+		"fir": {
+			"name": "Candle Fir",
+			"size": 2.6
+		},
+		"works": {
+			"name": "Drum and Comb",
+			"size": 2.9
 		}
 	},
 	"palettes": {
-		"midnight": {
-			"grass": "6e61a8",
-			"lip": "9b8ad4",
-			"patch": "8072b8",
-			"tuft": "8f80c4",
-			"path": "b6a0ac",
+		"snowfield": {
+			"grass": "cfe0f2",
+			"lip": "f6faff",
+			"patch": "b9d2ee",
+			"tuft": "e8f2fc",
+			"path": "9dbbe2",
 			"soil": [
-				"6d5296",
-				"573f80"
+				"8aa8d8",
+				"6f8cc4"
 			],
 			"leaves": [
-				"f07a2a",
-				"2fa592",
-				"8f66d0",
-				"f07a2a"
-			],
-			"flowers": [
-				"ffd0f0",
-				"8fe0ff"
-			]
-		},
-		"witchmoss": {
-			"grass": "3a8078",
-			"lip": "74c4a8",
-			"patch": "529680",
-			"tuft": "74c0a4",
-			"path": "bcb098",
-			"soil": [
-				"5f6a94",
-				"4c4f80"
-			],
-			"leaves": [
-				"8f66d0",
-				"f07a2a",
-				"cc5c98",
-				"8f66d0"
-			],
-			"flowers": [
-				"d8ffb0",
-				"ffc0ea"
-			]
-		},
-		"harvest": {
-			"grass": "94743e",
-			"lip": "d8a85c",
-			"patch": "a88444",
-			"tuft": "d4a852",
-			"path": "ccb494",
-			"soil": [
-				"8a5a6e",
-				"6c4668"
-			],
-			"leaves": [
-				"f07a2a",
-				"8f66d0",
-				"f09a30",
-				"2fa592"
-			],
-			"flowers": [
-				"fff0c0",
-				"c8a0ff"
-			]
-		},
-		"moonstone": {
-			"grass": "54719c",
-			"lip": "90b0d8",
-			"patch": "6885ae",
-			"tuft": "86a6d0",
-			"path": "beb6ba",
-			"soil": [
-				"62609c",
-				"4c4884"
-			],
-			"leaves": [
-				"cc5c98",
-				"f07a2a",
-				"2fa592",
-				"8f66d0"
+				"4a9a9c",
+				"6fb4c8",
+				"9fd8f4",
+				"5aa58c"
 			],
 			"flowers": [
 				"ffffff",
-				"ffd88a"
+				"ffd0e0"
 			]
 		},
-		"candle": {
-			"grass": "8a5c88",
-			"lip": "cc92bc",
-			"patch": "9c6e94",
-			"tuft": "c088b4",
-			"path": "c8a48c",
+		"glacier": {
+			"grass": "a9d5e8",
+			"lip": "ecf9ff",
+			"patch": "8fc4e0",
+			"tuft": "d2effa",
+			"path": "d9e6f6",
 			"soil": [
-				"7a5490",
-				"634278"
+				"6fa6d2",
+				"5788c0"
 			],
 			"leaves": [
-				"f07a2a",
-				"f0a030",
-				"8f66d0"
+				"3f8f92",
+				"8fd8f8",
+				"5fb0c0",
+				"9fd8f4"
 			],
 			"flowers": [
-				"ffe0a0",
-				"ffb0d8"
+				"ffffff",
+				"d8d0ff"
 			]
 		},
-		"eclipse": {
-			"grass": "56497e",
-			"lip": "9680cc",
-			"patch": "67588f",
-			"tuft": "8373b4",
-			"path": "8ab49e",
+		"lilac": {
+			"grass": "cbc8ea",
+			"lip": "f3f0ff",
+			"patch": "b7b3e0",
+			"tuft": "e4e0fa",
+			"path": "9d9ad4",
 			"soil": [
-				"5c4690",
-				"483678"
+				"9a90cc",
+				"7c74b8"
 			],
 			"leaves": [
-				"f07a2a",
-				"8f66d0",
-				"2fa592"
+				"5a8fae",
+				"b9a8f0",
+				"4a9a9c",
+				"b9a8f0"
 			],
 			"flowers": [
-				"9affd0",
-				"ffd0f0"
+				"ffffff",
+				"ffe0a8"
+			]
+		},
+		"mint": {
+			"grass": "bfe2dc",
+			"lip": "effcf8",
+			"patch": "a4d2d0",
+			"tuft": "daf4ee",
+			"path": "93bcc8",
+			"soil": [
+				"7cb0bc",
+				"6090ac"
+			],
+			"leaves": [
+				"3f9a88",
+				"9fe0f0",
+				"62b49c",
+				"4a9a9c"
+			],
+			"flowers": [
+				"ffffff",
+				"ffc8d8"
+			]
+		},
+		"hearth": {
+			"grass": "ead6d4",
+			"lip": "fff4ec",
+			"patch": "dcc2c6",
+			"tuft": "f6e6e2",
+			"path": "c9a08e",
+			"soil": [
+				"b08aa4",
+				"8c6e98"
+			],
+			"leaves": [
+				"4a9a9c",
+				"5aa58c",
+				"e8a0a8"
+			],
+			"flowers": [
+				"ffffff",
+				"ffe0a0"
+			]
+		},
+		"ballroom": {
+			"grass": "6f9ed6",
+			"lip": "eaf6ff",
+			"patch": "5f8cca",
+			"tuft": "b8dcf6",
+			"path": "d3e9fa",
+			"soil": [
+				"6f9cd4",
+				"557cbc"
+			],
+			"leaves": [
+				"4a9a9c",
+				"8fd8f8",
+				"6fb4c8"
+			],
+			"flowers": [
+				"ffffff",
+				"ffe0a0"
 			]
 		}
 	},
 	"ground": {
 		"rock": [
-			"7a5a94",
-			"644a88",
-			"4e3c78",
-			"3a2f68"
+			"7fa6da",
+			"668cca",
+			"4f70b4",
+			"3b549a"
 		],
 		"cool": [
-			0.84,
-			0.92,
-			1.08
+			0.86,
+			0.93,
+			1.06
 		],
 		"warm": [
-			1.06,
+			1.03,
 			1.0,
 			0.98
 		],
 		"rim": [
-			1.18,
-			1.2,
-			1.24
+			1.12,
+			1.14,
+			1.16
 		],
 		"shade": [
-			0.42,
-			0.4,
-			0.72
+			0.5,
+			0.58,
+			0.86
 		],
 		"glow": [
-			1.95,
-			1.4,
-			0.85
+			1.5,
+			1.16,
+			0.8
 		]
 	},
 	"gate": {
-		"foot": "5d5288",
-		"light": "f3e6d8",
-		"stripe": "8a62d0",
-		"cap": "ffb52e",
-		"ball": "ff8a2e"
+		"foot": "3f5296",
+		"light": "f4f9ff",
+		"stripe": "5fa8e0",
+		"cap": "ffc861",
+		"ball": "c8425e"
 	},
 	"shrine": {
-		"foot": "5d5288",
-		"step": "cfc0e0",
-		"top": "8a62d0",
-		"key": "ffb52e"
+		"foot": "3f5296",
+		"step": "eef0fb",
+		"top": "c8425e",
+		"key": "ffc861"
 	},
 	"crate_dust": [
-		"b98a6a",
-		"a8785e",
-		"ff9a5c"
+		"5fa8e8",
+		"c8425e",
+		"8f7fe0"
 	],
 	"chest": {
-		"plain": "8a5ad8",
-		"grand": "ff7a2e",
-		"trim": "ffd45a"
+		"plain": "3f74c8",
+		"grand": "c8425e",
+		"trim": "ffc861"
 	},
 	"scripts": {
-		"dressing": "res://scripts/haunted_dressing.gd",
-		"sky": "res://scripts/haunted_sky.gd",
-		"twist": "res://scripts/haunted_twist.gd"
+		"dressing": "res://scripts/frozen_dressing.gd",
+		"sky": "res://scripts/frozen_sky.gd",
+		"twist": "res://scripts/frozen_twist.gd"
 	},
 	"foes": {
-		"i_ghost": {
-			"name": "Bedsheet",
+		"i_penguin": {
+			"name": "Tin Penguin",
 			"scene": "res://assets/enemies/Skeleton_Minion.glb",
 			"hp": 34,
 			"damage": 8,
@@ -255,18 +255,18 @@
 			"xp": 6,
 			"item_chance": 0.03,
 			"consumable_chance": 0.04,
-			"script": "res://scripts/haunted_ghost.gd",
+			"script": "res://scripts/frozen_penguin.gd",
 			"look": {
 				"size": 0.95,
-				"key": "ff7eb0",
-				"cloth": "9a5cf0"
+				"key": "ffc861",
+				"cloth": "5fa8e0"
 			},
-			"dress": "res://scripts/haunted_ghost_look.gd",
-			"resist": "phys",
-			"weak": "magic"
+			"dress": "res://scripts/frozen_penguin_look.gd",
+			"resist": "",
+			"weak": ""
 		},
-		"i_jack": {
-			"name": "Jack Lantern",
+		"i_dancer": {
+			"name": "Pirouette",
 			"scene": "res://assets/enemies/Skeleton_Rogue.glb",
 			"hp": 28,
 			"damage": 9,
@@ -279,18 +279,18 @@
 			"xp": 8,
 			"item_chance": 0.05,
 			"consumable_chance": 0.05,
-			"script": "res://scripts/haunted_jack.gd",
+			"script": "res://scripts/frozen_dancer.gd",
 			"look": {
-				"size": 0.95,
-				"key": "ffd23f",
-				"cloth": "9a5cf0"
+				"size": 1.05,
+				"key": "ffe08a",
+				"cloth": "5fa8e0"
 			},
-			"dress": "res://scripts/haunted_jack_look.gd",
-			"resist": "",
-			"weak": ""
+			"dress": "res://scripts/frozen_dancer_look.gd",
+			"resist": "magic",
+			"weak": "phys"
 		},
-		"i_witch": {
-			"name": "Sweetwitch",
+		"i_snowman": {
+			"name": "Snowblower",
 			"scene": "res://assets/enemies/Skeleton_Mage.glb",
 			"hp": 30,
 			"damage": 10,
@@ -303,18 +303,18 @@
 			"xp": 10,
 			"item_chance": 0.06,
 			"consumable_chance": 0.08,
-			"script": "res://scripts/haunted_witch.gd",
+			"script": "res://scripts/frozen_snowman.gd",
 			"look": {
 				"size": 1.0,
-				"key": "b9e35a",
-				"cloth": "9a5cf0"
+				"key": "ff8a9a",
+				"cloth": "5fa8e0"
 			},
-			"dress": "res://scripts/haunted_witch_look.gd",
+			"dress": "res://scripts/frozen_snowman_look.gd",
 			"resist": "magic",
 			"weak": "phys"
 		},
-		"i_bear": {
-			"name": "Mummy Bear",
+		"i_cracker": {
+			"name": "Nutcracker",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 130,
 			"damage": 18,
@@ -327,18 +327,18 @@
 			"xp": 24,
 			"item_chance": 0.22,
 			"consumable_chance": 0.15,
-			"script": "res://scripts/haunted_bear.gd",
+			"script": "res://scripts/frozen_cracker.gd",
 			"look": {
-				"size": 1.5,
-				"key": "5fd0e8",
-				"cloth": "9a5cf0"
+				"size": 1.4,
+				"key": "ffc861",
+				"cloth": "5fa8e0"
 			},
-			"dress": "res://scripts/haunted_bear_look.gd",
+			"dress": "res://scripts/frozen_cracker_look.gd",
 			"resist": "phys",
 			"weak": "magic"
 		},
-		"i_count": {
-			"name": "Count Cobweb",
+		"i_maestro": {
+			"name": "Maestro Tusk",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 2200,
 			"damage": 20,
@@ -352,13 +352,13 @@
 			"item_chance": 0,
 			"consumable_chance": 1,
 			"sure_items": 2,
-			"script": "res://scripts/haunted_count.gd",
+			"script": "res://scripts/frozen_maestro.gd",
 			"look": {
 				"size": 2.05,
-				"key": "ffc53d",
-				"cloth": "9a5cf0"
+				"key": "ffc861",
+				"cloth": "5fa8e0"
 			},
-			"dress": "res://scripts/haunted_count_look.gd",
+			"dress": "res://scripts/frozen_maestro_look.gd",
 			"resist": "",
 			"weak": ""
 		}

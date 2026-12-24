@@ -7,8 +7,8 @@
 
 The style is tiny, dry and light: soft wooden taps, felt and plucks. No noise, no metal, no sub bass,
 no echo, nothing much above 6 kHz, because many of these play every second. Tuned effects only use
-G A B D E: those notes fit all five tunes (menu C major, forest G major, haunted A minor, future D major
-without its C#, boss E minor).
+G A B D E: those notes fit all tunes (menu C major, forest G major, haunted A minor, future D major
+without its C#, boss, frozen and frozen_boss E minor).
 """
 import pathlib
 import subprocess
@@ -354,6 +354,25 @@ def class_pick(k):
     return mix((0, 0.5, felt(220)), (0, 0.9, run("G4+D5 B4", 0.1, 0.06, 0.055)))
 
 
+# Frozen Music Box. Its glowing plates play up the chord, one note each.
+
+def frost_note(note):
+    return lambda k: mix((0, 1, pluck(note, 0.11)), (0, 0.12, pluck(midi(note) + 12, 0.05)))
+
+for _i, _note in enumerate("G4 B4 D5 E5 G5".split()):
+    SFX[f"frost_note_{_i + 1}"] = (-33.5, 0.45, 1, frost_note(_note))
+
+@sfx(-32, 0.9)
+def frost_all(k):
+    """The whole little melody was caught: everything around freezes."""
+    return mix((0, 0.8, run("G5 E5 D5 B4", 0.07, 0.09, 0.14)), (0.3, 0.8, pluck("E4", 0.12)), (0.3, 0.5, pluck("B4", 0.12)))
+
+@sfx(-37, 0.3)
+def frost_pipe(k):
+    """A small organ pipe pops out of the snow."""
+    return mix((0, 0.5, felt(196, 0.03)), (0.01, 0.6, bend(330, 392, 0.24)))
+
+
 # --- The toy box: music --------------------------------------------------------------
 
 def ring(f):
@@ -417,6 +436,11 @@ def bloop(f, _hold):
 def glow(f, hold):
     """Soft held synth."""
     return held(f, hold * 0.92, (1, 0.05, 0.05), 0.14, 0.25, 0.002)
+
+
+def glass(f, hold):
+    """A wet finger on the rim of a glass."""
+    return held(f, hold * 0.95, (1, 0.03, 0.05), 0.2, 0.55, 0.0022)
 
 
 # --- Music ---------------------------------------------------------------------------
@@ -607,6 +631,82 @@ def music_future():
     return m, -35
 
 
+# Eight bars that everything in the frozen world is built on. Both of its tunes tick at exactly 90 beats
+# a minute, three to a bar, because the enemies there keep time with them (see frozen_beat.gd).
+FROST = "Em Bm C G Am Em C D".split()
+
+
+def music_frozen():
+    """A round for two music boxes over the same eight bars, 64 s. One box starts alone, the other
+    answers with the phrase it has just heard, a glass joins in, and then the spring runs low."""
+    m = Tune(90, 3, 32)
+    long = "B4:3 | D5:2 B4:1 | C5:3 | B4:2 G4:1 | A4:3 | B4:2 G4:1 | E4:2 G4:1 | F#4:3"
+    falling = """E5:1 B4:1 G4:1 | F#4:1 B4:1 D5:1 | E5:1 C5:1 G4:1 | D5:1 B4:1 G4:1 |
+        C5:1 A4:1 E4:1 | G4:1 B4:1 E5:1 | G5:1 E5:1 C5:1 | D5:2 A4:1"""
+    turning = """G5:1 F#5:.5 E5:.5 B4:1 | F#5:1 D5:1 B4:1 | E5:1 D5:.5 C5:.5 G4:1 | B4:1 D5:.5 G5:.5 D5:1 |
+        E5:1 C5:.5 D5:.5 E5:1 | B4:2 E5:1 | C5:1 E5:.5 D5:.5 C5:1 | A4:1 D5:1 F#4:1"""
+    last = "B4:3 | D5:2 B4:1 | C5:3 | B4:2 G4:1 | A4:3 | B4:2 G4:1 | E4:3 | r:3"
+    m.line(0, long, music_box, 0.44, 0.15, lead=True)
+    m.line(8, falling, music_box, 0.42, 0.15, lead=True)
+    m.line(8, long, music_box, 0.17, -0.45, -12)
+    m.line(16, turning, music_box, 0.4, 0.15, lead=True)
+    m.line(16, falling, music_box, 0.13, -0.45, -12)
+    m.line(16, long, glass, 0.075, 0.0)
+    m.line(24, last, glass, 0.2, 0.0, lead=True)
+    m.line(24, falling.rsplit("|", 2)[0], music_box, 0.1, -0.4)
+    for bar in range(32):
+        at = bar * 3
+        name = FROST[bar % 8]
+        tones = voicing(name, 52)
+        m.note(at, bass, root_of(name, 40), 0.27, 0, 2.5, 0.1)
+        if bar < 4 or bar >= 30:
+            continue        # it starts and ends almost bare
+        if bar < 24:
+            m.note(at + 1, music_box, tones[1], 0.1, 0.35)
+            m.note(at + 2, music_box, tones[2], 0.09, 0.35)
+        elif bar % 2 == 0:
+            m.note(at + 1.5, music_box, tones[2], 0.08, 0.35)
+        if bar >= 12:
+            for p in tones:
+                m.note(at, pad, p, 0.035, -0.2, 2.8, 0.35)
+    return m, -35.5
+
+
+def music_frozen_boss():
+    """The maestro turns the same eight bars into a heavy-footed waltz, 72 s."""
+    m = Tune(90, 3, 36)
+    stomp = """E4:1.5 F#4:.5 G4:1 | F#4:2 B4:1 | G4:1.5 A4:.5 B4:1 | D5:2 B4:1 |
+        C5:1.5 B4:.5 A4:1 | B4:2 E4:1 | G4:1 E4:1 C5:1 | F#4:2 r:1"""
+    whirl = """E5:.5 D5:.5 B4:1 G4:1 | F#4:.5 G4:.5 B4:1 D5:1 | C5:.5 B4:.5 G4:1 E4:1 | D5:.5 B4:.5 G4:1 B4:1 |
+        A4:.5 B4:.5 C5:1 E5:1 | B4:2 G4:1 | C5:.5 B4:.5 A4:1 G4:1 | A4:1 F#4:1 D4:1"""
+    aria = "E5:2 C5:1 | D5:2 A4:1 | B4:3 | G4:2 B4:1 | C5:1 D5:1 E5:1 | F#5:2 D5:1 | E5:3 | r:3"
+    chords = FROST[:4] + FROST + FROST + "C D Em Em C D Em Bm".split() + FROST
+    m.line(4, stomp, kalimba, 0.44, 0.1, lead=True)
+    m.line(12, whirl, kalimba, 0.4, 0.1, lead=True)
+    m.line(12, stomp, music_box, 0.12, -0.4)
+    m.line(20, aria, glass, 0.2, 0.0, lead=True)
+    m.line(28, stomp, kalimba, 0.42, 0.1, lead=True)
+    m.line(28, whirl, music_box, 0.17, -0.4)
+    for bar, name in enumerate(chords):
+        at = bar * 3
+        root = root_of(name, 40)
+        tones = voicing(name, 55)
+        m.note(at, bass, root, 0.38, 0, 1.2, 0.06)
+        m.add(at, felt(110, 0.04), 0.2, 0, 0.05)
+        for beat in (1, 2):
+            if 20 <= bar < 28:
+                m.note(at + beat, music_box, tones[beat], 0.11, 0.3)
+            else:
+                for p in tones[1:]:
+                    m.note(at + beat, marimba, p, 0.13, 0.3)
+        if bar % 2 and bar >= 4:
+            m.note(at + 2.5, bass, root + 7, 0.17, 0, 0.4, 0.05)
+        if bar >= 12:
+            for p in tones:
+                m.note(at, pad, p, 0.038, -0.2, 2.8, 0.3)
+    return m, -33
+
+
 def music_boss():
     """Purposeful march in E minor, 80 s: engine starts, theme, variation, wide middle, a drop, variation again."""
     m = Tune(120, 4, 40)
@@ -644,7 +744,8 @@ def music_boss():
     return m, -32.5
 
 
-MUSIC = {"menu": music_menu, "forest": music_forest, "haunted": music_haunted, "future": music_future, "boss": music_boss}
+MUSIC = {"menu": music_menu, "forest": music_forest, "haunted": music_haunted, "future": music_future, "boss": music_boss,
+         "frozen": music_frozen, "frozen_boss": music_frozen_boss}
 
 
 # --- Levels and files ----------------------------------------------------------------
@@ -786,7 +887,7 @@ def check():
             if abs(loud - target) > 1.0: fail("loudness off target")
     size = sum(p.stat().st_size for p in OUT.iterdir() if p.suffix in (".wav", ".ogg"))
     print(f"total {size / 1e6:.2f} MB")
-    if size > 3.8e6: bad.append("folder over 3.8 MB")
+    if size > 6e6: bad.append("folder over 6 MB")
     print("\n".join(bad) or "all good")
     return 1 if bad else 0
 
@@ -817,7 +918,8 @@ def check_music(name, x, fail):
     use = (freqs > 120) & (freqs < 1000)
     pitch = 69 + 12 * np.log2(freqs[use] / 440)
     share = np.bincount(np.round(pitch).astype(int) % 12, spec[use], 12)
-    scale = {"menu": "CDEFGAB", "forest": "GABCDE", "haunted": "ABCDEFG", "future": "DEGAB", "boss": "EGABCD"}[name]
+    scale = {"menu": "CDEFGAB", "forest": "GABCDE", "haunted": "ABCDEFG", "future": "DEGAB", "boss": "EGABCD",
+             "frozen": "EGABCD", "frozen_boss": "EGABCD"}[name]
     inside = [NAMES[n] for n in scale] + ([] if "F" in scale else [6])     # the others have F#
     print(f"    {share[inside].sum() / share.sum() * 100:.1f} % of the energy is in key")
     if share[inside].sum() / share.sum() < 0.9: fail("out of key")
