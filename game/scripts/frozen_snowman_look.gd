@@ -77,17 +77,17 @@ func _body() -> Mesh:
 	# The tube of the horn: round his belly from one shoulder to the other hip, and up to his lips.
 	kit.ring(0.68, 0.1, FrozenKit.GOLD, Vector3(0, 0.72, 0), Vector3(0.12, 0, 0.62), Vector3(1.0, 1.0, 1.02))
 	kit.ring(0.66, 0.035, FrozenKit.BRASS, Vector3(0.05, 0.63, 0), Vector3(0.12, 0, 0.62), Vector3(1.05, 1.0, 1.08))
-	kit.tube(0.05, 0.05, 0.42, FrozenKit.GOLD, Vector3(-0.14, 1.1, 0.56), Vector3(-0.35, 0, -0.6))
+	kit.tube(0.05, 0.055, 0.86, FrozenKit.GOLD, Vector3(-0.24, 0.83, 0.61), Vector3(-0.08, 0, -0.52))
 	kit.tube(0.05, 0.09, 0.1, FrozenKit.BRASS, Vector3(-0.01, 1.22, 0.5), Vector3(-1.2, 0, 0))
 	for i in 3:
-		kit.tube(0.05, 0.05, 0.2, FrozenKit.BRASS, Vector3(0.36 - i * 0.12, 0.5 - i * 0.05, 0.62), Vector3(0.2, 0, 0.5))
-		kit.ball(0.05, FrozenKit.SNOW, Vector3(0.31 - i * 0.12, 0.6 - i * 0.05, 0.65))
+		kit.tube(0.05, 0.05, 0.2, FrozenKit.BRASS, Vector3(0.24 - i * 0.13, 0.74 - i * 0.09, 0.72), Vector3(0, 0, 0.62))
+		kit.ball(0.05, FrozenKit.SNOW, Vector3(0.17 - i * 0.13, 0.85 - i * 0.09, 0.73))
 	return kit.mesh()
 
 ## The bell, seen from its stem: it opens forward and a little up.
 func _horn() -> Mesh:
 	var kit := FrozenKit.new()
-	kit.tube(0.1, 0.12, 0.74, FrozenKit.GOLD, Vector3(-0.1, -0.22, -0.06), Vector3(0, 0, 0.24))
+	kit.tube(0.09, 0.11, 1.32, FrozenKit.GOLD, Vector3(-0.09, -0.5, -0.05), Vector3(0, 0, -0.1))
 	kit.ball(0.15, FrozenKit.GOLD, Vector3(-0.02, 0.16, -0.04))
 	var way := Vector3(PI / 2 - 0.25, 0, 0)
 	var ahead := Basis.from_euler(way) * Vector3.UP

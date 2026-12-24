@@ -16,6 +16,16 @@ var _march_wait := 1.5
 func _init() -> void:
 	body_radius = 0.8
 
+func _build_visual() -> void:
+	super()
+	visual.loop("Idle")
+
+## He is made of wood: he stands up straight while he waits.
+func _show_state(new_state: int) -> void:
+	super(new_state)
+	if new_state == State.IDLE:
+		visual.loop("Idle")
+
 ## Only heavy blows move him, and never in the middle of a move.
 func _flinch(push: Vector3) -> void:
 	if _plan.is_empty() and push.length() > 9.0:

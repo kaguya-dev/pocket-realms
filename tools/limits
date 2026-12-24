@@ -1,8 +1,8 @@
-# Sourced by the tools: how much of this PC tests and builds may use together. Going over 4 GB stops the
+# Sourced by the tools: how much of this PC tests and builds may use together. Going over 6 GB stops the
 # program that did it, never the PC. They get a quarter of the processor at most, and only what others leave.
 # Everything lives in its own group, prtests.slice. The installed game and a plain `tools/run` are not in it.
 CORES=$(nproc); CORES=$((CORES > 4 ? CORES * 25 : 100))
-systemctl --user set-property --runtime prtests.slice MemoryMax=4G MemorySwapMax=0 CPUQuota=$CORES% CPUWeight=1
+systemctl --user set-property --runtime prtests.slice MemoryMax=6G MemorySwapMax=0 CPUQuota=$CORES% CPUWeight=1
 
 # Somebody is playing: the game runs outside our group. Matches the program itself, not words in a command.
 playing() {

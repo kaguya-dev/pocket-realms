@@ -703,11 +703,11 @@ static func pond_mesh(radius: float) -> Mesh:
 		for k in sides:
 			var a: Vector3 = edge.call(k, radius)
 			var b: Vector3 = edge.call(k + 1, radius)
-			var up := Vector3.UP * 0.05
+			var up := Vector3.UP * 0.03
 			for ring in 4:
 				var tone := DEEP.lerp(PALE, pow((ring + 0.5) / 4.0, 2.0))
 				ice.quad(a * ring / 4.0 + up, b * ring / 4.0 + up, b * (ring + 1) / 4.0 + up, a * (ring + 1) / 4.0 + up, tone.lightened(0.05 * (k % 2)), Vector3.UP)
-			var high := Vector3.UP * (0.12 + 0.05 * absf(sin(k * 2.1)))
+			var high := Vector3.UP * 0.055      # flat: the warnings on the floor lie at 0.07
 			snow.quad(a + up, b + up, b * 1.06 + high, a * 1.06 + high, SNOW, Vector3.UP - a.normalized() * 0.3)
 			snow.quad(a * 1.06 + high, b * 1.06 + high, b * 1.2, a * 1.2, SNOW.lerp(SHADE, 0.3), Vector3.UP + a.normalized())
 		# The scratches.
@@ -717,7 +717,7 @@ static func pond_mesh(radius: float) -> Mesh:
 				var p := middle + LevelPlan.toward(k * 0.42 + loop) * radius * (0.34 + 0.06 * loop)
 				var q := middle + LevelPlan.toward((k + 1) * 0.42 + loop) * radius * (0.34 + 0.06 * loop)
 				var wide := (q - p).cross(Vector3.UP).normalized() * 0.022
-				var lift := Vector3.UP * 0.058
+				var lift := Vector3.UP * 0.038
 				snow.quad(p - wide + lift, p + wide + lift, q + wide + lift, q - wide + lift, Color.WHITE, Vector3.UP)
 		var out := snow.mesh()
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ice.mesh().surface_get_arrays(0))

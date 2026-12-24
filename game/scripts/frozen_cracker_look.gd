@@ -18,8 +18,9 @@ func _init(visual: CharacterVisual) -> void:
 	var chest := FoeLook.on_bone(visual, "chest")
 	var head := FoeLook.on_bone(visual, "head")
 	HauntedKit.put(chest, HauntedKit.once("cracker_body", _body), mat)
-	HauntedKit.put(head, HauntedKit.once("cracker_head", _head), mat)
-	_jaw = HauntedKit.put(head, HauntedKit.once("cracker_jaw", _chin), mat, Vector3(0, 0.2, 0.36))
+	HauntedKit.put(head, HauntedKit.once("cracker_head", _head), mat).scale = Vector3.ONE * 0.9
+	_jaw = HauntedKit.put(head, HauntedKit.once("cracker_jaw", _chin), mat, Vector3(0, 0.2, 0.325))
+	_jaw.scale = Vector3.ONE * 0.9
 	for side in ["l", "r"]:
 		HauntedKit.put(FoeLook.on_bone(visual, "upperarm." + side), HauntedKit.once("cracker_arm", _arm), mat)
 		HauntedKit.put(FoeLook.on_bone(visual, "lowerarm." + side), HauntedKit.once("cracker_hand", _hand), mat)
@@ -103,12 +104,12 @@ func _head() -> Mesh:
 	kit.box(Vector3(0.34, 0.2, 0.06), HauntedKit.INK, Vector3(0, 0.1, 0.33))
 	# The hat: brass band, a snowflake badge, a plume and a heap of snow.
 	kit.tube(0.43, 0.43, 0.1, FrozenKit.GOLD, Vector3(0, 0.74, 0))
-	kit.tube(0.41, 0.48, 0.62, HAT, Vector3(0, 1.07, 0))
-	kit.ring(0.475, 0.04, FrozenKit.GOLD, Vector3(0, 1.36, 0))
+	kit.tube(0.41, 0.45, 0.42, HAT, Vector3(0, 0.98, 0))
+	kit.ring(0.445, 0.04, FrozenKit.GOLD, Vector3(0, 1.18, 0))
 	kit.ball(0.45, HauntedKit.INK, Vector3(0, 0.75, 0.16), Vector3(0.95, 0.13, 1.05), Vector3(0.18, 0, 0))
-	kit.flake(0.2, FrozenKit.GOLD, Vector3(0, 1.06, 0.47), Vector3(0.1, 0, 0), 0.05)
-	kit.ball(0.46, FrozenKit.SNOW, Vector3(0, 1.38, 0), Vector3(1, 0.42, 1))
-	kit.ball(0.17, FrozenKit.SNOW, Vector3(0.36, 1.32, 0.24), Vector3(1, 0.8, 1))
+	kit.flake(0.17, FrozenKit.GOLD, Vector3(0, 0.99, 0.44), Vector3(0.08, 0, 0), 0.05)
+	kit.ball(0.43, FrozenKit.SNOW, Vector3(0, 1.2, 0), Vector3(1, 0.42, 1))
+	kit.ball(0.17, FrozenKit.SNOW, Vector3(0.34, 1.14, 0.22), Vector3(1, 0.8, 1))
 	return kit.mesh()
 
 ## The jaw with its square beard; it clacks.

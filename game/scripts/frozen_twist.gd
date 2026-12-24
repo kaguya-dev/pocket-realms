@@ -17,7 +17,7 @@ const FREEZE := 3.5
 const GRIP := 0.11
 const PONDS := 2                        ## per fight island
 const PLATE := 1.15
-const TINTS := [Color("8fd8f8"), Color("a5c8ff"), Color("c4b5ff"), Color("ffb8dc"), Color("ffd98a")]
+const TINTS := [Color("35a9ee"), Color("5a7ff0"), Color("9468ea"), Color("ee5fa6"), Color("ff9836")]
 
 var world: Node
 var shift := 0.0                        ## what this PC adds to its clock to be on the beat
@@ -65,11 +65,18 @@ static func places(island: Dictionary, rng: RandomNumberGenerator) -> Array:
 			break
 		var radius: float = [2.7, 2.3, 1.9][i / 50]
 		var p := LevelPlan.rim(island, rng.randf() * TAU, rng.randf_range(0.2, 0.7))
-		if LevelPlan.depth(island, p) < radius + 2.6 or not LevelPlan.is_clear(island, p, radius * 1.2 + 0.2):
+		if LevelPlan.depth(island, p) < radius + 2.6 or not _is_free(island, p, radius * 1.2 + 0.2):
 			continue
 		if island.exits.all(func(e): return p.distance_to(LevelPlan.rim(island, e.angle)) > radius + 4.5) and out.all(func(q): return p.distance_to(q[0]) > radius + q[1] + 3.0):
 			out.append([p, radius])
 	return out
+
+## No bush, block of ice, snowflake or fence stands in the way.
+static func _is_free(island: Dictionary, p: Vector3, size: float) -> bool:
+	for thing: Dictionary in island.bushes + island.rocks:
+		if p.distance_to(thing.pos) < size + 0.8:
+			return false
+	return island.pinwheels.all(func(spot): return p.distance_to(spot) > size + 0.4) and LevelPlan.is_clear(island, p, size)
 
 ## Nothing grows through the ice, and no stepping stones lie in it.
 func _mow() -> void:
@@ -177,7 +184,7 @@ func _pick_path() -> Array:
 			for i in 60:
 				var step := way + randf_range(-1.1, 1.1) * (1.0 + i * 0.03)
 				var p := at + LevelPlan.toward(step) * randf_range(3.0, 4.2)
-				if LevelPlan.depth(island, p) > 1.8 and LevelPlan.is_clear(island, p, PLATE + 0.1) and path.all(func(q): return p.distance_to(q) > 2.8):
+				if LevelPlan.depth(island, p) > 2.4 and _is_free(island, p, PLATE + 0.1) and path.all(func(q): return p.distance_to(q) > 2.8):
 					path.append(p)
 					at = p
 					way = step
@@ -280,15 +287,15 @@ func _build_plate(i: int) -> Node3D:
 	var tint: Color = TINTS[i]
 	var disc := HauntedKit.put(root, HauntedKit.once("frozen_plate %d" % i, func():
 		var kit := LevelKit.new()
-		kit.lathe([[PLATE, 0.0, FrozenKit.BRASS], [PLATE, 0.08, FrozenKit.GOLD], [PLATE - 0.13, 0.12, FrozenKit.GOLD], [PLATE - 0.15, 0.09, tint], [0.0, 0.11, tint.lightened(0.25)]], 26)
-		return kit.mesh()), LevelKit.tinted(false, 0.0, 0.45), Vector3.ZERO, false)
+		kit.lathe([[PLATE, 0.0, FrozenKit.BRASS], [PLATE, 0.08, FrozenKit.GOLD], [PLATE - 0.13, 0.12, FrozenKit.GOLD], [PLATE - 0.15, 0.09, tint], [0.0, 0.11, tint.lightened(0.15)]], 26)
+		return kit.mesh()), LevelKit.tinted(false, 0.0, 0.12), Vector3.ZERO, false)
 	var words := TextMesh.new()
 	words.text = str(i + 1)
 	words.font = UiKit.title_font()
 	words.font_size = 64
 	words.pixel_size = 0.02
 	words.depth = 0.05
-	words.material = Toy.solid(FrozenKit.NAVY, 0.0)
+	words.material = Toy.solid(Color("fffaf0"), 0.0)
 	var number := LevelKit.place(disc, words, Vector3(0, 0.13, 0))
 	number.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	number.basis = Basis(Vector3.UP, GameCamera.YAW) * Basis(Vector3.RIGHT, -PI / 2.0)
@@ -303,7 +310,8 @@ func _ring() -> Mesh:
 		var b := LevelPlan.toward(TAU * (i + 1) / 40.0)
 		for band in [[PLATE - 0.03, PLATE + 0.17, HauntedKit.INK, 0.0], [PLATE, PLATE + 0.14, Color.WHITE, 0.012]]:
 			var up: Vector3 = Vector3.UP * band[3]
-			FoeMark.quad(st, a * band[0] + up, b * band[0] + up, a * band[1] + up, b * band[1] + up, band[2])
+			var end := b.lerp(LevelPlan.toward(TAU * (i + 2) / 40.0), 0.06)      # overlap, or hairlines show
+			FoeMark.quad(st, a * band[0] + up, end * band[0] + up, a * band[1] + up, end * band[1] + up, band[2])
 	return st.commit()
 
 ## The block of ice around a frozen toy.

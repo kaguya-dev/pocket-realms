@@ -37,7 +37,7 @@
 			"size": 2.8
 		},
 		"globe": {
-			"name": "Globe in the Globe",
+			"name": "Giant Snow Globe",
 			"size": 2.4
 		},
 		"sleigh": {
@@ -163,7 +163,7 @@
 			"lip": "eaf6ff",
 			"patch": "5f8cca",
 			"tuft": "b8dcf6",
-			"path": "f0cf88",
+			"path": "d3e9fa",
 			"soil": [
 				"6f9cd4",
 				"557cbc"
