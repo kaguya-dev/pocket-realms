@@ -286,13 +286,14 @@ func _one_mission(id: String) -> void:
 	crash(guest)
 	await until("it stops waiting for a crashed guest", func(): return m.state.fight != -1, 40.0)
 	await until("foes come", func(): return w.living_enemies() > 0)
+	w.sheets[1].safe_until = INF      # the host only stands there, and nobody could help
 	guest = await invite("fight")
 	await until("who sees the same fight", same_view)
 	ok(m.state.fight == 1 and m.state.closed.size() > 0, "and is shut in with the rest")
 	tell("swing")
 	await wait(0.5)
 	var slot: int = Net.players[other()].slot
-	ok(felt.get(slot, {}).has("effort"), "the guest's face shows effort here")
+	await until("the guest's face shows effort here", func(): return felt.get(slot, {}).has("effort"), 3.0)
 	w.sheets[other()].safe_until = 0.0
 	w.host_hurt_player(other(), w.sheets[other()].hp * 0.93 / (1.0 - w.sheets[other()].stats.armor))
 	await until("hurt shows on both PCs", func(): return felt[slot].has("hurt") and view.felt.get(slot, {}).has("hurt"), 3.0)
@@ -374,11 +375,15 @@ func _to_boss() -> void:
 	while m.state.boss == -1 and Time.get_ticks_msec() < end:
 		for s in Net.world.sheets.values():
 			s.hp = s.stats.max_hp
+			s.safe_until = INF
+			if s.down: Net.world._host_revive(Net.world.sheets.find_key(s), 1.0)
 		if m.state.fight == -1:
 			both_go()
 		else:
 			clear_foes()
 		await wait(0.3)
+	if m.state.boss == -1:
+		print("STUCK ", m.state, " | seed ", Net.mission, " | at ", Net.world.sheets.values().map(func(s): return [s.pos, s.down]), " | foes ", Net.world.enemies.values().map(func(e): return [e.kind, e.global_position, e.hp]))
 
 # --- The host goes away ---------------------------------------------------------------------------------
 

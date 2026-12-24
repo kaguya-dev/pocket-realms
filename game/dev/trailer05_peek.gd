@@ -50,7 +50,6 @@ func _enter() -> void:
 	await _tic_shots()
 
 func _dim(share: float) -> void:
-	stage = stage
 	_lights(share)
 	for light: Light3D in stall.find_children("*", "DirectionalLight3D", true, false):
 		if not light.has_meta("full"): light.set_meta("full", light.light_energy)
@@ -95,6 +94,7 @@ func _tic_shots() -> void:
 		tic.act("wake")
 	lamp.visible = false
 	_dim(1.0)
+	stage.visible = false              # as in the game: only the stall's own lamps
 	await wait(2.0)
 	if wanted("n_stall"):
 		_later(0.3, func(): tic.act("look"))
@@ -251,10 +251,10 @@ func _future() -> void:
 func _frozen() -> void:
 	var f := fights()
 	await _flight("n_frozen_fly", f[1], 2.6)
-	await _portrait("n_frozen_foes", f[1], ["i_penguin", "i_snowman", "i_dancer"], 2.0)
+	await _portrait("n_frozen_foes", f[1], ["i_dancer", "i_penguin", "i_cracker"], 2.0)
+	await _foe_shot("n_yeti", "i_yeti", "snowball")
 	# The big moment: everything at once, and then hardly anything moves.
 	await _ult_shot("n_hold", -1, ["i_penguin", "i_dancer", "i_penguin", "i_snowman"], [[0.1, 1, "guard"], [0.55, 3, "tinker_coil"], [0.8, 5, "maker_march"]], 5.4, 14.0, [1.0, 0.06, 3.7])
-	await _foe_shot("n_yeti", "i_yeti", "snowball")
 
 func _desert() -> void:
 	var f := fights()
