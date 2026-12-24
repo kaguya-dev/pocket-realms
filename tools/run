@@ -3,6 +3,10 @@
 cd "$(dirname "$0")/.." || exit 1
 # Test runs are always silent, and give way to whatever else the PC is doing.
 NICE=; SLICE=pocketrealms.slice
+# Every test takes its turn, see tools/queue. LIMIT=seconds stops it, counted from when it starts.
+if [ -z "$POCKET_TICKET" ]; then
+  case "$*" in *--autopilot*|*res://dev/*) exec tools/queue -t "${LIMIT:-0}" tools/run "$@";; esac
+fi
 case "$*" in *--export-*|*--import*) . tools/limits; SLICE=prtests.slice; NICE="nice -n 19";;
   *--autopilot*|*res://dev/*) set -- --audio-driver Dummy "$@"; . tools/limits; SLICE=prtests.slice
   # A place of their own for saves and settings, so they are never near the real ones.
