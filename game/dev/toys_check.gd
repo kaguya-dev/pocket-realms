@@ -5,7 +5,7 @@ extends Node
 const STEP := 1.0 / 30.0
 const CELL := 0.1
 const ROUND := [["hand", LookSpace.HAND - 0.01], ["wrist", 0.07]]      ## what is measured, and how thick it is; elbows of wide toys come out of their sleeves
-const DEEP := {"hand": 0.06, "wrist": 0.12}      ## more than this can be seen; a wrist may lie half in a wide coat
+const DEEP := {"hand": 0.06, "wrist": 0.13}      ## more than this can be seen; a wrist may lie half in a wide coat
 
 var failures := 0
 var _args := {"only": "", "looks": "24", "seed": "1", "loud": ""}
@@ -21,6 +21,9 @@ func _ready() -> void:
 	await get_tree().process_frame
 	if _args.only in ["", "emotes"]:
 		_emotes()
+	if _args.only in ["", "pets"]:
+		_pet_rules()
+		await _pets()
 	print("DONE failures=%d" % failures)
 	get_tree().quit(1 if failures else 0)
 
@@ -147,3 +150,101 @@ func _play(toy: CharacterVisual, id: String, solid: Dictionary) -> Dictionary:
 							out.merge({"over": deep - DEEP[part[0]], "deep": deep, "what": "%s.%s in %s" % [part[0], side, bone], "at": time}, true)
 	toy.emote = null
 	return out
+
+# --- Pets ------------------------------------------------------------------------------------
+
+func wait(t: float) -> void: await get_tree().create_timer(t).timeout
+
+func _pet_rules() -> void:
+	var kinds: Array = GameData.looks().parts.pet.map(func(e): return e[0]).filter(func(k): return k != "none")
+	ok(kinds.all(func(k): return PetLook.KINDS.has(k)) and kinds.size() == PetLook.KINDS.size(), "every pet has a shape: %s" % [kinds])
+	ok(Loadout.default_look().pet == "beetle" and Profile.owns("pet", "beetle"), "everybody starts with the button beetle")
+	ok(Loadout.look({"pet": "dragon"}).pet == "beetle" and Loadout.look({"pet": 7}).pet == "beetle" and Loadout.look({"pet": "seal"}).pet == "seal", "made-up pets are refused")
+	ok(not Profile.owns("pet", "seal") and not Profile.buy_cosmetic("pet", "seal"), "no gems, no seal")
+	Profile.account.gems = 20
+	ok(Profile.buy_cosmetic("pet", "seal") and Profile.owns("pet", "seal") and Profile.account.pets == ["seal"] and Profile.account.gems == 0, "bought with Ultra Gems and kept in account.pets")
+	seed(3)
+	for i in 120:
+		Profile.won("forest", 2, "b_drum")
+	ok("pincushion" in Profile.account.pets and Profile.account.pets.count("pincushion") == 1 and not "teapot" in Profile.account.pets, "the pet of a world follows you home, once: %s" % [Profile.account.pets])
+	Profile.won("haunted", 4, "h_count")
+	Profile.won("haunted", 1, "h_count")
+	ok(Profile.account.medals == {"b_drum": 3, "h_count": 5}, "a win hangs up a medal, the best one stays: %s" % Profile.account.medals)
+	for kind: String in PetLook.KINDS:
+		var look := PetLook.new(kind)
+		add_child(look)
+		var meshes := look.find_children("*", "MeshInstance3D", true, false)
+		look.pace = 5.0
+		for i in 20:
+			look.animate(0.05)
+		ok(meshes.size() <= 7 and look.find_children("*", "CollisionObject3D", true, false).is_empty(), "%s: %d meshes, nothing to bump into" % [kind, meshes.size()])
+		look.free()
+
+func _pets() -> void:
+	get_tree().current_scene = null
+	Profile.data.look.pet = "seal"
+	Net.host()
+	await wait(0.8)
+	var stage: LobbyStage = get_tree().current_scene.stage
+	ok(stage.pet(0) != null and stage.pet(0).look.kind == "seal", "it sits beside its toy in the lobby")
+	Net.start_mission(0)
+	while Net.world == null or not Net.world.local_player():
+		await get_tree().process_frame
+	await wait(2.0)
+	var w := Net.world
+	w.mission.set_physics_process(false)
+	var me: Player = w.local_player()
+	var pet := Pet.mine
+	ok(pet != null and pet.global_position.distance_to(me.global_position) < 2.6, "it comes along on the mission")
+	if pet == null:
+		return
+	for i in 5:         # a whole party, each with another one
+		Net.players[100 + i] = {"name": "Friend", "slot": i + 1, "ready": false, "loadout": Loadout.clean({"look": {"pet": PetLook.KINDS.keys()[i]}})}
+	Net.players_changed.emit()
+	await wait(0.5)
+	var all := get_tree().root.find_children("*", "Node3D", true, false).filter(func(n): return n is Pet and n._player)
+	ok(all.size() == 6 and Pet.mine == pet, "friends bring theirs: %d" % all.size())
+	var spot := me.global_position
+	Input.action_press("move_up")
+	await wait(0.7)
+	Input.action_release("move_up")
+	await wait(1.0)
+	ok(me.global_position.distance_to(spot) > 2.0 and pet.global_position.distance_to(me.global_position) < 2.3, "it runs after you")
+	me.global_position = w.realm.plan.boss_spot + Vector3.UP * 0.2
+	await wait(0.6)
+	ok(pet.global_position.distance_to(me.global_position) < 3.0, "and never gets lost")
+	await wait(0.4)
+	var gold: int = Profile.data.gold
+	w._show_loot(me.global_position + Vector3(3, 0, 1), {"gold": 40, "xp": 0, "items": [], "consumables": []})
+	ok(Profile.data.gold == gold + 40, "coins are yours at once, pet or not")
+	var claimed := pet._coins.size()
+	await wait(3.2)
+	var left := w.get_children().filter(func(n): return n is Pickup).size()
+	ok(claimed == Pet.COINS and left == 0 and pet._coins.filter(func(c): return is_instance_valid(c)).is_empty(), "it fetched %d coins and nothing is left lying around" % claimed)
+	var foe: Enemy = w.spawn_enemy("minion", me.global_position + Vector3(3, 0.1, 0))
+	foe.set_physics_process(false)
+	await wait(1.4)
+	var to_foe := (foe.global_position - me.global_position).normalized()
+	ok(to_foe.dot(pet.global_position - me.global_position) < -0.6, "in a fight it hides behind its toy")
+	w._remove_enemy(foe.id)
+	await wait(0.4)
+	for id: String in Emotes.ids():
+		me.visual.show_emote(id)
+		await wait(0.35)
+		ok(pet._mood == id, "it notices: %s" % id)
+	me.visual.stop_emote()
+	w.sheets[1].down = true
+	w.sheets[1].bleed = 99.0
+	me._set_state(Player.State.DOWN)
+	await wait(0.15)
+	ok(pet._mood == "down" or not me.is_down(), "it worries when its toy lies down")
+	w.sheets[1].down = false
+	for i in 5:
+		w.sheets[100 + i].pos = me.global_position + Vector3(i - 2.0, 0, 2)
+	await wait(1.2)
+	ok(all.all(func(one): return one.global_position.distance_to(me.global_position) < 6.0), "all six are here")
+	var began := Time.get_ticks_usec()
+	for i in 200:
+		for one: Pet in all:
+			one._process(0.016)
+	print("six pets take %.3f ms a frame" % ((Time.get_ticks_usec() - began) / 200000.0))

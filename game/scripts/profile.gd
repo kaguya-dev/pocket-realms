@@ -692,14 +692,17 @@ static func gem_price(part: String, choice: String) -> int:
 	return 0
 
 func owns(part: String, choice: String) -> bool:
-	return gem_price(part, choice) == 0 or "%s:%s" % [part, choice] in account.cosmetics
+	return gem_price(part, choice) == 0 or (choice in account.pets if part == "pet" else "%s:%s" % [part, choice] in account.cosmetics)
 
 func buy_cosmetic(part: String, choice: String) -> bool:
 	var price := gem_price(part, choice)
 	if owns(part, choice) or account.gems < price:
 		return false
 	account.gems -= price
-	account.cosmetics.append("%s:%s" % [part, choice])
+	if part == "pet":
+		account.pets.append(choice)
+	else:
+		account.cosmetics.append("%s:%s" % [part, choice])
 	save()
 	return true
 
@@ -725,7 +728,16 @@ func won(world_id: String, difficulty: int, boss := "") -> void:
 	if GameData.variants().has(boss) and not boss in account.bosses:
 		account.bosses.append(boss)
 		add_gems(1)
+	medal(boss if boss != "" else GameData.world(world_id).boss, difficulty)
+	_meet_pet(world_id, difficulty)
 	_note_opened(shut)
+
+## Now and then the pet of a world follows you home. The harder the mission, the likelier.
+func _meet_pet(world_id: String, difficulty: int) -> void:
+	for entry in GameData.looks().parts.pet:
+		if entry.size() > 2 and entry[2].world == world_id and not entry[0] in account.pets and randf() < 0.10 + 0.05 * difficulty:
+			account.pets.append(entry[0])
+			run.pet = entry[0]
 
 ## Something hidden was found. True the first time; the sticker album keeps it.
 func find_sticker(id: String) -> bool: return _once("stickers", id)

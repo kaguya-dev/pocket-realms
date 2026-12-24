@@ -4,6 +4,7 @@ extends Node3D
 
 const GAP := 2.9
 const STAND := 0.62            ## height of a stand
+const PET_SPOT := Vector3(0.74, STAND, 0.52)
 const PARTY_WIDTH := 12.1      ## stands and name plates of four friends
 const WIDE_GAP := 2.4          ## with more than four they stand closer
 const WIDE_WIDTH := 15.4
@@ -71,6 +72,8 @@ func show_party(players: Dictionary, my_id: int) -> void:
 		if not slot in seen:
 			Fx.dust(self, _toys[slot].visual.global_position)
 			_toys[slot].visual.queue_free()
+			if _toys[slot].pet:
+				_toys[slot].pet.queue_free()
 			_toys.erase(slot)
 	for slot in Net.MAX_PLAYERS:
 		_ghosts[slot].visible = not slot in seen
@@ -125,8 +128,24 @@ func _show_toy(slot: int, loadout: Dictionary) -> void:
 	visual.life.watch_pointer = true
 	visual.loop("Idle")
 	visual.rotation.y = old.visual.rotation.y if old else cam.facing(spot(slot))
-	_toys[slot] = {"visual": visual, "key": key}
+	_toys[slot] = {"visual": visual, "key": key, "pet": _show_pet(slot, visual, loadout, old)}
 	hop(slot, old.is_empty())
+
+## Its pet sits at its feet and only comes in anew when it is another one.
+func _show_pet(slot: int, visual: CharacterVisual, loadout: Dictionary, old: Dictionary) -> Pet:
+	var before: Pet = old.get("pet")
+	if before and before.look.kind == loadout.look.get("pet", "none"):
+		before._toy = visual
+		return before
+	if before:
+		before.queue_free()
+	var pet := Pet.of(loadout)
+	if pet:
+		pet.sit(visual, PET_SPOT, _stands[slot])
+	return pet
+
+## The pet of the toy on a stand, or null.
+func pet(slot: int) -> Pet: return _toys[slot].pet if _toys.has(slot) else null
 
 func hop(slot: int, cheer := false) -> void:
 	if not _toys.has(slot):

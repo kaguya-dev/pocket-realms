@@ -47,7 +47,7 @@ static func look(raw: Variant) -> Dictionary:
 
 static func default_look() -> Dictionary:
 	return {"hair": "short", "beard": "none", "eyes": "dots", "mood": "calm", "top": "knight", "legs": "knight", "hat": "none", "cape": "none",
-		"face": "none", "neck": "none", "back": "none", "horns": "none", "key": "classic", "height": "regular", "shape": "regular", "head_size": "regular",
+		"face": "none", "neck": "none", "back": "none", "horns": "none", "key": "classic", "pet": "beetle", "height": "regular", "shape": "regular", "head_size": "regular",
 		"skin": "peach", "hair_color": "brown", "top_color": "own", "legs_color": "own", "boots_color": "own", "hat_color": "own", "cape_color": "own",
 		"face_color": "own", "neck_color": "own", "back_color": "own", "extra_color": "own", "key_color": "brass", "hide": {"hat": false, "armor": false, "charm": false}}
 

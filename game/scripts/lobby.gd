@@ -571,6 +571,8 @@ func _toy_of(id: int) -> CharacterVisual:
 func _show_gains() -> void:
 	var run: Dictionary = Profile.run
 	Profile.begin_run()
+	if run.has("pet"):
+		_welcome_pet(run.pet)
 	if run.get("seen", false):      # the results screen has shown it all
 		return
 	if run.gold == 0 and run.xp == 0 and run.items.is_empty() and run.get("gems", 0) == 0:
@@ -616,6 +618,12 @@ func _show_gains() -> void:
 	box.buttons(go)
 	popup(box)
 	stage.cheer(int(mine().get("slot", 0)))
+
+## A pet of the last world came along.
+func _welcome_pet(id: String) -> void:
+	for entry in GameData.looks().parts.pet:
+		if entry[0] == id:
+			note(LobbyKit.t("%s followed you home! Find it under Look, Extras.") % LobbyKit.t(entry[1]))
 
 ## Experience as a filling glass tube.
 class XpBar extends Control:

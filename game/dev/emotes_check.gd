@@ -41,7 +41,7 @@ func _prices() -> void:
 			if choice.size() > 2:
 				per[choice[2].world] = per.get(choice[2].world, 0) + 1
 				ok(choice[2].gems >= 6 and choice[2].gems <= 25, "%s costs %d gems" % [choice[1], choice[2].gems])
-	ok(per.size() == 5 and per.values().all(func(n): return n == 5), "five things from each of five worlds: %s" % per)
+	ok(per.size() == 5 and per.values().all(func(n): return n == 6), "six things from each of five worlds, a pet among them: %s" % per)
 
 func _key(down: bool) -> void:
 	var e := InputEventKey.new()

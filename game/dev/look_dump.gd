@@ -2,6 +2,7 @@ extends Node
 ## Development only: writes posed toys as plain triangles, for tools/looks/posed.py to draw. Needs no graphics card,
 ## so clothes can be judged while somebody else is using it.
 ##   tools/run --headless res://dev/look_dump.tscn -- --autopilot=none --port=N --cases=/abs/cases.json --out=/abs/file.bin
+## A case with {"pet": "beetle", "at": 0.4, "pace": 0, "sleepy": 0} is a pet; {"scene": "res://....gd", "args": []} anything else built in code.
 ## A case: {"name", "look": {}, "equip": {slot: [id, rarity]}, "pose": "Idle", "at": 0.4}, or with "emote": "cry" that emote after so many seconds
 
 func _ready() -> void:
@@ -15,7 +16,56 @@ func _ready() -> void:
 	out.close()
 	get_tree().quit()
 
+## Something that isn't a toy on the skeleton: its meshes with colours in their corners.
+func _write_thing(out: FileAccess, row: Dictionary) -> void:
+	var thing: Node3D
+	if row.has("pet"):
+		thing = PetLook.new(row.pet)
+		thing.pace = row.get("pace", 0.0)
+		thing.sleepy = row.get("sleepy", 0.0)
+	else:
+		thing = load(row.scene).new.callv(row.get("args", []))
+	add_child(thing)
+	if row.has("pet"):
+		thing._time = row.get("at", 0.4)
+		thing.animate(0.001)
+	var pieces := []
+	for node: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false):
+		var paint := node.material_override as ShaderMaterial
+		if not node.is_visible_in_tree() or paint and paint.shader == Toy.OUTLINE:
+			continue
+		for i in node.mesh.get_surface_count():
+			var mat := (paint if paint else node.get_surface_override_material(i) if node.get_surface_override_material(i) else node.mesh.surface_get_material(i)) as ShaderMaterial
+			var a := node.mesh.surface_get_arrays(i)
+			var to := thing.global_transform.affine_inverse() * node.global_transform
+			var many: int = a[Mesh.ARRAY_VERTEX].size()
+			var c := PackedColorArray()
+			c.resize(many)
+			var tint: Variant = mat.get_shader_parameter("tint") if mat else null
+			c.fill(tint if tint is Color else Color.WHITE)
+			if mat == null or mat.get_shader_parameter("vertex_tint") == true:
+				if a[Mesh.ARRAY_COLOR] != null:
+					c = a[Mesh.ARRAY_COLOR]
+			var s := PackedVector2Array()
+			s.resize(many)
+			s.fill(Vector2(1, 0))
+			var l := PackedVector2Array()
+			l.resize(many)
+			var index: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(many))
+			pieces.append({"v": to * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array), "n": Transform3D(to.basis.orthonormalized(), Vector3.ZERO) * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array), "c": c, "s": s, "l": l, "r": a[Mesh.ARRAY_VERTEX], "i": index})
+	_store(out, row, pieces, [])
+	thing.free()
+
+func _store(out: FileAccess, row: Dictionary, pieces: Array, face: Array) -> void:
+	out.store_line(JSON.stringify({"name": row.name, "pieces": pieces.map(func(p): return [p.v.size(), p.i.size()]), "face": face}))
+	for p: Dictionary in pieces:
+		for key in ["v", "n", "c", "s", "l", "r", "i"]:
+			out.store_buffer(p[key].to_byte_array())
+
 func _write(out: FileAccess, row: Dictionary) -> void:
+	if row.has("pet") or row.has("scene"):
+		_write_thing(out, row)
+		return
 	var equip := {}
 	for slot: String in row.get("equip", {}):
 		equip[slot] = {"id": row.equip[slot][0], "rarity": int(row.equip[slot][1]), "level": 1, "affixes": [], "uid": ""}
@@ -31,10 +81,7 @@ func _write(out: FileAccess, row: Dictionary) -> void:
 	for node: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
 		if node.mesh is ArrayMesh and node.material_override is ShaderMaterial:
 			pieces.append(posed(node, visual))
-	out.store_line(JSON.stringify({"name": row.name, "pieces": pieces.map(func(p): return [p.v.size(), p.i.size()]), "face": _face(visual)}))
-	for p: Dictionary in pieces:
-		for key in ["v", "n", "c", "s", "l", "r", "i"]:
-			out.store_buffer(p[key].to_byte_array())
+	_store(out, row, pieces, _face(visual))
 	visual.free()
 
 ## Plays an emote up to a moment, without a screen.
