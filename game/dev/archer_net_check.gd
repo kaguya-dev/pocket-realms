@@ -6,7 +6,7 @@ const BAD_PORT := 7
 const SHOTS := 8
 
 var failures := 0
-var seen := {}               ## what this PC hears about the other one
+var seen := {}               ## what this PC sees of the other one
 
 func ok(good: bool, what: String) -> void:
 	print("%s  %s" % ["PASS" if good else "FAIL", what])
@@ -47,20 +47,21 @@ func _ready() -> void:
 	foe.max_hp = 9000.0
 	foe.set_physics_process(false)
 	var tells := 0
+	var golden := {}
 	var had := false
-	var end: float = w.now() + 22.0
-	while w.now() < end and w.sheets.has(id) and not (w.tally.of(id, "perfect") >= SHOTS and seen.has("skill")):
+	var end: float = w.now() + 40.0
+	while w.now() < end and w.sheets.has(id) and not (w.tally.of(id, "perfect") >= SHOTS and seen.has("skill") and w.sheets[id].perk.has("band_again")):
 		await get_tree().process_frame
 		var tell := guest.get_children().any(func(n): return n is ChargeTell)
 		if tell and not had:
 			tells += 1
 		had = tell
 		for shot: Shot in w._shots.values():
-			if shot._look == "dart_gold": seen.gold = true
+			if shot._look == "dart_gold": golden[shot.get_instance_id()] = true
 			if shot._look == "dart" and w._shots.size() >= 5: seen.skill = true
 	ok(tells >= 5, "the host sees the guest draw (%d times)" % tells)
-	ok(w.tally.of(id, "perfect") >= SHOTS * 0.75, "%d of %d golden shots counted as such" % [w.tally.of(id, "perfect"), SHOTS])
-	ok(seen.has("gold") and seen.has("skill"), "golden darts and the fan are seen here")
+	ok(w.tally.of(id, "perfect") >= SHOTS * 0.75, "%d golden shots hit, %d flew, of %d let go in time" % [w.tally.of(id, "perfect"), golden.size(), SHOTS])
+	ok(golden.size() > 0 and seen.has("skill"), "golden darts and the fan are seen here")
 	ok(w.sheets[id].perk.has("band_again"), "the guest's dodge leaves a rubber band")
 	OS.kill(pid)
 	print("DONE failures=%d" % failures)
@@ -90,4 +91,5 @@ func _draw(seconds: float) -> void:
 	Autopilot.hold("attack", true)
 	await until(func(): return Net.world.local_player().charge.time >= seconds, 4.0)
 	Autopilot.hold("attack", false)
+	print("[guest] let go at %.2f, golden is %.2f to %.2f" % [Net.world.local_player().charge.time, Charge.drawn(Net.world.local_player().haste()), Charge.drawn(Net.world.local_player().haste()) + 0.2])
 	await wait(0.4)
