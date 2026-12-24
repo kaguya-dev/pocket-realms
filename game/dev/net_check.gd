@@ -94,6 +94,7 @@ func _my_view() -> Dictionary:
 		var me: Player = w.local_player()
 		out.merge({"world": w.realm.world_id, "pos": me.global_position, "hp": me.hp, "max": me.max_hp, "down": me.is_down(), "over": w.over, "foes": w.living_enemies(),
 			"state": w.mission.state, "speed": me.velocity.length(), "awake": me.controls_enabled, "wisps": w.twist._wisps.filter(is_instance_valid).size() if w.twist and "_wisps" in w.twist else 0,
+			"plates": w.twist._plates.count(null) if w.twist and "_plates" in w.twist and not w.twist._plates.is_empty() else -1, "beat": w.twist.shift + w.now() - Time.get_unix_time_from_system() if w.twist and "shift" in w.twist else 0.0,
 			"toys": w.players.values().map(func(p): return [p.slot, p.is_visible_in_tree(), p.global_position]), "gold": Profile.run.gold, "wins": Profile.data.wins, "purse": Profile.data.gold, "helper": w.mission.helper.global_position if is_instance_valid(w.mission.helper) else null, "ult": me.ult, "results": w.hud._results != null})
 	return out
 
@@ -319,6 +320,9 @@ func _one_mission(id: String) -> void:
 		tell("leave")
 		await until("and may leave in the dark", func(): return w.sheets.size() == 1, 3.0)
 		guest = await invite("fight")
+	if id == "frozen":
+		await _melody(w)
+		guest = await invite("fight")
 	await _to_boss()
 	await until("the boss is there for both", func(): return m.state.boss != -1 and view.get("state", {}).get("boss") == m.state.boss, 20.0)
 	await wait(2.0)
@@ -346,6 +350,22 @@ func _one_mission(id: String) -> void:
 	guest = await invite("results")
 	Net.return_to_lobby()
 	await until("someone who joined at the results follows to the lobby", func(): return view.scene == "Lobby" and scene() == "Lobby")
+
+## Frozen Music Box: both hear the same beat and see the same notes on the floor, latecomers too.
+func _melody(w: Node) -> void:
+	var beat := func(): return absf(wrapf(view.beat - (w.twist.shift + w.now() - Time.get_unix_time_from_system()), -1.0, 1.0)) < 0.12
+	await until("both count the same beat", beat)
+	w.twist._wait = 1e6
+	ok(w.twist.host_play(), "there is room for a melody")
+	await until("both see its notes", func(): return view.plates == 0 and w.twist._plates.size() == 5)
+	await until("the first one rings for both", func(): return view.plates >= 1, 9.0)
+	tell("leave")
+	await until("the guest leaves in the middle of it", func(): return w.sheets.size() == 1, 3.0)
+	await invite("melody")
+	await until("someone who joins in the melody sees what is left of it", func(): return view.plates >= 1 or w.twist._times.is_empty())
+	await until("and hears the beat", beat)
+	tell("leave")
+	await until("and may leave again", func(): return w.sheets.size() == 1, 3.0)
 
 func _to_boss() -> void:
 	var m: Mission = Net.world.mission

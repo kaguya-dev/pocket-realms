@@ -3,7 +3,7 @@ extends Button
 ## A snow globe on the shelf, drawn by hand: one glance tells you which world it is.
 ## Everything is drawn around the middle of the ball, for a ball of radius 40.
 
-const NIGHT := {"forest": "bfe6ea", "haunted": "5b4a86", "future": "27365f", "frozen": "a9cdf2", "desert": "ffdf9e"}      ## the air inside
+const NIGHT := {"forest": "bfe6ea", "haunted": "5b4a86", "future": "27365f", "frozen": "7fb4e6", "desert": "ffdf9e"}      ## the air inside
 
 const NARROW := 70.0       ## how much of the shelf one takes
 const WIDE := 100.0        ## the picked one
@@ -129,20 +129,6 @@ func _future(ci: RID) -> void:
 	HudArt.disc(ci, Vector2(5, -8), 4.2, UiKit.INK)
 	HudArt.disc(ci, Vector2(5, -8), 2.8, Color("7dfff0"))
 
-## A music box on ice, with its dancer.
-func _frozen(ci: RID) -> void:
-	_island(ci, "f4fbff", "7fa6d8")
-	for pine in [[-19.0, 9.0], [21.0, 7.0]]:
-		_shape(ci, [Vector2(pine[0], -14), Vector2(pine[0] + pine[1], 10), Vector2(pine[0] - pine[1], 10)], "4f8fb0")
-		_shape(ci, [Vector2(pine[0], -14), Vector2(pine[0] + pine[1] * 0.42, -4), Vector2(pine[0] - pine[1] * 0.42, -4)], "f4fbff")
-	HudArt.fill(ci, HudArt.rounded(Rect2(-12, 2, 25, 11), 3), Color("d9628f"))
-	HudArt.fill(ci, HudArt.rounded(Rect2(-13, 0, 27, 5), 2), Color("ffc53d"))
-	_shape(ci, [Vector2(0.5, -13), Vector2(9, -4), Vector2(-8, -4)], "ffb3d1")
-	draw_line(Vector2(0.5, -5), Vector2(0.5, 1), Color("ffe0c8"), 2.4, true)
-	draw_polyline(PackedVector2Array([Vector2(-7, -21), Vector2(0.5, -13), Vector2(8, -21)]), Color("ffe0c8"), 2.2, true)
-	HudArt.disc(ci, Vector2(0.5, -17.5), 4.0, Color("ffe0c8"))
-	HudArt.disc(ci, Vector2(0.5, -22), 2.2, Color("8a4b2f"))
-
 ## A bucket castle in the sand, and the bucket.
 func _desert(ci: RID) -> void:
 	HudArt.disc(ci, Vector2(-15, -20), 7, Color("ff9a3d"))
@@ -156,3 +142,23 @@ func _desert(ci: RID) -> void:
 	_shape(ci, [Vector2(-1, -29), Vector2(9, -26), Vector2(-1, -22.5)], "ff6b52")
 	_shape(ci, [Vector2(17, 2), Vector2(28, 2), Vector2(26, 13), Vector2(19, 13)], "3f8fe0")
 	HudArt.fill(ci, HudArt.rounded(Rect2(16, 0, 13, 3.4), 1.5), Color("8cc4ff"))
+
+## The ice palace, a lit door, a fir and the key that winds the box.
+func _frozen(ci: RID) -> void:
+	_island(ci, "f4f9ff", "5f86c8")
+	for ring in [[Vector2(22, -3), 4.6], [Vector2(22, 6), 4.6]]:
+		HudArt.disc(ci, ring[0], ring[1], Color("ffc861"))
+		HudArt.disc(ci, ring[0], 2.0, Color("7fb4e6"))
+	for tower in [[-15.0, -7.0, 8.0, "9adcf8"], [9.0, -7.0, 8.0, "9adcf8"], [-7.0, -13.0, 16.0, "cdeffd"]]:
+		HudArt.fill(ci, HudArt.rounded(Rect2(tower[0], tower[1], tower[2], 18.0 - tower[1] - 5.0), 1.5), Color(tower[3]))
+	for roof in [[-11.0, -7.0, 6.5, 13.0, "c8425e"], [13.0, -7.0, 6.5, 13.0, "c8425e"], [1.0, -13.0, 10.0, 17.0, "3f5296"]]:
+		var tip := Vector2(roof[0], roof[1] - roof[3])
+		_shape(ci, [Vector2(roof[0] - roof[2], roof[1] + 1), tip, Vector2(roof[0] + roof[2], roof[1] + 1)], roof[4])
+		_shape(ci, [tip.lerp(Vector2(roof[0] - roof[2], roof[1] + 1), 0.5), tip, tip.lerp(Vector2(roof[0] + roof[2], roof[1] + 1), 0.5)], "ffffff")
+	HudArt.disc(ci, Vector2(1, -30), 2.4, Color("ffc861"))
+	HudArt.fill(ci, HudArt.rounded(Rect2(-3.5, 1, 9, 12), 4), Color("ffc861"))
+	HudArt.fill(ci, HudArt.rounded(Rect2(-1.5, 3.5, 5, 9.5), 2.5), Color("fff0b8"))
+	for y: float in [6.0, 0.0, -6.0]:
+		var wide := 5.0 + y * 0.45 + 2.5
+		_shape(ci, [Vector2(-22 - wide, y + 6), Vector2(-22, y - 5), Vector2(-22 + wide, y + 6)], "3f8f92")
+		_shape(ci, [Vector2(-22 - wide * 0.45, y), Vector2(-22, y - 5), Vector2(-22 + wide * 0.45, y)], "ffffff")
