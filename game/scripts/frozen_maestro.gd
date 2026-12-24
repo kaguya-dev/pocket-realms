@@ -37,6 +37,7 @@ var _last := Vector3.ZERO
 var _depth := 0.0                ## shown: how far below the floor he still is
 var _puff := 0.0
 var _over := false
+var _poses := 0
 
 func _init() -> void:
 	body_radius = 1.6
@@ -108,6 +109,8 @@ func _look_through() -> void:
 		parts.set_ghost(hides)
 
 func on_show(what: String, d: Array) -> void:
+	if what in ["rest", "nap", "pose", "phase"]:
+		_poses += 1              # an older pose has nothing to say any more
 	match what:
 		"rest":
 			parts.rest()
@@ -115,8 +118,9 @@ func on_show(what: String, d: Array) -> void:
 		"pose":
 			parts.strike(d[0])
 			if d.size() > 1:     # and strikes down when the mark is full
+				var mine := _poses
 				await get_tree().create_timer(d[1]).timeout
-				if state != State.DEAD and not _over:
+				if mine == _poses and state != State.DEAD:
 					parts.strike("")
 					visual.squash(-0.8)
 		"slice": Fx.slash(self, d[0], BATON_REACH * 1.12, BATON_ARC, d[1] % 2 == 1, 0.0, true)
@@ -159,6 +163,7 @@ func _show_phase(number: int) -> void:
 ## face down on it.
 func _show_death() -> void:
 	_over = true
+	_poses += 1
 	world.camera.forget_boss()
 	_shell.visible = false
 	parts.set_ghost(false)
@@ -192,7 +197,7 @@ func _show_death() -> void:
 func _loose_note() -> void:
 	var mat := FoeFx.ink_ball(Color.WHITE, 0.05)
 	mat.set_shader_parameter("vertex_tint", true)
-	var node := HauntedKit.put(world, HauntedKit.once("frozen_note", FrozenNotes.note), mat, global_position + Vector3.UP * 2.5, false)
+	var node := HauntedKit.put(world, HauntedKit.once("frozen_note", FrozenNotes.note), mat, global_position + Vector3(randf_range(-1.8, 1.8), randf_range(1.0, 3.5), randf_range(-1.8, 1.8)), false)
 	node.rotation.y = GameCamera.YAW
 	node.scale = Vector3.ONE * randf_range(0.8, 1.3)
 	var way := Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf_range(3.0, 7.0)

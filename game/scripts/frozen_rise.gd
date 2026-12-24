@@ -30,7 +30,7 @@ static func field(yaws: Array, arc: float, reach: float) -> FrozenRise:
 		for ring in range(1, 7):
 			for k in ring:
 				var a := yaw + deg_to_rad(arc) * ((k + 0.5) / ring - 0.5) * 0.92
-				spots.append([LevelPlan.toward(a) * (reach * (ring - 0.35) / 6.2), 0.75 + 0.3 * absf(sin(ring * 3.7 + k * 1.9)), a + k])
+				spots.append([LevelPlan.toward(a) * (reach * (ring - 0.35) / 6.2), 1.15 + 0.5 * absf(sin(ring * 3.7 + k * 1.9)), a + k])
 	return FrozenRise.new("crystal", spots, 0.0, 0.3)
 
 func _ready() -> void:
