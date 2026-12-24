@@ -59,6 +59,10 @@ func _flicker() -> void:
 
 # --- Everyone --------------------------------------------------------------------------------
 
+## He is taller than the knight, so he goes down further, or his lamp would stick out of the heap.
+func _sink_to(depth: float, seconds: float, wait := 0.0, how := Tween.TRANS_QUAD, ease := Tween.EASE_IN) -> void:
+	super(depth * 1.4 if depth == BURIED else depth, seconds, wait, how, ease)
+
 func on_show(what: String, d: Array) -> void:
 	match what:
 		"hush": FoeFx.add(world, id, BossHush.new(d[0], d[1]), home)
