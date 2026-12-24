@@ -297,11 +297,12 @@ static func _sketch(kit: HauntedKit, world_id: String) -> void:
 			kit.box(Vector3(0.5, 0.3, 0.2), Color("e8a04e"), Vector3(0, y + 0.15, 0))
 			kit.tube(0.09, 0.09, 0.42, Color("4fa06a"), Vector3(0.48, y + 0.2, 0.22))
 		"library":
-			for shelf in [[-0.32, 0.16, "35568c"], [-0.12, 0.34, "2f7a62"], [0.07, 0.24, "c9973f"], [0.25, 0.42, "2f8088"]]:      # four books and a lamp
-				kit.box(Vector3(0.17, 0.42 + shelf[1], 0.36), Color(shelf[2]), Vector3(shelf[0], y + 0.21 + shelf[1] / 2.0, -0.05))
-				kit.box(Vector3(0.18, 0.05, 0.37), BRASS, Vector3(shelf[0], y + 0.32 + shelf[1], -0.05))
-			kit.tube(0.03, 0.03, 0.4, BRASS, Vector3(0.36, y + 0.18, 0.34))
-			kit.tube(0.15, 0.06, 0.14, Color("ffdc8c"), Vector3(0.36, y + 0.42, 0.34))
+			for i in 3:
+				var cover: Color = LibraryKit.COVERS[[1, 0, 3][i]]
+				var at := Vector3(-0.17 + 0.03 * i, y + 0.07 + 0.13 * i, 0.02)
+				kit.box(Vector3(0.6 - 0.07 * i, 0.12, 0.44), cover, at, Vector3(0, 0.3 - 0.4 * i, 0)).box(Vector3(0.61 - 0.07 * i, 0.07, 0.42), LibraryKit.PAPER, at + Vector3(0.02, 0, 0.02), Vector3(0, 0.3 - 0.4 * i, 0))
+			kit.tube(0.12, 0.1, 0.05, BRASS, Vector3(0.36, y + 0.03, 0.06)).tube(0.022, 0.022, 0.6, BRASS, Vector3(0.36, y + 0.32, 0.06))
+			kit.tube(0.2, 0.09, 0.17, Color("56b48a"), Vector3(0.36, y + 0.66, 0.06)).ball(0.08, LibraryKit.GLOW, Vector3(0.36, y + 0.57, 0.06))
 		_:
 			kit.box(Vector3.ONE * 0.42, CREAM, Vector3(-0.2, y + 0.22, 0), Vector3(0, 0.5, 0))
 			kit.ball(0.05, RED, Vector3(-0.1, y + 0.24, 0.22))

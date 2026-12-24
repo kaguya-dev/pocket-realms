@@ -215,7 +215,6 @@ func _paint() -> void:
 	data.fill(128)
 	var neon := Color(colors.get("neon", "ffffff")).srgb_to_linear()
 	var trail := Color(colors.path).srgb_to_linear()
-	var gold := Color("e0b458").srgb_to_linear()
 	var rough := 0.0 if _panels else 0.1 if _board or _books else 0.12 if island.kind == "arena" else 0.55      # the stage was painted with care
 	for y in size:
 		for x in size:
@@ -245,7 +244,7 @@ func _paint() -> void:
 			light = light * Color.WHITE.lerp(patch, dab)
 			if _books:
 				var line := _tooling(px, pz, out, r) * (1.0 - worn)
-				light = light.lerp(Color(gold.r / grass.r, gold.g / grass.g, gold.b / grass.b), line * 0.75)
+				light = light * (1.0 + 0.55 * line)
 				if colors.has("map"):
 					light = light * (1.0 + 0.35 * _chart(px, pz) * (1.0 - worn))
 			if _ripples:
@@ -274,7 +273,7 @@ func _ripple(x: float, z: float, wobble: float) -> float:
 	var wave := sin((x * 0.55 + z * 0.84) * 7.0 + _noise.get_noise_2d(x * 1.2, z * 1.2) * 9.0 + wobble * 1.5)
 	return here * (0.07 * smoothstep(0.2, 0.9, wave) - 0.1 * smoothstep(-0.3, -0.95, wave))
 
-## Gold lines pressed into the cover: a thick and a thin one along the rim, and a knot in each corner.
+## Bright lines pressed into the cover: a thick and a thin one along the rim, and a knot in each corner.
 func _tooling(x: float, z: float, out: float, r: float) -> float:
 	var inward := (1.0 - out) * r
 	var line := maxf(smoothstep(0.13, 0.06, absf(inward - 0.95)), smoothstep(0.09, 0.03, absf(inward - 1.3)))

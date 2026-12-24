@@ -1,6 +1,6 @@
 extends "res://dev/desert_peek.gd"
 ## Development only: pictures of The Whispering Stacks' islands, enemies, boss, pop-up book and stopped clock.
-##   tools/peek res://dev/library_peek.tscn -- --autopilot=none --port=N --world=library --out=/abs/dir --what=look|marks|close|play|boss|twist|clock|globe [--moves=spade,roll,squares,recruit,clock,crumble,die]
+##   tools/peek res://dev/library_peek.tscn -- --autopilot=none --port=N --world=library --out=/abs/dir --what=all|look|marks|close|play|boss|twist|clock|globe [--moves=spade,roll,squares,recruit,clock,crumble,die]
 ## What a guest sees: --what=host headless and --what=guest in a window, both on the same --port.
 
 ## Every island as the game shows it.
@@ -77,3 +77,19 @@ func _host() -> void:
 	boss.phase = 2
 	boss.host_damage(1e6, Vector3.ZERO)
 	await wait(6.5)
+
+## Everything but the boss, in one turn of the queue.
+func _all() -> void:
+	await _look()
+	world.local_player().global_position = home + Vector3(0, 0.1, 5)
+	world.camera.snap()
+	await wait(0.4)
+	await _twist()
+	for foe in world.enemies.values(): world._remove_enemy(foe.id)
+	world.twist._wait = 1e6
+	world.local_player().global_position = home + Vector3(0, 0.1, 5)
+	await _play()
+	world.local_player().visible = true
+	await _close()
+	world.camera.make_current()
+	await _marks()

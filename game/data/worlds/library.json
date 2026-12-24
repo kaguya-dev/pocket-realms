@@ -72,7 +72,7 @@
 			"lip": "74b492",
 			"patch": "3a7059",
 			"tuft": "6fae78",
-			"path": "dccb98",
+			"path": "a3c69c",
 			"soil": [
 				"35568c",
 				"2f7480"
@@ -89,11 +89,11 @@
 			]
 		},
 		"midnight": {
-			"grass": "43609c",
-			"lip": "7492cc",
-			"patch": "374f86",
+			"grass": "3d6088",
+			"lip": "6f97bc",
+			"patch": "315174",
 			"tuft": "6f9ac0",
-			"path": "dccb98",
+			"path": "8fb0c4",
 			"soil": [
 				"3c7a5e",
 				"2c6a78"
@@ -115,7 +115,7 @@
 			"lip": "8cc8c8",
 			"patch": "84ab74",
 			"tuft": "7ab07a",
-			"path": "eadcae",
+			"path": "dcd6a4",
 			"soil": [
 				"3c7a5e",
 				"35568c"
@@ -136,7 +136,7 @@
 			"lip": "62aab2",
 			"patch": "2b6673",
 			"tuft": "5fa49a",
-			"path": "dccb98",
+			"path": "93c4bc",
 			"soil": [
 				"35568c",
 				"3c7a5e"
@@ -157,7 +157,7 @@
 			"lip": "9cc090",
 			"patch": "577a5a",
 			"tuft": "7fae78",
-			"path": "ecdcae",
+			"path": "bcd29e",
 			"soil": [
 				"2f7480",
 				"35568c"
@@ -173,11 +173,11 @@
 			]
 		},
 		"hall": {
-			"grass": "3a5490",
-			"lip": "6c8ac4",
-			"patch": "304880",
+			"grass": "34557c",
+			"lip": "6690b4",
+			"patch": "2a476a",
 			"tuft": "6f9ac0",
-			"path": "6fb0b4",
+			"path": "4d87a0",
 			"soil": [
 				"3c7a5e",
 				"2f7480"
