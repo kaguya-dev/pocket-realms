@@ -345,7 +345,7 @@
 			"name": "Sir Sandalot",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 2200,
-			"damage": 25,
+			"damage": 21,
 			"speed": 3.0,
 			"knockback": 0.0,
 			"gold": [
