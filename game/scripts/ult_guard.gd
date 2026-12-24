@@ -4,14 +4,14 @@ class_name UltGuard
 static func show(id: String, world: Node, player: Player, pos: Vector3, ahead: Vector3) -> void:
 	match id:
 		"guard":
-			player.visual.once("Block", 0.9)
+			player.visual.once("Block_Attack", 0.9)
 			UltProp.put(Castle.new(), world, player, "guard", pos, 8.3)
 		"guard_parade":
 			player.visual.once("1H_Melee_Attack_Chop", 0.9)
 			UltProp.put(Parade.new(), world, player, "guard", pos, 3.1, atan2(ahead.x, ahead.z))
 			FriendMark.lane(world, pos + ahead * 0.8, pos + ahead * (Ultimates.PARADE + 0.8), 3.9, "guard", 2.2, 1.0 if player.is_local else FriendMark.FRIEND)
 		"guard_magnet":
-			player.visual.once("Block", 1.1)
+			player.visual.once("Block_Attack", 1.1)
 			UltProp.put(Magnet.new(), world, player, "guard", pos, 2.2)
 			FriendMark.ring(world, pos, 5.0, "guard", 1.3, 1.0 if player.is_local else FriendMark.FRIEND)
 

@@ -9,14 +9,14 @@ static func show(id: String, world: Node, player: Player, pos: Vector3, aim: Vec
 	var strength := 1.0 if player.is_local else FriendMark.FRIEND
 	match id:
 		"tinker":
-			player.visual.once("Interact", 0.9)
+			player.visual.once("Use_Item", 0.9)
 			UltProp.put(Battery.new(), world, player, "tinker", pos, 3.9).set("goal", pos + aim)
 			FriendMark.ring(world, pos + aim, 5.0, "tinker", 3.6, strength)
 		"tinker_train":
 			player.visual.once("Cheer", 1.0)
 			UltProp.put(Express.new(), world, player, "tinker", pos + aim, 3.1, atan2(ahead.x, ahead.z))
 		"tinker_coil":
-			player.visual.once("Interact", 0.8)
+			player.visual.once("Use_Item", 0.8)
 			UltProp.put(Tower.new(), world, player, "tinker", pos + aim.limit_length(8.0), 9.7)
 			FriendMark.ring(world, pos + aim.limit_length(8.0), Ultimates.COIL, "tinker", 2.2, strength)
 

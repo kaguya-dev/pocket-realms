@@ -9,7 +9,7 @@ static func show(id: String, world: Node, player: Player, pos: Vector3, ahead: V
 			player.visual.once("2H_Melee_Attack_Spinning", 0.5)
 			UltProp.put(Top.new(), world, player, "brawler", pos, 6.7)
 		"brawler_punch":
-			player.visual.once("Unarmed_Melee_Attack_Punch_A", 1.0)
+			player.visual.once("Throw", 1.0)
 			UltProp.put(Punch.new(), world, player, "brawler", pos, 1.75, atan2(ahead.x, ahead.z))
 			FriendMark.line(world, pos + ahead * 2.4, pos + ahead * 10.0, "brawler", 0.7, 1.0 if player.is_local else FriendMark.FRIEND)
 
