@@ -51,18 +51,20 @@ func blow() -> void:
 	tw.tween_property(_column, "scale", Vector3(1.0, 1.0, 1.0), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(_heap, "scale", Vector3(1.7, 0.7, 1.7), 0.16)
 	tw.tween_interval(SPOUT - 0.35)
-	tw.tween_property(_column, "scale", Vector3(1.25, 0.03, 1.25), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(_heap, "scale", Vector3(1.9, 0.03, 1.9), 0.4)
+	# It sinks back into the hole. Pressed flat, only its outlines would be left.
+	tw.tween_property(_column, "position:y", -3.4, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(_heap, "position:y", -0.6, 0.45)
 	tw.tween_callback(queue_free)
 
-## A fat twisted jet, 3.4 m high, that opens like a mushroom.
+## A twisted jet that falls apart at the top: five streams of lumps bend over and drop.
 static func _build() -> Mesh:
 	var kit := HauntedKit.new()
 	for i in 6:
-		var y := i * 0.5
-		kit.ball(0.52 - 0.03 * i, DesertKit.SAND if i % 2 else DesertKit.PACKED, Vector3(sin(i * 1.7) * 0.12, y, cos(i * 1.7) * 0.12), Vector3(1, 0.85, 1))
-	for i in 7:
-		var a := TAU * i / 7.0
-		kit.ball(0.36, DesertKit.SAND.lightened(0.2 if i % 2 else 0.05), Vector3(sin(a) * 0.62, 2.9 + 0.12 * (i % 2), cos(a) * 0.62), Vector3(1.1, 0.8, 1.1))
-	kit.ball(0.55, DesertKit.SAND.lightened(0.28), Vector3(0, 3.2, 0), Vector3(1, 0.75, 1))
+		kit.ball(0.5 - 0.055 * i, DesertKit.SAND if i % 2 else DesertKit.PACKED, Vector3(sin(i * 1.7) * 0.1, i * 0.42, cos(i * 1.7) * 0.1), Vector3(1, 1.05, 1))
+	for i in 5:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 5.0)
+		var high := 0.75 + 0.3 * (i % 2)
+		for k in 4:
+			var out := 0.28 + k * 0.32
+			kit.ball(0.27 - k * 0.045, DesertKit.SAND.lightened(0.08 * k), way * out + Vector3.UP * (2.2 + high * (1.0 - pow(out - 0.6, 2.0) * 2.6)))
 	return kit.mesh()

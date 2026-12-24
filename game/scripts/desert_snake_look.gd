@@ -59,6 +59,7 @@ func dive(seconds: float) -> void:
 	_reach = 0.0
 	_heap.visible = true
 	_heap.scale = Vector3.ONE * 0.1
+	_heap.position.y = 0.0
 	var tw := _new_tween()
 	tw.tween_property(toy, "position:y", 0.5, seconds * 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(toy, "rotation:x", 0.7, seconds * 0.4)
@@ -72,7 +73,7 @@ func surface() -> void:
 	toy.rotation.x = 0.0
 	var tw := _new_tween()
 	tw.tween_property(toy, "position:y", 0.45, 0.12).from(-1.4)
-	tw.parallel().tween_property(_heap, "scale", Vector3(1.5, 0.05, 1.5), 0.2)
+	tw.parallel().tween_property(_heap, "position:y", -0.6, 0.2)
 	tw.tween_callback(_heap.hide)
 	tw.tween_property(toy, "position:y", 0.0, 0.25).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 

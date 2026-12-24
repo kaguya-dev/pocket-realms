@@ -1,6 +1,6 @@
 extends "res://dev/haunted_peek.gd"
 ## Development only: pictures of Sandbox Desert's enemies, its boss, its geysers and its stopped clock.
-##   tools/peek res://dev/desert_peek.tscn -- --autopilot=none --port=N --world=desert --out=/abs/dir --what=close|play|boss|twist|clock [--moves=spade,clods,burrow,storm,glare,towers,crumble,die]
+##   tools/peek res://dev/desert_peek.tscn -- --autopilot=none --port=N --world=desert --out=/abs/dir --what=close|play|blossom|boss|twist|clock [--moves=spade,clods,burrow,storm,glare,towers,crumble,die]
 ## What a guest sees: --what=host headless and --what=guest in a window, both on the same --port.
 
 const PHASES := {"spade": 1, "burrow": 1, "storm": 1, "glare": 1, "towers": 1, "clods": 0, "crumble": 2}
@@ -52,12 +52,21 @@ func _twist() -> void:
 		await wait(0.4)
 		await shot("twist_%d" % i)
 
+## The other shot of the Pricklepot: the turn after its burrs, too late for `play`.
+func _blossom() -> void:
+	var foe: Enemy = world.spawn_enemy("d_cactus", home + Vector3(0, 0.1, -2))
+	foe._lob_next = true
+	for i in 6:
+		await wait(0.6)
+		await shot("blossom_%d" % i)
+
 func _clock() -> void:
 	var node: Node3D = world.realm.find_child("StoppedClock", true, false)
 	world.local_player().global_position = node.global_position + LevelPlan.toward(GameCamera.YAW) * 1.6 + Vector3.UP * 0.1
 	world.camera.snap()
 	await wait(1.0)
 	await shot("clock")
+	world.local_player().visible = false
 	var cam := Camera3D.new()
 	cam.fov = 30.0
 	world.add_child(cam)
