@@ -6,7 +6,7 @@ extends Node
 ## Every button clicks by itself. Give it the meta "sfx" to use another sound, or "" for silence.
 
 const FOLDER := "res://assets/audio/"
-const TRACKS := ["menu", "forest", "haunted", "future", "boss"]
+const TRACKS := ["menu", "forest", "haunted", "future", "desert", "boss"]
 ## name: [seconds before it may start again, how many may overlap, random pitch, versions]
 const SOUNDS := {
 	"hit": [0.09, 2, 0.05, 4], "hit_heavy": [0.12, 1, 0.04, 2], "crit": [0.15, 1, 0.0, 1], "foe_die": [0.12, 2, 0.05, 3],
@@ -15,6 +15,7 @@ const SOUNDS := {
 	"coin": [0.09, 2, 0.0, 1], "item": [0.2, 1, 0.0, 1], "item_rare": [0.4, 1, 0.0, 1], "level_up": [0.5, 1, 0.0, 1],
 	"victory": [1.0, 1, 0.0, 1], "defeat": [1.0, 1, 0.0, 1],
 	"boss_roar": [0.5, 1, 0.03, 1], "boss_slam": [0.3, 1, 0.04, 1], "boss_phase": [0.5, 1, 0.0, 1], "boss_die": [1.0, 1, 0.0, 1],
+	"sand_spout": [0.6, 1, 0.04, 1], "sand_fall": [0.8, 1, 0.0, 1],
 	"gate_open": [0.3, 1, 0.0, 1], "gate_close": [0.3, 1, 0.0, 1], "chest_open": [0.3, 1, 0.0, 1],
 	"wave_start": [0.5, 1, 0.0, 1], "checkpoint": [0.5, 1, 0.0, 1],
 	"ability_whirl": [0.2, 1, 0.03, 1], "ability_leap": [0.2, 1, 0.03, 1], "ability_bomb": [0.2, 1, 0.03, 1],

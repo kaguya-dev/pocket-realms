@@ -3,7 +3,7 @@ extends Button
 ## A snow globe on the shelf, drawn by hand: one glance tells you which world it is.
 ## Everything is drawn around the middle of the ball, for a ball of radius 40.
 
-const NIGHT := {"forest": "bfe6ea", "haunted": "5b4a86", "future": "27365f"}      ## the air inside
+const NIGHT := {"forest": "bfe6ea", "haunted": "5b4a86", "future": "27365f", "desert": "8fdcd2"}      ## the air inside
 
 var world_id := ""
 var chosen := false:
@@ -57,6 +57,7 @@ func _draw() -> void:
 	match world_id:
 		"haunted": _haunted(ci)
 		"future": _future(ci)
+		"desert": DesertGlobeArt.draw(ci)
 		_: _forest(ci)
 	for i in 9:         # snow
 		var a := i * 2.4
