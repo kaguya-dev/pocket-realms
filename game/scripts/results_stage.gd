@@ -167,7 +167,7 @@ func _backdrop(tint: Color) -> void:
 			var at := Vector3(x + line * 0.5, y + line * 0.7, -3.6 + line * 0.7)
 			flags.tri(at + Vector3(-0.36, 0, 0), at + Vector3(0.36, 0, 0), at + Vector3(0, -0.78, 0.05), color, Vector3.BACK)
 			flags.box(Vector3(1.04, 0.05, 0.05), at, Color("fff0d2"), 0.01)
-	flags.node(_set)
+	flags.node(_set).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # they would hang on the painted sky
 
 func _curtains() -> void:
 	for side: float in [-1.0, 1.0]:
@@ -230,7 +230,7 @@ func _order(star: int) -> Array:
 		slots.push_front(star)
 	return slots
 
-## The star in front, friends to both sides, and an odd one on a box behind.
+## The star in front, friends to both sides, and an odd one on a box behind, in the gap beside the star.
 func _place_toys(order: Array) -> void:
 	_spots.clear()
 	_high.clear()
@@ -246,9 +246,9 @@ func _place_toys(order: Array) -> void:
 		var step := i / 2
 		_spots[friends[i]] = Vector3(shift + side * (1.95 + step * GAP), 0.04, 0.7 - step * 0.45)
 	if behind != -1:
-		_spots[behind] = Vector3(0, 1.55, -1.9)
+		_spots[behind] = Vector3(-1.05, 1.55, -1.9)
 		_high[behind] = true
-		_riser.position = Vector3(0, 0, -1.9)
+		_riser.position = Vector3(-1.05, 0, -1.9)
 	for slot in _toys:
 		var visual: CharacterVisual = _toys[slot].visual
 		visual.visible = _spots.has(slot)
@@ -342,12 +342,13 @@ func _hang_trophy(victory: bool) -> void:
 	if not victory:
 		return
 	var boss: Dictionary = GameData.enemies()[GameData.known_boss(Net.mission.world, Net.mission.get("boss"))]
-	_trophy.position = _spots.get(_star, Vector3.ZERO) * Vector3(1, 0, 0) + Vector3(1.75, 0.0, 2.75)
+	_trophy.position = _spots.get(_star, Vector3.ZERO) * Vector3(1, 0, 0) + Vector3(1.05, 0.0, 2.9)
+	_trophy.scale = Vector3.ONE * 0.6      # small enough to hide nobody
 	LevelKit.new().lathe([[0.62, 0.0, Color("8f3f9a")], [0.72, 0.16, Color("a957b4")], [0.6, 0.34, Color("a957b4")], [0.2, 0.4, Color("8f3f9a")], [0.0, 0.38, Color("8f3f9a")]], 18).node(_trophy)
 	var key := Toy.wind_up_key(Color(boss.look.key))
 	key.scale = Vector3.ONE * 1.9
 	key.position = Vector3(0, 0.95, 0)
-	key.rotation = Vector3(PI / 2.0, 0.0, 0.0)
+	key.rotation = Vector3(0.55, 0.0, 0.0)      # leans back, so you look at its two rings
 	key.name = "Key"
 	_trophy.add_child(key)
 
@@ -464,10 +465,15 @@ func _plate(info: Dictionary, words: Array, star: bool) -> Control:
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
 	if star:
 		who.add_child(LobbyKit.centered(LobbyGlyph.new("crown", 20, Color("e0921a"))))
-	who.add_child(LobbyKit.as_is(UiKit.label(info.name, UiKit.SMALL, UiKit.INK.lerp(UiKit.MUTED, 0.6))))
+	var called: Label = LobbyKit.as_is(UiKit.label(info.name, UiKit.SMALL, UiKit.INK.lerp(UiKit.MUTED, 0.6)))
+	if Net.players.size() > 4:      # little room, and people choose long names
+		called.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		called.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		LobbyKit.grow(called)
+	who.add_child(called)
 	col.add_child(who)
 	for line in [[words[0], 23 if star else 18, true], [words[1], UiKit.SMALL, false]]:
-		if not line[2] and not star and Net.players.size() > 3:
+		if not line[2] and Net.players.size() > (4 if star else 3):
 			continue      # with many friends only the titles fit
 		var label: Label = LobbyKit.title(line[0], line[1]) if line[2] else UiKit.label(line[0], line[1])
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -490,7 +496,7 @@ func _place_plates() -> void:
 			continue
 		var metre := on_screen(Vector3(1, 0, 1)).x - on_screen(Vector3(0, 0, 1)).x
 		var star: bool = plate.get_meta("star")
-		var wide := clampf(metre * (2.3 if star else GAP - 0.1), 104.0, 260.0 if star else 210.0)
+		var wide := clampf(metre * (2.3 if star and _spots.size() < 5 else GAP - 0.1), 104.0, 260.0 if star else 210.0)
 		if plate.custom_minimum_size.x != roundf(wide):
 			plate.custom_minimum_size.x = roundf(wide)
 			plate.reset_size()

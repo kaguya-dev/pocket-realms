@@ -85,7 +85,7 @@ func _kind() -> String:
 	return "hand" if usable else "arrow"
 
 func _aiming() -> bool:
-	return Net.world != null and Net.world.is_inside_tree() and not Net.world.hud.has_menu()
+	return Net.world != null and Net.world.is_inside_tree() and not Net.world.hud.has_menu() and not PhotoMode.is_open
 
 func _can_grab() -> bool:
 	var scene := get_tree().current_scene
