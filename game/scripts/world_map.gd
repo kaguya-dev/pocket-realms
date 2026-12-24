@@ -189,6 +189,7 @@ func _introduce(fresh: Array) -> void:
 	_waiting = fresh.duplicate()
 	refresh()
 	_show = create_tween()
+	_show.set_speed_scale(1.0 if fresh.size() == 1 else 1.6)      # whoever has everything already shouldn't wait
 	_show.tween_interval(0.5)
 	for id: String in fresh:
 		_show.tween_callback(func(): _looks_at = id)
@@ -393,6 +394,8 @@ func _place_signs() -> void:
 	var free: float = _sheet.size.x - lobby.card_width() - 24.0
 	for id: String in _signs:
 		var tag: MapSign = _signs[id]
-		var at := cam.unproject_position(global_position + roads.stops[id].at + Vector3(0, 0, 1.25)) - _sheet.global_position
+		var at := cam.unproject_position(global_position + roads.stops[id].at + Vector3(0, 0, 1.35)) - _sheet.global_position
 		tag.position = (at - Vector2(tag.size.x / 2.0, 0)).round()
-		tag.visible = tag.position.x < free - 30.0 and tag.position.x + tag.size.x > 0.0 and tag.position.y < _sheet.size.y and tag.position.y > lobby.BEAM - 20.0
+		if at.x < free:      # its globe is in sight, so its name should be, too
+			tag.position.x = minf(tag.position.x, free - tag.size.x)
+		tag.visible = at.x < free + 30.0 and tag.position.x + tag.size.x > 0.0 and tag.position.y < _sheet.size.y and tag.position.y > lobby.BEAM - 20.0

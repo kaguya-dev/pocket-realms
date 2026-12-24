@@ -5,12 +5,12 @@ extends Node3D
 
 signal arrived
 
-const SIZE := 0.5              ## of a toy, compared to the workbench
+const SIZE := 0.64             ## of a toy, compared to the workbench
 const PACE := 6.5              ## metres per second
 const LONGEST := 1.9           ## seconds, however far it is
-const BEHIND := 0.85           ## metres between two walkers
-const PLACES := [Vector3(0, 0, 0.05), Vector3(-0.78, 0, -0.12), Vector3(0.78, 0, -0.12), Vector3(-1.42, 0, 0.12), Vector3(1.42, 0, 0.12), Vector3(0.4, 0, 0.62)]
-const PET_BACK := Vector3(0.36, 0, -0.42)
+const BEHIND := 1.05           ## metres between two walkers
+const PLACES := [Vector3(0, 0, 0.3), Vector3(-1.0, 0, 0.1), Vector3(1.0, 0, 0.1), Vector3(-1.9, 0, 0.3), Vector3(1.9, 0, 0.3), Vector3(0.5, 0, -0.55)]
+const PET_BACK := Vector3(0.46, 0, -0.45)
 
 var stage: LobbyStage
 var _walkers := {}             ## slot -> Node3D

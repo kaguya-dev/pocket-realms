@@ -3,7 +3,7 @@ extends Node3D
 ## One road of the map: a wooden toy railway, a dressmaker's tape or a ribbon. It lies there as many equal
 ## pieces, so rolling it out only means showing more of them, with the roll running ahead.
 
-const STUB := 0.13             ## so much of a rolled-up road can be seen
+const STUB := 3.1              ## metres of a rolled-up road that can be seen: the roll lies beside the mat
 
 var road: Dictionary
 var _pieces := MultiMeshInstance3D.new()
@@ -60,7 +60,8 @@ static func _coil(kind: String) -> LevelKit:
 func unroll(part: float) -> void:
 	_part = part
 	var points: PackedVector3Array = road.points
-	var shown := lerpf(STUB, 1.0, part) * (points.size() - 1)
+	var least := minf(STUB / MapRoads.STEP / (points.size() - 1), 0.5)
+	var shown := lerpf(least, 1.0, part) * (points.size() - 1)
 	_pieces.multimesh.visible_instance_count = -1 if part >= 1.0 else int(shown)
 	_roll.visible = part < 1.0
 	if part < 1.0:

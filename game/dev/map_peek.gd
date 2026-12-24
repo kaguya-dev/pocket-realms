@@ -6,6 +6,7 @@ var folder := ""
 var party := 4
 var _slow: Array = []
 var _before := 0
+var _frames: Array = []
 var _doing := ""
 
 func wait(t: float) -> void: await get_tree().create_timer(t, true, false, true).timeout
@@ -17,9 +18,14 @@ func shot(called: String) -> void:
 
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_usec()
-	if _before and _doing and now - _before > 25000:
-		_slow.append("%s %.0f ms" % [_doing, (now - _before) / 1000.0])
+	if _before and _doing:
+		_frames.append(now - _before)
+		if now - _before > _frames.slice(-60).reduce(func(a, b): return a + b, 0) / mini(_frames.size(), 60) + 12000:
+			_slow.append("%s %.0f ms" % [_doing, (now - _before) / 1000.0])
 	_before = now
+
+func _draws(where: String) -> void:
+	print("DRAWS on the %s: %d, %d thousand triangles, %.1f ms of scripts" % [where, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
 
 func has(what: String) -> bool: return what in OS.get_cmdline_user_args()
 
@@ -50,13 +56,15 @@ func _ready() -> void:
 	Net.players_changed.emit()
 	await wait(1.0)
 	var lobby := get_tree().current_scene
+	await wait(2.0)
+	_draws("bench")
 	await shot("0_bench")
 	_doing = "opening"
 	lobby.open_map()
 	await wait(1.2)
 	_doing = "standing"
 	await wait(0.4)
-	print("DRAWS %d, %d objects, %d thousand triangles" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+	_draws("map")
 	await shot("1_forest")
 	var map: WorldMap = lobby.map
 	_doing = "walking"
@@ -92,5 +100,5 @@ func _ready() -> void:
 	await wait(0.8)
 	_doing = ""
 	await shot("7_back")
-	print("OVER 25 MS: ", _slow)
+	print("LONG FRAMES (more than 12 ms over the usual %d): %s" % [_frames.reduce(func(a, b): return a + b, 0) / _frames.size() / 1000, _slow])
 	get_tree().quit()
