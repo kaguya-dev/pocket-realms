@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""One queue for every test of the game on this PC, from every work copy.
+  tools/queue [-p N] [-t SECONDS] [-w WEIGHT] command...   wait for a turn, then run it
+  tools/queue                                              who runs, who waits
+-t counts from the moment the command starts, not while it waits; so don't put `timeout` in front.
+There are 3 places. A plain test takes one, `tools/test` (a whole party) takes all three (-w 3).
+Lower -p goes first. Without -p the work copy decides (see WHO), tests of a minute or less go a step
+ahead, and every two minutes of waiting count as one step, so everybody gets a turn."""
+import fcntl, json, os, signal, subprocess, sys, time
+
+PLACES = 3
+WHO = {"lead": 1, "missions": 2, "looks": 3, "build": 3, "shop": 3, "frozen": 4, "desert": 4}
+HOME = "/tmp/pocketrealms-queue-%d" % os.getuid()
+root = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+name = os.path.basename(root) if "/.work/" in root else "lead"
+
+def alive(t):
+    try:
+        with open("/proc/%d/stat" % t["pid"]) as f: return f.read().rsplit(")", 1)[1].split()[19] == t["born"]
+    except OSError: return False
+
+def tickets():
+    out = []
+    for f in os.listdir(HOME):
+        if not f.endswith(".json"): continue
+        try: t = json.load(open(os.path.join(HOME, f)))
+        except (OSError, ValueError): continue
+        if alive(t): out.append(t)
+        else: os.unlink(os.path.join(HOME, f))       # it was killed; its place is free again
+    return out
+
+def rank(t): return (t["p"] - (time.time() - t["came"]) / 120.0, t["came"])
+def write(t):
+    path = os.path.join(HOME, "%d.json" % t["pid"])
+    with open(path + ".new", "w") as f: json.dump(t, f)
+    os.rename(path + ".new", path)
+
+class Lock:
+    def __enter__(self): self.f = open(HOME + "/lock", "w"); fcntl.flock(self.f, fcntl.LOCK_EX)
+    def __exit__(self, *_): self.f.close()
+
+def show():
+    with Lock(): all_ = tickets()
+    now = time.time()
+    for t in sorted((t for t in all_ if t["runs"]), key=lambda t: t["runs"]): print("runs  %4d s  %-9s %s" % (now - t["runs"], t["who"], t["what"]))
+    for t in sorted((t for t in all_ if not t["runs"]), key=rank): print("waits %4d s  %-9s %s" % (now - t["came"], t["who"], t["what"]))
+    if not all_: print("nobody")
+
+os.makedirs(HOME, mode=0o700, exist_ok=True)
+args = sys.argv[1:]
+prio, limit, weight = None, 0, 1
+while len(args) > 1 and args[0] in ("-p", "-t", "-w"):
+    value = int(args[1])
+    if args[0] == "-p": prio = value
+    elif args[0] == "-t": limit = value
+    else: weight = max(1, min(PLACES, value))
+    args = args[2:]
+if not args: show(); sys.exit()
+if os.environ.get("POCKET_TICKET"): os.execvp(args[0], args)       # part of a test that has its place already
+if prio is None: prio = WHO.get(name, 4) - (1 if 0 < limit <= 60 else 0)
+with open("/proc/self/stat") as f: born = f.read().rsplit(")", 1)[1].split()[19]
+me = {"pid": os.getpid(), "born": born, "p": prio, "w": weight, "came": time.time(), "runs": 0, "who": name, "what": " ".join(args)[:90]}
+child = None
+def stop(sig, _):
+    if child: child.send_signal(sig)
+    else: sys.exit(128 + sig)
+for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP): signal.signal(s, stop)
+with Lock(): write(me)
+try:
+    while True:
+        with Lock():
+            all_ = tickets()
+            used = sum(t["w"] for t in all_ if t["runs"])
+            first = min((t for t in all_ if not t["runs"]), key=rank)
+            if first["pid"] == me["pid"] and used + weight <= PLACES:
+                me["runs"] = time.time(); write(me); break
+        time.sleep(0.4)
+    env = dict(os.environ, POCKET_TICKET="1")
+    child = subprocess.Popen((["timeout", "-k", "3", str(limit)] if limit else []) + args, env=env)
+    code = child.wait()
+finally:
+    with Lock():
+        try: os.unlink(os.path.join(HOME, "%d.json" % me["pid"]))
+        except OSError: pass
+sys.exit(code if code >= 0 else 128 - code)
