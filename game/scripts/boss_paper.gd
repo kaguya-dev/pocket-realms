@@ -11,8 +11,8 @@ const NAVY := Color("3d5596")
 const WINE := Color("a23f5c")
 const OCHRE := Color("d99440")
 const PINE := Color("3f8a72")
-const WET := Color("37408f")             ## ink that is still wet: blue, never red
-const SHINE := Color("6f7fd8")
+const WET := Color("4650b8")             ## ink that is still wet: blue, never red
+const SHINE := Color("93a3f2")
 const DRYING := Color("b9c8f6")          ## prints on the dark floor of the hall
 const INK := HauntedKit.INK
 const COVERS := [WINE, NAVY, OCHRE, PINE]
@@ -94,7 +94,7 @@ static func warm(stage: Node3D) -> void:
 		BossPrint.new([["circle", Vector3.ZERO, 0.0, 1.0, 0.0]], 0.0), BossPopBook.new(1.0, false), BossScenery.new(4.0, 1.0, 0, 1.0), BossStamp.new(1.0), BossTrolley.new(4.0, 1.0, true)])
 	var seen := {}
 	for word: String in LibraryKeeper.WORDS:
-		for sign in TranslationServer.translate(word):
+		for sign in String(TranslationServer.translate(word)):
 			if not seen.has(sign):
 				seen[sign] = true
 				HauntedKit.put(stage, letter(sign), letter_paint(seen.size()))

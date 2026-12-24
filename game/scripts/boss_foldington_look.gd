@@ -14,7 +14,7 @@ func _shape(part: String) -> Mesh:
 	return HauntedKit.once("fold_" + part, {"keep": _pages, "chest": _stage, "tower1": _turret.bind(1.0), "tower-1": _turret.bind(-1.0), "helmet": _gatehouse, "eyes": _paper_eyes,
 		"arm": _strip_arm, "fist": _card_hand, "spade": _sun, "shield": _moon}[part])
 
-func _lift() -> float: return 0.35
+func _lift() -> float: return 0.85
 func _tilt() -> float: return -0.16
 
 ## A pointed roof as flat as a playing card, `wide` at its foot.

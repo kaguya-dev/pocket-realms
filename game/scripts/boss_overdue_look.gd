@@ -10,8 +10,8 @@ func _shape(part: String) -> Mesh:
 	return HauntedKit.once("late_" + part, {"keep": _cart, "chest": _box, "tower1": _spike.bind(0), "tower-1": _spike.bind(1), "helmet": _head, "eyes": _strict_eyes,
 		"arm": _sleeve_late, "fist": _hand_late, "spade": _hammer, "shield": _pad, "open": _spill}[part])
 
-func _lift() -> float: return 0.42
-func _tilt() -> float: return -0.22
+func _lift() -> float: return 0.95
+func _tilt() -> float: return -0.4
 
 func _cart() -> Mesh:
 	var kit := HauntedKit.new()
@@ -69,7 +69,7 @@ func _head() -> Mesh:
 		kit.ball(0.12, BossPaper.DARK, Vector3(side * 0.34, 0.36, 0.13), Vector3(0.6, 1.6, 0.8))
 	# The cap, with the badge of a very small office.
 	kit.tube(0.42, 0.42, 0.18, COAT.darkened(0.12), Vector3(0, 0.94, 0), Vector3(-0.08, 0, 0)).tube(0.44, 0.56, 0.2, COAT, Vector3(0, 1.1, -0.01), Vector3(-0.08, 0, 0)).ball(0.55, LIGHT, Vector3(0, 1.2, -0.02), Vector3(1, 0.2, 1), Vector3(-0.08, 0, 0))
-	kit.ball(0.42, HauntedKit.INK, Vector3(0, 0.88, 0.24), Vector3(1, 0.12, 0.95), Vector3(0.25, 0, 0)).ring(0.43, 0.03, BRASS, Vector3(0, 1.0, 0), Vector3(-0.08, 0, 0))
+	kit.ball(0.42, HauntedKit.INK, Vector3(0, 0.93, 0.2), Vector3(0.95, 0.12, 0.9), Vector3(-0.05, 0, 0)).ring(0.43, 0.03, BRASS, Vector3(0, 1.0, 0), Vector3(-0.08, 0, 0))
 	return kit.tube(0.13, 0.13, 0.05, BRASS.lightened(0.15), Vector3(0, 1.12, 0.5), Vector3(PI / 2.0 - 0.2, 0, 0)).mesh()
 
 func _strict_eyes() -> Mesh:

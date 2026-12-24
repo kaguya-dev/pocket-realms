@@ -12,7 +12,7 @@ func _shape(part: String) -> Mesh:
 	return HauntedKit.once("blotch_" + part, {"keep": _glass, "chest": _belly, "tower1": _little.bind(1.0), "tower-1": _little.bind(-1.0), "helmet": _drop, "eyes": _wide_eyes,
 		"arm": _ink_arm, "fist": _ink_hand, "spade": _pen, "shield": _cork}[part])
 
-func _lift() -> float: return 0.4
+func _lift() -> float: return 0.72
 
 ## The ink glass, square and heavy, with a label and a rim that has seen better days.
 func _glass() -> Mesh:
@@ -46,10 +46,10 @@ func _little(side: float) -> Mesh:
 ## A big drop, its tip bent over, and a grin like a torn page.
 func _drop() -> Mesh:
 	var kit := HauntedKit.new().ball(0.66, WET, Vector3(0, 0.44, 0), Vector3(1.06, 0.95, 0.96))
-	for i in 6:
-		var v := i / 5.0
-		kit.ball(lerpf(0.47, 0.09, v), WET, Vector3(sin(v * 2.2) * 0.3, 0.84 + v * 0.72, -0.04 - v * 0.1), Vector3(1, 1.05, 1))
-	kit.ball(0.12, WET, Vector3(0.42, 1.4, -0.14)).ball(0.2, SHINE, Vector3(-0.32, 0.86, 0.36), Vector3(1.0, 0.55, 0.4), Vector3(-0.5, -0.5, 0.6)).ball(0.06, SHINE.lightened(0.25), Vector3(-0.5, 0.66, 0.4), Vector3(1, 1.2, 0.5))
+	for i in 18:      # close together, so the tip is smooth
+		var v := i / 17.0
+		kit.ball(lerpf(0.53, 0.05, pow(v, 0.8)), WET, Vector3(v * v * 0.34, 0.72 + v * 0.95 - v * v * v * 0.2, -0.02 - v * 0.08))
+	kit.ball(0.1, WET, Vector3(0.62, 1.2, -0.1), Vector3(1, 1.3, 1)).ball(0.2, SHINE, Vector3(-0.32, 0.86, 0.36), Vector3(1.0, 0.55, 0.4), Vector3(-0.5, -0.5, 0.6)).ball(0.06, SHINE.lightened(0.25), Vector3(-0.5, 0.66, 0.4), Vector3(1, 1.2, 0.5))
 	kit.ball(0.36, HauntedKit.INK, Vector3(0, 0.2, 0.5), Vector3(1.1, 0.5, 0.42))
 	for i in 5:
 		kit.box(Vector3(0.12, 0.12 if i % 2 else 0.16, 0.05), PAPER, Vector3((i - 2) * 0.135, 0.31 - 0.015 * (i - 2) * (i - 2), 0.635 - 0.03 * absi(i - 2)), Vector3(0, (i - 2) * 0.16, 0.12 * (i - 2)))

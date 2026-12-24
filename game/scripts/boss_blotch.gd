@@ -136,7 +136,7 @@ func _hurt_strokes(strokes: Array) -> void:
 		for s in strokes:
 			var at: Vector3 = (t.pos - s[1]) * Vector3(1, 0, 1)
 			var dir := BossBits.toward(s[2])
-			var hit := at.length() <= s[3] if s[0] == "circle" else at.dot(dir) > -0.1 and at.dot(dir) < s[3] + 0.1 and absf(at.cross(dir).y) < s[4] * 0.5 + 0.1
+			var hit: bool = at.length() <= s[3] if s[0] == "circle" else at.dot(dir) > -0.1 and at.dot(dir) < s[3] + 0.1 and absf(at.cross(dir).y) < s[4] * 0.5 + 0.1
 			if hit:
 				world.host_hurt_player(t.id, damage * 0.8, t.pos - dir, 7.0)
 				break
