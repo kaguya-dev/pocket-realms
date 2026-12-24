@@ -36,7 +36,18 @@ static func rows() -> int: return _worlds().map(func(w): return GameData.bosses(
 static func size() -> Vector2: return Vector2(_worlds().size() * CELL.x + 0.3, rows() * CELL.y + 0.3)
 
 ## 0 = still to beat, 1 to 5 = the hardest difficulty it fell on.
-static func medal(boss: String) -> int: return clampi(int(Profile.account.medals.get(boss, 0)), 0, GameData.DIFFICULTIES.size())
+static func medal(boss: String) -> int:
+	return clampi(maxi(int(Profile.account.medals.get(boss, 0)), _before_the_shelf(boss)), 0, GameData.DIFFICULTIES.size())
+
+## Wins from before there was a shelf, as far as an old save can tell for certain.
+static func _before_the_shelf(boss: String) -> int:
+	var known: Array = Profile.account.bosses
+	if boss in known:
+		return 1
+	for world in GameData.WORLDS:
+		if GameData.world(world).boss == boss and not GameData.bosses(world).any(func(b): return b in known):
+			return int(Profile.account.beaten.get(world, 0))      # nobody else was ever beaten there
+	return 0
 
 static func is_gold(boss: String) -> bool: return medal(boss) >= GameData.DIFFICULTIES.size()
 
@@ -54,6 +65,12 @@ func refresh() -> void:
 				_todo.append(place)
 	if changed:
 		_mark()
+
+## Puts everything up at once, a figure a frame. For behind a closed iris.
+func fill() -> void:
+	while is_inside_tree() and not _todo.is_empty():
+		_put(_todo.pop_front())
+		await get_tree().process_frame
 
 func _process(delta: float) -> void:
 	_wait -= delta

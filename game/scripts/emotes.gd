@@ -168,7 +168,7 @@ func _find_spots() -> void:
 		hand.at = Vector3(s * 0.56, 0.72, 0.05)
 		hand.goal = hand.at
 		_hands[s] = hand
-		_spot[_n("hip", s)] = _space.beside(s, 0.74, 0.06)
+		_spot[_n("hip", s)] = _beside_hip(s)
 		_spot[_n("top", s)] = _highest(s)
 		_spot[_n("belly", s)] = _reachable(s, 0.17, [0.72, 0.66, 0.80], false)
 		_spot[_n("chest", s)] = _reachable(s, 0.145, [1.0, 0.92, 0.84, 0.76, 0.68], false)
@@ -180,6 +180,19 @@ func _find_spots() -> void:
 	if _free(1.0, both.x, both.y) and _free(-1.0, both.x, both.y):
 		_spot[_n("top", 1.0)] = both
 		_spot[_n("top", -1.0)] = both
+
+## Hands on the hips, or as near as a wide skirt or coat lets the arm come without going through it.
+func _beside_hip(side: float) -> Vector3:
+	for gap: float in [0.0, 0.05, 0.10, 0.16]:
+		for high: float in [0.74, 0.82, 0.66, 0.90]:
+			for z: float in [0.06, 0.16]:
+				var p := _space.beside(side, high, z) + Vector3(side * gap, 0, 0)
+				if p.distance_to(SHOULDER * Vector3(side, 1, 1)) < REACH - 0.02 and _wrist_free(side, p):
+					return p
+	for angle: float in [-0.9, -0.6, -0.3, 0.0]:      # nowhere near: held out to the side
+		if _free(side, angle, 0.3):
+			return _arc(side, angle, 0.3)
+	return _space.beside(side, 0.74, 0.06)
 
 static func _n(what: String, side: float) -> String: return what + ("l" if side > 0.0 else "r")
 

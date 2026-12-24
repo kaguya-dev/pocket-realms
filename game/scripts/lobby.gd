@@ -61,11 +61,17 @@ func _ready() -> void:
 	_gold_shown = Profile.data.gold
 	stage.show_party(Net.players, Net.my_id())
 	open_page("play")
-	Iris.open_on(self, Globes.prepare)
+	Iris.open_on(self, _load)
 	if not Net.is_host() and Net.active:
 		_ask_until_told()
 	_show_gains()
 	add_child(TradeDesk.new(self))
+
+## What takes a moment is made while the iris is closed.
+func _load() -> void:
+	await Globes.prepare()
+	if is_inside_tree():
+		await stage.trophies.fill()
 
 # --- For the pages and the test bot --------------------------------------------------
 

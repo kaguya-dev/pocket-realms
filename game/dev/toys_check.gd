@@ -41,8 +41,11 @@ func _emotes() -> void:
 	for i in int(_args.looks):
 		var toy := _dressed(_random() if i > 3 else [{"height": "short", "shape": "chunky", "head_size": "big", "neck": "bell"}, {"height": "tall", "shape": "slim", "head_size": "small"}, {"hat": "mage", "hair": "long"}, {"hair": "pigtails", "neck": "float", "head_size": "big"}][i])
 		var solid := _solid(toy)
+		var still := {}
 		for id: String in ["idle"] + Emotes.ids():
-			var found := _play(toy, id, solid)
+			var found := _play(toy, id, solid, still)
+			if id == "idle":
+				still = found.parts
 			if found.over > worst.get(id, [-9.0])[0]:
 				worst[id] = [found.over, found.deep, found.what, found.at, i]
 			if found.over > 0.0 and id != "idle":
@@ -121,9 +124,9 @@ func _depth(p: Vector3, size: float, points: Dictionary) -> float:
 	# Cloth has two sides a finger apart; then only the distance counts.
 	return size + under if under < over - 0.015 else size - over
 
-func _play(toy: CharacterVisual, id: String, solid: Dictionary) -> Dictionary:
+func _play(toy: CharacterVisual, id: String, solid: Dictionary, still := {}) -> Dictionary:
 	var skeleton := toy._skeleton
-	var out := {"over": -9.0, "deep": -1.0, "what": "", "at": 0.0, "fast": 0.0}
+	var out := {"over": -9.0, "deep": -1.0, "what": "", "at": 0.0, "fast": 0.0, "parts": {}}
 	if id != "idle":
 		toy.show_emote(id)
 	var animation: String = "Idle" if id == "idle" else Emotes.KINDS[id][5]
@@ -149,8 +152,12 @@ func _play(toy: CharacterVisual, id: String, solid: Dictionary) -> Dictionary:
 					var p := hand if part[0] == "hand" else elbow.lerp(hand, 0.70)
 					for bone: String in solid:
 						var deep := _depth(toy.life.moved(bone).affine_inverse() * p, part[1], solid[bone])
-						if deep - DEEP[part[0]] > out.over:
-							out.merge({"over": deep - DEEP[part[0]], "deep": deep, "what": "%s.%s in %s" % [part[0], side, bone], "at": time}, true)
+						var where: String = part[0] + side
+						out.parts[where] = maxf(out.parts.get(where, 0.0), deep)
+						# Some cloaks lie over the arms of a toy that just stands there. An emote starts and ends that way.
+						var over: float = deep - maxf(DEEP[part[0]], still.get(where, 0.0) + 0.01)
+						if over > out.over:
+							out.merge({"over": over, "deep": deep, "what": "%s.%s in %s" % [part[0], side, bone], "at": time}, true)
 	toy.emote = null
 	return out
 
@@ -279,6 +286,11 @@ func _lobby() -> void:
 	Net.leave()
 	await wait(1.2)
 	Profile.account.medals = {}
+	Profile.account.bosses = ["b_drum"]
+	Profile.account.beaten = {"forest": 4, "frozen": 3}
+	ok(TrophyShelf.medal("b_drum") == 1 and TrophyShelf.medal(GameData.world("forest").boss) == 0 and TrophyShelf.medal(GameData.world("frozen").boss) == 3, "wins from an older version count as far as they are certain")
+	Profile.account.bosses = []
+	Profile.account.beaten = {}
 	get_window().size = Vector2i(1280, 720)
 	Net.host()
 	await wait(1.5)
