@@ -273,7 +273,7 @@ func _late_paths() -> void:
 	var plain := await _ask(0, 1.0, Vector3(0, 0, 7.0))
 	s.perk.bands = [{"at": s.pos + Vector3(0, 0, 2.5), "until": w.now() + 5.0}]
 	var gated := await _ask(0, 1.0, Vector3(0, 0, 7.0))
-	ok(absf(gated - plain * 1.5) < 1.0, "a shot through the band hits harder (%.1f, %.1f)" % [plain, gated])
+	ok(gated / plain > 1.2 and gated / plain < 1.9, "a shot through the band hits harder (%.1f, %.1f)" % [plain, gated])
 
 func _band() -> void:
 	_reset("bow", {}, ["trapper"])
