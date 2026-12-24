@@ -79,7 +79,7 @@ func _halt() -> void:
 	_tell("spin", [false])
 	_tell("ghost", [false])
 	if _charges > 0:
-		_step_out(0.95)
+		_step_out(1.05)
 		return
 	_show_state(State.STAGGER)
 	_tell("dizzy", [2.4])

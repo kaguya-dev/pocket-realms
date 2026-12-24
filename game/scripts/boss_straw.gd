@@ -18,7 +18,7 @@ func _do_bales() -> void:
 	var yaw := randf() * TAU
 	var steps := []
 	for i in 2 + phase:
-		steps.append([0.2 + i * 2.5, _roll.bind(yaw + (PI / 2.0 if i > 1 else 0.0) + PI * (i % 2), i % 2 == 1)])
+		steps.append([0.2 + i * 3.2, _roll.bind(yaw + (PI / 2.0 if i > 1 else 0.0) + PI * (i % 2), i % 2 == 1)])
 	steps.append([steps[-1][0] + 4.2, _finish_move.bind(0.6)])
 	_start_plan(steps)
 
