@@ -106,6 +106,11 @@ func _rows(sheet: String) -> Array:
 				for shape in ["slim", "chunky"]:
 					for pose in ["idle", "walk", "walk2", "run", "run2", "dodge", "sit"]:
 						out.append(["%s %s" % [legs, pose], toy({"legs": legs, "shape": shape, "legs_color": "ocean", "boots_color": "red", "top": ["knight", "mage"][out.size() % 2]}, {"armor": item("felt_vest", 1)} if shape == "slim" else {}), pose, yaw])
+		"gear_hats":
+			for id: String in GameData.items():
+				if GameData.items()[id].slot == "hat":
+					for rarity in [0, 1, 2, 3]:
+						out.append(["%s %d" % [id, rarity], toy({"hair": "short", "top": "rogue"}, {"hat": item(id, rarity)}), "idle", 20])
 		"charms":
 			for id: String in GameData.items():
 				if GameData.items()[id].slot == "charm":

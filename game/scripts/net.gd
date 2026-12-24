@@ -12,6 +12,7 @@ signal games_changed
 signal join_failed(reason: String)
 signal notice(text: String)
 signal mission_over(victory: bool)
+signal emoted(id: int, which: int)       ## somebody shows an emote, in the workshop or on a mission
 
 const PROTOCOL := 5
 const MAX_PLAYERS := 6
@@ -41,6 +42,7 @@ var _searcher: PacketPeerUDP    # menu: searches
 var _search_timer := 0.0
 var _join_timer := 0.0
 var _joining_ip := ""
+var _last_emotes := {}          # host: peer id -> when, in ms
 var _asker: PacketPeerUDP       # guest: asks the host for its version while joining
 var _ask_timer := 0.0
 
@@ -372,6 +374,21 @@ func submit_consumable(item: String, pos: Vector3, aim: Vector3) -> void:
 	var id := _sender()
 	if _accepts(id) and _is_spot(pos) and aim.is_finite() and GameData.consumables().has(item):
 		world.host_consumable(id, item, pos, aim)
+
+@rpc("any_peer", "call_local", "reliable")
+func submit_emote(which: int) -> void:
+	var id := _sender()
+	if not is_host() or not players.has(id) or which < 0 or which >= Emotes.KINDS.size():
+		return
+	var now := Time.get_ticks_msec()
+	if now - int(_last_emotes.get(id, -9999)) < Emotes.WAIT * 1000.0 or (world and (not world.sheets.has(id) or world.sheets[id].down)):
+		return
+	_last_emotes[id] = now
+	show_emote.rpc(id, which)
+
+@rpc("authority", "call_local", "reliable")
+func show_emote(id: int, which: int) -> void:
+	emoted.emit(id, clampi(which, 0, Emotes.KINDS.size() - 1))
 
 @rpc("authority", "call_local", "unreliable_ordered", 2)
 func snapshot(player_rows: PackedFloat32Array, enemy_rows: PackedFloat32Array) -> void:

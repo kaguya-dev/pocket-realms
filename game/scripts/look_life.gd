@@ -23,6 +23,11 @@ const FACES := {
 	"sleepy": [1.768, 1.748, 0.024, 0.019, 1.768, 1.748, 0.024, 0.019, 0.0, 1.380, 0.052, 0.004, 0, 0.010, 0, 0, 0.55, 0.55, 0.04, 0, 0.35, 1.0, 0, 0],
 	"yawn": [1.830, 1.795, 0.036, 0.019, 1.830, 1.795, 0.036, 0.019, 0.0, 1.372, 0.056, 0.0, 0.046, 0.080, 0, 0, 0.97, 0.97, 0.10, 0, 0.45, 1.0, 0, 0],
 	"asleep": [1.765, 1.745, 0.020, 0.019, 1.765, 1.745, 0.020, 0.019, 0.0, 1.376, 0.046, -0.010, 0, 0.012, 0, 0, 1.0, 1.0, 0, 0, 0.30, 1.0, 0, 0],
+	# Faces of emotes.
+	"laugh": [1.835, 1.805, 0.055, 0.020, 1.835, 1.805, 0.055, 0.020, 0.0, 1.412, 0.132, 0.026, 0, 0.138, 0, 0.4, 0.62, 0.62, 0.95, 0, 0.95, 1.1, 0, 0],
+	"cry": [1.850, 1.750, 0.008, 0.022, 1.850, 1.750, 0.008, 0.022, 0.0, 1.366, 0.092, -0.032, 0.006, 0.070, 0, 0, 0.96, 0.96, 0.25, 0, 0.80, 0.8, 0, 0],
+	"angry": [1.690, 1.830, 0.0, 0.031, 1.690, 1.830, 0.0, 0.031, 0.0, 1.384, 0.098, -0.034, 0.008, 0.026, 0, 0, 0.20, 0.20, 0.14, 0.22, 0.95, 0.8, 0, 0],
+	"proud": [1.740, 1.790, 0.018, 0.023, 1.835, 1.835, 0.045, 0.022, 0.014, 1.392, 0.104, 0.026, 0, 0, 0.020, 0, 0.36, 0.22, 0.22, 0, 0.65, 1.0, 0, 0],
 	"curious": [1.835, 1.815, 0.034, 0.020, 1.785, 1.775, 0.030, 0.020, 0.0, 1.380, 0.050, 0.010, 0.004, 0.010, 0, 0, 0, 0, 0, 0, 0.30, 1.12, 0, 0]}
 const GROUPS: Array[StringName] = [&"brow_l", &"brow_r", &"mouth", &"lips", &"lids"]
 const EYES := ["dots", "round", "sleepy", "sharp", "sparkle", "button"]
@@ -88,7 +93,7 @@ func _init(visual: CharacterVisual, paint: ShaderMaterial, look: Dictionary) -> 
 
 func _ready() -> void:
 	var skeleton := get_skeleton()
-	for bone in ["head", "chest", "upperarm.l", "upperarm.r", "lowerarm.r", "lowerarm.l", "foot.r"]:
+	for bone in ["head", "chest", "upperarm.l", "upperarm.r", "lowerarm.r", "lowerarm.l", "foot.r", "hand.l", "hand.r", "upperleg.l", "upperleg.r", "lowerleg.l", "lowerleg.r"]:
 		_bones[bone] = skeleton.find_bone(bone)
 	_send(true)
 
@@ -96,6 +101,12 @@ func _ready() -> void:
 func feel(feeling: String, seconds := 1.0) -> void:
 	_feeling = feeling
 	_feeling_left = seconds
+
+## This face from now on, for a photograph.
+func keep_face(face: String) -> void:
+	_base = PackedFloat32Array(FACES[face])
+	_now = _base.duplicate()
+	_next_blink = 99.0
 
 ## Anything that happens ends a habit and wakes the toy up.
 func stir() -> void:
@@ -120,6 +131,8 @@ func live(delta: float) -> void:
 		stir()
 	_do_habit(delta)
 	_aim(delta)
+	if _visual.emote:
+		_visual.emote.pose(self)
 	_make_face(delta)
 	_send(false)
 
@@ -129,6 +142,8 @@ func _make_face(delta: float) -> void:
 	_feeling_left -= delta
 	if lying:
 		_goal = _faces("asleep")
+	elif _visual.emote and not _visual.emote.ending():
+		_goal = _faces(_visual.emote.face)
 	elif _feeling_left > 0.0:
 		_goal = _faces(_feeling)
 	elif worried:
@@ -289,6 +304,18 @@ func start(habit: String) -> void:
 			feel("joy", 1.2)
 			_visual.squash(-0.5)
 		"peer": feel("curious", 2.0)
+
+## For emotes: turns a bone, points it, or finds a place near it in the world.
+func bend(bone: String, axis: Vector3, angle: float) -> void: _turn(bone, axis, angle)
+
+func point(bone: String, child: String, way: Vector3, weight: float) -> void:
+	var skeleton := get_skeleton()
+	var here := skeleton.get_bone_global_pose(_bones[bone]).origin
+	var arc := Quaternion((skeleton.get_bone_global_pose(_bones[child]).origin - here).normalized(), way.normalized())
+	_turn(bone, arc.get_axis(), arc.get_angle() * weight)
+
+func near(bone: String, off: Vector3) -> Vector3:
+	return get_skeleton().global_transform * (get_skeleton().get_bone_global_pose(_bones[bone]).origin + off)
 
 ## Turns a bone around an axis of the whole toy, on top of its animation.
 func _turn(bone: String, axis: Vector3, angle: float) -> void:

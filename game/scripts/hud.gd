@@ -35,6 +35,7 @@ var _touch: TouchControls              # only while fingers are used
 var ultimate: HudUltimate
 var mini: HudMiniMap
 var big: HudBigMap
+var emotes: EmoteWheel
 var _map_wait := 0.0
 var _aim_hint: Label
 ## Where the maps get their rooms. A dev scene may put a made-up map here.
@@ -66,6 +67,8 @@ func setup(the_world: Node) -> void:
 		part.anchor_right = 0.5
 	pause_menu.closed.connect(toggle_pause)
 	root.add_child(pause_menu)
+	emotes = EmoteWheel.new(_toy_of, _can_emote, _stands_still)
+	_frame.add_child(emotes)
 	_build_hints()
 	add_to_group("input_mode")
 	HudIconStudio.prepare()
@@ -166,6 +169,7 @@ func input_mode_changed() -> void:
 	if InputMode.is_touch():
 		_touch = TouchControls.new(self)
 		_frame.add_child(_touch)
+		_frame.move_child(emotes, -1)      # hears a finger before the buttons under the wheel do
 	else:
 		_touch.queue_free()
 	var buttons: Array = belt + gadgets + [ultimate]
@@ -254,7 +258,7 @@ func _build_hints() -> void:
 		_aim_hint = UiKit.label(_aim_words(), 17, UiKit.CORAL.lerp(UiKit.INK, 0.35))
 		_aim_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(_aim_hint)
-	for pair in [["move", "Move"], ["gadgets", "Gadgets"], ["attack", "Attack"], ["belt", "Belt"], ["dodge", "Dodge"], ["map", "Map"], ["ultimate", "Ultimate"], ["pause", "Menu"]]:
+	for pair in [["move", "Move"], ["gadgets", "Gadgets"], ["attack", "Attack"], ["belt", "Belt"], ["dodge", "Dodge"], ["map", "Map"], ["ultimate", "Ultimate"], ["emote", "Emotes"], ["pause", "Menu"]]:
 		var cap := HudKeycap.new(pair[0], 15)
 		cap.size_flags_horizontal = Control.SIZE_SHRINK_END
 		grid.add_child(cap)
@@ -455,7 +459,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			toggle_pause()
 
 ## Something to click covers the mission, so the mouse is a pointer and not an aim.
-func has_menu() -> bool: return pause_menu.visible or _results != null or big.unrolled
+func has_menu() -> bool: return pause_menu.visible or _results != null or big.unrolled or emotes.open
+
+# --- Emotes ----------------------------------------------------------------------------
+
+func _toy_of(id: int) -> CharacterVisual:
+	return world.players[id].visual if world.players.has(id) else null
+
+func _can_emote() -> bool:
+	var me: Player = world.local_player()
+	return me != null and not me.is_down() and not (pause_menu.visible or _results != null or big.unrolled)
+
+func _stands_still() -> bool:
+	var me: Player = world.local_player()
+	return me != null and me.state == Player.State.IDLE
 
 func show_results(victory: bool) -> void:
 	if _results:

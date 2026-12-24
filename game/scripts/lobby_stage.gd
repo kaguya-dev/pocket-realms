@@ -88,6 +88,9 @@ func try_on(item: Dictionary) -> void:
 	if _toys.has(_me):
 		_show_toy(_me, _my_loadout())
 
+## The toy on a stand, or null.
+func toy(slot: int) -> CharacterVisual: return _toys[slot].visual if _toys.has(slot) else null
+
 func is_trying() -> bool: return not _trying.is_empty()
 
 static func toy_key(loadout: Dictionary) -> String:

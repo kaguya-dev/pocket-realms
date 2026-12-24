@@ -30,7 +30,7 @@ const SOUND := [
 	["music", "Music", "The tunes in the workshop and on missions.", "slider"],
 	["sfx", "Sounds", "Hits, coins and buttons.", "slider"],
 ]
-const KEYS := [["move", "Move"], ["attack", "Attack"], ["dodge", "Dodge"], ["gadgets", "Gadgets"], ["ultimate", "Ultimate"], ["belt", "Belt"], ["map", "Map"], ["pause", "Menu"]]
+const KEYS := [["move", "Move"], ["attack", "Attack"], ["dodge", "Dodge"], ["gadgets", "Gadgets"], ["ultimate", "Ultimate"], ["belt", "Belt"], ["map", "Map"], ["emote", "Emotes"], ["pause", "Menu"]]
 const FINGERS := [["Move", "Walk with your left thumb, anywhere on that side."], ["Attack", "Hold the big button to keep attacking."],
 	["Aim", "Drag from a button to aim, then let go."], ["Map", "Tap the compass to open it, and the map to close it."]]
 

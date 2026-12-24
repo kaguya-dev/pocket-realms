@@ -35,6 +35,11 @@ def spot_on(f, deg, y, off=0.0, far=1.2):
     return p[0] + n * off, n
 
 
+def under_hair(yaw, off):
+    """A strap dives under the hair behind the ears; on a bald head it is still there."""
+    return np.interp(abs(yaw - 180), [62, 92], [0.012, off])
+
+
 # --- Forest ---------------------------------------------------------------------------------------------
 
 @recipe("hat_mushroom")
@@ -215,7 +220,7 @@ def bat_cape(m):
 @recipe("back_ghost")
 def ghost(m):
     """Floats over one shoulder and never lets go."""
-    c = np.array([0.60, 1.64, -0.60])
+    c = np.array([0.76, 1.74, -0.52])
     tail = lock([c - [0, 0.05, 0], c - [0.02, 0.27, 0.02], c - [0.13, 0.42, -0.03], c - [0.27, 0.47, -0.10], c - [0.38, 0.40, -0.14]], [0.195, 0.165, 0.110, 0.060, 0.018], steps=16)
     arms = [lock([c + [s * 0.15, -0.09, 0.08], c + [s * 0.235, -0.03, 0.14], c + [s * 0.255, 0.045, 0.17]], [0.055, 0.046, 0.036], steps=6) for s in (-1, 1)]
     body = join(ball(c + [0, 0.02, 0], (0.215, 0.225, 0.205)), tail, *arms, k=0.05)
@@ -278,7 +283,7 @@ def visor(m):
         for dx, dy in ((-2, -1), (-1, 0), (0, 1), (1, 0), (2, -1), (-2, 0), (2, 0), (-1, 1), (1, 1)):
             p = front(s * X + dx * 0.036, Y + dy * 0.036, 0.0545)
             m.add(facing(brick(0.0155, 0.0155, 0.005, 0.002), p, slope(skull, p[None])[0]), "39d5f0", "worn", line=0, shade=1.15, shine=1.85)
-    m.add(tube([reach(yaw, -8 + 2 * np.cos(np.radians(yaw)), 0.064) for yaw in range(84, 277, 12)], [0.024, 0.024], 6, flat=0.6), "241b3a", line=0.4)
+    m.add(tube([reach(yaw, -8 + 2 * np.cos(np.radians(yaw)), under_hair(yaw, 0.064)) for yaw in range(84, 277, 12)], [0.024, 0.024], 6, flat=0.6), "241b3a", line=0.4)
 
 
 @recipe("neck_headphones")
@@ -493,7 +498,7 @@ def snorkel(m):
     m.add(mesh(nose, (-0.13, 1.40, 0.35), (0.13, 1.62, 0.60), 0.032, 0.8), "ff7a3c", "worn", line=0.6, shade=(0.8, 1.0), shine=0.45)
     for x in (-0.24, 0.10):
         m.add(tube([front(x, Y + 0.035, 0.052), front(x + 0.05, Y + 0.095, 0.052)], [0.009, 0.009], 5), "ffffff", line=0, shine=1.3, shade=1.0)
-    m.add(tube([reach(yaw, -6 + 3 * np.cos(np.radians(yaw)), 0.060 if 65 < yaw < 295 else 0.040) for yaw in range(50, 311, 13)], [0.028, 0.028], 6, flat=0.55), "3b3350", line=0.45)
+    m.add(tube([reach(yaw, -6 + 3 * np.cos(np.radians(yaw)), under_hair(yaw, 0.060) if 65 < yaw < 295 else 0.040) for yaw in range(50, 311, 13)], [0.028, 0.028], 6, flat=0.55), "3b3350", line=0.45)
 
 
 @recipe("face_snorkel_tube")
