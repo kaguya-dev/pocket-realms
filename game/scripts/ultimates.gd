@@ -39,7 +39,7 @@ func host_use(id: int, pos: Vector3, aim: Vector3) -> void:
 		"brawler_top": _top(id, 17.0 * might)
 		"brawler_punch": _punch(id, pos, ahead, 170.0 * might)
 		"tinker": _fireworks(id, pos + aim, 42.0 * might)
-		"tinker_train": _sweep(id, pos + aim - ahead * TRACK * 0.5, ahead, TRACK, 1.3, 2.4, 115.0 * might, 18.0, 0.55)
+		"tinker_train": _sweep(id, track(pos, ahead) - ahead * TRACK * 0.5, ahead, TRACK, 1.3, 2.4, 115.0 * might, 18.0, 0.55)
 		"tinker_coil": _coil(id, pos + aim.limit_length(8.0), 27.0 * might)
 		"puppet": s.puppets_until = world.now() + 8.0
 		"puppet_curtain": _curtain(id, 120.0 * might)
@@ -50,6 +50,9 @@ func host_use(id: int, pos: Vector3, aim: Vector3) -> void:
 		"maker_march": _march(id)
 		"maker_lullaby": _lullaby(id, pos)
 	world.combos.host_note(id, "guard" if s.ult_id == "guard" else world.own_type(id), pos, s.ult_id != "brawler_top", true)
+
+## The middle of the train's way. It begins just ahead of you, so it never runs over your own toy.
+static func track(pos: Vector3, ahead: Vector3) -> Vector3: return pos + ahead * (TRACK * 0.5 + 1.6)
 
 ## How strong this player's ultimates are.
 func might_of(id: int) -> float:

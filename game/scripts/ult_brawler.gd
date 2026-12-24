@@ -153,7 +153,7 @@ class Top extends UltProp:
 ## hangs limp and has to be reeled in.
 class Punch extends UltProp:
 	const HIT := 0.55
-	const REACH := 8.4
+	const REACH := 7.2
 	const COILS := 16
 	var _box: Node3D
 	var _lid: Node3D
