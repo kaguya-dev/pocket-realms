@@ -44,6 +44,8 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
   `rules_check` (combat, classes, saving), `look_check` (every outfit), `looks_check` (cosmetics), `build_check` (Build and Look pages on every screen)
   and `level_check` (24 level seeds). With `--autopilot=`: `foe_check` (enemies, boss), `bosses_check` (the 15 other bosses), `missions_check` (rules, goals,
   surprises), `shop_check` (stall, fusing, swaps), `comeback_check` (rejoining), `emotes_check`, `frozen_check` and `desert_check`
+- `menus_check` (headless, `--autopilot=`): settings, keys, credits, tips, help and goals in a fight, hit numbers; without `--autopilot=` it checks that settings are saved.
+  `menus_peek` (with `tools/peek`, `--logo`) photographs the logo, credits, keys, changes between screens and the warnings with patterns
 - `balance_check` (headless, `--autopilot=`): a middling player plays a whole mission alone, fast; compares worlds and difficulties
 
 - `first_steps_peek` (with `tools/peek`): a newcomer's first quarter of an hour with a real mouse, one picture per step
@@ -76,7 +78,10 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - `character_visual.gd`, `look_*.gd`: how characters and their gear look
 - `words.gd`: Portuguese
 - `sound.gd`: effects and music
-- `settings.gd`, `settings_popup.gd`: picture, sound and language, for this PC (`settings.json` beside the saves)
+- `settings.gd`, `settings_popup.gd`: everything a player can set, for this PC (`settings.json` beside the saves)
+- `key_map.gd`, `key_ask.gd`: which key does what, and changing it. Ask `HudKeycap.label(action)` for a key's name, never write it down
+- `iris.gd`, `tips.gd` (`data/tips.json`), `opening_logo.gd`: the way between screens. Use `Iris.travel` instead of changing the scene
+- `about_popup.gd`: credits, licences and news. `tools/export` packs `CHANGELOG.md` for it
 - `warmup.gd`: draws one of everything behind the closed iris, so nothing has to load mid-fight
 - `game/shaders/`, `toy.gd`, `fx.gd`: the toy look
 - `game/dev/`: scripted test player and checks, inactive in normal play
