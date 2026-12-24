@@ -90,18 +90,25 @@ func singing() -> bool: return _sings > 0.0
 
 func sing() -> void:
 	_sings = SONG
-	Sound.music("orla")
+
+## Everybody hears her who is close enough, and nobody else.
+func _hear() -> void:
+	var here: bool = _sings > 0.0 and world.mission.eggs.near(global_position, 30.0 if Sound.tune() == "orla" else 24.0)
+	if here == (Sound.tune() == "orla"):
+		return
+	if here:
+		Sound.music("orla")
+	else:
+		_hush()
 
 func _hush() -> void:
-	_sings = 0.0
 	if Sound.tune() == "orla":
 		Sound.music(world.realm.plan.world.music)
 
 func _sing(delta: float) -> void:
 	if _sings > 0.0:
-		_sings -= delta
-		if _sings <= 0.0 or not world.mission.eggs.quiet() or not world.mission.eggs.near(global_position, 30.0):
-			_hush()
+		_sings = maxf(_sings - delta, 0.0) if world.mission.eggs.quiet() else 0.0
+		_hear()
 	var up := 1.0 if _sings > 0.0 else 0.0
 	var beat := _time * TAU * EggModels.BEAT
 	var doll: Node3D = parts.doll

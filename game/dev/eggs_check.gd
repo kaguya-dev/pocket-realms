@@ -1,16 +1,18 @@
 extends Node
 ## Development only: the small jokes stand where they should, answer to what they ask for, and the album,
 ## the collector's book, the title code and the new items work. Silent, with throwaway saves.
-##   tools/run --headless res://dev/eggs_check.tscn -- --autopilot=none --port=44020 --only=places,forest
+##   tools/run --headless res://dev/eggs_check.tscn -- --autopilot= --port=44020 --only=places,forest
+## Part "party" starts a guest of its own, kills it, and lets it come back in the middle of the mission.
 
 const SEEDS := 60
-const PARTS := ["data", "places", "forest", "haunted", "future", "frozen", "desert", "table", "die", "walk", "emotes", "album", "book", "items", "title", "lobby"]
+const PARTS := ["data", "places", "forest", "haunted", "future", "frozen", "desert", "table", "die", "walk", "emotes", "album", "book", "items", "title", "lobby", "party"]
 
 var failures := 0
 var _only := ""
 var w: Node
 var eggs: Eggs
 var me: Player
+var told := {}               ## what the guest sees, a few times a second
 
 func ok(good: bool, what: String) -> bool:
 	print("%s  %s" % ["PASS" if good else "FAIL", what])
@@ -30,6 +32,9 @@ func _ready() -> void:
 		if arg.begins_with("--only="): _only = arg.get_slice("=", 1)
 	await get_tree().process_frame
 	get_tree().current_scene = null
+	if "--guest" in OS.get_cmdline_user_args():
+		_be_guest()
+		return
 	for part in PARTS:
 		if _only == "" or part in _only.split(","):
 			print("--- ", part)
@@ -430,5 +435,86 @@ func _lobby() -> void:
 	_lobby_now().open_page("gear")
 	await wait(0.3)
 	ok(keep._press.values().all(func(b): return not b.visible) and not keep._signs.visible, "other pages have the room for themselves")
+	_end()
+	await wait(0.6)
+
+# --- With a guest -----------------------------------------------------------------------------
+
+@rpc("any_peer", "call_remote", "reliable")
+func _hear(seen: Dictionary) -> void: told = seen
+
+@rpc("authority", "call_remote", "reliable")
+func _stand(at: Vector3) -> void:
+	me.global_position = at
+	me.velocity = Vector3.ZERO
+
+func _be_guest() -> void:
+	Mission.wanted = {"helper": false, "lock": "", "surprise": "", "eggs": true}
+	Profile.account.stickers = []
+	Net.my_name = "Bo"
+	Profile.account.token = "00112233445566778899aabbccddee01"
+	Net.join("127.0.0.1")
+	while true:
+		await wait(0.25)
+		if not Net.active and Net._join_timer <= 0.0:
+			get_tree().quit()
+			return
+		w = Net.world
+		me = w.local_player() if w else null
+		if me:
+			eggs = w.mission.eggs
+			w.mission.state.next = w.mission.plan.arena
+			w.mission.state.closed = []
+			_hear.rpc_id(1, {"stickers": Profile.account.stickers, "met": Profile.account.met, "ids": eggs.all.map(func(e): return [e.id, e.pos]),
+				"done": w.mission.state.eggs.done, "at": eggs.props.map(func(p): return p.position), "singing": eggs.props.any(func(p): return p.egg.kind == "stage" and p.singing())})
+
+func _guest() -> int:
+	told = {}
+	return OS.create_process(OS.get_executable_path(), ["--headless", "--audio-driver", "Dummy", "--path", ProjectSettings.globalize_path("res://"),
+		"res://dev/eggs_check.tscn", "--", "--autopilot=", "--port=%d" % Net.PORT, "--guest"])
+
+func _party() -> void:
+	Mission.wanted = {"helper": false, "lock": "", "surprise": "", "eggs": true}
+	Profile.account.stickers = []
+	Net.host()
+	await wait(1.0)
+	var pid := _guest()
+	ok(await until(func(): return Net.players.size() == 2, 30.0), "a guest comes in")
+	await wait(1.0)
+	Net.start_mission(0, "future")
+	await until(func(): return Net.world != null and Net.world.local_player() != null, 30.0)
+	w = Net.world
+	eggs = w.mission.eggs
+	me = w.local_player()
+	w.mission.state.next = w.mission.plan.arena
+	w.mission.state.closed = []
+	ok(await until(func(): return not told.is_empty(), 20.0), "and is on the mission")
+	ok(told.ids == eggs.all.map(func(e): return [e.id, e.pos]), "everything stands in the same places for both")
+	await wait(3.0)
+	var orla := _number("n_orla")
+	var screen := _number("n_screen")
+	var guest: int = Net.players.keys().filter(func(id): return id != 1)[0]
+	_stand.rpc_id(guest, eggs.props[orla].global_position + LevelPlan.toward(GameCamera.YAW) * (eggs.all[orla].reach - 0.4) + Vector3.UP * 0.1)
+	ok(await until(func(): return told.singing, 6.0) and eggs.props[orla].singing(), "a guest steps up and Orla sings for both")
+	ok(await until(func(): return "n_orla" in told.stickers, 3.0), "the guest gets the sticker")
+	ok(not Stickers.has("n_orla") and Sound.tune() != "orla", "the host is too far away for both sticker and song")
+	_beside(orla, eggs.all[orla].reach + 0.5)
+	ok(await until(func(): return Stickers.has("n_orla") and Sound.tune() == "orla", 4.0), "but gets both by walking up later")
+	_beside(screen, 1.6)
+	_stand.rpc_id(guest, me.global_position + LevelPlan.toward(GameCamera.YAW) * 1.0)
+	await wait(0.6)
+	for i in int(eggs.all[screen].many):
+		eggs._hit.clear()
+		eggs.host_hit(eggs.props[screen].global_position, 1.0, 1)
+		await wait(0.2)
+	ok(await until(func(): return screen in told.done and "n_screen" in told.stickers, 4.0) and Stickers.has("n_screen"), "one hits, everybody near finds it")
+	w.spawn_enemy("f_bot", me.global_position + Vector3(4, 0.2, 0))
+	ok(await until(func(): return told.met.has("f_bot"), 4.0), "the guest's book gets a page as well")
+	OS.kill(pid)
+	await until(func(): return w.players.size() == 1, 40.0)
+	pid = _guest()
+	ok(await until(func(): return not told.is_empty(), 40.0), "the guest comes back in the middle of it")
+	ok(orla in told.done and screen in told.done, "and sees what was found")
+	OS.kill(pid)
 	_end()
 	await wait(0.6)
