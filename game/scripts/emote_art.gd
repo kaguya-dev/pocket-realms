@@ -42,7 +42,7 @@ static func face(on: CanvasItem, id: String, at: Vector2, r: float) -> void:
 	var ci := on.get_canvas_item()
 	var head := Color("ff8f78") if id == "angry" else SKIN
 	at += {"laugh": Vector2(0, r * 0.06), "sleep": Vector2(-r * 0.10, r * 0.10), "flex": Vector2(0, -r * 0.12)}.get(id, Vector2.ZERO)
-	var k: float = r * {"flex": 0.70, "clap": 0.86, "wave": 0.86, "dance": 0.84, "sleep": 0.86}.get(id, 0.94)
+	var k: float = r * {"flex": 0.70, "power": 0.74, "ribbons": 0.78, "toast": 0.86, "clap": 0.86, "wave": 0.86, "dance": 0.84, "sleep": 0.86}.get(id, 0.94)
 	if id == "flex":
 		_arms(ci, at, k)
 	HudArt.disc(ci, at, k + r * 0.09, UiKit.INK)
@@ -74,12 +74,13 @@ static func face(on: CanvasItem, id: String, at: Vector2, r: float) -> void:
 		"clap":
 			_hand(ci, at + Vector2(-0.24, 0.92) * k, k * 0.44, 0.30)
 			_hand(ci, at + Vector2(0.24, 0.92) * k, k * 0.44, -0.30)
+		"power", "ribbons", "toast": EggEmotes.face(on, id, at, k)
 		"flex": stamp(ci, "star", at + Vector2(1.14, -0.98) * k, k * 0.62, UiKit.GOLD)
 
 static func _eye(on: CanvasItem, id: String, at: Vector2, k: float, s: float) -> void:
 	var thick := maxf(k * 0.11, 1.5)
 	match id:
-		"laugh", "cheer", "dance", "clap": on.draw_arc(at + Vector2(0, k * 0.10), k * 0.17, -PI * 0.93, -PI * 0.07, 10, UiKit.INK, thick, true)
+		"laugh", "cheer", "dance", "clap", "ribbons": on.draw_arc(at + Vector2(0, k * 0.10), k * 0.17, -PI * 0.93, -PI * 0.07, 10, UiKit.INK, thick, true)
 		"cry", "sleep": on.draw_arc(at - Vector2(0, k * 0.04), k * 0.17, PI * 0.08, PI * 0.92, 10, UiKit.INK, thick, true)
 		_: HudArt.fill(on.get_canvas_item(), HudArt.ellipse(at, k * 0.105, k * 0.15, 14), UiKit.INK)
 	if id == "angry":
@@ -93,7 +94,7 @@ static func _mouth(on: CanvasItem, id: String, at: Vector2, k: float) -> void:
 	var thick := maxf(k * 0.11, 1.5)
 	var ci := on.get_canvas_item()
 	match id:
-		"laugh", "cheer", "dance", "clap", "wave":
+		"laugh", "cheer", "dance", "clap", "wave", "ribbons":
 			var big := {"laugh": 0.42, "cheer": 0.34}.get(id, 0.28) as float
 			var open := PackedVector2Array()
 			for i in 13:

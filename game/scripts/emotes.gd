@@ -16,7 +16,10 @@ const KINDS := {
 	"laugh": ["Laugh", 3.8, "laugh", "drop", 0.34, "Idle"],
 	"cry": ["Cry", 4.6, "cry", "tear", 0.11, "Idle"],
 	"angry": ["Angry", 3.8, "angry", "steam", 0.20, "Idle"],
-	"sleep": ["Sleep", 9.0, "asleep", "zzz", 0.85, "Sit_Floor_Idle"]}
+	"sleep": ["Sleep", 9.0, "asleep", "zzz", 0.85, "Sit_Floor_Idle"],
+	"power": ["Full Wind", 5.4, "effort", "", 0.0, "Idle"],      # these three: see EggEmotes
+	"ribbons": ["Ribbons", 4.8, "joy", "star", 0.34, "Idle"],
+	"toast": ["Late Again", 7.0, "worried", "", 0.0, "Idle"]}
 const WAIT := 0.6               ## seconds between two emotes of one player
 const PAINTS := [Color("ff7eb0"), Color("ffc53d"), Color("2bb8ae"), Color("6fc3ff")]
 const SHOULDER := Vector3(0.212, 1.107, 0.0)     ## at rest, on the left
@@ -33,6 +36,9 @@ var face := ""
 var below := "Idle"             ## the animation the pose is added to
 var lift := 0.0                 ## how high the whole toy is off the ground
 var turn := Vector3.ZERO        ## and how it leans and spins
+var extras: Node3D              ## things that came with it, see EggEmotes
+var updraft := 0.0              ## lifts hair and cloth
+var ran := 0.0                  ## seconds it was carried about
 
 var _time := 0.0
 var _long := 1.0
@@ -76,6 +82,10 @@ func _init(which: String) -> void:
 	face = kind[2]
 	below = kind[5]
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(extras):
+		extras.queue_free()
+
 static func ids() -> Array: return KINDS.keys()
 
 static func title(which: String) -> String: return KINDS[which][0]
@@ -87,7 +97,7 @@ func ending() -> bool: return _time >= _long
 ## Moves the whole toy and lets things fly. Returns false once it has faded out.
 func step(visual: CharacterVisual, delta: float) -> bool:
 	# Somebody who keeps walking isn't dancing, whatever order the messages came in.
-	_walked = _walked + delta if visual.waddle > 0.5 else 0.0
+	_walked = _walked + delta if visual.waddle > 0.5 and not EggEmotes.runs(id) else 0.0
 	if _walked > 0.25:
 		stop()
 	if _space == null:
@@ -101,12 +111,15 @@ func step(visual: CharacterVisual, delta: float) -> bool:
 	_weight = move_toward(_weight, 0.0 if ending() else 1.0, delta * (7.0 if ending() else 6.0))
 	lift = 0.0
 	turn = Vector3.ZERO
+	updraft = 0.0
 	if _set:
 		if _time < _full - 0.32:
 			_act(visual)
 		else:
 			_relax()
 		_spring(minf(delta, 0.034))
+	EggEmotes.move(self, visual, delta)
+	updraft *= _weight
 	lift = lift * _weight
 	turn = (turn + Vector3(0, _now("turn"), _now("lean"))) * _weight
 	_next -= delta
@@ -276,6 +289,7 @@ func _act(visual: CharacterVisual) -> void:
 		"cry": _cry()
 		"angry": _angry(visual)
 		"sleep": _sleep()
+		_: EggEmotes.act(self, visual)
 
 ## Points left and right, turns once around, rolls its arms, and ends in a pose.
 func _dance(visual: CharacterVisual) -> void:
@@ -546,7 +560,7 @@ func _arm(life: LookLife, side: float, w: float) -> void:
 	var shoulder := life.joint("upperarm." + name)
 	var goal := from_animation
 	var elbow := life.joint("lowerarm." + name) - shoulder
-	if id != "sleep":
+	if id != "sleep" and not EggEmotes.runs(id):
 		var there := chest * hand.at
 		there = there.lerp(skull * hand.at, maxf(hand.stuck, 0.0)).lerp(belly * hand.at, maxf(-hand.stuck, 0.0))
 		goal = from_animation.lerp(there, w)
