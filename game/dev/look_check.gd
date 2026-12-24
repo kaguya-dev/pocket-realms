@@ -85,7 +85,8 @@ func _try(what: String, changes: Dictionary, equip := {}) -> void:
 	for node: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
 		draws += node.mesh.get_surface_count() * 2
 		for i in node.mesh.get_surface_count():
-			triangles += (node.mesh as ArrayMesh).surface_get_array_index_len(i) / 3
+			if node.mesh is ArrayMesh:      # a bow's band is a plain tube
+				triangles += (node.mesh as ArrayMesh).surface_get_array_index_len(i) / 3
 	_ok(triangles > 3000, what + " is nearly empty")
 	_ok(draws <= 25, "%s takes %d draw calls" % [what, draws])
 	if triangles > _most:
