@@ -5,7 +5,7 @@ extends Button
 
 const NIGHT := {"forest": "bfe6ea", "haunted": "5b4a86", "future": "27365f", "frozen": "7fb4e6", "desert": "8fdcd2", "table": "7a3a5c"}      ## the air inside
 
-const NARROW := 70.0       ## how much of the shelf one takes
+const NARROW := 56.0       ## how much of the shelf one takes: six worlds have to fit beside each other
 const WIDE := 100.0        ## the picked one
 
 var world_id := ""
