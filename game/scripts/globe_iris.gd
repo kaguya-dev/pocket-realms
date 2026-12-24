@@ -80,12 +80,27 @@ func _draw_on() -> void:
 	var veil := 1.0 - clampf(_opening / (REVEAL * 0.7), 0.0, 1.0)
 	if veil > 0.0:
 		_on.draw_circle(c, r, Color(_tint.darkened(0.35), veil), true, -1, true)
-		_on.draw_circle(c + Vector2(0, r * 0.12), r * 0.78, Color(_tint.darkened(0.12), veil * 0.6), true, -1, true)
+		for i in 6:      # lighter toward the ground
+			_on.draw_circle(c + Vector2(0, r * (0.1 + i * 0.07)), r * (0.88 - i * 0.09), Color(_tint.lightened(0.25), veil * 0.16), true, -1, true)
+		_drift(c, r, Color(_tint.lightened(0.78), veil))
 	_snow(c, r, fall)
 	outside(_on, c, r, DARK)
-	_on.draw_circle(c - Vector2(0, r * 0.1), r * 1.5, Color(_tint, 0.05 * (1.0 - fall)), true, -1, true)
+	for i in 9:      # the light it gives
+		_on.draw_arc(c, r * (1.03 + i * 0.07), 0, TAU, 96, Color(_tint, 0.11 * (1.0 - fall) * (1.0 - i / 9.0)), r * 0.072, false)
 	foot(_on, c, r, _name, 1.0 - smoothstep(0.35, 0.7, fall))
 	glass(_on, c, r, 1.0 - smoothstep(0.55, 1.0, fall))
+
+## Snow lying on the ground of the globe, in two soft hills.
+func _drift(c: Vector2, r: float, color: Color) -> void:
+	var points := PackedVector2Array()
+	for i in 25:
+		var x := lerpf(-0.93, 0.93, i / 24.0)
+		var top := 0.52 - 0.1 * cos(x * 3.4 + 0.6) - 0.05 * sin(x * 7.0)
+		points.append(c + Vector2(x, minf(top, sqrt(1.0 - x * x))) * r)
+	for i in 25:
+		var x := lerpf(0.93, -0.93, i / 24.0)
+		points.append(c + Vector2(x, sqrt(1.0 - x * x) + 0.004) * r)
+	HudArt.fill(_on.get_canvas_item(), points, color)
 
 ## Swirls while you wait; rushes past as you fall in.
 func _snow(c: Vector2, r: float, fall: float) -> void:
@@ -94,7 +109,7 @@ func _snow(c: Vector2, r: float, fall: float) -> void:
 		var angle: float = f[0] + _clock * 0.35 * f[3]
 		var far: float = f[1] + fall * fall * f[3] * 1.4
 		if fall == 0.0:
-			far = 0.94 * absf(fposmod(far + _clock * 0.05 * f[3], 2.0) - 1.0)
+			far = 0.94 * (1.0 - absf(fposmod(far + _clock * 0.05 * f[3], 2.0) - 1.0))
 		var at := c + Vector2.from_angle(angle) * r * far + Vector2(0, sin(_clock * f[3] + angle) * r * 0.04)
 		if at.distance_to(c) < r:
 			_on.draw_circle(at, r * f[2], Color(1, 1, 1, 0.9 * fade), true, -1, true)

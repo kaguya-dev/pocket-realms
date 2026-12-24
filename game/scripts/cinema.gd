@@ -8,12 +8,14 @@ extends CanvasLayer
 ##   var skipped: bool = await film.done
 ## A shot without "from" goes on from where the last one ended; without "to" it stands still.
 ## [place, what it looks at, field of view]. "follow": a Callable that returns such a view for k = 0..1.
+## "side": -1.0 puts the card on the left half and 1.0 on the right, beside whoever it is about.
 ## "ease": false moves at one speed instead of starting and stopping softly.
 ## Set right after play(): `hold` for a press that must last (people hammer the attack button when a
 ## fight ends), `skip_asked` for who decides, `hint` for other words in the corner.
 
 signal done(skipped: bool)
 
+const TAGS := 1 << 19         ## the layer of signs that hang in the game's world; no film shows them
 const BAR := 0.11             ## each black bar, as a share of the screen's height
 const IN := 0.35
 const PATIENCE := 0.5         ## seconds before a press skips, so a fight's last click doesn't
@@ -73,6 +75,7 @@ func _ready() -> void:
 	_to = _from
 	add_child(_camera)
 	_camera.far = 300.0
+	_camera.cull_mask &= ~TAGS
 	_aim(_from)
 	_camera.make_current()
 	if Net.world and Net.world.hud and Net.world.hud.visible:
@@ -216,8 +219,16 @@ func _place_words() -> void:
 	var wide := minf(size.x * 0.86, 1100.0)
 	var left := (size.x - wide) / 2.0
 	var bar := size.y * BAR
-	_put(_card, Rect2(left, size.y * 0.62, wide, 80))
-	_put(_under, Rect2(left, size.y * 0.62 + 78, wide, 36))
+	var side: float = _shots[mini(_shot, _shots.size() - 1)].get("side", 0.0) if _shots else 0.0
+	if side == 0.0:
+		_put(_card, Rect2(left, size.y * 0.68, wide, 80))
+		_put(_under, Rect2(left, size.y * 0.68 + 78, wide, 36))
+	else:      # a long name breaks into two lines and grows upwards
+		var half := size.x * 0.42
+		var from := size.x * (0.05 if side < 0.0 else 0.53)
+		_put(_card, Rect2(from, size.y * 0.5 - 170, half, 170))
+		_put(_under, Rect2(from, size.y * 0.5 + 8, half, 90))
+	_card.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if side == 0.0 else VERTICAL_ALIGNMENT_BOTTOM
 	_put(_line, Rect2(left, size.y - bar - 78, wide, 70))
 	_put(_hint, Rect2(size.x - 424, size.y - bar / 2.0 - 13, 400, 26))
 

@@ -165,7 +165,7 @@ func _every_boss() -> void:
 			plan.boss = boss
 			var shots: Array = films()._entrance({"full": true, "left": 5.6})
 			var card: Array = shots[-1].card
-			if shots.size() != 3 or card[0] == "" or card[1] == "" or shots.any(func(s): return not s.from[0].is_finite() or s.from[0].y < 0.3):
+			if shots.size() != 3 or card[0] == "" or card[1] == "" or shots.slice(0, 2).any(func(s): return not s.from[0].is_finite() or s.from[0].y < 0.3):
 				bad.append(boss)
 	plan.boss = kept
 	ok(bad.is_empty(), "every boss has an entrance with a name and a line: %s" % [bad])

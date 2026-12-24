@@ -11,9 +11,9 @@ const OPENS := 0.9             ## seconds the curtain takes
 const SHOWS := {"goblin": "cheer", "angel": "wave", "fall": "laugh", "nap": "sleep", "crates": "flex", "chests": "cheer", "boss": "flex", "kills": "clap",
 	"heavy": "flex", "roll": "dance", "dodge": "laugh", "doctor": "wave", "show": "dance", "gadget": "cheer", "snack": "clap", "brave": "flex", "spend": "wave",
 	"walk": "wave", "mascot": "dance", "mystery": "laugh"}
-## How the star of each class stands: animation, and how far it turns.
-const POSES := {"guard": ["Blocking", 0.25], "brawler": ["2H_Melee_Idle", -0.3], "tinker": ["Spellcasting", 0.0], "puppet": ["Unarmed_Idle", 0.35], "maker": ["Spellcast_Long", -0.15],
-	"archer": ["2H_Ranged_Aiming", 0.45]}
+## How the star of each class stands: a move, stopped at its best moment, and how far it turns.
+const POSES := {"guard": ["1H_Melee_Attack_Chop", 0.3, 0.3], "brawler": ["2H_Melee_Attack_Chop", 0.32, -0.3], "tinker": ["Spellcast_Raise", 0.6, 0.1], "puppet": ["Dualwield_Melee_Attack_Stab", 0.3, 0.35],
+	"maker": ["Cheer", 0.5, -0.15], "archer": ["Throw", 0.3, 0.4]}
 const SAD := ["Sit_Floor_Idle", "Lie_Idle", "Sit_Floor_Idle"]
 
 var view := SubViewport.new()
@@ -375,16 +375,24 @@ func _show_off(slot: int) -> void:
 	_next_show[slot] = _time + 6.0 + 1.6 * _toys.size()
 	var visual: CharacterVisual = _toys[slot].visual
 	if slot == _star:
-		var pose: Array = POSES.get(_toys[slot]["class"], ["2H_Melee_Idle", 0.2])
+		var pose: Array = POSES.get(_toys[slot]["class"], POSES.guard)
 		_next_show[slot] = INF
-		visual.loop(pose[0])
-		visual.create_tween().tween_property(visual, "rotation:y", pose[1], 0.4)
+		stop_at(visual, pose[0], pose[1])
+		visual.create_tween().tween_property(visual, "rotation:y", pose[2], 0.4)
 		visual.squash(-0.6)
 		visual.life.keep_face("proud")
 		return
 	var which: String = SHOWS.get(_awards.get(slot, ""), "clap")
 	if Emotes.KINDS.has(which):
 		visual.show_emote(which)
+
+## Goes to one moment of a move and stays there.
+static func stop_at(visual: CharacterVisual, move: String, part: float) -> void:
+	var long := visual.anim.get_animation(move).length
+	visual.once(move, long)
+	var tw := visual.create_tween()
+	tw.tween_interval(long * part)
+	tw.tween_callback(visual.anim.pause)
 
 ## For the photo mode.
 func toys() -> Array[CharacterVisual]:

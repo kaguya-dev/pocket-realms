@@ -8,7 +8,7 @@ signal closed
 
 const FRAMES := ["No frame", "Paper print", "Stitched cloth", "Snow globe", "Film strip"]
 const STICKERS := ["heart", "star", "crown", "note", "key", "cog", "bolt", "tick", "tock"]
-const EXTRA := {"proud": ["Stand proud", "2H_Melee_Idle"], "guard": ["On guard", "Blocking"], "sit": ["Sit down", "Sit_Floor_Idle"], "lie": ["Lie down", "Lie_Idle"], "jump": ["In the air", "Jump_Idle"]}
+const EXTRA := {"proud": ["Stand proud", "2H_Melee_Idle"], "strike": ["Weapon up", "Idle"], "sit": ["Sit down", "Sit_Floor_Idle"], "lie": ["Lie down", "Lie_Idle"], "jump": ["In the air", "Jump_Idle"]}
 const MOST := 24               ## stickers on one picture
 const FLY := 5.0               ## metres per second
 const TURN := 0.0045           ## radians per pixel
@@ -108,6 +108,7 @@ func _ready() -> void:
 		cam = Camera3D.new()
 		cam.fov = 38.0
 		cam.far = 300.0
+		cam.cull_mask &= ~Cinema.TAGS
 		cam.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(cam)
 		cam.make_current()
@@ -364,7 +365,9 @@ func _strike(toy: CharacterVisual, id: String) -> void:
 	if id != "" and cam:
 		var to := cam.global_position - toy.global_position
 		toy.global_rotation.y = atan2(to.x, to.z)
-	if Emotes.KINDS.has(id):
+	if id == "strike":
+		ResultsStage.stop_at(toy, "1H_Melee_Attack_Chop", 0.3)
+	elif Emotes.KINDS.has(id):
 		toy.show_emote(id)
 
 func _say(words: String, stay := 5.0) -> void:

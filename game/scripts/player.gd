@@ -118,6 +118,7 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	tag.position.y = 2.95
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.no_depth_test = true
+	tag.layers = Cinema.TAGS
 	add_child(tag)
 
 func _build_bubble() -> void:
