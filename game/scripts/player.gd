@@ -253,9 +253,8 @@ func _update_aim_hint() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_local or not controls_enabled or (event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION):
 		return
-	if event.is_action_pressed("attack") and not EmoteWheel.takes_clicks():
-		_attack_buffered = not _goes_on
-		_goes_on = not _goes_on
+	if event.is_action_pressed("attack") and not EmoteWheel.takes_clicks() and Settings.get_value("attack_mode") != "tap":
+		_attack_buffered = true
 	for i in 2:
 		if event.is_action_pressed("ability_%d" % (i + 1)):
 			_use_ability(i)
@@ -269,8 +268,8 @@ func _use_ability(slot: int) -> void:
 	var kind: Dictionary = GameData.abilities()[abilities[slot]]
 	if ability_wait[slot] > 0.0 or is_down() or _leap_time > 0.0 or not is_on_floor():
 		return
-	ability_wait[slot] = kind.cooldown * (1.0 - stats.cooldown)
-	var aim := _aim_offset("ability_%d" % (slot + 1))
+	ability_wait[slot] = kind.cooldown * (1.0 - stats.cooldown) * Weather.value("gadgets")
+	var aim := _move_offset("ability_%d" % (slot + 1)) if kind.get("moves", false) else _aim_offset("ability_%d" % (slot + 1))
 	visual.rotation.y = atan2(aim.x, aim.z)
 	_attack_time = 0.0
 	Net.submit_ability.rpc_id(1, slot, global_position, visual.rotation.y, aim)
@@ -291,9 +290,13 @@ func _physics_process(delta: float) -> void:
 	if can_act:
 		stick = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var wish := Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW)
-	_goes_on = _goes_on and can_act and Settings.get_value("attack_mode") == "tap"
+	var pressed := can_act and Input.is_action_just_pressed("attack") and not EmoteWheel.takes_clicks()
+	var tapping: bool = Settings.get_value("attack_mode") == "tap"
+	_goes_on = tapping and can_act and _goes_on != pressed
 	if can_act and _keeps_attacking() and not EmoteWheel.takes_clicks():
 		_attack_buffered = true
+	elif pressed and InputMode.is_mouse() and not tapping:
+		_attack_buffered = true      # asked here as well, so nothing on the display can ever swallow a blow
 	dodge_cooldown = maxf(dodge_cooldown - delta, 0.0)
 	for i in 2:
 		ability_wait[i] = maxf(ability_wait[i] - delta, 0.0)
@@ -330,7 +333,8 @@ func _physics_process(delta: float) -> void:
 			flat = Vector3.ZERO
 			_lunge = Vector3.ZERO
 	else:
-		flat = flat.limit_length(top_speed()).move_toward(wish * top_speed(), ACCEL * grip * delta)
+		var pace := top_speed() * Weather.value("heroes") * Weather.push(wish)
+		flat = flat.limit_length(maxf(pace, top_speed())).move_toward(wish * pace, ACCEL * grip * delta)
 		if wish.length() > 0.1:
 			visual.rotation.y = lerp_angle(visual.rotation.y, atan2(wish.x, wish.z), 1.0 - exp(-18.0 * delta))
 	if _shove.length() > 0.5:
@@ -394,6 +398,13 @@ func _swing_direction() -> Vector3:
 
 func _aim_direction() -> Vector3:
 	return _aim_offset("attack").normalized()
+
+## Where something takes you that carries your toy along: like _aim_offset, or the way you walk if you
+## chose that in the settings. Standing still, it is the way you look.
+func _move_offset(action: String) -> Vector3:
+	if aim_override != Vector3.ZERO or not InputMode.is_mouse() or Settings.get_value("moves_by") != "keys":
+		return _aim_offset(action)
+	return _swing_direction() * 6.0
 
 ## From the player to where they point: the mouse, a finger, or a few steps ahead on a gamepad.
 func _aim_offset(action: String) -> Vector3: return AimHelp.improve(self, action, _pointed_at(action))

@@ -46,6 +46,7 @@ const PAGES := {
 		["Easier on the hands", [
 			["attack_mode", "Attack button", "One tap starts attacking, and the next one stops.", [["hold", "Hold"], ["tap", "Tap"]]],
 			["aim_help", "Aim help", "Turns you a little toward the enemy you nearly point at.", [["off", "Off"], ["pad", "With a gamepad"], ["always", "Always"]]]]]]}
+const LEAPS := ["moves_by", "Leaps go", "Where gadgets and moves that carry you take you.", [["mouse", "To the mouse"], ["keys", "Where you walk"]]]
 const VIBRATION := ["vibration", "Vibration", "Your gamepad buzzes when something big happens.", "slider"]
 ## Phones have no window, no arrow and no choice about V-Sync, but they do have a battery.
 const PHONE_SKIPS := ["vsync", "fullscreen", "pointer_size"]
@@ -188,8 +189,7 @@ func _add_controls() -> void:
 			_page.add_child(words)
 		return
 	var on := KeyMap.side()
-	if on == "pad":
-		_add_options([VIBRATION])
+	_add_options([VIBRATION if on == "pad" else LEAPS])
 	_add_heading("Gamepad" if on == "pad" else "Mouse and keyboard")
 	_page.add_child(LobbyKit.wrapped(UiKit.label("The left stick walks, the right one aims. Press a line to change its button." if on == "pad" else "Press a line to change its key. With a gamepad in your hands, this list shows its buttons.", UiKit.BODY, UiKit.MUTED)))
 	var grid := GridContainer.new()

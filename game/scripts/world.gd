@@ -220,10 +220,20 @@ func host_finish(victory: bool) -> void:
 		over = true
 		Net.finish_mission(victory)
 
+## Your own luck, and half of the luckiest friend's.
+func _shared_luck(id: int) -> float:
+	var best := 0.0
+	for other in sheets:
+		if other != id:
+			best = maxf(best, sheets[other].stats.luck)
+	return minf(sheets[id].stats.luck + best / 2.0, Stats.CAPS.luck)
+
 ## Gives every player their own roll. `roll` receives the player's stats and returns a drop.
 func host_give_loot(pos: Vector3, roll: Callable) -> void:
 	for id in sheets:
-		var drop: Dictionary = roll.call(sheets[id].stats)
+		var stats: Dictionary = sheets[id].stats.duplicate()
+		stats.luck = _shared_luck(id)
+		var drop: Dictionary = roll.call(stats)
 		tally.add(id, "gold", drop.gold)
 		if id == 1:
 			on_event("loot", [pos, drop])
@@ -350,7 +360,7 @@ func host_ability(id: int, slot: int, pos: Vector3, yaw: float, aim: Vector3) ->
 	var kind: Dictionary = GameData.abilities()[ability]
 	if s.down or now() < s.ready_at[slot] or pos.distance_to(s.pos) > 4.0 or s.level < kind.level:
 		return
-	s.ready_at[slot] = now() + kind.cooldown * (1.0 - s.stats.cooldown) * 0.93
+	s.ready_at[slot] = now() + kind.cooldown * (1.0 - s.stats.cooldown) * Weather.value("gadgets") * 0.93
 	var might: float = (1.0 + s.stats.focus + (s.stats.power + s.stats[own_type(id)]) * 0.5) * (1.0 + 0.15 * int(Net.players[id].loadout.gadgets.get(ability, 0))) * (1.3 if now() < s.candy_until else 1.0)
 	aim = (aim * Vector3(1, 0, 1)).limit_length(9.0)
 	Net.world_event.rpc("ability", [id, ability, pos, yaw, aim])
@@ -519,7 +529,7 @@ func _send_snapshot() -> void:
 
 func host_enemy_died(enemy: Enemy) -> void:
 	var kind := enemy.data
-	host_give_loot(enemy.global_position, func(stats): return Loot.from_enemy(kind, level, stats.gold_find, enemy.mark))
+	host_give_loot(enemy.global_position, func(stats): return Loot.from_enemy(kind, level, stats, enemy.mark))
 	mission.host_enemy_died(enemy)
 
 # --- Everyone: showing what the host decided -----------------------------------------

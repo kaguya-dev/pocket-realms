@@ -162,6 +162,7 @@ func _pages() -> void:
 		await get_tree().process_frame
 		ok(sign._page.get_child_count() > 0, "page %s" % page[0])
 	sign.show_page("controls")
+	ok(sign._page.find_children("*", "", true, false).any(func(knob): return knob is SettingsPopup.Picker and knob._key == "moves_by"), "where leaps go is set beside the keys")
 	sign._open_over(KeyAsk.new("dodge", "desk"))
 	await wait(0.3)
 	Input.parse_input_event(press_of("key:70"))

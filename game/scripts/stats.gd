@@ -1,7 +1,7 @@
 class_name Stats
 ## Turns a build (equipment and talents) into numbers. Used by the host's rules and by the UI.
 
-const NAMES := ["power", "phys", "magic", "max_hp", "armor", "ward", "speed", "crit", "haste", "lifesteal", "focus", "cooldown", "gold_find", "dodge", "range", "healing", "ult"]
+const NAMES := ["power", "phys", "magic", "max_hp", "armor", "ward", "speed", "crit", "haste", "lifesteal", "focus", "cooldown", "gold_find", "dodge", "range", "healing", "ult", "luck"]
 ## Perks every class can take. Each class adds its own in data/classes.json.
 const SHARED := {
 	"might": {"name": "Might", "max": 10, "text": "+3% damage and +1% critical hits per point.", "gives": {"power": 0.03, "crit": 0.01}},
@@ -12,18 +12,19 @@ const SHARED := {
 	"handy": {"name": "Handy", "max": 5, "text": "+4% gadget power and +1% gadget recharge per point.", "gives": {"focus": 0.04, "cooldown": 0.01}},
 	"mending": {"name": "Mending", "max": 5, "text": "+1% life on hit per point.", "gives": {"lifesteal": 0.01}},
 	"treasure_nose": {"name": "Treasure Nose", "max": 5, "text": "+8% gold found per point.", "gives": {"gold_find": 0.08}},
+	"lucky_star": {"name": "Lucky Star", "max": 5, "text": "Better finds, more often made for your class. +6% luck per point, and friends get half of it.", "gives": {"luck": 0.06}},
 }
 ## The skill tree: three branches. Your class branch is open from the start, the others open once for gold.
 ## Every row of a branch needs that many points in the branch first.
 const BRANCHES := {
 	"class": {"name": "Class", "price": 0, "rows": []},       # filled in by branch()
 	"body": {"name": "Body", "price": 150, "rows": [["might", "vigor"], ["tempo", "mending"]]},
-	"tricks": {"name": "Tricks", "price": 400, "rows": [["quick_roll", "treasure_nose"], ["handy", "warm_up"]]},
+	"tricks": {"name": "Tricks", "price": 400, "rows": [["quick_roll", "treasure_nose"], ["handy", "warm_up", "lucky_star"]]},
 }
 const ROW_NEEDS := [0, 2, 5, 9]
 const SPEC_LEVELS := [10, 20, 30]      ## a class path is chosen at each of these
 const FAVORITE_BONUS := 0.10
-const CAPS := {"armor": 0.6, "ward": 0.6, "speed": 0.4, "crit": 0.75, "haste": 0.8, "lifesteal": 0.2, "cooldown": 0.5, "dodge": 0.6, "range": 0.4}
+const CAPS := {"armor": 0.6, "ward": 0.6, "speed": 0.4, "crit": 0.75, "haste": 0.8, "lifesteal": 0.2, "cooldown": 0.5, "dodge": 0.6, "range": 0.4, "luck": 0.6}
 
 ## Every perk this class can take: its own first, then the shared ones.
 static func perks(cls: String) -> Dictionary:
@@ -97,6 +98,14 @@ static func might(stats: Dictionary, type: String) -> float:
 static func likes(cls: String, item: Dictionary) -> bool:
 	return not item.is_empty() and GameData.items()[item.id].get("moves", "") == GameData.classes().get(cls, {}).get("favorite", "-")
 
+## Made for this class: its favourite weapon, or something with a strength the class is known for.
+static func suits(cls: String, id: String) -> bool:
+	var kind: Dictionary = GameData.items()[id]
+	var info: Dictionary = GameData.classes().get(cls, {})
+	if kind.slot == "weapon":
+		return kind.get("moves", "") == info.get("favorite", "-")
+	return kind.base.has(info.get("damage", "phys")) or info.get("stats", {}).keys().any(func(stat): return kind.base.get(stat, 0.0) > 0.0)
+
 ## What one item gives, affixes included.
 static func of_item(item: Dictionary) -> Dictionary:
 	var out := {}
@@ -136,6 +145,7 @@ static func compute(loadout: Dictionary) -> Dictionary:
 	for stat in CAPS:
 		total[stat] = minf(total[stat], CAPS[stat])
 	total.own = own_types(loadout)
+	total.cls = cls
 	total.type = GameData.damage_type(loadout.equip.get("weapon", {}))
 	return total
 
@@ -145,7 +155,7 @@ static func score(loadout: Dictionary) -> float:
 	var swings: float = might(s, s.type) * (1.0 + s.crit) * (1.0 + s.haste)
 	var gadgets: float = might(s, s.own[0]) * (1.0 + s.focus) / (1.0 - s.cooldown)
 	var toughness: float = s.max_hp / (1.0 - 0.6 * s.armor - 0.4 * s.ward) * (1.0 + 2.0 * s.lifesteal) * (1.0 + 0.5 * s.speed)
-	var extras: float = 1.0 + 0.1 * s.gold_find + 0.2 * (s.dodge + s.range + s.healing + s.ult)
+	var extras: float = 1.0 + 0.1 * s.gold_find + 0.2 * s.luck + 0.2 * (s.dodge + s.range + s.healing + s.ult)
 	return (swings * 0.75 + gadgets * 0.25) * toughness * extras
 
 static func _add(total: Dictionary, gives: Dictionary, times := 1.0) -> void:

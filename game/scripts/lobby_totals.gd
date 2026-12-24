@@ -5,7 +5,7 @@ extends Control
 
 const ATTACK := ["power", "phys", "magic", "crit", "haste", "range"]
 const DEFENCE := ["lifesteal", "healing", "speed", "dodge"]
-const GADGETS := ["focus", "cooldown", "ult", "gold_find"]
+const GADGETS := ["focus", "cooldown", "ult", "gold_find", "luck"]
 const TINTS := {"attack": Color("ff8a5c"), "defence": Color("5fb7f0"), "gadgets": Color("ffc53d")}
 
 var numbers := {}             ## stat, or "hit" -> Number
