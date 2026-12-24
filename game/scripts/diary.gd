@@ -286,6 +286,9 @@ func heard(kind: String, d: Array) -> void:
 				write("did" if kind in ["ability", "used"] else kind, [str(d[1]) if d.size() > 1 else ""])
 			elif kind in ["down", "revive", "ult"] and Net.players.has(d[0]):
 				write("friend", [kind, int(Net.players[d[0]].slot)])
+		"close_call":
+			if d[0] == Net.my_id():
+				write("close_call", [])
 		"loot":
 			write("found", [int(d[1].get("gold", 0)), int(d[1].get("xp", 0)), d[1].get("items", []).map(func(i): return [i.id, i.rarity, i.level]), d[1].get("consumables", [])])
 		_:

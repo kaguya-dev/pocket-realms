@@ -21,6 +21,7 @@ var hud := Hud.new()
 var ults := Ultimates.new()      ## the ultimates
 var combos := Combos.new()       ## two friends' moves together
 var finisher := PartyFinisher.new()      ## everybody's ultimates as one
+var close_calls := CloseCall.new()      ## rolling away in the last moment
 var perks := Perks.new()         ## class perks that change the rules
 var skills := SkillMoves.new()   ## what a blow is, and the big moves
 var archers := ArcherRules.new()
@@ -57,6 +58,7 @@ func _ready() -> void:
 	finisher.world = self
 	add_child(finisher)
 	perks.world = self
+	close_calls.world = self
 	add_child(numbers)
 	skills.world = self
 	archers.world = self
@@ -196,6 +198,10 @@ func host_hurt_player(id: int, amount: float, from := Vector3.INF, push := 0.0, 
 	if s.state == Player.State.DODGE and not s.down and now() - s.get("rolled_at", -9.0) > 0.4:
 		s.rolled_at = now()
 		tally.add(id, "dodged")
+	if s.state == Player.State.DODGE and not s.down and now() >= s.safe_until:
+		close_calls.met(id, from)
+	else:
+		close_calls.touched(id, from)
 	if s.down or s.state == Player.State.DODGE or s.state == Player.State.LEAP or now() < s.safe_until:
 		return
 	amount *= Modifiers.value("taken") * (1.0 - (s.stats.ward if type == "magic" else s.stats.armor)) * perks.taken(id) * ults.taken(s.pos)
@@ -258,6 +264,7 @@ func host_give_loot(pos: Vector3, roll: Callable) -> void:
 func host_player_state(id: int, pos: Vector3, yaw: float, state: int) -> void:
 	if sheets.has(id):
 		tally.add(id, "walked", minf(sheets[id].pos.distance_to(pos), 1.0))
+		var before: Vector3 = sheets[id].pos
 		sheets[id].pos = pos
 		sheets[id].yaw = yaw
 		var quick := state == Player.State.DODGE or state == Player.State.LEAP
@@ -270,6 +277,7 @@ func host_player_state(id: int, pos: Vector3, yaw: float, state: int) -> void:
 		if quick and now() - sheets[id].quick_since > QUICK_LIMIT:
 			state = Player.State.RUN
 		if state == Player.State.DODGE and sheets[id].state != state:
+			close_calls.rolled(id, before)
 			perks.dodged(id)
 			tally.add(id, "rolls")
 		# Only the host decides who is down; an old message must not undo a revive.
@@ -531,6 +539,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not over:
 		_host_downed(delta)
+		close_calls.tick()
 	for enemy: Enemy in enemies.values():
 		if enemy.gone:
 			_remove_enemy(enemy.id)
@@ -662,6 +671,12 @@ func _player_event(kind: String, player: Player, d: Array) -> void:
 		"ability": player.play_ability(d[1], d[2], d[3], d[4])
 		"used": player.play_consumable(d[1])
 		"push": player.shove(d[1])
+		"close_call":
+			Fx.star(self, at + Vector3.UP * 1.2, 1.5, Color("ffe9a8"))
+			if player.is_local:
+				player.clear_rolls()
+				Sound.play("frost_note_3", player.global_position, 0.35)
+				hud.close_call(at)
 		"dodge_ready":
 			player.dodge_cooldown = 0.0
 		"gadget_wound":

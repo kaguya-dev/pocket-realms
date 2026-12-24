@@ -29,6 +29,7 @@ func _init(shape: String, a: float, b: float, seconds: float) -> void:
 	_time = maxf(seconds, 0.1)
 
 func _ready() -> void:
+	add_to_group("foe_marks")
 	position.y += 0.07
 	var frame := MeshInstance3D.new()
 	# Circles and fans come in a few sizes, so they are kept. Lanes have their own length, but squares repeat.
@@ -116,6 +117,12 @@ func _process(delta: float) -> void:
 		tw.tween_interval(0.07)
 		tw.tween_property(self, "scale", Vector3(1.05, 1, 1.05), 0.05)
 		tw.tween_callback(queue_free)
+
+## Seconds until the blow; 0 once it came or was called off.
+func left() -> float: return 0.0 if _done else maxf(_time - _age, 0.0)
+
+## Whether it ran out, and so the blow came.
+func is_full() -> bool: return _done and _age >= _time
 
 func clear() -> void:
 	if not _done:

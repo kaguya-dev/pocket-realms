@@ -60,7 +60,7 @@ func last_stand(id: int) -> bool:
 ## Multiplies damage this player deals.
 func dealt(id: int, enemy: Enemy, heavy: bool, spark: bool) -> float:
 	var s: Dictionary = world.sheets[id]
-	var out := 1.0 + 0.03 * points(id, "momentum") * momentum(id)
+	var out: float = 1.0 + 0.03 * points(id, "momentum") * momentum(id) + world.close_calls.dealt(id)
 	if heavy:
 		out += 0.10 * points(id, "heavy_hands") + (0.2 if path(id, "crusher") else 0.0)
 	if spark:
