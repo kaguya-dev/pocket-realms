@@ -8,6 +8,9 @@ extends CanvasLayer
 ##   var skipped: bool = await film.done
 ## A shot without "from" goes on from where the last one ended; without "to" it stands still.
 ## [place, what it looks at, field of view]. "follow": a Callable that returns such a view for k = 0..1.
+## "ease": false moves at one speed instead of starting and stopping softly.
+## Set right after play(): `hold` for a press that must last (people hammer the attack button when a
+## fight ends), `skip_asked` for who decides, `hint` for other words in the corner.
 
 signal done(skipped: bool)
 
@@ -20,6 +23,8 @@ static var running: Cinema    ## the one on screen, or null
 
 var can_skip := true          ## guests in a party may have to wait for the host, see `skip_asked`
 var skip_asked := Callable()  ## if set, a press calls this instead of ending the film
+var hold := 0.0               ## seconds a press must last to skip; 0 = a tap will do
+var hint := "Press to skip"   ## "" for none
 
 var _shots: Array
 var _hud: CanvasLayer         ## the mission's display steps aside
@@ -37,6 +42,9 @@ var _card := Label.new()
 var _under := Label.new()
 var _line := Label.new()
 var _hint := Label.new()
+var _held := -1.0             ## how long the press has lasted, or -1
+var _held_by := ""            ## the action that is held, "touch" for a finger
+var _shake := 0.0
 
 static func play(host: Node, shots: Array) -> Cinema:
 	if is_instance_valid(running):
@@ -86,7 +94,6 @@ func _ready() -> void:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_drawn.add_child(label)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_hint.text = tr("Press to skip") if can_skip else ""
 	_next()
 
 func _next() -> void:
@@ -124,11 +131,18 @@ func _process(delta: float) -> void:
 		_to = shot.follow.call(k)
 		_aim(_to)
 	else:
+		if not shot.get("ease", true):
+			soft = k
 		_aim([_from[0].lerp(_to[0], soft), _from[1].lerp(_to[1], soft), lerpf(_from[2], _to[2], soft)])
+	_tremble(delta)
+	_count_hold(delta)
+	if _ending:
+		return
 	var come := smoothstep(0.0, 0.25, _time)
 	_card.modulate.a = come
 	_under.modulate.a = smoothstep(0.15, 0.4, _time)
 	_line.modulate.a = come
+	_hint.text = tr(hint) if can_skip else ""
 	_hint.modulate.a = smoothstep(PATIENCE, PATIENCE + 0.5, _all)
 	if k >= 1.0:
 		_next()
@@ -140,15 +154,42 @@ func _aim(view: Array) -> void:
 	_camera.fov = view[2]
 	RenderingServer.global_shader_parameter_set("bend_center", view[1])
 
+## A jolt of the film's own camera.
+func shake(amount: float) -> void: _shake = maxf(_shake, amount)
+
+func _tremble(delta: float) -> void:
+	_shake = move_toward(_shake, 0.0, delta * 1.4)
+	_camera.h_offset = randf_range(-1, 1) * _shake
+	_camera.v_offset = randf_range(-1, 1) * _shake
+
 func _input(event: InputEvent) -> void:
-	if _ending or _all < PATIENCE or event.is_echo():
+	if _ending or event is InputEventMouseMotion or event is InputEventJoypadMotion or event is InputEventScreenDrag:
 		return
-	if SKIPS.any(func(a): return InputMap.has_action(a) and event.is_action_pressed(a)) or (event is InputEventScreenTouch and event.pressed):
-		get_viewport().set_input_as_handled()
-		if skip_asked.is_valid():
-			skip_asked.call()
-		elif can_skip:
-			finish(true)
+	var by := "touch" if event is InputEventScreenTouch else ""
+	for action in SKIPS:
+		if InputMap.has_action(action) and event.is_action(action):
+			by = action
+	if not event.is_pressed():      # letting go is everybody's business, or a button stays stuck
+		if by == _held_by:
+			_held = -1.0
+		return
+	get_viewport().set_input_as_handled()      # nothing behind the film hears it
+	if by != "" and _all >= PATIENCE and not event.is_echo():
+		_held = 0.0
+		_held_by = by
+		_count_hold(0.0)
+
+func _count_hold(delta: float) -> void:
+	if _held < 0.0:
+		return
+	_held += delta
+	if _held < hold:
+		return
+	_held = -1.0
+	if skip_asked.is_valid():
+		skip_asked.call()
+	elif can_skip:
+		finish(true)
 
 ## Gives the picture back to the game. Safe to call twice.
 func finish(skipped: bool) -> void:
@@ -178,7 +219,7 @@ func _place_words() -> void:
 	_put(_card, Rect2(left, size.y * 0.62, wide, 80))
 	_put(_under, Rect2(left, size.y * 0.62 + 78, wide, 36))
 	_put(_line, Rect2(left, size.y - bar - 78, wide, 70))
-	_put(_hint, Rect2(size.x - 324, size.y - bar / 2.0 - 13, 300, 26))
+	_put(_hint, Rect2(size.x - 424, size.y - bar / 2.0 - 13, 400, 26))
 
 func _put(label: Label, spot: Rect2) -> void:
 	label.position = spot.position
@@ -189,3 +230,6 @@ func _draw_bars() -> void:
 	var bar := size.y * BAR * smoothstep(0.0, 1.0, _bars)
 	_drawn.draw_rect(Rect2(0, 0, size.x, bar), Color.BLACK)
 	_drawn.draw_rect(Rect2(0, size.y - bar, size.x, bar), Color.BLACK)
+	if _held > 0.0 and hold > 0.0:      # fills up under the hint
+		var part := clampf(_held / hold, 0.0, 1.0)
+		_drawn.draw_rect(Rect2(size.x - 24 - 140 * part, size.y - 9, 140 * part, 4), UiKit.GOLD)

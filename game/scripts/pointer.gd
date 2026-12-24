@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## The game's own mouse pointer. Some desktops hide the system one while you type, and WASD is typing,
 ## so the game draws it: a wind-up arrow in menus, a glove over buttons, an aim ring in missions.
-## Gone while a gamepad or fingers are used (InputMode).
+## Gone while a gamepad or fingers are used (InputMode), and during films.
 
 const SIZES := {"small": 0.9, "normal": 1.2, "large": 1.7}
 const ABOVE_ALL := 2000            ## popups and tooltips sit on layer 1024
@@ -69,7 +69,7 @@ func _process(_delta: float) -> void:
 	var mode := Input.MOUSE_MODE_HIDDEN if ours else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != mode:
 		Input.mouse_mode = mode
-	art.visible = ours and InputMode.is_mouse()
+	art.visible = ours and InputMode.is_mouse() and not Cinema.is_on()
 	if art.visible:
 		art.show_kind(_kind(), _tint())
 
