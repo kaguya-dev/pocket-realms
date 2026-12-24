@@ -222,12 +222,14 @@ func _leave_marks(delta: float) -> Vector3:
 		if node is FoeWave:
 			node.queue_free()
 		elif node is FoeMark and not node._done:
-			marks.append(node)
+			marks.append(_covers.bind(node))
+		elif node.has_method("covers"):      # floors that are in danger all over, but for a few places
+			marks.append(node.covers)
 	var here := (me().global_position - CENTER) * Vector3(1, 0, 1)
 	for far in range(0, 19):
 		for i in 24:
 			var spot := here + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 24) * far * 0.5
-			if spot.length() < RADIUS - 0.7 and marks.all(func(m): return not _covers(m, CENTER + spot)) and (far == 0 or _is_way_free(here, spot)):
+			if spot.length() < RADIUS - 0.7 and marks.all(func(m): return not m.call(CENTER + spot)) and (far == 0 or _is_way_free(here, spot)):
 				return (spot - here).limit_length(RUN * delta)
 	return Vector3.ZERO
 
@@ -237,7 +239,7 @@ func _is_way_free(from: Vector3, to: Vector3) -> bool:
 		var at: Vector3 = (foe.global_position - CENTER) * Vector3(1, 0, 1)
 		return foe.body_radius < 1.0 or Geometry3D.get_closest_point_to_segment(at, from, to).distance_to(at) > minf(foe.body_radius + 0.55, at.distance_to(from) + 0.05))
 
-func _covers(mark: FoeMark, at: Vector3) -> bool:
+func _covers(at: Vector3, mark: FoeMark) -> bool:
 	var local: Vector3 = mark.global_transform.affine_inverse() * at * Vector3(1, 0, 1)
 	match mark._shape:
 		"lane": return absf(local.x) < mark._b * 0.5 + 0.5 and local.z > -0.6 and local.z < mark._a + 0.6
