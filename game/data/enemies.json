@@ -114,6 +114,7 @@
     "consumable_chance": 1,
     "sure_items": 2,
     "script": "res://scripts/boss_winder.gd",
+    "dress": "res://scripts/boss_look.gd",
     "look": {
       "size": 2.25,
       "key": "ffc53d",

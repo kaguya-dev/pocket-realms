@@ -4,9 +4,10 @@ extends FutureToy
 
 const BODY := Color("f0415a")
 const SIDE := Color("3d58c9")
-const PHASES := [Color("46e8f0"), Color("ffc53d"), Color("ff4fd0")]     ## its lights
+const LIGHTS := [Color("46e8f0"), Color("ffc53d"), Color("ff4fd0")]     ## its lights
 const FIST_HOME := Vector3(2.35, 2.1, 0.75)
 
+var phases := LIGHTS
 var fists: Array[Node3D] = []        ## right, left
 var hanging := false                 ## overheated: everything droops
 var _sign: FutureScreen
@@ -22,6 +23,23 @@ var _phase := 0
 static var _steam_ball := Fx.ball(1.0, null)
 
 func _build() -> void:
+	_build_box()
+	_build_screens()
+	for side: float in [1.0, -1.0]:
+		_boots.append(piece("boot", root, Vector3(side * 0.78, 0, 0.1), _boot))
+		var fist := Node3D.new()
+		fist.position = FIST_HOME * Vector3(side, 1, 1)
+		root.add_child(fist)
+		fists.append(fist)
+		piece("fist%d" % side, fist, Vector3.ZERO, _fist.bind(side))
+	visual.key.get_parent().remove_child(visual.key)
+	root.add_child(visual.key)
+	visual.key.position = Vector3(0, 2.8, -1.7)
+	visual.key.scale = Vector3.ONE * 3.2
+	set_phase(0)
+
+## The machine itself, without its screens, hands and feet.
+func _build_box() -> void:
 	# Seen from the side it is a real arcade machine: a base, a sloping panel, a screen, a sign.
 	var shape := [Vector2(-1.0, 0.7), Vector2(0.95, 0.7), Vector2(0.95, 1.75), Vector2(1.45, 2.0), Vector2(1.4, 2.25), Vector2(0.75, 2.45), Vector2(0.5, 4.0), Vector2(1.1, 4.2), Vector2(1.1, 4.95), Vector2(-0.7, 4.95), Vector2(-1.0, 4.4)]
 	piece("cabinet", root, Vector3.ZERO, func(plastic: LevelKit, light: LevelKit):
@@ -54,42 +72,44 @@ func _build() -> void:
 	_stick = piece("stick", root, Vector3(-0.68, 2.34, 1.1), func(plastic: LevelKit, _light: LevelKit):
 		plastic.post(0.07, 0.42, Vector3.ZERO, CREAM, 8)
 		plastic.ball(0.2, Vector3(0, 0.52, 0), HOT, 12))
-	screen = FutureScreen.new(Vector2(2.25, 1.3), PHASES[0], visual)
-	screen.position = Vector3(0, 3.21, 0.735)
-	screen.rotation.x = -0.16
+
+func _build_screens() -> void:
+	_add_screens(Vector2(2.25, 1.3), Vector3(0, 3.21, 0.735), -0.16, Vector2(2.5, 0.66), Vector3(0, 4.7, 1.2), -0.6)
+
+## Its face, and the sign with the hearts. That one leans back, so you can read it from above.
+func _add_screens(size: Vector2, at: Vector3, lean: float, sign_size: Vector2, sign_at: Vector3, sign_lean: float) -> void:
+	screen = FutureScreen.new(size, phases[0], visual)
+	screen.position = at
+	screen.rotation.x = lean
 	root.add_child(screen)
-	_sign = FutureScreen.new(Vector2(2.5, 0.66), HOT, visual)
-	_sign.position = Vector3(0, 4.7, 1.2)
-	_sign.rotation.x = -0.6          # leans back, so you can read it from above
+	_sign = FutureScreen.new(sign_size, HOT, visual)
+	_sign.position = sign_at
+	_sign.rotation.x = sign_lean
 	root.add_child(_sign)
-	for side: float in [1.0, -1.0]:
-		_boots.append(piece("boot", root, Vector3(side * 0.78, 0, 0.1), func(plastic: LevelKit, light: LevelKit):
-			plastic.box(Vector3(1.15, 0.62, 1.75), Vector3(0, 0.33, 0.12), CREAM, 0.16)
-			plastic.box(Vector3(1.22, 0.2, 1.85), Vector3(0, 0.12, 0.12), DARK, 0.06)
-			plastic.box(Vector3(0.6, 0.6, 0.6), Vector3(0, 0.72, -0.1), DARK, 0.1)
-			light.box(Vector3(0.7, 0.12, 0.1), Vector3(0, 0.4, 0.99), Color.WHITE, 0.03)))
-		var fist := Node3D.new()
-		fist.position = FIST_HOME * Vector3(side, 1, 1)
-		root.add_child(fist)
-		fists.append(fist)
-		piece("fist%d" % side, fist, Vector3.ZERO, func(plastic: LevelKit, light: LevelKit):
-			plastic.box(Vector3(1.25, 1.05, 1.1), Vector3.ZERO, CREAM, 0.26)
-			for i in 4:
-				plastic.box(Vector3(0.29, 0.62, 0.36), Vector3(-0.45 + i * 0.3, 0.08, 0.6), CREAM, 0.12)
-			plastic.box(Vector3(0.36, 0.34, 0.8), Vector3(-side * 0.6, -0.1, 0.35), CREAM, 0.13)
-			plastic.at(Vector3(0, 0, -0.55), Basis(Vector3.RIGHT, -PI / 2)).lathe([[0.0, 0.0, BODY], [0.42, 0.0, BODY], [0.6, 0.3, BODY], [0.5, 0.34, DARK], [0.0, 0.2, DARK]], 16)
-			light.at(Vector3(0, 0, -0.6), Basis(Vector3.RIGHT, PI / 2)).lathe([[0.45, -0.06, Color.WHITE], [0.52, 0.0, Color.WHITE], [0.45, 0.06, Color.WHITE]], 16)
-			light.at(Vector3.ZERO))
-	visual.key.get_parent().remove_child(visual.key)
-	root.add_child(visual.key)
-	visual.key.position = Vector3(0, 2.8, -1.7)
-	visual.key.scale = Vector3.ONE * 3.2
-	set_phase(0)
+
+func _boot(plastic: LevelKit, light: LevelKit) -> void:
+	plastic.box(Vector3(1.15, 0.62, 1.75), Vector3(0, 0.33, 0.12), CREAM, 0.16)
+	plastic.box(Vector3(1.22, 0.2, 1.85), Vector3(0, 0.12, 0.12), DARK, 0.06)
+	plastic.box(Vector3(0.6, 0.6, 0.6), Vector3(0, 0.72, -0.1), DARK, 0.1)
+	light.box(Vector3(0.7, 0.12, 0.1), Vector3(0, 0.4, 0.99), Color.WHITE, 0.03)
+
+func _fist(plastic: LevelKit, light: LevelKit, side: float) -> void:
+	plastic.box(Vector3(1.25, 1.05, 1.1), Vector3.ZERO, CREAM, 0.26)
+	for i in 4:
+		plastic.box(Vector3(0.29, 0.62, 0.36), Vector3(-0.45 + i * 0.3, 0.08, 0.6), CREAM, 0.12)
+	plastic.box(Vector3(0.36, 0.34, 0.8), Vector3(-side * 0.6, -0.1, 0.35), CREAM, 0.13)
+	_cuff(plastic, light, BODY)
+
+## The end of the glove, with a ring of light.
+func _cuff(plastic: LevelKit, light: LevelKit, color: Color) -> void:
+	plastic.at(Vector3(0, 0, -0.55), Basis(Vector3.RIGHT, -PI / 2)).lathe([[0.0, 0.0, color], [0.42, 0.0, color], [0.6, 0.3, color], [0.5, 0.34, DARK], [0.0, 0.2, DARK]], 16)
+	light.at(Vector3(0, 0, -0.6), Basis(Vector3.RIGHT, PI / 2)).lathe([[0.45, -0.06, Color.WHITE], [0.52, 0.0, Color.WHITE], [0.45, 0.06, Color.WHITE]], 16)
+	light.at(Vector3.ZERO)
 
 func set_phase(phase: int) -> void:
 	_phase = phase
-	neon.set_shader_parameter("tint", PHASES[phase])
-	screen.color = PHASES[phase].lightened(0.25)
+	neon.set_shader_parameter("tint", phases[phase])
+	screen.color = phases[phase].lightened(0.25)
 	screen._face = ""
 	screen.show_face("angry" if phase else "happy")
 	_hearts(3 - phase)
@@ -178,7 +198,7 @@ func pose(what: String, seconds: float) -> void:
 			screen.show_face("hot")
 		"load":
 			_load = seconds
-			neon.set_shader_parameter("tint", PHASES[_phase])
+			neon.set_shader_parameter("tint", phases[_phase])
 			_bow = -0.08
 		"cool":
 			hanging = false

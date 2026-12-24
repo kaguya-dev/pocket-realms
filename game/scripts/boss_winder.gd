@@ -30,6 +30,7 @@ var _parts: BossLook
 var _bubble: MeshInstance3D
 var _key_wind := 1.0        ## shown: 1 = fully wound
 var _seen_through := false
+var _rush_pose := SPIN      ## how he looks while he charges
 
 func _init() -> void:
 	body_radius = 1.5
@@ -45,7 +46,7 @@ func _build_visual() -> void:
 	visual.setup(data.scene, [], Color(look.key))
 	visual.scale = Vector3.ONE * float(look.size)
 	FoeLook.dress(visual, look)
-	_parts = BossLook.new(visual)
+	_parts = Toy.kept(data.dress).new(visual)
 	visual.rotation.y = GameCamera.YAW
 	visual.loop("2H_Melee_Idle")
 	_bubble = MeshInstance3D.new()
@@ -64,7 +65,7 @@ func apply(pos: Vector3, yaw: float, new_state: int, new_hp: float) -> void:
 func _show_state(new_state: int) -> void:
 	super(new_state)
 	if state != State.DEAD and state != State.WALK:
-		visual.loop(SPIN if _spinning else "2H_Melee_Idle")
+		visual.loop(_rush_pose if _spinning else "2H_Melee_Idle")
 	visual.waddle *= 0.6
 
 ## Paler than other enemies' flash: four friends hit it all the time.
@@ -94,7 +95,7 @@ func on_show(what: String, d: Array) -> void:
 			_show_state(state)
 			if d[0]:
 				visual._busy = false
-				visual.loop(SPIN)
+				visual.loop(_rush_pose)
 				visual._play_loop(2.0)
 		"hop":
 			visual.once("Jump_Full_Long", d[0] * 1.2)
@@ -260,7 +261,7 @@ func _host_move(delta: float) -> Vector3:
 	var to := _to_target()
 	_face(to, delta, 5.0)
 	if _rest <= 0.0:
-		var moves: Array = MOVES[phase]
+		var moves: Array = data.get("moves", MOVES)[phase]
 		var move: String = moves[_next % moves.size()]
 		# He walks up to you for a slam, but not forever.
 		if move == "slam" and to.length() > SLAM_AHEAD + 2.0 and _rest_over < 2.5:

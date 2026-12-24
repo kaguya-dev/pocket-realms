@@ -167,7 +167,7 @@ func _boss() -> void:
 			_walk = Callable()
 			return
 		var start := _time
-		var size: int = boss.MOVES[phase].size()
+		var size: int = boss.data.get("moves", boss.MOVES)[phase].size()
 		check(await until(func():
 			moves[boss.state] = true
 			return boss._next >= size and boss._plan.is_empty(), 80.0), "he plays all %d moves in %d s" % [size, _time - start])
@@ -192,7 +192,7 @@ func _fair_boss() -> void:
 		await until(func(): return not boss._safe, 6.0)
 		sheet().merge({"hp": sheet().stats.max_hp, "down": false, "safe_until": 0.0}, true)
 		boss.phase = phase
-		for move: String in boss.FAIR:
+		for move: String in boss.data.get("fair", boss.FAIR):
 			for again in 3:
 				boss._drop_plan()
 				boss._rest = 1e6

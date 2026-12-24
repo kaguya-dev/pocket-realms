@@ -35,6 +35,7 @@ func _ready() -> void:
 	level = int(Net.mission.get("level", 1))
 	add_child(realm)
 	realm.build(int(Net.mission.seed), false, Net.mission.world)
+	realm.plan.world = realm.plan.world.merged({"boss": GameData.known_boss(Net.mission.world, Net.mission.get("boss"))}, true)
 	realm.add_atmosphere()
 	add_child(camera)
 	ults.world = self

@@ -216,6 +216,8 @@ func _show_state(instant: bool) -> void:
 	if state.boss != -1 and not _boss_music:
 		_boss_music = true
 		Sound.music(plan.world.boss_music)
+		if GameData.variants().has(plan.world.boss):
+			world.hud.toast(GameData.variants()[plan.world.boss].text)
 
 func _celebrate(island: int) -> void:
 	world.hud.toast(tr("%s is clear!") % tr(plan.islands[island].name))

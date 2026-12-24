@@ -26,21 +26,32 @@ func _init(visual: CharacterVisual) -> void:
 	var mat := HauntedKit.paint(visual, 0.045, 0.14)
 	var chest := FoeLook.on_bone(visual, "chest")
 	var head := FoeLook.on_bone(visual, "head")
-	HauntedKit.put(chest, HauntedKit.once("count_body", body_mesh), mat)
-	cape = HauntedKit.put(chest, HauntedKit.once("count_cape", cape_mesh), mat, Vector3(0, 0.26, 0))
-	bow = HauntedKit.put(chest, HauntedKit.once("count_bow", _bow_tie), mat, Vector3(0, 0.13, 0.42))
+	HauntedKit.put(chest, _shape("body"), mat)
+	cape = HauntedKit.put(chest, _shape("cape"), mat, Vector3(0, 0.26, 0))
+	bow = _put_bow(chest, head, mat)
 	knot = HauntedKit.put(chest, HauntedKit.once("count_knot", _loops), mat)
 	knot.visible = false
-	HauntedKit.put(head, HauntedKit.once("count_head", head_mesh), mat)
+	HauntedKit.put(head, _shape("head"), mat)
 	_eyes = HauntedKit.paint(visual, 0.0, 0.5)
-	HauntedKit.put(head, HauntedKit.once("count_eyes", eyes_mesh), _eyes, Vector3.ZERO, false)
+	HauntedKit.put(head, _shape("eyes"), _eyes, Vector3.ZERO, false)
 	for side in ["l", "r"]:
-		HauntedKit.put(FoeLook.on_bone(visual, "upperarm." + side), HauntedKit.once("count_arm", _arm), mat)
-		HauntedKit.put(FoeLook.on_bone(visual, "lowerarm." + side), HauntedKit.once("count_hand", _hand), mat)
-		HauntedKit.put(FoeLook.on_bone(visual, "upperleg." + side), HauntedKit.once("count_thigh", _thigh), mat)
-		HauntedKit.put(FoeLook.on_bone(visual, "lowerleg." + side), HauntedKit.once("count_shoe", _shoe), mat)
+		HauntedKit.put(FoeLook.on_bone(visual, "upperarm." + side), _shape("arm"), mat)
+		HauntedKit.put(FoeLook.on_bone(visual, "lowerarm." + side), _shape("hand"), mat)
+		HauntedKit.put(FoeLook.on_bone(visual, "upperleg." + side), _shape("thigh"), mat)
+		HauntedKit.put(FoeLook.on_bone(visual, "lowerleg." + side), _shape("shoe"), mat)
+	_add_more(chest, mat)
 	visual.key.scale = Vector3.ONE * 1.3
 	visual.key.position = Vector3(0, 0.0, -0.95)
+
+## A part of the marionette. Its relatives bring other shapes, see haunted_*_look.gd.
+func _shape(part: String) -> Mesh:
+	return HauntedKit.once("count_" + part, {"body": body_mesh, "cape": cape_mesh, "head": head_mesh, "eyes": eyes_mesh, "arm": _arm, "hand": _hand, "thigh": _thigh, "shoe": _shoe}[part])
+
+## What flies off when he falls apart.
+func _put_bow(chest: Node3D, _head: Node3D, mat: Material) -> MeshInstance3D:
+	return HauntedKit.put(chest, HauntedKit.once("count_bow", _bow_tie), mat, Vector3(0, 0.13, 0.42))
+
+func _add_more(_chest: Node3D, _mat: Material) -> void: pass
 
 ## The cross and its strings hang on the boss itself, not on his turning body.
 func hang(boss: Node3D) -> void:

@@ -99,7 +99,7 @@ func delete_character(slot: int) -> void:
 
 func _blank() -> Dictionary:
 	return {"v": VERSION, "current": 0, "characters": [null, null, null, null, null], "last_host": {}, "volume": {"music": 0.7, "sfx": 0.9},
-		"gems": 0, "cosmetics": [], "beaten": {}, "secrets": [], "trades": TRADES, "token": ""}
+		"gems": 0, "cosmetics": [], "beaten": {}, "secrets": [], "bosses": [], "trades": TRADES, "token": ""}
 
 func _load() -> void:
 	account = _blank()
@@ -193,6 +193,7 @@ func _whole_account() -> void:
 	account.trades = clampi(int(account.trades), 0, TRADES)
 	account.cosmetics = account.cosmetics.filter(func(c): return c is String)
 	account.secrets = account.secrets.filter(func(w): return w is String)
+	account.bosses = account.bosses.filter(func(b): return b is String)
 	for id in account.beaten.keys():
 		account.beaten[id] = Loadout._int(account.beaten[id], 0, GameData.DIFFICULTIES.size())
 	if account.token.length() != 32:
@@ -610,8 +611,9 @@ func is_unlocked(world_id: String) -> bool:
 		"secrets": return needs.all(func(w): return w in account.secrets)
 	return true
 
-## Called on every PC when a mission is won. The first win of each world and difficulty pays gems.
-func won(world_id: String, difficulty: int) -> void:
+## Called on every PC when a mission is won. The first win of each world and difficulty pays gems,
+## and so does the first win against each variant of a boss.
+func won(world_id: String, difficulty: int, boss := "") -> void:
 	data.wins += 1
 	data.best = maxi(data.best, difficulty + 1)
 	account.trades = TRADES
@@ -619,6 +621,9 @@ func won(world_id: String, difficulty: int) -> void:
 	for step in range(before, difficulty + 1):
 		add_gems(3 + step)
 	account.beaten[world_id] = maxi(before, difficulty + 1)
+	if GameData.variants().has(boss) and not boss in account.bosses:
+		account.bosses.append(boss)
+		add_gems(1)
 
 ## What you did in a mission counts for your class's feats. Tells about the finished ones.
 signal feat_done(text: String, golden: bool)
