@@ -6,7 +6,7 @@ extends Node3D
 
 const RADIUS := 1.6
 const AGAIN := 0.7               ## seconds before the same player can be hurt again
-const LENS := Vector3(-1.6, 5.2, -1.8)
+const LENS := Vector3(-2.0, 3.1, -0.7)     ## low enough to stay on the screen
 
 var target := 0
 var _speed := 3.4
@@ -29,7 +29,8 @@ func _init(player_id: int, speed: float, warn: float, last: float, damage: float
 
 func _ready() -> void:
 	add_child(_light)
-	for ring in [[RADIUS, Color("ffb52e", 0.55)], [RADIUS * 0.68, Color("ffe27a", 0.75)], [RADIUS * 0.34, Color("fffbe6", 0.95)]]:
+	# Yellow light alone would vanish on yellow sand, so it has the dark and red rim of every other warning.
+	for ring in [[RADIUS + 0.08, DesertKit.INK], [RADIUS, DesertKit.CREAM], [RADIUS * 0.92, Color("ff5a3c")], [RADIUS * 0.68, Color("ffc23a")], [RADIUS * 0.34, Color("fffbe6")]]:
 		var disc := HauntedKit.put(_light, Fx._once(["d_glare", ring[0]], FoeMark.disc_mesh.bind(ring[0], Color.WHITE)), Toy.shared_flat(ring[1]), Vector3.UP * (0.12 - ring[0] * 0.02), false)
 		disc.name = "Disc%d" % int(ring[0] * 10)
 	_lens = HauntedKit.put(self, HauntedKit.once("d_lens", _glass), DesertKit.clay(0.05), LENS, false)
