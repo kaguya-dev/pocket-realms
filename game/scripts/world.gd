@@ -14,7 +14,8 @@ var realm := Realm.new()
 var mission := Mission.new()
 var camera := GameCamera.new()
 var hud := Hud.new()
-var ults := Ultimates.new()      ## the five ultimates
+var ults := Ultimates.new()      ## the ultimates
+var combos := Combos.new()       ## two friends' moves together
 var perks := Perks.new()         ## class perks that change the rules
 var twist: Node = null     ## the world's own trick, if it has one (data/worlds: scripts.twist)
 var level := 1             ## enemy and loot level
@@ -38,6 +39,8 @@ func _ready() -> void:
 	add_child(camera)
 	ults.world = self
 	add_child(ults)
+	combos.world = self
+	add_child(combos)
 	perks.world = self
 	mission.setup(self)
 	add_child(mission)
@@ -313,6 +316,7 @@ func host_ability(id: int, slot: int, pos: Vector3, yaw: float, aim: Vector3) ->
 	aim = (aim * Vector3(1, 0, 1)).limit_length(9.0)
 	Net.world_event.rpc("ability", [id, ability, pos, yaw, aim])
 	perks.used_gadget(id)
+	combos.host_note(id, ability, pos + aim if ability in ["bomb", "leap"] else pos, ability in ["bomb", "leap", "music_box"])
 	match ability:
 		"whirl":
 			for i in 3:
@@ -453,7 +457,7 @@ func _send_snapshot() -> void:
 	for id in sheets:
 		var s: Dictionary = sheets[id]
 		var buffs := (1 if now() < s.overwind_until else 0) + (2 if now() < s.candy_until else 0) + (4 if perks.momentum(id) > 0 else 0) \
-			+ (8 if now() < s.puppets_until else 0) + (16 if now() < s.concert_until else 0)
+			+ (8 if now() < s.puppets_until else 0) + (16 if now() < s.concert_until else 0) + (32 if now() < s.perk.get("march", 0.0) else 0)
 		player_rows.append_array([players[id].slot, s.pos.x, s.pos.y, s.pos.z, s.yaw, Player.State.DOWN if s.down else s.state, s.hp, s.stats.max_hp, s.shield, buffs, s.revive, s.ult])
 	var enemy_rows := PackedFloat32Array()
 	for e: Enemy in enemies.values():
