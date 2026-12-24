@@ -17,8 +17,18 @@ func build_page() -> void:
 		Profile.data.look.merge(changes, true)
 		Profile.save())
 	_editor.framed.connect(_frame)
+	_editor.sells = true
+	_editor.wanted.connect(func(part: String, id: String): lobby.stage.try_look({part: id} if part != "" else {}))
+	_editor.shop.connect(_go_shopping)
 
 func opened() -> void: (func(): _editor.open_group(_editor.group)).call_deferred()
+
+func closed() -> void: lobby.stage.try_look({})
+
+## To the mirror in the shop, where this look can be bought.
+func _go_shopping(part: String, id: String) -> void:
+	lobby.open_page("shop")
+	lobby._pages.shop.show_look(part, id)
 
 func first_focus() -> Control: return _editor.first_focus()
 

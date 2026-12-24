@@ -145,6 +145,16 @@ func _show_tab(id: String, glide := true) -> void:
 	else:
 		_mirror.let_go()
 
+## From the Look page: straight to the mirror, with this already tried on.
+func show_look(part: String, choice: String) -> void:
+	for one in LobbyMirror.all():
+		if one.part == part and one.choice == choice:
+			_tabs.chosen = "mirror"
+			_show_tab("mirror", false)
+			_mirror._show_world(one.world)
+			_mirror.pick(part, choice)
+			return
+
 func _dress() -> void:
 	if not stall.at_mirror:
 		return

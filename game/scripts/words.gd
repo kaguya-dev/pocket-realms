@@ -5,8 +5,12 @@ extends Node
 func _enter_tree() -> void:
 	var pt := Translation.new()
 	pt.locale = "pt_BR"
-	for file in ["pt_BR", "pt/base05", "pt/haunted", "pt/future", "pt/menus", "pt/menus_a", "pt/menus_b", "pt/missions", "pt/shop"]:
-		var lines: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % file))
+	var files := ["res://data/pt_BR.json"]
+	for file in DirAccess.get_files_at("res://data/pt"):
+		if file.ends_with(".json"):
+			files.append("res://data/pt/" + file)
+	for file in files:
+		var lines: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
 		for english in lines:
 			pt.add_message(english, lines[english])
 	TranslationServer.add_translation(pt)

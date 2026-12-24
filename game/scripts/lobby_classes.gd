@@ -12,11 +12,14 @@ var _tabs := {}
 var _name: Label
 var _text: Label
 var _likes: Label
-var _ult_name: Label
+var _deals: HBoxContainer
+var _ults := LobbyKit.row(8)
 var _ult_text: Label
 var _perks: Array[Button] = []
 var _perk_text: Label
 var _perk := 0
+var _later := LobbyKit.column(6)
+var _paths := LobbyKit.row(6)       # a taste of what comes later
 
 func _init() -> void:
 	add_theme_constant_override("separation", 12)
@@ -47,25 +50,59 @@ func _init() -> void:
 	_name.visible = not LobbyKit.large()      # the list on the left says it already
 	_text = LobbyKit.wrapped(UiKit.label("", UiKit.BODY))
 	_likes = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL, LobbyKit.GOOD))
-	for l in [_name, _text, _likes]:
-		words.add_child(l)
+	var first := LobbyKit.row(10)
+	words.add_child(first)
+	LobbyKit.grow(_name)
+	first.add_child(_name)
+	_deals = LobbyKit.row(4)
+	first.add_child(_deals)
+	words.add_child(_text)
+	words.add_child(_likes)
 	right.add_child(_ultimate())
 	right.add_child(_perk_sheet())
 
+## Three pictures; the one you point at, press or focus is explained below them.
+func _ready() -> void:
+	var short := get_viewport_rect().size.y < 640.0
+	_later.visible = not short
+	if short:
+		_perk_text.custom_minimum_size.y = 24
+
 func _ultimate() -> Control:
 	var sheet := LobbyKit.paper(Color("ffe39a"), 8)
-	var line := LobbyKit.row(12)
-	sheet.add_child(line)
-	if not LobbyKit.large():      # the words need the room
-		line.add_child(LobbyKit.centered(keycap("R")))
-	var words := LobbyKit.column(0)
-	LobbyKit.grow(words)
-	line.add_child(words)
-	_ult_name = LobbyKit.title("", 20)
+	var stack := LobbyKit.column(6)
+	sheet.add_child(stack)
+	stack.add_child(_ults)
 	_ult_text = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL))
-	words.add_child(_ult_name)
-	words.add_child(_ult_text)
+	_ult_text.add_theme_constant_override("line_spacing", -3)
+	_ult_text.custom_minimum_size.y = 38
+	stack.add_child(_ult_text)
 	return sheet
+
+func _show_ultimates() -> void:
+	LobbyKit.clear(_ults)
+	for id in GameData.classes()[cls].ultimates:
+		var b := LobbyKit.button("", UiKit.SAND, UiKit.SMALL)
+		b.custom_minimum_size = Vector2(80, LobbyKit.tap(56))
+		LobbyKit.grow(b)
+		var line := LobbyKit.row(6)
+		line.add_child(LobbyKit.centered(IconView.new("ultimate", id, 42)))
+		var name := LobbyKit.wrapped(LobbyKit.title(GameData.ultimate(id).name, UiKit.SMALL))
+		name.add_theme_constant_override("line_spacing", -4)
+		name.max_lines_visible = 2
+		name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		line.add_child(name)
+		LobbyKit.fill(b, line, Vector4(7, 2, 4, 8))
+		b.set_meta("ult", id)
+		for told: Signal in [b.pressed, b.mouse_entered, b.focus_entered]:
+			told.connect(_tell_ult.bind(id))
+		_ults.add_child(b)
+	_tell_ult(cls)
+
+func _tell_ult(id: String) -> void:
+	for b: Button in _ults.get_children():
+		LobbyKit.recolor(b, UiKit.GOLD if b.get_meta("ult") == id else UiKit.SAND)
+	_ult_text.text = GameData.ultimate(id).text
 
 ## Six names; the one you point at, press or focus is explained below them.
 func _perk_sheet() -> Control:
@@ -84,7 +121,6 @@ func _perk_sheet() -> Control:
 	for i in 6:
 		var b := LobbyKit.button("", UiKit.SAND, UiKit.SMALL)
 		b.custom_minimum_size.y = LobbyKit.tap(56)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD      # some names are long in Portuguese
 		LobbyKit.grow(b)
 		for told in [b.pressed, b.mouse_entered, b.focus_entered]:
 			told.connect(_tell_perk.bind(i))
@@ -93,6 +129,11 @@ func _perk_sheet() -> Control:
 	_perk_text = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL if LobbyKit.large() else UiKit.BODY))
 	_perk_text.custom_minimum_size.y = 46
 	stack.add_child(_perk_text)
+	_later.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_later.alignment = BoxContainer.ALIGNMENT_END
+	_later.add_child(LobbyKit.title("Class paths to choose at level 10, 20 and 30", UiKit.BODY))
+	_later.add_child(_paths)
+	stack.add_child(_later)
 	return sheet
 
 func _tell_perk(at: int) -> void:
@@ -100,16 +141,6 @@ func _tell_perk(at: int) -> void:
 	for i in _perks.size():
 		LobbyKit.recolor(_perks[i], UiKit.GOLD if i == at else UiKit.SAND)
 	_perk_text.text = GameData.classes()[cls].perks.values()[at].text
-
-static func keycap(letter: String) -> Control:
-	var cap := PanelContainer.new()
-	cap.add_theme_stylebox_override("panel", UiKit.block(Color.WHITE, 11, 4, 9))
-	cap.custom_minimum_size = Vector2(48, 50)
-	var l := LobbyKit.as_is(LobbyKit.title(letter, 25))
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cap.add_child(l)
-	cap.visible = not InputMode.is_touch()
-	return cap
 
 func first_focus() -> Control: return _tabs[cls]
 
@@ -125,9 +156,30 @@ func show_class(id: String) -> void:
 	_name.text = kind.name
 	_text.text = kind.text
 	_likes.text = LobbyKit.t("%s hit 10%% harder in these hands.") % LobbyKit.t(WEAPONS[kind.favorite])
-	_ult_name.text = LobbyKit.t("Ultimate: %s") % LobbyKit.t(kind.ultimates.values()[0].name)
-	_ult_text.text = kind.ultimates.values()[0].text
+	LobbyKit.clear(_deals)
+	_deals.add_child(LobbyKit.centered(IconView.new("stat", kind.damage, 26)))
+	_deals.add_child(LobbyKit.centered(LobbyKit.title("Magic damage" if kind.damage == "magic" else "Physical damage", UiKit.BODY)))
+	_show_ultimates()
+	LobbyKit.clear(_paths)
+	for step in kind.specs.values():
+		if _paths.get_child_count() > 0:
+			_paths.add_child(LobbyKit.space())
+		for path in step:
+			var icon := IconView.new("path", path, 56)
+			icon.tooltip_text = step[path].name
+			icon.mouse_filter = Control.MOUSE_FILTER_PASS
+			_paths.add_child(icon)
 	var perks: Array = kind.perks.values()
 	for i in _perks.size():
-		_perks[i].text = perks[i].name
+		LobbyKit.clear(_perks[i])
+		var line := LobbyKit.row(6)
+		if not LobbyKit.large():
+			line.add_child(LobbyKit.centered(IconView.new("perk", kind.perks.keys()[i], 38)))
+		var name := LobbyKit.wrapped(LobbyKit.title(perks[i].name, UiKit.SMALL))      # some are long in Portuguese
+		name.add_theme_constant_override("line_spacing", -4)
+		name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		if LobbyKit.large():
+			name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line.add_child(name)
+		LobbyKit.fill(_perks[i], line, Vector4(8, 2, 5, 8))
 	_tell_perk(0)
