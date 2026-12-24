@@ -146,24 +146,17 @@ func _note_won(victory: bool) -> void:
 
 # --- On this PC alone ------------------------------------------------------------------------------------------
 
-## A page of the book, over a menu or the lobby. `hide` vanishes meanwhile and comes back.
-static func show_page(on_what: Node, page: String, hide: Array, how := "full") -> void:
+## A film over a menu or the lobby. `hide` vanishes meanwhile and comes back. `make` gets an empty place for
+## its things, starts the film and returns it. False if the screen went away in the middle of it.
+static func alone(on_what: Node, hide: Array, make: Callable) -> bool:
 	var was := hide.map(func(node): return [node, node.visible, node.process_mode])
 	for node in hide:
 		node.visible = false
 		node.process_mode = Node.PROCESS_MODE_DISABLED
-	var set_: Node3D
-	var film: Cinema
-	if page in ["opening", "cliffhanger"]:
-		set_ = StoryShop.new(page)
-		on_what.add_child(set_)
-		film = set_.play(on_what, how)
-	else:
-		set_ = Node3D.new()
-		on_what.add_child(set_)
-		film = _on_island(on_what, set_, page, how)
-	film.hold = HOLD if page != "opening" else 0.0
-	film.hint = "Hold to skip" if film.hold > 0.0 else "Press to skip"
+	var set_ := Node3D.new()
+	on_what.add_child(set_)
+	var film: Cinema = make.call(set_)
+	film.waits = true
 	await film.done
 	if is_instance_valid(set_):
 		set_.queue_free()
@@ -172,8 +165,22 @@ static func show_page(on_what: Node, page: String, hide: Array, how := "full") -
 			one[0].visible = one[1]
 			one[0].process_mode = one[2]
 	await Engine.get_main_loop().process_frame
-	if is_instance_valid(on_what) and on_what.is_inside_tree():
-		Profile.saw_scene(page)      # not if the screen went away in the middle of it
+	return is_instance_valid(on_what) and on_what.is_inside_tree()
+
+## A page of the book.
+static func show_page(on_what: Node, page: String, hide: Array, how := "full") -> void:
+	var there := await alone(on_what, hide, func(set_: Node3D) -> Cinema:
+		var film: Cinema
+		if page in ["opening", "cliffhanger"]:
+			var shop := StoryShop.new(page)
+			set_.add_child(shop)
+			film = shop.play(on_what, how)
+		else:
+			film = _on_island(on_what, set_, page, how)
+		film.hold = HOLD      # also in the opening: a stray click would lose it for good
+		return film)
+	if there:
+		Profile.saw_scene(page)
 
 ## The opening or the cliffhanger when its time has come. With scenes off it only goes into the book.
 static func tell(on_what: Node, page: String, hide: Array) -> void:

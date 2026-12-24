@@ -609,6 +609,7 @@ func bent(pos: Vector3) -> Vector3:
 	return pos - Vector3.UP * Toy.drop(pos, camera._focus)
 
 func on_event(kind: String, d: Array) -> void:
+	Diary.heard(kind, d)
 	if kind.begins_with("twist_"):
 		if twist: twist.on_event(kind, d)
 		return

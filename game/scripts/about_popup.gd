@@ -6,6 +6,8 @@ const PAGE := "https://github.com/kaguya-dev/pocket-realms"
 const MAKER := "kaguya-dev"
 const TABS := [["about", "About"], ["news", "What's new"], ["thanks", "Thanks"], ["licences", "Licences"]]
 const NEWS := "res://assets/CHANGELOG.txt"      ## a copy of CHANGELOG.md, made by tools/export
+signal trailer_asked                             ## only the title screen has room to show it
+
 const VERSIONS := 2                             ## how many of them are shown
 ## What is in the game, who made it, under which licence, and where that is written down.
 const WORKS := [
@@ -143,6 +145,13 @@ static func news() -> Array:
 	return out
 
 func _add_news() -> void:
+	if trailer_asked.has_connections() and not UpdateFilm.news().is_empty():
+		var show_ := LobbyKit.SignedButton.new("star", "Watch the trailer")
+		show_.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		show_.pressed.connect(func():
+			close()
+			trailer_asked.emit())
+		_page.add_child(show_)
 	for line in news():
 		match line[0]:
 			"version": _page.add_child(LobbyKit.wrapped(LobbyKit.title(line[1], 26)))
