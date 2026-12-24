@@ -24,6 +24,8 @@ const MOODS := {
 
 var mission: Mission
 var world: Node
+## Host: what comes after the defeat. The story may put a scene of its own before the results.
+var finish := func() -> void: world.host_finish(true)
 
 var _film: Cinema
 var _shown := -1              ## number of the last film this PC heard of
@@ -88,19 +90,25 @@ func host_tick(delta: float) -> void:
 	film.left -= delta if film.kind == "entrance" else delta / _slow
 	if film.kind == "defeat":
 		if film.left <= 0.0:
-			world.host_finish(true)
+			_host_finish()
 		return
 	var boss: Enemy = world.enemies.get(int(mission.state.boss))
 	if _called and (boss == null or boss.is_dead() or not boss.get("_safe")):
 		mission.state.film = {}
 		mission._send()
 
+## Everybody stays safe until the results.
+func _host_finish() -> void:
+	mission.state.film.left = INF
+	mission.state.film.over = true
+	finish.call()
+
 ## The host has seen enough, so everybody has. The boss still needs its feet on the ground.
 func host_skip() -> void:
 	if not Net.is_host() or not holding() or mission.state.film.over:
 		return
 	if mission.state.film.kind == "defeat":
-		world.host_finish(true)
+		_host_finish()
 		return
 	if not _called:
 		_host_call(true)

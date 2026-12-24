@@ -33,7 +33,7 @@ func _one(where: String, boss: String) -> void:
 	Net.start_mission(1, where)
 	while Net.world == null or not Net.world.local_player():
 		await get_tree().process_frame
-	await wait(1.8)
+	await wait(4.2)
 	var world := Net.world
 	var m: Mission = world.mission
 	for i in party - 1:
