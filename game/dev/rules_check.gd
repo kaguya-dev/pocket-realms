@@ -361,6 +361,7 @@ func _party_size() -> void:
 func _as(cls: String, talents := {}) -> Dictionary:
 	var s: Dictionary = w.sheets[1]
 	s["class"] = cls
+	s.ult_id = cls
 	s.talents = talents
 	s.perk = {}
 	s.ult = 1.0
