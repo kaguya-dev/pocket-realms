@@ -485,6 +485,16 @@ func explain(id: String) -> void:
 	var action := "belt_%d" % (GameData.BELT.find(id) + 1)
 	toast("%s%s: %s" % [tr(kind.name), "" if InputMode.is_touch() else " (%s)" % HudKeycap.label(action), tr(kind.text)], 7.0)
 
+## Says what happened the first three times. After that the glint and the note are enough.
+func close_call(at: Vector3) -> void:
+	var known: Array = Settings.get_value("learned")
+	var times := known.filter(func(k): return k.begins_with("close_call_")).size()
+	if times < 3:
+		Settings.set_value("learned", known + ["close_call_%d" % times])
+		Fx.pop_text(world, at, "Close call!", UiKit.CREAM, 72)
+	if times == 0:
+		toast("Close call! You hit 20% harder for two seconds.", 6.0)
+
 func show_last_words(words: String, who: String) -> void:
 	if not _results:
 		_frame.add_child(HudWords.new(words, who))

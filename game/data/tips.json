@@ -1,6 +1,8 @@
 [
 	{"text": "You can roll right through a blow. Nobody knows why. Roll with {dodge}.", "for": "keys"},
 	{"text": "You can roll right through a blow. Nobody knows why.", "for": "touch"},
+	{"text": "Roll away in the very last moment and it is a close call: you hit 20% harder for two seconds."},
+	{"text": "From the fourth roll in a row on, rolls get short. Take a breath, or have a close call."},
 	{"text": "Orange numbers mean: it hates that kind of damage. Grey ones mean: it hardly noticed."},
 	{"text": "Red on the floor is about to hurt. When it turns yellow, you should already be gone."},
 	{"text": "Two friends, two gadgets, one spot: some of them mix. Try Whirl and Bomb."},

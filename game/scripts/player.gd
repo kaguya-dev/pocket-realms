@@ -9,6 +9,8 @@ const ACCEL := 60.0
 const DODGE_SPEED := 15.0
 const DODGE_TIME := 0.3
 const DODGE_COOLDOWN := 0.8
+const LONG_ROLLS := 3        ## in a row; any after these take you no further than walking would
+const ROW_PAUSE := 1.3       ## seconds between the starts of two rolls that end a row
 const GRAVITY := 30.0
 const FALL_LIMIT := -9.0
 const SEND_RATE := 1.0 / 30.0
@@ -51,6 +53,10 @@ var touch_aim := Callable()          ## asked for a direction when a finger pres
 var _interp := Interp.new()
 var _dodge_time := 0.0
 var _dodge_dir := Vector3.FORWARD
+var _dodge_speed := DODGE_SPEED
+var roll_row := 0            ## rolls in a row, this one included. A close call clears it
+var _since_roll := INF
+var _dots: RollDots
 var _attack_time := 0.0
 var _attack_buffered := false
 var _goes_on := false        ## with the setting "attack_mode" on "tap": attacking until the next press
@@ -337,11 +343,13 @@ func _physics_process(delta: float) -> void:
 	_attack_time = maxf(_attack_time - delta, 0.0)
 	_combo_window = maxf(_combo_window - delta, 0.0)
 	_dodge_time = maxf(_dodge_time - delta, 0.0)
+	_since_roll += delta
 	_lunge = _lunge.move_toward(Vector3.ZERO, 40.0 * delta)
 
 	if can_act and Input.is_action_just_pressed("dodge") and _leap_time <= 0.0 and dodge_cooldown <= 0.0 and is_on_floor():
 		dodge_cooldown = DODGE_COOLDOWN * dodge_part()
 		_dodge_time = DODGE_TIME
+		_count_roll(wish)
 		_dodge_dir = wish.normalized() if wish.length() > 0.1 else visual.basis.z
 		visual.rotation.y = atan2(_dodge_dir.x, _dodge_dir.z)
 		_attack_time = 0.0      # a dodge cancels an attack
@@ -361,7 +369,7 @@ func _physics_process(delta: float) -> void:
 
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	if _dodge_time > 0.0:
-		flat = _dodge_dir * DODGE_SPEED
+		flat = _dodge_dir * _dodge_speed
 	elif _leap_time > 0.0:
 		flat = _leap
 	elif is_down():
@@ -408,6 +416,23 @@ func _physics_process(delta: float) -> void:
 	if _send_timer >= SEND_RATE:
 		_send_timer = fmod(_send_timer, SEND_RATE)
 		Net.submit_state.rpc_id(1, global_position, visual.rotation.y, state)
+
+## Rolling is never refused and protects as always. Only the way it carries you gets shorter, so it can't replace walking.
+func _count_roll(wish: Vector3) -> void:
+	roll_row = roll_row + 1 if _since_roll < ROW_PAUSE else 1
+	_since_roll = 0.0
+	var pace := top_speed() * Weather.value("heroes") * Weather.push(wish) * LibraryBlot.pace(global_position)
+	_dodge_speed = DODGE_SPEED if roll_row <= LONG_ROLLS else minf(pace, DODGE_SPEED)
+	if _dots == null:
+		_dots = RollDots.new()
+		add_child(_dots)
+	_dots.show_row(roll_row)
+	Diary.write("roll", [roll_row])
+
+func clear_rolls() -> void:
+	roll_row = 0
+	if _dots:
+		_dots.visible = false
 
 ## Whether the attack button counts as held, see Charge. For hands that can't hold a button, one press
 ## starts and the next one lets go.
