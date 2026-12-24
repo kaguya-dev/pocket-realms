@@ -119,6 +119,7 @@ func burst(pos: Vector3, splash: float) -> void:
 		Fx.dust(_world, pos, Color("fff0d2"), 16, 0.6)
 		if _look == "bomb":
 			Sound.play("explode", pos)
+			_world.mission.eggs.bang(pos)
 			_world.camera.shake(0.2)
 	else:
 		Fx.dust(_world, pos, color, 5, 0.2)

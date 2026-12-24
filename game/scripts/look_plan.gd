@@ -25,7 +25,8 @@ const GEAR := {
 	"ruler_greatsword": ["f0c766", "f5cf6a", "ffd86c", "ffe27c"],
 	"letter_openers": ["a9b3bd", "a8d0b8", "a5c6ee", "f3c79a"],
 	"spark_wand": ["a5623c", "8a6fd0", "4a86e0", "e0568c"],
-	"crayon_staff": ["ff8a5c", "5fcf7a", "4fa8ff", "ff5fae"]}
+	"crayon_staff": ["ff8a5c", "5fcf7a", "4fa8ff", "ff5fae"],
+	"market_leek": ["ff6b52", "4fa8ff", "a35fe6", "ffc53d"]}
 const WRAP := {"squire_blade": "2f4f9e", "crate_cleaver": "8a3f3a", "ruler_greatsword": "3a78d6", "spark_wand": "f3c04a", "crayon_staff": "6a4fb0"}
 ## Plain cord, polished tin, gold, then amber gold. The alpha is how much of it gleams.
 const TRIM := [Color(0.80, 0.64, 0.45, 0.55), Color(0.89, 0.93, 0.97, 1.0), Color(1.0, 0.79, 0.22, 1.0), Color(1.0, 0.70, 0.26, 1.0)]

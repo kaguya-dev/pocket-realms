@@ -102,9 +102,11 @@ func _ink(picture: Texture2D) -> SubViewport:
 ## Fits a model into the frame, so short and long things end up about as big.
 func _place(view: SubViewport, model: String, id: String, turn: float, at: Vector3, fit: float) -> void:
 	var tilt := Node3D.new()
-	var thing: Node3D = Toy.scene("res://assets/items/%s.gltf" % model).instantiate()
+	var file := "res://assets/items/%s.gltf" % model
+	var sculpted := not ResourceLoader.exists(file)
+	var thing: Node3D = _sculpted(id) if sculpted else Toy.scene(file).instantiate()
 	tilt.add_child(thing)
-	var mesh: MeshInstance3D = tilt.find_children("*", "MeshInstance3D", true, false)[0]
+	var mesh: MeshInstance3D = thing if sculpted else tilt.find_children("*", "MeshInstance3D", true, false)[0]
 	var box := mesh.get_aabb()
 	var zoom := fit * 2.0 / maxf(box.size.y + maxf(box.size.x - 0.4, 0.0) * 0.7, 1.0)
 	thing.position = -box.get_center()
@@ -112,4 +114,13 @@ func _place(view: SubViewport, model: String, id: String, turn: float, at: Vecto
 	tilt.position = at
 	tilt.scale = Vector3.ONE * zoom
 	view.add_child(tilt)
-	Toy.paint(tilt, 0.0, 0.0, 0.0, TINTS.get(id, Color.WHITE))
+	if not sculpted:
+		Toy.paint(tilt, 0.0, 0.0, 0.0, TINTS.get(id, Color.WHITE))
+
+## Weapons we made ourselves have no model file, only the parts your toy holds.
+func _sculpted(id: String) -> MeshInstance3D:
+	var plan := LookPlan.weapon({"id": id, "rarity": 0})
+	var node := MeshInstance3D.new()
+	node.mesh = LookParts.mesh(plan.right, {}, false)
+	node.material_override = Toy.look(plan.dyes, 0.0, 0.0)
+	return node

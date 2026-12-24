@@ -1,6 +1,6 @@
 class_name EmoteWheel
 extends Control
-## Nine faces in a circle. Hold the key, point and let go; or tap the key and then click one.
+## Twelve faces in a circle. Hold the key, point and let go; or tap the key and then click one.
 ## Movement stays yours the whole time. It also plays what everybody else shows.
 
 const TAP := 0.24              ## seconds; a shorter press leaves the wheel open
@@ -181,9 +181,9 @@ func _at(at: Vector2) -> int:
 
 # --- Drawing -------------------------------------------------------------------------------
 
-func _badge() -> float: return 38.0 * _fit()
-func _radius() -> float: return 134.0 * _fit()
-func _fit() -> float: return minf(1.2 if InputMode.is_touch() else 1.0, (minf(size.x, size.y) - 24.0) / 390.0)
+func _badge() -> float: return 36.0 * _fit()
+func _radius() -> float: return 162.0 * _fit()
+func _fit() -> float: return minf(1.2 if InputMode.is_touch() else 1.0, (minf(size.x, size.y) - 24.0) / 440.0)
 
 func place(index: int) -> Vector2:
 	return _center + Vector2.from_angle(TAU * index / Emotes.KINDS.size() - PI / 2.0) * _radius()

@@ -21,17 +21,18 @@ var plan: LevelPlan
 ## text, goal, boss, stage, stages and waiting are for the HUD; every PC writes `text` in its own
 ## language from `say`, [format, values...]. `next` = room the party has to beat or reach,
 ## `at` = island to appear on, `fight` = island being fought on or -1, `visited` = islands someone
-## has set foot on, `closed` = gates, `opened`/`locked` = chests, `broken` = crates. `goals`, `spots` and
-## `awards` belong to Goals, CoinSpots and Awards.
+## has set foot on, `closed` = gates, `opened`/`locked` = chests, `broken` = crates. `goals`, `spots`,
+## `awards` and `eggs` belong to Goals, CoinSpots, Awards and Eggs.
 var state := {"text": "", "say": [], "goal": null, "boss": -1, "stage": 0, "stages": LevelPlan.FIGHTS + 1, "next": 1, "at": 0, "fight": -1,
 	"waiting": null, "fallen": false, "visited": [0], "guarded": false,
 	"wave": 0, "waves": 0, "closed": [], "opened": [], "locked": [], "broken": [], "rested": false,
-	"goals": [], "spots": [], "awards": {}}
+	"goals": [], "spots": [], "awards": {}, "eggs": {"done": [], "awake": [], "at": {}, "steps": {}}}
 
 var goals := Goals.new()
 var spots := CoinSpots.new()
 var surprises := Surprises.new()
 var hands := BossHands.new()
+var eggs := Eggs.new()
 var helper: HelperBot          ## the found one, once it was wound up
 
 var _gates: Array[LevelGate] = []
@@ -61,7 +62,7 @@ var _last_acts := {}          ## player id -> when they last swung or used a gad
 func setup(the_world: Node) -> void:
 	world = the_world
 	plan = world.realm.plan
-	for part: Node in [goals, spots, surprises, hands]:
+	for part: Node in [goals, spots, surprises, hands, eggs]:
 		part.set("mission", self)
 		part.set("world", world)
 		add_child(part)
@@ -139,6 +140,7 @@ func host_enemy_died(enemy: Enemy) -> void:
 	_foes.erase(enemy.id)
 	_guards.erase(enemy.id)
 	surprises.host_enemy_died(enemy)
+	eggs.host_enemy_died(enemy)
 	if enemy.id == state.boss:
 		_win()
 
@@ -177,6 +179,7 @@ func on_event(kind: String, data: Array) -> void:
 		"mission_foe_special": _greet_special(data[0], data[1])
 		"mission_words": world.hud.show_last_words(tr(plan.world.last_words[data[0]]), tr(GameData.enemies()[plan.world.boss].name))
 		"mission_piggy", "mission_rain", "mission_present", "mission_gems": surprises.on_event(kind, data)
+		"mission_egg": eggs.on_event(data)
 		"mission_guards": world.hud.toast(tr("The treasure is guarded!"))
 		"mission_pull":
 			if world.players.has(data[0]):
@@ -254,6 +257,8 @@ func _show_state(instant: bool) -> void:
 		if is_instance_valid(_crates[i]):
 			_crates[i].smash(instant)
 	spots.show_state(instant)
+	if instant:
+		eggs.show_state.call_deferred()      # they are placed once the mission stands
 	if state.boss != -1 and not _boss_music:
 		_boss_music = true
 		Sound.music(plan.world.boss_music)
@@ -760,6 +765,7 @@ func _watch_swings() -> void:
 			_smash_near(shot.global_position, 0.9, int(shot._opts.get("owner", 0)))
 
 func _smash_near(pos: Vector3, reach: float, id := 0) -> void:
+	eggs.host_hit(pos, reach, id)
 	for i in _crates.size():
 		if i in state.broken or ((plan.crates[i].pos - pos) * Vector3(1, 0, 1)).length() > reach:
 			continue

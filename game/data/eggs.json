@@ -1,0 +1,69 @@
+{
+	"pages": {
+		"forest": {"short": "Forest", "gems": 3},
+		"haunted": {"short": "Haunted", "gems": 3},
+		"future": {"short": "Neon", "gems": 3},
+		"frozen": {"short": "Frozen", "gems": 3},
+		"desert": {"short": "Desert", "gems": 3},
+		"table": {"short": "Tabletop", "gems": 3},
+		"rest": {"short": "Everywhere", "name": "Found all over the place", "gems": 6}
+	},
+	"stickers": {
+		"f_poster": {"page": "forest", "name": "Round One of Many", "text": "The Great Bonk Tournament. 847 fighters, one small ring.", "hint": "Somebody nailed news to a board near the start."},
+		"f_box": {"page": "forest", "name": "Just a Box", "text": "Boxes never walk. Everybody knows that.", "hint": "One box only stands still while you look at it. Catch it."},
+		"f_spoon": {"page": "forest", "name": "The Chosen Spoon", "text": "Many have pulled. It was waiting for soup.", "hint": "Behind a landmark something shiny sticks in a stump. Stand very still beside it."},
+		"h_tea": {"page": "haunted", "name": "Nice and Toasty", "text": "The room may be burning, but the tea is perfect.", "hint": "Somebody near the start stays very calm about the flames."},
+		"h_biter": {"page": "haunted", "name": "Chest With a Bite", "text": "Treasure outside, teeth inside.", "hint": "One chest licks its lips. Beat it."},
+		"h_tv": {"page": "haunted", "name": "Late Night Show", "text": "Only on after midnight. It dances back.", "hint": "An old television stands behind a landmark. Show it your Dance."},
+		"n_parking": {"page": "future", "name": "Reserved Parking", "text": "Giant robots only. Everybody else gets stepped on.", "hint": "Something enormous parks near the start."},
+		"n_orla": {"page": "future", "name": "Orla Bellows", "text": "Wind her up, and she sings until the spring runs out.", "hint": "A singer waits on a tiny round stage. Step up to it between two fights."},
+		"n_screen": {"page": "future", "name": "Ninety-Nine Percent", "text": "Almost done. It has been almost done since spring.", "hint": "A screen behind a landmark is stuck. Some machines need a good whack. Or five."},
+		"i_noodles": {"page": "frozen", "name": "Noodles at Midnight", "text": "Hot soup in a snowstorm. Best seat in the world.", "hint": "Follow the smell of soup near the start."},
+		"i_mint": {"page": "frozen", "name": "Never Opened", "text": "Worth a fortune, as long as nobody has fun with it.", "hint": "Somebody's treasure is still in its box. Try to open it. Then try again."},
+		"i_fishing": {"page": "frozen", "name": "Gone Fishing", "text": "It was only a boot. But what a boot.", "hint": "There is a hole in the ice behind a landmark. Stand still. Longer. Shh."},
+		"d_beach": {"page": "desert", "name": "The Beach Chapter", "text": "Nothing happens in it. Everybody loved it.", "hint": "Near the start somebody forgot that this beach has no sea."},
+		"d_phone": {"page": "desert", "name": "The Unbreakable Phone", "text": "Phone: fine. Floor: broken.", "hint": "Somebody dug up a very old phone. Hit it. It doesn't mind."},
+		"d_bottle": {"page": "desert", "name": "Post From the Sand", "text": "It says: the lid is on, please send a spoon.", "hint": "Behind a landmark a bottle sticks out of the sand. Roll over it until it is free."},
+		"t_rules": {"page": "table", "name": "The Short Rules", "text": "Only nine hundred pages. The long ones need a cart.", "hint": "The rules lie near the start. All of them."},
+		"t_pawn": {"page": "table", "name": "The Pawn Who Made It", "text": "One square at a time, all the way across. Look at that hat!", "hint": "A small pawn stands at the end of its road. Clap for it."},
+		"t_piece": {"page": "table", "name": "The Last Piece", "text": "Missing for years. It was under the rug all along.", "hint": "Behind a landmark there is a bump under a rug. Roll over it."},
+		"r_die": {"page": "rest", "name": "Twenty Opinions", "text": "Twenty sides, and it always lands on the wrong one.", "hint": "Now and then a big die lies about. Bump into it."},
+		"r_walk": {"page": "rest", "name": "Didn't Even Look", "text": "Something went bang back there. Probably nothing.", "hint": "Throw a Firecracker, turn around and walk away. Don't look back."},
+		"r_power": {"page": "rest", "name": "Fully Wound", "text": "First the hair goes up. Then the pebbles.", "hint": "Gather all your strength with an emote, to the very end."},
+		"r_ribbon": {"page": "rest", "name": "Ribbons Everywhere", "text": "Nobody ever interrupts this part. Good manners.", "hint": "One emote needs an awful lot of ribbon. Finish it."},
+		"r_toast": {"page": "rest", "name": "Late Again", "text": "Breakfast runs faster than you do.", "hint": "On a mission, show the emote with the toast and start running."},
+		"r_title": {"page": "rest", "name": "Two Full Turns", "text": "Even the title screen has a spring.", "hint": "Wind up the title screen: right, down, left, up, and all of it again. Or draw two circles."},
+		"r_cat": {"page": "rest", "name": "Gravity Still Works", "text": "The cat will check again tomorrow.", "hint": "Watch the shelf in the workshop for a while."},
+		"r_duck": {"page": "rest", "name": "The Good Listener", "text": "Explain your problem slowly. It has heard worse.", "hint": "Somebody yellow in the workshop is happy to listen."},
+		"r_leek": {"page": "rest", "name": "Fresh From the Market", "text": "Mild taste, hard hit.", "hint": "One weapon belongs in a soup. Find it."},
+		"r_towel": {"page": "rest", "name": "Packed and Ready", "text": "Dry, warm, and good for waving at people.", "hint": "One charm is soft, square and very useful on a trip."}
+	},
+	"worlds": {
+		"forest": [
+			{"id": "f_poster", "kind": "poster", "where": "path", "on": [0, 1], "needs": "near", "reach": 3.4, "size": 0.9},
+			{"id": "f_box", "kind": "box", "where": "open", "on": [2, 3, 1, 4], "needs": "touch", "reach": 1.5, "size": 0.0},
+			{"id": "f_spoon", "kind": "spoon", "where": "behind", "on": [4, 3, 2, 1], "needs": "wait", "many": 3, "reach": 2.0, "size": 0.7}],
+		"haunted": [
+			{"id": "h_tea", "kind": "tea", "where": "path", "on": [0, 1], "needs": "near", "reach": 3.4, "size": 1.1},
+			{"id": "h_biter", "kind": "biter", "where": "open", "on": [2, 3, 1, 4], "needs": "touch", "reach": 2.1, "size": 0.8, "beat": "mimic"},
+			{"id": "h_tv", "kind": "tv", "where": "behind", "on": [3, 4, 2, 1], "needs": "emote", "emote": "dance", "reach": 4.0, "size": 0.8}],
+		"future": [
+			{"id": "n_parking", "kind": "parking", "where": "path", "on": [0, 1], "needs": "near", "reach": 3.4, "size": 0.0, "room": 1.5},
+			{"id": "n_orla", "kind": "stage", "where": "open", "on": [2, 1, 3, 4], "needs": "touch", "reach": 2.9, "size": 1.5},
+			{"id": "n_screen", "kind": "screen", "where": "behind", "on": [4, 3, 2, 1], "needs": "hit", "many": 5, "reach": 2.2, "size": 0.7}],
+		"frozen": [
+			{"id": "i_noodles", "kind": "noodles", "where": "path", "on": [0, 1], "needs": "near", "reach": 3.6, "size": 1.2},
+			{"id": "i_mint", "kind": "mint", "where": "open", "on": [2, 3, 1, 4], "needs": "hit", "many": 3, "reach": 2.2, "size": 0.7},
+			{"id": "i_fishing", "kind": "fishing", "where": "behind", "on": [3, 4, 2, 1], "needs": "wait", "many": 6, "reach": 2.0, "size": 0.75}],
+		"desert": [
+			{"id": "d_beach", "kind": "beach", "where": "path", "on": [0, 1], "needs": "near", "reach": 3.6, "size": 1.2},
+			{"id": "d_phone", "kind": "phone", "where": "open", "on": [2, 3, 1, 4], "needs": "hit", "many": 3, "reach": 2.2, "size": 0.7},
+			{"id": "d_bottle", "kind": "bottle", "where": "behind", "on": [4, 3, 2, 1], "needs": "roll", "many": 3, "reach": 1.7, "size": 0.0, "room": 0.7}],
+		"table": [
+			{"id": "t_rules", "kind": "rules", "where": "path", "on": [0, 1], "needs": "near", "reach": 3.4, "size": 1.0},
+			{"id": "t_pawn", "kind": "pawn", "where": "open", "on": [2, 3, 1, 4], "needs": "emote", "emote": "clap", "reach": 4.0, "size": 0.7},
+			{"id": "t_piece", "kind": "piece", "where": "behind", "on": [4, 3, 2, 1], "needs": "roll", "many": 3, "reach": 1.7, "size": 0.0, "room": 0.8}]
+	},
+	"anywhere": [
+		{"id": "r_die", "kind": "die", "where": "open", "on": [1, 2, 3, 4], "needs": "touch", "reach": 1.9, "size": 0.9, "chance": 0.35}]
+}

@@ -292,6 +292,26 @@ func _draw_marble_heart() -> void:
 	_on(_soft([Vector2(-0.6, 0.42), Vector2(0, 0.28), Vector2(0.6, 0.4), Vector2(0.1, 0.48)]), heart, CREAM)
 	_shine(-0.44, -0.42, 0.16)
 
+func _draw_trusty_towel() -> void:
+	for i in 3:      # folded, with fringes
+		_stroke([Vector2(-0.5 + i * 0.5, 0.62), Vector2(-0.5 + i * 0.5, 0.86)], 0.1, CREAM, 0.06)
+	_solid(_box(-0.8, -0.66, 1.6, 1.34, 0.16), Color("5cc7d6"))
+	for y: float in [0.2, 0.42]:
+		_flat(_box(-0.8, y, 1.6, 0.11, 0.01), CREAM)
+	_solid(_box(-0.8, -0.7, 1.6, 0.36, 0.17), Color("8fe0ea"), 0.07, 0.06)
+	_shine(-0.52, -0.54, 0.1)
+
+func _draw_market_leek() -> void:
+	var t := Transform2D(0.62, Vector2.ZERO)
+	for p in [[-0.36, -0.94, 0.0], [0.4, -0.9, 0.0], [0.02, -1.08, 0.06]]:
+		_solid(t * _soft([Vector2(-0.12 + p[2], -0.1), Vector2(p[0] - 0.14, -0.66), Vector2(p[0], p[1]), Vector2(p[0] + 0.12, -0.6), Vector2(0.12, -0.1)]), Color("4fae5a") if p[2] == 0.0 else Color("6fc65f"), 0.07, 0.04)
+	var stalk := t * _box(-0.17, -0.3, 0.34, 1.1, 0.1)
+	_solid(stalk, Color("f4f8e4"))
+	_on(t * _box(-0.3, -0.4, 0.6, 0.4, 0.01), stalk, Color("a9dc8a"))
+	for x: float in [-0.12, 0.0, 0.12]:
+		_stroke([t * Vector2(x, 0.82), t * Vector2(x * 1.6, 0.98)], 0.05, CREAM, 0.04)
+	_solid(t * _box(-0.22, 0.24, 0.44, 0.13, 0.03), CORAL, 0.05, 0.0)
+
 # --- Gadgets --------------------------------------------------------------------------
 
 func _draw_whirl() -> void:

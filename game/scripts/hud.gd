@@ -72,6 +72,7 @@ func setup(the_world: Node) -> void:
 		part.anchor_right = 0.5
 	pause_menu.closed.connect(toggle_pause)
 	root.add_child(pause_menu)
+	_frame.add_child(StickerNote.new(func(): return world.mission.eggs.quiet() and _results == null and not big.unrolled))
 	emotes = EmoteWheel.new(_toy_of, _can_emote, _stands_still)
 	_frame.add_child(emotes)
 	_build_hints()

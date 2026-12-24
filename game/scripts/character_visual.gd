@@ -11,6 +11,7 @@ var waddle := 0.0          ## 0 = still, 1 = full waddle
 var key_speed := 1.0
 var life: LookLife         ## only heroes have one
 var emote: Emotes          ## what it is showing right now, or null
+var head_size := 1.0       ## for things that ride on the head
 
 var _body := Node3D.new()  # squashes and waddles; this node itself only turns
 var _materials: Array[ShaderMaterial] = []
@@ -75,6 +76,7 @@ func setup_hero(loadout: Dictionary, bend := 1.0) -> void:
 	anim.animation_finished.connect(func(_n): _end_one_shot())
 	_skeleton = model.find_child("Skeleton3D", true, false)
 	_tall = LookBody.tall(look)
+	head_size = LookBody.head_size(look)
 	_bend = bend
 	var paint := Toy.look(plan.dyes, bend)
 	paint.set_shader_parameter("glass", plan.glass)
@@ -160,6 +162,8 @@ func _blow(delta: float) -> void:
 	_lean_into((_speed - before) / delta, delta)
 	var step := minf(delta, 0.03)
 	var want := (-_speed * 0.040 + Vector3.UP * (Vector2(_speed.x, _speed.z).length() * 0.012 + _squash * 0.25)).limit_length(0.34)
+	if emote:
+		want.y += emote.updraft
 	_drag_speed += ((want - _drag) * 95.0 - _drag_speed * 10.0) * step
 	var old := _drag
 	_drag += _drag_speed * step
@@ -268,7 +272,7 @@ func loop(animation: String, speed := 1.0) -> void:
 	if _loop == animation:
 		return
 	_loop = animation
-	if animation != "Idle":
+	if animation != "Idle" and not (emote and EggEmotes.runs(emote.id)):
 		stop_emote()
 	if not _busy:
 		_play_loop(speed)

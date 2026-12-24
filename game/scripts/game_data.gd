@@ -96,3 +96,5 @@ static func look_color(palette: String, id: String) -> Color:
 static func looks() -> Dictionary: return _load("looks.json")
 static func helpers() -> Dictionary: return _load("helpers.json")
 static func goals() -> Dictionary: return _load("goals.json")
+static func book() -> Dictionary: return _load("book.json")
+static func eggs() -> Dictionary: return _load("eggs.json")

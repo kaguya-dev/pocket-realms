@@ -14,7 +14,10 @@ const KINDS := {
 	"laugh": ["Laugh", 3.8, "laugh", "drop", 0.34, "Idle"],
 	"cry": ["Cry", 4.6, "cry", "tear", 0.11, "Idle"],
 	"angry": ["Angry", 3.8, "angry", "steam", 0.17, "Idle"],
-	"sleep": ["Sleep", 9.0, "asleep", "zzz", 0.85, "Sit_Floor_Idle"]}
+	"sleep": ["Sleep", 9.0, "asleep", "zzz", 0.85, "Sit_Floor_Idle"],
+	"power": ["Full Wind", 5.4, "effort", "", 0.1, "Idle"],      # these three: see EggEmotes
+	"ribbons": ["Ribbons", 4.8, "joy", "star", 0.34, "Idle"],
+	"toast": ["Late Again", 7.0, "worried", "", 1.0, "Idle"]}
 const WAIT := 0.6               ## seconds between two emotes of one player
 const PAINTS := [Color("ff7eb0"), Color("ffc53d"), Color("2bb8ae"), Color("6fc3ff")]
 
@@ -24,6 +27,9 @@ var below := "Idle"             ## the animation the pose is added to
 var lift := 0.0                 ## how high the whole toy is off the ground
 var turn := Vector3.ZERO        ## and how it leans and spins
 var over := false
+var extras: Node3D             ## things that came with it, see EggEmotes
+var updraft := 0.0             ## lifts hair and cloth
+var ran := 0.0                 ## seconds it was carried about
 
 var _time := 0.0
 var _long := 1.0
@@ -40,6 +46,10 @@ func _init(which: String) -> void:
 	face = kind[2]
 	below = kind[5]
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(extras):
+		extras.queue_free()
+
 static func ids() -> Array: return KINDS.keys()
 
 static func title(which: String) -> String: return KINDS[which][0]
@@ -52,7 +62,7 @@ func ending() -> bool: return _time >= _long
 func step(visual: CharacterVisual, delta: float) -> bool:
 	_time += delta
 	# Somebody who keeps walking isn't dancing, whatever order the messages came in.
-	_walked = _walked + delta if visual.waddle > 0.5 else 0.0
+	_walked = _walked + delta if visual.waddle > 0.5 and not EggEmotes.runs(id) else 0.0
 	if _walked > 0.25:
 		stop()
 	_weight = move_toward(_weight, 0.0 if ending() else 1.0, delta * (9.0 if ending() else 5.0))
@@ -78,6 +88,8 @@ func step(visual: CharacterVisual, delta: float) -> bool:
 			lift = maxf(sin(_time * TAU / 1.2), 0.0) * 0.03
 		"wave":
 			turn.z = 0.06
+	EggEmotes.move(self, visual, delta)
+	updraft *= _weight
 	lift *= _weight
 	turn *= _weight
 	_next -= delta
@@ -105,6 +117,7 @@ func pose(life: LookLife) -> void:
 func _strike(life: LookLife) -> void:
 	var w := smoothstep(0.0, 1.0, _weight)
 	var t := _time
+	EggEmotes.strike(self, life, w)
 	match id:
 		"dance":
 			var beat := sin(t * 3.3)

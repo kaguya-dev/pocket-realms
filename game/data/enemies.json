@@ -146,5 +146,6 @@
     },
     "resist": "",
     "weak": ""
-  }
+  },
+  "mimic": {"name": "Snapper Chest", "scene": "res://assets/enemies/Skeleton_Minion.glb", "hp": 120, "damage": 13, "speed": 4.0, "knockback": 0.4, "gold": [30, 45], "xp": 26, "sure_items": 1, "consumable_chance": 0.6, "script": "res://scripts/mimic.gd", "own_size": true, "look": {"size": 1.05, "key": "ffc53d", "cloth": "a9603a"}, "resist": "phys", "weak": "magic"}
 }

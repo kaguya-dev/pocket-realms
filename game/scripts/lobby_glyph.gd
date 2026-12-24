@@ -120,6 +120,18 @@ static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void
 		"hammer":
 			line.call([[5, 21], [13, 10]], 4.0)
 			shape.call([[8, 5], [13, 1.5], [21.5, 8.5], [17, 13.5]])
+		"album":
+			shape.call([[3, 3], [21, 3], [21, 21], [3, 21]])
+			var hole: Color = UiKit.SAND if tint.v < 0.5 else UiKit.INK
+			var points := []
+			for i in 10:
+				var r := 6.6 if i % 2 == 0 else 3.0
+				points.append([13.0 + sin(TAU * i / 10.0) * r, 12.4 - cos(TAU * i / 10.0) * r])
+			shape.call(points, hole)
+			line.call([[6, 5], [6, 19]], 1.6)
+		"book":
+			shape.call([[11, 6], [7, 3.5], [2, 4.5], [2, 19.5], [7, 18.5], [11, 21]])
+			shape.call([[13, 6], [17, 3.5], [22, 4.5], [22, 19.5], [17, 18.5], [13, 21]])
 		"key":
 			on.draw_arc(at.call(6.5, 8), 4.2 * unit, 0, TAU, 24, tint, 3.4 * unit, true)
 			on.draw_arc(at.call(17.5, 8), 4.2 * unit, 0, TAU, 24, tint, 3.4 * unit, true)

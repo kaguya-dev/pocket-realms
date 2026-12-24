@@ -809,8 +809,31 @@ def music_boss():
     return m, -32.5
 
 
+def ooh(f, hold):
+    """A small voice that sings with its mouth nearly shut."""
+    return held(f, hold * 0.94, (1, 0.18, 0.05), 0.07, 0.16, 0.0035)
+
+
+def music_orla():
+    """Orla's song, 34 s in C: she sings it once, softly, over her own music box, and lets it rest."""
+    m = Tune(84, 4, 12)
+    chords = "C Em F C  Dm C G G  C G F C".split()
+    song = """E4:1.5 G4:.5 C5:2 | B4:1 G4:1 A4:2 | F4:1.5 A4:.5 G4:2 | E4:3 r:1 | D4:1 E4:1 F4:1 A4:1 | G4:2 E4:2 |
+        D4:1.5 F4:.5 E4:1 D4:1 | D4:3 r:1 | E4:1.5 G4:.5 C5:2 | D5:1 B4:1 C5:2 | A4:1 F4:1 E4:1 D4:1 | C4:3 r:1"""
+    m.line(0, song, ooh, 0.34, 0.0, lead=True)
+    for bar, name in enumerate(chords):
+        tones = voicing(name, 55)
+        m.note(bar * 4, bass, root_of(name, 40), 0.28, 0, 3.0, 0.1)
+        for beat, k in ((0, 0), (1, 1), (2, 2), (3, 1)):
+            m.note(bar * 4 + beat + 0.5, music_box, tones[k] + 12, 0.07, 0.3 if beat % 2 else -0.3)
+        if bar >= 4:
+            for p in tones:
+                m.note(bar * 4, pad, p, 0.04, -0.15, 3.6, 0.3)
+    return m, -36
+
+
 MUSIC = {"menu": music_menu, "forest": music_forest, "haunted": music_haunted, "future": music_future, "desert": music_desert, "boss": music_boss,
-         "frozen": music_frozen, "frozen_boss": music_frozen_boss}
+         "frozen": music_frozen, "frozen_boss": music_frozen_boss, "orla": music_orla}
 
 
 # --- Levels and files ----------------------------------------------------------------
@@ -985,9 +1008,9 @@ def check_music(name, x, fail):
     pitch = 69 + 12 * np.log2(freqs[use] / 440)
     share = np.bincount(np.round(pitch).astype(int) % 12, spec[use], 12)
     scale = {"menu": "CDEFGAB", "forest": "GABCDE", "haunted": "ABCDEFG", "future": "DEGAB", "desert": "DEFGABC", "boss": "EGABCD",
-             "frozen": "EGABCD", "frozen_boss": "EGABCD"}[name]
+             "frozen": "EGABCD", "frozen_boss": "EGABCD", "orla": "CDEFGAB"}[name]
     # The others have F#, and the desert has both.
-    inside = [NAMES[n] for n in scale] + ([] if name in ("menu", "haunted") else [6])
+    inside = [NAMES[n] for n in scale] + ([] if name in ("menu", "haunted", "orla") else [6])
     print(f"    {share[inside].sum() / share.sum() * 100:.1f} % of the energy is in key")
     if share[inside].sum() / share.sum() < 0.9: fail("out of key")
     # Rough check that sections differ and nothing drops out.
