@@ -25,7 +25,7 @@ static func world(the_world: Node) -> void:
 		the_world.hud.process_mode = Node.PROCESS_MODE_DISABLED
 	if "anim" in parts:
 		var tree := the_world.get_tree()
-		if not tree.node_added.is_connected(_still):
+		if not tree.node_added.is_connected(_soon):
 			tree.node_added.connect(_soon)
 		for node in the_world.find_children("*", "", true, false):
 			_still(node)
