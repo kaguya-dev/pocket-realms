@@ -30,6 +30,7 @@ func _ready() -> void:
 	w.mission.set_process(false)
 	_messages()
 	_party_size()
+	_mastery()
 	_types()
 	await _combat()
 	await _ultimates()
@@ -229,6 +230,25 @@ func _growing() -> void:
 	Profile.data.builds[Profile.data.build].talents = {}
 
 ## Two types of damage, and enemies that keep up.
+## Golden Toys and team combos.
+func _mastery() -> void:
+	var hero: Dictionary = Profile.fresh("maker")
+	ok(not Mastery.is_golden(hero), "a new toy is not golden")
+	ok(Mastery.note(hero, {"healed": 9000.0, "ults": 80.0, "combos": 12.0}, false, "forest", 0).size() == 2, "feats finish when their count is reached")
+	Mastery.note(hero, {"combos": 18.0}, false, "forest", 0)
+	hero.level = 20
+	for id in GameData.WORLDS:
+		Mastery.note(hero, {"downs": 1.0}, true, id, GameData.DIFFICULTIES.size() - 1)
+	ok(not Mastery.is_golden(hero), "falling spoils the spotless feat")
+	ok(Mastery.note(hero, {}, true, "forest", GameData.DIFFICULTIES.size() - 1).size() == 1 and Mastery.is_golden(hero), "the last feat turns the toy gold")
+	for cls in GameData.classes():
+		ok(Mastery.list(cls).size() == 6, "%s has six feats" % cls)
+	ok(Mastery.clean({"worlds": ["mars", "forest"], "wall": NAN, "saver": "x", "ghost": 3}) == {"worlds": ["forest"], "ghost": 3.0}, "broken feats are cleaned")
+	ok(Combos._find("bomb", "whirl") == "fire_whirl" and Combos._find("phys", "phys") == "", "combo recipes work both ways round")
+	for id in Combos.recipes():
+		for part in Combos.recipes()[id].of:
+			ok(part in ["guard", "phys", "magic"] or GameData.abilities().has(part), "%s is made of things that exist" % id)
+
 func _types() -> void:
 	var plain := func(cls: String, weapon: String, more := {}): return Stats.compute(Loadout.clean({"class": cls, "level": 30, "equip": {"weapon": {"id": weapon, "level": 1}}}.merged(more)))
 	ok(Stats.might(plain.call("guard", "tin_sword"), "phys") > Stats.might(plain.call("guard", "spark_wand"), "magic"), "a class is better with its own type")
@@ -361,6 +381,7 @@ func _party_size() -> void:
 func _as(cls: String, talents := {}) -> Dictionary:
 	var s: Dictionary = w.sheets[1]
 	s["class"] = cls
+	s.ult_id = cls
 	s.talents = talents
 	s.perk = {}
 	s.ult = 1.0

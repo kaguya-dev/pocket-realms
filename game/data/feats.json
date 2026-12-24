@@ -1,0 +1,32 @@
+{
+  "all": [
+    {"id": "grown", "text": "Reach level 20", "how": "level", "goal": 20},
+    {"id": "worlds", "text": "Beat all five worlds on the hardest difficulty", "how": "worlds", "goal": 5},
+    {"id": "spotless", "text": "Win on the hardest difficulty without falling", "how": "win", "hard": true, "never": "downs", "goal": 1}
+  ],
+  "guard": [
+    {"id": "wall", "text": "Take 6000 damage and keep standing", "how": "total", "key": "hurt", "goal": 6000},
+    {"id": "saver", "text": "Wind up 20 fallen friends or helpers", "how": "total", "key": "helped", "goal": 20},
+    {"id": "giants", "text": "Defeat 80 heavy enemies", "how": "total", "key": "heavy_kills", "goal": 80}
+  ],
+  "brawler": [
+    {"id": "crowd", "text": "Defeat 1500 enemies", "how": "total", "key": "kills", "goal": 1500},
+    {"id": "rush", "text": "Defeat 70 enemies in one mission", "how": "once", "key": "kills", "goal": 70},
+    {"id": "sharp", "text": "Land 1000 critical hits", "how": "total", "key": "crits", "goal": 1000}
+  ],
+  "tinker": [
+    {"id": "gadgeteer", "text": "Use 600 gadgets", "how": "total", "key": "gadgets", "goal": 600},
+    {"id": "mixer", "text": "Make 40 team combos", "how": "total", "key": "combos", "goal": 40},
+    {"id": "bang", "text": "Deal 12000 damage in one mission", "how": "once", "key": "damage", "goal": 12000}
+  ],
+  "puppet": [
+    {"id": "ghost", "text": "Dodge 250 attacks", "how": "total", "key": "dodged", "goal": 250},
+    {"id": "sharp", "text": "Land 1200 critical hits", "how": "total", "key": "crits", "goal": 1200},
+    {"id": "untouched", "text": "Win on Tricky or harder after taking less than 60 damage", "how": "win", "difficulty": 2, "under": ["hurt", 60], "goal": 1}
+  ],
+  "maker": [
+    {"id": "nurse", "text": "Heal friends for 8000 health", "how": "total", "key": "healed", "goal": 8000},
+    {"id": "encore", "text": "Use 80 ultimates", "how": "total", "key": "ults", "goal": 80},
+    {"id": "band", "text": "Make 30 team combos", "how": "total", "key": "combos", "goal": 30}
+  ]
+}

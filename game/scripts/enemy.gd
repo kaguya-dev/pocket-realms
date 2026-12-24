@@ -160,6 +160,7 @@ func on_show(what: String, d: Array) -> void:
 
 func host_damage(amount: float, push: Vector3) -> bool:
 	hp = maxf(hp - amount, 0.0)
+	asleep_until = 0.0
 	_flinch(push)
 	if hp <= 0.0:
 		_host_die()
@@ -205,7 +206,7 @@ func _physics_process(delta: float) -> void:
 		gone = _dead_time > _dead_for
 	var drag := 14.0 if is_on_floor() else 2.0
 	var flat := Vector3(velocity.x, 0, velocity.z).move_toward(Vector3.ZERO, drag * delta)
-	if world.now() < maxf(tied_until, asleep_until) and state != State.DEAD:
+	if data.knockback > 0.0 and world.now() < maxf(tied_until, asleep_until) and state != State.DEAD:
 		if not _plan.is_empty():
 			_drop_plan()
 		_show_state(State.STAGGER)

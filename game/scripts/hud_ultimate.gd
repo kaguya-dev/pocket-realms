@@ -4,7 +4,7 @@ extends Control
 ## gold, and breathes slowly until you use it.
 
 const SIZE := 108.0
-var cls := ""
+var cls := ""             ## the ultimate's id
 var _icon: IconView
 var _behind := Control.new()
 var _shade := Control.new()
