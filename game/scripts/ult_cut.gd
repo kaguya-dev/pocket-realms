@@ -71,7 +71,7 @@ static func _photo(host: Node, loadout: Dictionary) -> void:
 	cam.environment = env
 	view.add_child(cam)
 	for i in 3:
-		await host.get_tree().process_frame
+		await (Engine.get_main_loop() as SceneTree).process_frame      # the host may be leaving the tree
 		if not is_instance_valid(view):
 			_faces.erase(hash(loadout))
 			return
