@@ -48,6 +48,7 @@ func _ready() -> void:
 	_build_stall()
 	_build_mirror()
 	add_child(cam)
+	cam.cull_mask = 1 | 2
 	add_child(tic)
 	tic.position = TIC
 	tic.scale = Vector3.ONE * 1.14
@@ -415,7 +416,7 @@ func _build_mirror() -> void:
 	# What the mirror sees: the toy from behind, and the room on this side of the camera.
 	eye.position = HOME + MIRROR + Vector3(1.75, 2.0, -5.6)
 	eye.look_at_from_position(eye.position, HOME + MIRROR + Vector3(-0.62, 1.6, 0.25))
-	eye.cull_mask = 1
+	eye.cull_mask = 1 | 4
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://shaders/shop_mirror.gdshader")
 	paint.set_shader_parameter("picture", _view.get_texture())
@@ -423,10 +424,10 @@ func _build_mirror() -> void:
 	quad.size = Vector2(1.98, 3.44)
 	ShopKit.put(glass, quad, paint, Vector3(0, 0, 0.03))
 	for far in [[Vector3(26, 16, 0.2), Vector3(-6, 5, 17), Color("5f9aa0")], [Vector3(26, 0.5, 0.3), Vector3(-6, 1.2, 16.8), Color("e0a35e")]]:
-		ShopKit.put(corner, ShopKit.box(far[0]), Toy.shared_flat(far[2]), far[1]).layers = 1
+		ShopKit.put(corner, ShopKit.box(far[0]), Toy.shared_flat(far[2]), far[1]).layers = 4        # only for the mirror
 	# The wall and the mirror itself would stand between the eye and the toy.
 	for node: VisualInstance3D in corner.find_children("*", "VisualInstance3D", true, false):
-		if node.global_position.z < -0.6 or glass.is_ancestor_of(node):
+		if node.position.z < -2.0 or glass.is_ancestor_of(node):
 			node.layers = 2
 	# Books for Tic to sit on.
 	for i in 4:

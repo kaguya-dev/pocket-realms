@@ -35,7 +35,6 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_words)
 
