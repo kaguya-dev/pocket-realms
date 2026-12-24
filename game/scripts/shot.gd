@@ -49,7 +49,7 @@ func arm(opts: Dictionary) -> void:
 func _physics_process(delta: float) -> void:
 	_age += delta
 	var t := minf(_age / _life, 1.0)
-	global_position = _from + _dir * _speed * _age
+	global_position = _from + _dir * _speed * (minf(_age, _life) if _lob > 0.0 else _age)      # what is lobbed lands on its mark
 	if _lob > 0.0:
 		global_position.y = lerpf(_from.y, 0.3, t) + sin(t * PI) * _lob
 	_ball.rotation += Vector3(7, 9, 5) * delta

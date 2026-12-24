@@ -304,6 +304,7 @@ func _one_mission(id: String) -> void:
 	await until("a fallen guest who leaves is gone at once", func(): return w.sheets.size() == 1 and w.players.size() == 1, 3.0)
 	guest = await invite("fight again")
 	await until("back in the same party, and still down", func(): return same_view() and view.down)
+	print("they see: ", view, " | here: ", _my_view())
 	w._host_revive(other(), 1.0)
 	await until("until somebody helps", func(): return not view.down)
 	if id == "haunted":

@@ -24,23 +24,31 @@ func _ready() -> void:
 	var difficulty := 0
 	var number := 21
 	var cls := "guard"
+	var level := 0
+	var rarity := -1
 	for arg in OS.get_cmdline_user_args():
 		var value := arg.get_slice("=", 1)
 		if arg.begins_with("--world="): world = value
 		elif arg.begins_with("--difficulty="): difficulty = int(value)
 		elif arg.begins_with("--seed="): number = int(value)
 		elif arg.begins_with("--class="): cls = value
+		elif arg.begins_with("--level="): level = int(value)       # of the toy
+		elif arg.begins_with("--gear="): rarity = int(value)       # 0..3: wears something of this rarity and its own level
 	await get_tree().process_frame
 	get_tree().current_scene = null
 	Engine.max_fps = 0
 	Engine.max_physics_steps_per_frame = 60
 	Profile.data = Profile.fresh(cls)
-	Profile.data.level = 1 + difficulty * 4
+	Profile.data.level = level if level > 0 else 1 + difficulty * 4
+	if rarity >= 0:
+		_dress(cls, Profile.data.level, rarity)
 	Net.host()
 	await get_tree().create_timer(0.3).timeout
 	seed(number)
 	Profile.data.consumables = {"oil_can": 3, "firecracker": 2, "candy": 1, "spare_key": 0}
-	Net.mission = {"seed": number, "difficulty": difficulty, "world": world}
+	Net.mission = {"seed": number, "difficulty": difficulty, "world": world, "modifier": "", "run": 1, "boss": GameData.known_boss(world, Autopilot.boss_id) if Autopilot.boss_id != "" else GameData.world(world).boss,
+		"level": GameData.enemy_level(world, difficulty, Net.party_level())}
+	print("BALANCE toy level %d, enemies level %d, own damage x%.2f, health %d" % [Profile.data.level, Net.mission.level, Stats.might(Stats.compute(Profile.loadout()), Stats.compute(Profile.loadout()).own[0]), Stats.compute(Profile.loadout()).max_hp])
 	Net.phase = "mission"
 	Net._enter_phase()
 	while Net.world == null or Net.world.local_player() == null:
@@ -51,6 +59,24 @@ func _ready() -> void:
 	await _play()
 	_report(world, difficulty)
 	get_tree().quit()
+
+## Middling things of the toy's own level, and its perk points spent from the top down.
+func _dress(cls: String, level: int, rarity: int) -> void:
+	seed(5)
+	var like: String = GameData.classes()[cls].favorite
+	for slot in ["weapon", "armor", "charm", "hat"]:
+		for id: String in GameData.items():
+			var kind: Dictionary = GameData.items()[id]
+			if kind.slot == slot and (slot != "weapon" or kind.moves == like):
+				var item := Loot.make(id, rarity, level)
+				Profile.data.bag.append(item)
+				Profile.build().equip[slot] = item.uid
+				break
+	for perk in Stats.perks(cls):
+		while Profile.talent_points_free() > 0 and Profile.talent(perk) < int(Stats.perks(cls)[perk].max):
+			var had := Profile.talent(perk)
+			Profile.change_talent(perk, 1)
+			if Profile.talent(perk) == had: break
 
 func _play() -> void:
 	var before := ""
