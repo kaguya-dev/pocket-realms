@@ -81,7 +81,13 @@ func _interrupted() -> void:
 			foe.tied_until = world.now() + 3.0
 			await wait(1.4)
 			var toy: Node3D = foe.get("parts").toy if foe.get("parts") else foe.get("_parts").toy
-			clean += int(foe._plan.is_empty() and not foe._ghost and foe.state == Enemy.State.STAGGER and absf(toy.position.y) < 0.4 and get_tree().get_nodes_in_group("foe_things").all(func(n): return n.get_meta("owner") != foe.id))
+			# It stays soft only as long as your own toy stands inside it, see Enemy._update_solid.
+			var inside := me().global_position.distance_to(foe.global_position) <= foe.body_radius + 0.5
+			var left := get_tree().get_nodes_in_group("foe_things").filter(func(n): return n.get_meta("owner") == foe.id).size()
+			var good: bool = foe._plan.is_empty() and not foe._ghost and (foe.collision_layer == 4 or inside) and foe.state == Enemy.State.STAGGER and absf(toy.position.y) < 0.4 and left == 0
+			clean += int(good)
+			if not good:
+				print("      %s try %d: plan %s, ghost %s, layer %d, inside %s, state %d, height %.2f, things left %d" % [kind, again, foe._plan, foe._ghost, foe.collision_layer, inside, foe.state, toy.position.y, left])
 		check(clean == 6, "%s can be tied up in the middle of any move (%d of 6)" % [kind, clean])
 
 func _towers() -> void:
