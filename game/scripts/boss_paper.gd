@@ -92,13 +92,14 @@ static func floor_paint() -> ShaderMaterial: return FoeMark.paint()
 static func warm(stage: Node3D) -> void:
 	var at := stage.global_position
 	Warmup.stand_still(stage, [BossHush.new(0.0, 1.0), BossLadder.new(8.0, 1.0, 1.0), BossPage.new(1.0), BossBlobs.new([[Vector3.ZERO, Vector3.RIGHT, 1.0]], 1.0),
-		BossPrint.new([["circle", Vector3.ZERO, 0.0, 1.0, 0.0]], 0.0), BossPopBook.new(1.0, false), BossScenery.new(4.0, 1.0, 0, 1.0), BossStamp.new(1.0), BossTrolley.new(4.0, 1.0, true)])
+		BossPrint.new([["circle", Vector3.ZERO, 0.0, 1.0, 0.0]], 0.0), BossPopBook.new(1.0, false), BossScenery.new(4.0, 1.0, 0, 1.0), BossScenery.new(4.0, 1.0, 1, 1.0), BossScenery.new(4.0, 1.0, 2, 1.0), BossStamp.new(1.0), BossTrolley.new(4.0, 1.0, true)])
 	var seen := {}
 	for word: String in LibraryKeeper.WORDS:
 		for sign in String(TranslationServer.translate(word)):
 			if not seen.has(sign):
 				seen[sign] = true
 				HauntedKit.put(stage, letter(sign), letter_paint(seen.size()))
-	HauntedKit.put(stage, heap(), clay())
+	for shape: Mesh in [heap(), LibraryKeeperLook.worm(), BossBlotchLook.puddle()]:
+		HauntedKit.put(stage, shape, clay())
 	for word in [LibraryKeeper.HUSH, "LATE!"]:
 		Fx.pop_text(stage, at, TranslationServer.translate(word), Color.WHITE, 92)
