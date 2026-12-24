@@ -9,6 +9,7 @@ const TURNS := [0.55, 0.85, 1.15]      ## when the key gives a click
 const NIGHT := Color("241536")
 const MOON := Color("ffe2a0")
 
+static var showing := false    ## the pointer hides meanwhile
 static var _seen := false
 
 ## The story's opening goes here: called with the title screen once the logo is gone, and waited for
@@ -30,7 +31,9 @@ static func show_on(screen: Node) -> void:
 		_seen = true
 		var logo := OpeningLogo.new()
 		screen.add_child(logo)
+		showing = true
 		await logo.tree_exited
+		showing = false
 	if afterwards.is_valid() and is_instance_valid(screen):
 		await afterwards.call(screen)
 
@@ -64,7 +67,7 @@ func _draw_all() -> void:
 		var shine := 0.25 + 0.25 * sin(_time * 3.0 + i)
 		HudArt.disc(ci, at, (1.4 + i % 3) * s, Color(MOON, shine * smoothstep(0.0, 0.4, _time)))
 	_draw_key(ci, middle, s)
-	_draw_name(middle + Vector2(0, 150) * s, s)
+	_draw_name(middle + Vector2(0, 176) * s, s)
 	var gone := smoothstep(LONG - 0.25, LONG, _time)
 	if gone > 0.0:
 		_paper.draw_rect(Rect2(Vector2.ZERO, size), Color(UiKit.INK, gone))
@@ -81,20 +84,20 @@ func _draw_key(ci: RID, at: Vector2, s: float) -> void:
 	var halo := 0.5 + 0.5 * sin(_time * 2.2)
 	HudArt.disc(ci, at, r * (1.55 + 0.05 * halo), Color(MOON, 0.07 * come))
 	HudArt.disc(ci, at, r * 1.3, Color(MOON, 0.09 * come))
-	var stem := HudArt.rounded(Rect2(at + Vector2(-9, 40) * s, Vector2(18, 74) * s * come), 7.0 * s)
+	var stem := HudArt.rounded(Rect2(at + Vector2(-9, 74) * s, Vector2(18, 52) * s * come), 7.0 * s)
 	HudArt.enamel(ci, stem, UiKit.GOLD, 5.0 * s, 3.0 * s)
 	var moon := PackedVector2Array()
 	for i in 33:
 		moon.append(Vector2.from_angle(lerpf(-2.35, 2.35, i / 32.0) + PI))
 	for i in range(32, -1, -1):
-		moon.append(Vector2(0.42, 0.0) + Vector2.from_angle(lerpf(-2.35, 2.35, i / 32.0) + PI) * Vector2(0.78, 0.86))
+		moon.append(Vector2(0.35, 0.0) + Vector2.from_angle(lerpf(-2.02, 2.02, i / 32.0) + PI) * 0.79)      # meets the outer arc at both tips
 	var shape := Transform2D(Vector2(r * signf(squeeze) * maxf(absf(squeeze), 0.08), 0), Vector2(0, r), at) * moon
 	if come > 0.05:
 		HudArt.fill(ci, HudArt.moved(HudArt.grown(shape, 6.0 * s), Vector2(0, 4.0 * s)), UiKit.INK)
 		HudArt.fill(ci, HudArt.grown(shape, 6.0 * s), UiKit.INK)
 		HudArt.fill(ci, shape, MOON)
-	HudArt.disc(ci, at + Vector2(0, 38) * s, 15.0 * s * come, UiKit.INK)
-	HudArt.disc(ci, at + Vector2(0, 38) * s, 10.0 * s * come, UiKit.GOLD)
+	HudArt.disc(ci, at + Vector2(0, 76) * s, 17.0 * s * come, UiKit.INK)
+	HudArt.disc(ci, at + Vector2(0, 76) * s, 12.0 * s * come, UiKit.GOLD)
 
 ## Every letter hops out of the ground when the key has been wound.
 func _draw_name(at: Vector2, s: float) -> void:

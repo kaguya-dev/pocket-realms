@@ -1,0 +1,443 @@
+{
+	"name": "The Whispering Stacks",
+	"text": "Tiptoe through the biggest library in any snow globe, and find out who keeps saying shhh.",
+	"boss": "l_keeper",
+	"music": "table",
+	"boss_music": "table_boss",
+	"accent": "4fae8c",
+	"main": [
+		"leather",
+		"midnight",
+		"atlas",
+		"petrol"
+	],
+	"rest": [
+		"rug",
+		"leather"
+	],
+	"arena": "hall",
+	"shapes": [
+		"book",
+		"square",
+		"book",
+		"oval",
+		"book",
+		"round"
+	],
+	"rooms": {
+		"rest": "The Reading Nook",
+		"arena": "The Great Reading Room",
+		"side": "The Unfinished Shelf"
+	},
+	"kinds": {
+		"m": "l_worm",
+		"r": "l_plane",
+		"d": "l_ink",
+		"w": "l_tome",
+		"t": "l_ribbon"
+	},
+	"landmarks": {
+		"globe": {
+			"name": "The Globe That Glows",
+			"size": 2.5
+		},
+		"ladder": {
+			"name": "Ladder to Nowhere",
+			"size": 2.8
+		},
+		"drawers": {
+			"name": "Ten Thousand Drawers",
+			"size": 2.7
+		},
+		"atlas": {
+			"name": "The Wide-Open Atlas",
+			"size": 2.8
+		},
+		"ink": {
+			"name": "The Great Ink Spill",
+			"size": 2.7
+		},
+		"castle": {
+			"name": "Once Upon a Castle",
+			"size": 2.8
+		},
+		"overdue": {
+			"name": "Overdue Since Forever",
+			"size": 2.5
+		}
+	},
+	"palettes": {
+		"leather": {
+			"grass": "478468",
+			"lip": "74b492",
+			"patch": "3a7059",
+			"tuft": "6fae78",
+			"path": "dccb98",
+			"soil": [
+				"35568c",
+				"2f7480"
+			],
+			"leaves": [
+				"4f9a72",
+				"4a78b8",
+				"e0b04a",
+				"4f9a72"
+			],
+			"flowers": [
+				"fff2d8",
+				"f0c85a"
+			]
+		},
+		"midnight": {
+			"grass": "43609c",
+			"lip": "7492cc",
+			"patch": "374f86",
+			"tuft": "6f9ac0",
+			"path": "dccb98",
+			"soil": [
+				"3c7a5e",
+				"2c6a78"
+			],
+			"leaves": [
+				"4f9a72",
+				"3f8f98",
+				"e0b04a",
+				"4a78b8"
+			],
+			"flowers": [
+				"fff2d8",
+				"f0c85a"
+			]
+		},
+		"atlas": {
+			"grass": "4a93a0",
+			"lip": "8cc8c8",
+			"patch": "84ab74",
+			"tuft": "7ab07a",
+			"path": "eadcae",
+			"soil": [
+				"3c7a5e",
+				"35568c"
+			],
+			"leaves": [
+				"4f9a72",
+				"e0b04a",
+				"4a78b8",
+				"4f9a72"
+			],
+			"flowers": [
+				"fff2d8",
+				"9fd8e0"
+			]
+		},
+		"petrol": {
+			"grass": "357a86",
+			"lip": "62aab2",
+			"patch": "2b6673",
+			"tuft": "5fa49a",
+			"path": "dccb98",
+			"soil": [
+				"35568c",
+				"3c7a5e"
+			],
+			"leaves": [
+				"4f9a72",
+				"4a78b8",
+				"3f8f98",
+				"e0b04a"
+			],
+			"flowers": [
+				"fff2d8",
+				"f0c85a"
+			]
+		},
+		"rug": {
+			"grass": "6a8f68",
+			"lip": "9cc090",
+			"patch": "577a5a",
+			"tuft": "7fae78",
+			"path": "ecdcae",
+			"soil": [
+				"2f7480",
+				"35568c"
+			],
+			"leaves": [
+				"4f9a72",
+				"e0b04a",
+				"4a78b8"
+			],
+			"flowers": [
+				"fff2d8",
+				"9fd8e0"
+			]
+		},
+		"hall": {
+			"grass": "3a5490",
+			"lip": "6c8ac4",
+			"patch": "304880",
+			"tuft": "6f9ac0",
+			"path": "6fb0b4",
+			"soil": [
+				"3c7a5e",
+				"2f7480"
+			],
+			"leaves": [
+				"4f9a72",
+				"4a78b8"
+			],
+			"flowers": [
+				"fff2d8",
+				"f0c85a"
+			]
+		}
+	},
+	"ground": {
+		"style": "books",
+		"rock": [
+			"3c7a5e",
+			"2c5f74",
+			"2c4272",
+			"1c2c50"
+		],
+		"cool": [
+			0.88,
+			0.96,
+			1.08
+		],
+		"warm": [
+			1.06,
+			1.03,
+			0.94
+		],
+		"rim": [
+			1.12,
+			1.12,
+			1.06
+		],
+		"shade": [
+			0.46,
+			0.52,
+			0.66
+		],
+		"glow": [
+			1.6,
+			1.3,
+			0.86
+		]
+	},
+	"gate": {
+		"foot": "23405c",
+		"light": "fff2d8",
+		"stripe": "2f7a62",
+		"cap": "e8b04a",
+		"ball": "fff2d8"
+	},
+	"shrine": {
+		"foot": "23405c",
+		"step": "f0e4c0",
+		"top": "2f7a62",
+		"key": "ffc53d"
+	},
+	"crate_dust": [
+		"f0e4c0",
+		"5f86c0",
+		"6fae90"
+	],
+	"chest": {
+		"plain": "2f7a62",
+		"grand": "35568c",
+		"trim": "ffd45a"
+	},
+	"scripts": {
+		"dressing": "res://scripts/library_dressing.gd",
+		"sky": "res://scripts/library_sky.gd",
+		"twist": "res://scripts/library_twist.gd"
+	},
+	"foes": {
+		"l_worm": {
+			"name": "Bookworm",
+			"scene": "res://assets/enemies/Skeleton_Minion.glb",
+			"hp": 38,
+			"damage": 12,
+			"speed": 4.4,
+			"knockback": 1.0,
+			"gold": [
+				2,
+				4
+			],
+			"xp": 7,
+			"item_chance": 0.03,
+			"consumable_chance": 0.04,
+			"script": "res://scripts/table_pawn.gd",
+			"look": {
+				"size": 0.95,
+				"key": "ffd23f",
+				"cloth": "2f7a62"
+			},
+			"dress": "res://scripts/table_pawn_look.gd",
+			"resist": "",
+			"weak": ""
+		},
+		"l_plane": {
+			"name": "Paper Squadron",
+			"scene": "res://assets/enemies/Skeleton_Rogue.glb",
+			"hp": 30,
+			"damage": 13,
+			"speed": 5.0,
+			"knockback": 1.1,
+			"gold": [
+				2,
+				6
+			],
+			"xp": 9,
+			"item_chance": 0.05,
+			"consumable_chance": 0.05,
+			"script": "res://scripts/table_card.gd",
+			"look": {
+				"size": 0.95,
+				"key": "ffd23f",
+				"cloth": "2f7a62"
+			},
+			"dress": "res://scripts/table_card_look.gd",
+			"resist": "magic",
+			"weak": "phys"
+		},
+		"l_ink": {
+			"name": "Blotty",
+			"scene": "res://assets/enemies/Skeleton_Mage.glb",
+			"hp": 34,
+			"damage": 14,
+			"speed": 3.2,
+			"knockback": 1.2,
+			"gold": [
+				3,
+				7
+			],
+			"xp": 11,
+			"item_chance": 0.06,
+			"consumable_chance": 0.08,
+			"script": "res://scripts/table_cup.gd",
+			"look": {
+				"size": 1.0,
+				"key": "ffd23f",
+				"cloth": "2f7a62"
+			},
+			"dress": "res://scripts/table_cup_look.gd",
+			"resist": "phys",
+			"weak": "magic"
+		},
+		"l_ribbon": {
+			"name": "Lashmark",
+			"scene": "res://assets/enemies/Skeleton_Mage.glb",
+			"hp": 32,
+			"damage": 15,
+			"speed": 3.8,
+			"knockback": 1.2,
+			"gold": [
+				3,
+				7
+			],
+			"xp": 11,
+			"item_chance": 0.06,
+			"consumable_chance": 0.08,
+			"script": "res://scripts/table_glass.gd",
+			"look": {
+				"size": 1.0,
+				"key": "ffd23f",
+				"cloth": "2f7a62"
+			},
+			"dress": "res://scripts/table_glass_look.gd",
+			"resist": "",
+			"weak": "phys"
+		},
+		"l_tome": {
+			"name": "Sir Volume",
+			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
+			"hp": 146,
+			"damage": 22,
+			"speed": 2.8,
+			"knockback": 0.35,
+			"gold": [
+				8,
+				15
+			],
+			"xp": 26,
+			"item_chance": 0.22,
+			"consumable_chance": 0.15,
+			"script": "res://scripts/table_book.gd",
+			"look": {
+				"size": 1.35,
+				"key": "ffd23f",
+				"cloth": "2f7a62"
+			},
+			"dress": "res://scripts/table_book_look.gd",
+			"resist": "magic",
+			"weak": "phys"
+		},
+		"l_keeper": {
+			"name": "The Keeper of Quiet",
+			"text": "One word, and you are banned for life.",
+			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
+			"hp": 2400,
+			"damage": 23,
+			"speed": 3.0,
+			"knockback": 0.0,
+			"gold": [
+				75,
+				110
+			],
+			"xp": 165,
+			"item_chance": 0,
+			"consumable_chance": 1,
+			"script": "res://scripts/table_baron.gd",
+			"look": {
+				"size": 2.0,
+				"key": "ffc53d",
+				"cloth": "2f7a62"
+			},
+			"dress": "res://scripts/table_baron_look.gd",
+			"resist": "",
+			"weak": "",
+			"sure_items": 2,
+			"shouts": [
+				"QUIET!",
+				"NO RUNNING!"
+			],
+			"tired": "SHHH...",
+			"moves": [
+				[
+					"spade",
+					"roll",
+					"spade",
+					"squares",
+					"crumble"
+				],
+				[
+					"squares",
+					"spade",
+					"roll",
+					"clock",
+					"crumble"
+				],
+				[
+					"roll",
+					"squares",
+					"clock",
+					"spade",
+					"squares",
+					"crumble"
+				]
+			],
+			"fair": [
+				"spade",
+				"roll",
+				"clock"
+			]
+		}
+	},
+	"tier": 6,
+	"unlock": "bosses",
+	"needs": [
+		"table"
+	]
+}

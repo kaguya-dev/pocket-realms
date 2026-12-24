@@ -56,6 +56,7 @@ static func edge(island: Dictionary, angle: float) -> float:
 		"oval": by = 1.0 / sqrt(pow(cos(a) / 1.18, 2.0) + pow(sin(a) / 0.86, 2.0)) + 0.02 * sin(angle * 6.0)
 		"clover": by = 1.0 + 0.12 * cos(a * 3.0) + 0.02 * sin(angle * 7.0)
 		"square": by = 0.94 * pow(pow(cos(a), 4.0) + pow(sin(a), 4.0), -0.25) + 0.015 * sin(angle * 9.0)
+		"book": by = 0.93 * pow(pow(absf(cos(a)), 6.0) + pow(absf(sin(a)) / 0.86, 6.0), -1.0 / 6.0)
 		"star": by = 1.0 + 0.085 * cos(a * 5.0)
 		"pebble": by = 1.0 + 0.09 * sin(a * 2.0) + 0.07 * sin(angle * 3.0 + t * 2.1) + 0.03 * sin(angle * 5.0)
 		"arena": by = 1.0 + 0.025 * cos(a * 8.0)
@@ -107,7 +108,7 @@ func _add_island(kind: String, center: Vector3, radius: float, shape: String, pa
 func _lay_out(tries: int) -> bool:
 	islands.clear()
 	bridges.clear()
-	var shapes := _shuffled(SHAPES)
+	var shapes := _shuffled(world.get("shapes", SHAPES))
 	var marks := _shuffled(world.landmarks.keys())
 	var colors := _shuffled(world.main)
 	_add_island("start", Vector3.ZERO, 9.5, "round", colors[3])

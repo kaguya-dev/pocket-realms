@@ -208,7 +208,7 @@ static func crank(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 
 # --- Small snow globes -------------------------------------------------------------------------------------
 
-const AIR := {"forest": "bfe6ea", "haunted": "5b4a86", "future": "27365f", "frozen": "7fb4e6", "desert": "8fdcd2", "table": "3f6b57"}
+const AIR := {"forest": "bfe6ea", "haunted": "5b4a86", "future": "27365f", "frozen": "7fb4e6", "desert": "8fdcd2", "table": "3f6b57", "library": "1f4a52"}
 
 ## One of the worlds on a red foot, 2.4 tall. Only a sketch of it: the real ones take long to build.
 static func globe(parent: Node3D, world_id: String, pos: Vector3) -> Node3D:
@@ -237,7 +237,7 @@ static func globe(parent: Node3D, world_id: String, pos: Vector3) -> Node3D:
 	return root
 
 static func _sketch(kit: HauntedKit, world_id: String) -> void:
-	var ground: Color = {"forest": Color("8fce5a"), "haunted": Color("7a5a94"), "future": Color("d8e0ff"), "frozen": Color("f4f9ff"), "desert": Color("f2c877"), "table": Color("3f9c7c")}.get(world_id, CREAM)
+	var ground: Color = {"forest": Color("8fce5a"), "haunted": Color("7a5a94"), "future": Color("d8e0ff"), "frozen": Color("f4f9ff"), "desert": Color("f2c877"), "table": Color("3f9c7c"), "library": Color("3a7059")}.get(world_id, CREAM)
 	kit.tube(0.18, 0.66, 0.44, ground.darkened(0.35), Vector3(0, -0.46, 0))
 	kit.tube(0.68, 0.64, 0.1, ground, Vector3(0, -0.2, 0))
 	var y := -0.15
