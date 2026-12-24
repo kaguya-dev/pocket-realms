@@ -1,8 +1,9 @@
 extends Node
 ## Development only: a middling player plays whole missions alone, much faster than real time, to
 ## compare how hard the worlds are. It attacks most of the time, sees about three marks in four,
-## and leaves them late.
-##   timeout 300 tools/run --headless res://dev/balance_check.tscn -- --autopilot= --port=N --world=haunted [--difficulty=0] [--seed=21] [--class=guard]
+## and leaves them late. A bow is let go near the right moment, not always in it. With --style=hold it
+## never lets go of the attack button.
+##   timeout 300 tools/run --headless res://dev/balance_check.tscn -- --autopilot= --port=N --world=haunted [--difficulty=0] [--seed=21] [--class=guard] [--style=hold]
 ## Prints one line per room: seconds, hits, health lost, times down. Chance matters a lot, so try several seeds.
 
 const SPEED := 12.0
@@ -18,6 +19,8 @@ var _hp := 0.0
 var _now := {}               ## the room being played
 var _rooms := {}             ## "2 fight" -> _now
 var _foe: Enemy
+var _holds := false          ## --style=hold
+var _let_go := -1.0          ## when it means to let go of the string
 
 func _ready() -> void:
 	var world := "forest"
@@ -32,6 +35,7 @@ func _ready() -> void:
 		elif arg.begins_with("--difficulty="): difficulty = int(value)
 		elif arg.begins_with("--seed="): number = int(value)
 		elif arg.begins_with("--class="): cls = value
+		elif arg == "--style=hold": _holds = true
 		elif arg.begins_with("--level="): level = int(value)       # of the toy
 		elif arg.begins_with("--gear="): rarity = int(value)       # 0..3: wears something of this rarity and its own level
 	await get_tree().process_frame
@@ -141,9 +145,12 @@ func _think(delta: float) -> void:
 	_me.aim_override = to
 	var reach := 7.0 if _me.moves[0].has("bolt") else 1.4 + _foe.body_radius
 	_steer(to.normalized() if to.length() > reach else Vector3.ZERO)
+	var near := to.length() < reach + 1.2
+	if _holds or Charge.is_bow(_me.weapon):
+		_draw(near)
 	if _tap <= 0.0:
 		_tap = randf_range(0.15, 0.5)
-		if to.length() < reach + 1.2:
+		if near and not _holds and not Charge.is_bow(_me.weapon):
 			_press("attack")
 		if randf() < 0.05:
 			_press(["ability_1", "ability_2"].pick_random())
@@ -151,6 +158,15 @@ func _think(delta: float) -> void:
 			_press("belt_1")
 		if _me.ult >= 1.0 and randf() < 0.3:
 			_press("ultimate")
+
+## Holds the button, and lets go of a string about when it should.
+func _draw(near: bool) -> void:
+	var held := Input.is_action_pressed("attack")
+	if near and not held:
+		_let_go = Charge.drawn(_me.haste()) + randfn(0.1, 0.12)
+		Autopilot.hold("attack", true)
+	elif held and (not near or not _holds and _me.charge.time >= _let_go):
+		Autopilot.hold("attack", false)
 
 ## Which way out of the mark it stands on, if it has noticed it and there is little time left.
 func _escape(at: Vector3) -> Vector3:
