@@ -36,15 +36,15 @@ func show_goals(goals: Array) -> void:
 	LobbyKit.clear(_col)
 	var rule := Modifiers.info(Modifiers.current())
 	if rule:
-		var line := _row(rule.glyph, UiKit.INK, tr(rule.name), 17)
+		var line := _row(rule.glyph, UiKit.INK, tr(rule.name), UiKit.BODY)
 		(line.get_child(1) as Label).add_theme_font_override("font", UiKit.title_font())
 		_col.add_child(line)
 	if not full:
 		if goals:
-			_col.add_child(_row("star", UiKit.INK, tr("Goals: %d of %d") % [goals.filter(func(g): return g.done).size(), goals.size()], 16))
+			_col.add_child(_row("star", UiKit.INK, tr("Goals: %d of %d") % [goals.filter(func(g): return g.done).size(), goals.size()], UiKit.SMALL))
 	else:
 		for i in goals.size():
-			_col.add_child(goal_row(goals[i], 15))
+			_col.add_child(goal_row(goals[i], UiKit.SMALL))
 			if i in news:
 				HudArt.bounce(_col.get_child(-1), 1.25)
 	reset_size()

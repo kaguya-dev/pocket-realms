@@ -5,7 +5,7 @@ extends LobbyPage
 const WORDS := ["Gentle toys. Lovely for a first trip.", "A fair fight with a few surprises.", "Bring a build you trust.",
 	"Stick together, or else.", "Every spring wound far too tight."]
 
-const LOCKS := {"bosses": "Beat the boss of each of these worlds to open it.", "secrets": "Find the secret in each of these worlds to open it."}
+const LOCKS := {"bosses": "Beat the boss of each of these worlds first.", "secrets": "Find the secret in each of these worlds first."}
 
 var _heading: Label
 var _globes := {}              ## world id -> LobbyGlobeButton
@@ -63,7 +63,7 @@ func _shelf() -> Control:
 	shelf.add_child(line)
 	for id in GameData.WORLDS:
 		var globe := LobbyGlobeButton.new(id)
-		globe.custom_minimum_size = Vector2(LobbyKit.tap(76), 90 if is_short() else 124)
+		globe.custom_minimum_size.y = 90 if is_short() else 124
 		globe.pressed.connect(func():
 			if Net.may_enter(id):
 				lobby.choose_world(id)
@@ -124,13 +124,14 @@ func _tell_locked(id: String) -> void:
 	var why := LobbyKit.wrapped(UiKit.label(LOCKS[by], 20))
 	why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.body.add_child(why)
+	var list := LobbyKit.column(6)
+	box.body.add_child(LobbyKit.centered(list))
 	for need: String in Profile.OPENERS:
 		var done: bool = need in Profile.account.secrets if by == "secrets" else int(Profile.account.beaten.get(need, 0)) > 0
 		var line := LobbyKit.row(10)
-		line.alignment = BoxContainer.ALIGNMENT_CENTER
 		line.add_child(LobbyKit.centered(HudGoals.Box.new("check" if done else "", LobbyKit.GOOD, 26)))
 		line.add_child(UiKit.label(GameData.world(need).name, 20))
-		box.body.add_child(line)
+		list.add_child(line)
 	box.buttons([["OK", UiKit.TEAL, "ui_back", null]])
 	lobby.popup(box)
 

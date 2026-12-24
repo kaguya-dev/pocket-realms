@@ -6,7 +6,7 @@ var world: Node
 var _note := HudArt.panel(HudPlate.Kind.NOTE, UiKit.CREAM, Vector2(20, 8))
 var _title := LobbyKit.title("", 22)
 var _bar := HudTape.new(260, 18)
-var _line := UiKit.label("", 17)
+var _line := UiKit.label("", UiKit.BODY)
 var _shown := false
 
 func _init(the_world: Node) -> void:

@@ -5,6 +5,9 @@ extends Button
 
 const NIGHT := {"forest": "bfe6ea", "haunted": "5b4a86", "future": "27365f", "frozen": "a9cdf2", "desert": "ffdf9e"}      ## the air inside
 
+const NARROW := 70.0       ## how much of the shelf one takes
+const WIDE := 100.0        ## the picked one
+
 var world_id := ""
 var chosen := false:
 	set(value):
@@ -20,7 +23,7 @@ var _grown := 0.0          ## 0 = waiting on the shelf, 1 = picked
 
 func _init(id: String) -> void:
 	world_id = id
-	custom_minimum_size = Vector2(110, 140)
+	custom_minimum_size = Vector2(NARROW, 124)
 	tooltip_text = GameData.world(id).name
 	for state in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
@@ -32,15 +35,15 @@ func _grow_to(goal: float) -> void:
 	if is_inside_tree():
 		create_tween().tween_method(_set_grown, _grown, goal, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	else:
-		_grown = goal
+		_set_grown(goal)
 
 func _set_grown(value: float) -> void:
 	_grown = value
+	custom_minimum_size.x = lerpf(NARROW, WIDE, clampf(_grown, 0.0, 1.0))
 	queue_redraw()
 
 func _draw() -> void:
-	z_index = 1 if chosen else 0      # the picked one may cover the edges of its neighbours
-	var zoom := lerpf(0.98, 1.2, _grown) * minf(size.y / 140.0, size.x / 86.0)
+	var zoom := lerpf(0.8, 1.0, _grown) * minf(size.y / 124.0, 1.0)
 	var stand := Vector2(size.x / 2.0, size.y - 5.0)            # where it touches the plank
 	var put := Transform2D(0.0, Vector2.ONE * zoom, 0.0, stand - Vector2(0, 58) * zoom)
 	draw_set_transform_matrix(put)

@@ -413,7 +413,7 @@ func _show_games() -> void:
 		if game.v != Net.PROTOCOL:
 			state = "Another version. Update to match"
 		elif away:
-			state = "Your party is on a mission. Hop back in!" if Net.is_waiting(game) else "On a mission. Join when they are back in the lobby"
+			state = "Your party is on a mission. Hop back in!" if Net.is_waiting(game) else "On a mission. Join when they are back"
 		elif game.players >= game.max:
 			state = "Full"
 		var b := _two_lines(LobbyKit.t("%s's party") % game.name, UiKit.BUTTON, state, UiKit.SAND)

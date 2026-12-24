@@ -42,7 +42,7 @@ func _lobby() -> void:
 	Profile.account.beaten = {"forest": 2}
 	var lobby := get_tree().current_scene
 	lobby._changed()
-	await wait(0.8)
+	await wait(1.6)
 	await shot("lobby")
 	lobby._pages.play.globe("frozen").pressed.emit()
 	await wait(0.6)
