@@ -347,6 +347,9 @@ func _fill_card() -> void:
 		_stats.add_child(UiKit.label("No bonuses.", 18))
 	if Stats.likes(Profile.data["class"], item):
 		_stats.add_child(_signed("heart", UiKit.CORAL, "Your class loves this: 10% more damage, already counted.", UiKit.MUTED, UiKit.SMALL))
+	if LobbyItems.slot_of(item) == "weapon":
+		var big := Charge.skill(GameData.items()[item.id].moves)
+		_stats.add_child(LobbyKit.wrapped(UiKit.label("%s: %s. %s" % [LobbyKit.t("Hold attack"), LobbyKit.t(big.name), LobbyKit.t(big.text)], UiKit.SMALL)))
 	if item.get("traded", false):
 		_stats.add_child(_signed("swap", Color("6a5ac0"), "From a friend, so it can't be swapped again.", UiKit.MUTED, UiKit.SMALL))
 	_stats.add_child(LobbyKit.wrapped(UiKit.label(GameData.items()[item.id].text, UiKit.SMALL, UiKit.MUTED)))

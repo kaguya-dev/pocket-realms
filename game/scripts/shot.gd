@@ -2,7 +2,8 @@ class_name Shot
 extends Node3D
 ## Anything that flies: sparks, thorns, acorns, bombs. Every PC shows it; only the host's copy hits.
 
-const LOOKS := {"spark": ["6fe3ff", 0.2], "spark_big": ["ff8bd0", 0.36], "thorn": ["b9e35a", 0.22], "acorn": ["c98a4e", 0.4], "bomb": ["4a3a5e", 0.42], "rocket": ["ff7eb0", 0.3]}
+const LOOKS := {"spark": ["6fe3ff", 0.2], "spark_big": ["ff8bd0", 0.36], "thorn": ["b9e35a", 0.22], "acorn": ["c98a4e", 0.4], "bomb": ["4a3a5e", 0.42], "rocket": ["ff7eb0", 0.3],
+	"spark_ball": ["6fe3ff", 0.62], "dart": ["5fd08a", 0.12], "dart_gold": ["ffd23f", 0.12]}
 
 var _world: Node
 var _id := 0
@@ -28,7 +29,9 @@ func setup(world: Node, id: int, look: String, from: Vector3, dir: Vector3, spee
 	_life = life
 	_lob = lob
 	position = from
-	_ball.mesh = ball(_look)
+	_ball.mesh = ArcherDart.mesh(_look) if _is_dart() else ball(_look)
+	if _is_dart():
+		_ball.rotation.y = atan2(dir.x, dir.z)
 	add_child(_ball)
 	if _look == "bomb":
 		_ball.add_child(Toy.wind_up_key(Color("ffc53d")))
@@ -43,6 +46,8 @@ static func ball(look: String) -> Mesh:
 			mat.set_shader_parameter("glow", 1.4)
 		return Fx.ball(LOOKS[look][1], mat))
 
+func _is_dart() -> bool: return _look.begins_with("dart")
+
 func arm(opts: Dictionary) -> void:
 	_opts = opts
 
@@ -52,11 +57,15 @@ func _physics_process(delta: float) -> void:
 	global_position = _from + _dir * _speed * (minf(_age, _life) if _lob > 0.0 else _age)      # what is lobbed lands on its mark
 	if _lob > 0.0:
 		global_position.y = lerpf(_from.y, 0.3, t) + sin(t * PI) * _lob
-	_ball.rotation += Vector3(7, 9, 5) * delta
+	if not _is_dart():
+		_ball.rotation += Vector3(7, 9, 5) * delta
 	_trail -= delta
 	if _trail <= 0.0 and _look != "bomb":
 		_trail = 0.05
-		Fx.puff(_world, global_position, Color(LOOKS[_look][0]), LOOKS[_look][1] * 0.7)
+		if _is_dart():
+			ArcherDart.streak(_world, global_position - _dir * _speed * 0.05, _dir, Color(LOOKS[_look][0]))
+		else:
+			Fx.puff(_world, global_position, Color(LOOKS[_look][0]), LOOKS[_look][1] * 0.7)
 	if not _opts.is_empty() and _host_step():
 		return
 	if _age >= _life:
@@ -74,6 +83,8 @@ func _host_step() -> bool:
 			if not _already.has(enemy.id) and not enemy.is_dead() and to.length() < _opts.radius + enemy.body_radius * 0.8:
 				if _opts.get("splash", 0.0) <= 0.0:
 					_world.host_strike(enemy, _opts.damage, _opts.owner, _dir * _opts.get("push", 3.0), _opts.get("heavy", false), _opts.get("spark", false), false, _opts.get("type", ""))
+					if _opts.get("landed", Callable()).is_valid():
+						_opts.landed.call(enemy)
 					if _opts.get("pierce", 0) > 0:
 						_opts.pierce -= 1
 						_already[enemy.id] = true
@@ -120,6 +131,8 @@ func burst(pos: Vector3, splash: float) -> void:
 		if _look == "bomb":
 			Sound.play("explode", pos)
 			_world.camera.shake(0.2)
+	elif _is_dart():
+		ArcherDart.stick(_world, pos, _dir, _look, _age < _life)
 	else:
 		Fx.dust(_world, pos, color, 5, 0.2)
 	_finish()

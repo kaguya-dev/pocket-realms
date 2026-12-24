@@ -1,11 +1,11 @@
 class_name LobbyClasses
 extends HBoxContainer
-## The five classes: names on the left, and what the chosen one is like on the right.
+## The six classes: names on the left, and what the chosen one is like on the right.
 
 signal chosen(cls: String)
 
-const SIGNS := {"guard": "shield", "brawler": "spring", "tinker": "bolt", "puppet": "mask", "maker": "note"}
-const WEAPONS := {"sword": "Swords and hatchets", "heavy": "Big two-handed weapons", "daggers": "Small, quick blades", "wand": "Wands and staves"}
+const SIGNS := {"guard": "shield", "brawler": "spring", "tinker": "bolt", "puppet": "mask", "maker": "note", "archer": "bow"}
+const WEAPONS := {"sword": "Swords and hatchets", "heavy": "Big two-handed weapons", "daggers": "Small, quick blades", "wand": "Wands and staves", "bow": "Bows of all kinds"}
 
 var cls := "guard"
 var _tabs := {}

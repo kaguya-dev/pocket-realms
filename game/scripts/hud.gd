@@ -276,6 +276,9 @@ func _build_hints() -> void:
 		_aim_hint = UiKit.label(_aim_words(), 17, UiKit.CORAL.lerp(UiKit.INK, 0.35))
 		_aim_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(_aim_hint)
+	var hold := UiKit.label(_hold_words(), 17)
+	hold.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(hold)
 	for pair in [["move", "Move"], ["gadgets", "Gadgets"], ["attack", "Attack"], ["belt", "Belt"], ["dodge", "Dodge"], ["map", "Map"], ["ultimate", "Ultimate"], ["emote", "Emotes"], ["pause", "Menu"]]:
 		var cap := HudKeycap.new(pair[0], 15)
 		cap.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -293,7 +296,7 @@ func _build_touch_hints() -> void:
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	note.add_child(col)
-	for words in ["Walk with your left thumb, anywhere on that side.", "Hold the big button to keep attacking.", "Drag from a button to aim, then let go."]:
+	for words in ["Walk with your left thumb, anywhere on that side.", "Tap to attack. Hold until your weapon glows, then let go: a big move.", "Drag from a button to aim, then let go."]:
 		var line := UiKit.label(words, 18)
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(line)
@@ -311,6 +314,10 @@ func _aim_words() -> String:
 	if not shoots():
 		return "You swing the way you move."
 	return "Shots go where the right stick points." if HudKeycap.pad else "Shots go to your mouse pointer."
+
+## The same for every weapon, only a bow has one thing more to say.
+static func _hold_words() -> String:
+	return "Hold to draw, let go in the golden moment." if Profile.equipped("weapon") and GameData.items()[Profile.equipped("weapon").id].moves == "bow" else "Hold attack until your weapon glows, then let go: a big move."
 
 ## Whether your weapon fires at the mouse.
 static func shoots() -> bool:

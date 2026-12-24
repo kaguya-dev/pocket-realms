@@ -13,6 +13,7 @@ const PARADE := 13.0         ## how far the soldiers march
 const TRACK := 26.0          ## how long the train's way is
 
 var world: Node
+var archer := ArcherUlts.new()
 var _forts: Array = []       ## host: [{pos, until}]
 
 func host_use(id: int, pos: Vector3, aim: Vector3) -> void:
@@ -45,6 +46,7 @@ func host_use(id: int, pos: Vector3, aim: Vector3) -> void:
 		"maker": _concert(id)
 		"maker_march": _march(id)
 		"maker_lullaby": _lullaby(id, pos)
+		"archer", "archer_target", "archer_pegs": archer.use(id, s.ult_id, pos, aim, ahead, might)
 	world.combos.host_note(id, "guard" if s.ult_id == "guard" else world.own_type(id), pos, s.ult_id != "brawler_top", true)
 
 func charge(id: int, amount: float) -> void:

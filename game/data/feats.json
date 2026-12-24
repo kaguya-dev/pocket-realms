@@ -28,5 +28,10 @@
     {"id": "nurse", "text": "Heal friends for 8000 health", "how": "total", "key": "healed", "goal": 8000},
     {"id": "encore", "text": "Use 80 ultimates", "how": "total", "key": "ults", "goal": 80},
     {"id": "band", "text": "Make 30 team combos", "how": "total", "key": "combos", "goal": 30}
+  ],
+  "archer": [
+    {"id": "perfect", "text": "Land 1200 perfect shots", "how": "total", "key": "perfect", "goal": 1200},
+    {"id": "faraway", "text": "Defeat 600 enemies from far away", "how": "total", "key": "far_kills", "goal": 600},
+    {"id": "streak", "text": "Land 15 perfect shots in a row", "how": "once", "key": "best_row", "goal": 15}
   ]
 }

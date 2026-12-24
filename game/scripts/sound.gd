@@ -23,6 +23,7 @@ const SOUNDS := {
 	"use_oil_can": [0.2, 1, 0.0, 1], "use_firecracker": [0.2, 1, 0.0, 1], "use_candy": [0.2, 1, 0.0, 1], "use_spare_key": [0.2, 1, 0.0, 1],
 	"ult_ready": [0.5, 1, 0.0, 1], "ult_guard": [0.3, 1, 0.0, 1], "ult_brawler": [0.3, 1, 0.0, 1],
 	"ult_tinker": [0.3, 1, 0.0, 1], "ult_puppet": [0.3, 1, 0.0, 1], "ult_music": [0.3, 1, 0.0, 1],
+	"ult_archer": [0.3, 1, 0.0, 1], "ult_archer_target": [0.3, 1, 0.0, 1], "ult_archer_pegs": [0.3, 1, 0.0, 1],
 	"ui_click": [0.06, 1, 0.0, 1], "ui_back": [0.06, 1, 0.0, 1], "ui_equip": [0.08, 1, 0.0, 1],
 	"ui_buy": [0.08, 1, 0.0, 1], "ui_sell": [0.08, 1, 0.0, 1], "ui_ready": [0.1, 1, 0.0, 1], "ui_error": [0.15, 1, 0.0, 1], "ui_start": [0.3, 1, 0.0, 1],
 	"room_wait": [0.3, 1, 0.0, 1], "room_start": [0.5, 1, 0.0, 1], "map_open": [0.1, 1, 0.0, 1], "map_close": [0.1, 1, 0.0, 1],

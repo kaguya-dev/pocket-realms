@@ -439,6 +439,12 @@ func submit_attack(step: int, pos: Vector3, yaw: float) -> void:
 		world.host_attack(id, step, pos, yaw)
 
 @rpc("any_peer", "call_local", "reliable")
+func submit_charge(on: bool) -> void:
+	var id := _sender()
+	if _accepts(id):
+		world.skills.host_charge(id, on)
+
+@rpc("any_peer", "call_local", "reliable")
 func submit_fell() -> void:
 	var id := _sender()
 	if _accepts(id):

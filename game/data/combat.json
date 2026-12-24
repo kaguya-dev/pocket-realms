@@ -19,7 +19,19 @@
       {"anim": "Spellcast_Shoot", "damage": 11, "time": 0.42, "windup": 0.16, "range": 13.0, "arc": 0, "knockback": 4.0, "lunge": 0.0, "bolt": 17.0},
       {"anim": "Spellcast_Shoot", "damage": 11, "time": 0.42, "windup": 0.16, "range": 13.0, "arc": 0, "knockback": 4.0, "lunge": 0.0, "bolt": 17.0},
       {"anim": "Spellcast_Raise", "damage": 24, "time": 0.6, "windup": 0.26, "range": 14.0, "arc": 0, "knockback": 12.0, "lunge": 0.0, "bolt": 14.0, "heavy": true}
+    ],
+    "bow": [
+      {"anim": "2H_Ranged_Shoot", "damage": 24, "time": 0.3, "windup": 0.03, "range": 15.0, "arc": 0, "knockback": 4.0, "lunge": 0.0, "bolt": 24.0},
+      {"anim": "2H_Ranged_Shoot", "damage": 33, "time": 0.3, "windup": 0.03, "range": 17.0, "arc": 0, "knockback": 8.0, "lunge": 0.0, "bolt": 30.0}
     ]
+  },
+  "draw": {"least": 0.15, "full": 0.6, "window": 0.2, "weakest": 0.35},
+  "skills": {
+    "sword": {"name": "Dash Cut", "text": "Dash ahead and cut everyone in the way.", "charge": 0.85, "pose": ["1H_Melee_Attack_Stab", 0.25], "anim": "1H_Melee_Attack_Stab", "damage": 46, "time": 0.55, "windup": 0.04, "range": 5.5, "wide": 2.2, "knockback": 7.0, "lunge": 20.0},
+    "heavy": {"name": "Big Bonk", "text": "A slam that sends a wave along the floor.", "charge": 1.1, "pose": ["2H_Melee_Attack_Chop", 0.3], "anim": "2H_Melee_Attack_Chop", "damage": 70, "time": 0.8, "windup": 0.34, "range": 6.5, "arc": 75, "knockback": 18.0, "lunge": 4.0},
+    "daggers": {"name": "There and Back", "text": "Throw your blades. They come back and hit twice.", "charge": 0.7, "pose": ["Throw", 0.2], "anim": "Throw", "damage": 19, "time": 0.5, "windup": 0.12, "range": 7.5, "wide": 2.0, "knockback": 3.0, "lunge": 0.0},
+    "wand": {"name": "Rolling Spark", "text": "A slow ball of sparks that rolls through everyone.", "charge": 0.9, "pose": ["Spellcast_Raise", 0.45], "anim": "Spellcast_Shoot", "damage": 42, "time": 0.5, "windup": 0.14, "range": 12.0, "knockback": 6.0, "lunge": 0.0, "bolt": 9.0},
+    "bow": {"name": "Fan Shot", "text": "Five darts at once, spread like a fan.", "charge": 1.25, "pose": ["2H_Ranged_Aiming", 0.5], "anim": "2H_Ranged_Shoot", "damage": 17, "time": 0.4, "windup": 0.03, "range": 11.0, "knockback": 9.0, "lunge": 0.0, "bolt": 22.0, "darts": 5, "spread": 60}
   },
   "base_hp": 100,
   "fall_damage": 20,

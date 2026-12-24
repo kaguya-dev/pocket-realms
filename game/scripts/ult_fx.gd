@@ -52,6 +52,7 @@ static func show(world: Node, player: Player, id: String, pos: Vector3, aim: Vec
 		"maker_lullaby":
 			player.visual.once("Spellcast_Long", 1.2)
 			world.add_child(Moon.new(player))
+		"archer", "archer_target", "archer_pegs": ArcherFx.show(id, world, player, pos, aim, ahead)
 
 ## Bold strokes of paint thrown out along the ground, in the colour of the class.
 static func splash(world: Node, pos: Vector3, color: Color) -> void:

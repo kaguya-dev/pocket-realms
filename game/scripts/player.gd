@@ -19,6 +19,8 @@ const MOMENTUM := 4
 const PUPPETS := 8
 const CONCERT := 16
 const MARCH := 32
+const RHYTHM := 64          ## three bits: how many perfect shots in a row
+const RHYTHM_ALL := RHYTHM * 7
 
 var id := 0
 var slot := 0
@@ -33,6 +35,9 @@ var ult_id := ""             ## which of the class's ultimates
 var revive := 0.0            ## 0..1 while a friend winds you back up
 var stats := {}              ## see Stats.compute
 var moves: Array = []        ## the weapon's combo
+var weapon := "sword"        ## what kind it is: a key of "moves" in combat.json
+var charge := Charge.new(self)
+var rules: Array = []        ## what the class paths change, see Perks.path
 var abilities: Array = []    ## two gadget ids
 var ability_wait: Array[float] = [0.0, 0.0]    ## seconds until each gadget is ready
 var state := State.IDLE
@@ -86,7 +91,9 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	max_hp = stats.max_hp
 	hp = max_hp
 	abilities = info.loadout.abilities
-	moves = GameData.combat().moves[GameData.items()[info.loadout.equip.weapon.id].moves]
+	weapon = GameData.items()[info.loadout.equip.weapon.id].moves
+	moves = GameData.combat().moves[weapon]
+	rules = Stats.specs(info.loadout).map(func(s): return s.get("rule", ""))
 	add_child(visual)
 	visual.setup_hero(info.loadout)
 	_build_bubble()
@@ -164,22 +171,27 @@ func bounce_to(spot: Vector3, time: float) -> void:
 		_leap = (spot - global_position) * Vector3(1, 0, 1) / time
 		velocity.y = GRAVITY * time / 2.0
 
-## Holds a weapon that shoots.
-func _shoots() -> bool: return moves[0].has("bolt")
+func has_rule(rule: String) -> bool: return rule in rules
 
 func haste() -> float:
-	return 1.0 + stats.haste + (0.5 if buffs & OVERWIND else 0.0) + (0.2 if buffs & CONCERT else 0.0) + (0.2 if buffs & MARCH else 0.0)
+	return 1.0 + stats.haste + (0.5 if buffs & OVERWIND else 0.0) + (0.2 if buffs & CONCERT else 0.0) + (0.2 if buffs & MARCH else 0.0) + ArcherRules.RHYTHM * ((buffs & RHYTHM_ALL) / RHYTHM)
 
 func top_speed() -> float:
 	return SPEED * (1.0 + stats.speed + (0.35 if buffs & OVERWIND else 0.0) + (0.3 if buffs & CANDY else 0.0) + (0.25 if buffs & CONCERT else 0.0))
 
 func play_attack(step: int) -> void:
+	charge.show(false)
+	if step == Charge.SKILL:
+		SkillFx.show(self, weapon)
+		return
 	var move: Dictionary = moves[clampi(step, 0, moves.size() - 1)]
 	var fast := haste()
 	var heavy: bool = move.get("heavy", false)
 	visual.once(move.anim, move.time * 1.15 / fast)
 	visual.squash(-0.9 if heavy else -0.5)
 	Sound.play("swing_heavy" if heavy else "swing", global_position)
+	if weapon == "bow" and step == Charge.PERFECT:
+		ArcherBow.twang(self)
 	if not move.has("bolt"):
 		Fx.slash(self, visual.rotation.y, move.range * (1.0 + stats.range), move.arc, step % 2 == 1, move.windup / fast, heavy)
 
@@ -240,7 +252,9 @@ func _set_state(new_state: int) -> void:
 			Fx.dust(get_parent(), global_position)
 			Sound.play("dodge", global_position)
 		State.FALL, State.LEAP: visual.loop("Jump_Idle")
-		State.DOWN: visual.loop("Lie_Idle")
+		State.DOWN:
+			charge.show(false)
+			visual.loop("Lie_Idle")
 
 func _process(_delta: float) -> void:
 	if state == State.RUN:
@@ -286,6 +300,7 @@ func _use_ability(slot: int) -> void:
 	var aim := _aim_offset("ability_%d" % (slot + 1))
 	visual.rotation.y = atan2(aim.x, aim.z)
 	_attack_time = 0.0
+	charge.cancel()
 	Net.submit_ability.rpc_id(1, slot, global_position, visual.rotation.y, aim)
 	if abilities[slot] == "leap":
 		_leap_time = LEAP_TIME
@@ -304,8 +319,6 @@ func _physics_process(delta: float) -> void:
 	if can_act:
 		stick = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var wish := Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW)
-	if can_act and (InputMode.is_touch() or _shoots()) and Input.is_action_pressed("attack") and not EmoteWheel.takes_clicks():
-		_attack_buffered = true      # held down, a ranged weapon keeps shooting. So does any weapon under a thumb
 	dodge_cooldown = maxf(dodge_cooldown - delta, 0.0)
 	for i in 2:
 		ability_wait[i] = maxf(ability_wait[i] - delta, 0.0)
@@ -324,9 +337,14 @@ func _physics_process(delta: float) -> void:
 		_attack_time = 0.0      # a dodge cancels an attack
 		_attack_buffered = false
 		_lunge = Vector3.ZERO
-	elif _dodge_time <= 0.0 and _attack_time <= 0.0 and is_on_floor():
-		if _attack_buffered and can_act and _leap_time <= 0.0:
-			_start_attack()
+	if not can_act or _dodge_time > 0.0 or _leap_time > 0.0:
+		charge.cancel()
+	elif _attack_time <= 0.0 and is_on_floor():
+		var step := charge.step(delta, _attack_buffered, Input.is_action_pressed("attack") and not EmoteWheel.takes_clicks())
+		if charge.active():
+			_attack_buffered = false
+		if step != Charge.NOT_YET:
+			_start_attack(step)
 
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	if _dodge_time > 0.0:
@@ -342,8 +360,11 @@ func _physics_process(delta: float) -> void:
 			flat = Vector3.ZERO
 			_lunge = Vector3.ZERO
 	else:
-		flat = flat.limit_length(top_speed()).move_toward(wish * top_speed(), ACCEL * grip * delta)
-		if wish.length() > 0.1:
+		flat = flat.limit_length(top_speed()).move_toward(wish * top_speed() * charge.slow(), ACCEL * grip * delta)
+		if charge.active() and Charge.skill(weapon).has("bolt"):
+			var aim := _aim_direction()
+			visual.rotation.y = lerp_angle(visual.rotation.y, atan2(aim.x, aim.z), 1.0 - exp(-22.0 * delta))
+		elif wish.length() > 0.1:
 			visual.rotation.y = lerp_angle(visual.rotation.y, atan2(wish.x, wish.z), 1.0 - exp(-18.0 * delta))
 	if _shove.length() > 0.5:
 		# Being thrown never carries you off an edge either.
@@ -374,14 +395,16 @@ func _physics_process(delta: float) -> void:
 		_send_timer = fmod(_send_timer, SEND_RATE)
 		Net.submit_state.rpc_id(1, global_position, visual.rotation.y, state)
 
-func _start_attack() -> void:
+func _start_attack(step := Charge.PLAIN) -> void:
 	_attack_buffered = false
-	var combo := moves
 	var fast := haste()
-	_combo_step = (_combo_step + 1) % combo.size() if _combo_window > 0.0 else 0
-	var move: Dictionary = combo[_combo_step]
+	if step == Charge.SKILL or Charge.is_bow(weapon):
+		_combo_step = step
+	else:
+		_combo_step = (_combo_step + 1) % moves.size() if _combo_window > 0.0 else 0
+	var move: Dictionary = Charge.skill(weapon) if step == Charge.SKILL else moves[_combo_step]
 	_attack_time = move.time / fast
-	_combo_window = move.time + 0.35
+	_combo_window = move.time + 0.35 if step != Charge.SKILL else 0.0
 	# Shots go to the mouse; swings follow your feet.
 	var aim := _aim_direction() if move.has("bolt") else _swing_direction()
 	visual.rotation.y = atan2(aim.x, aim.z)

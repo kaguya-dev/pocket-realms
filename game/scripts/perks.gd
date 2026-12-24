@@ -74,7 +74,7 @@ func dealt(id: int, enemy: Enemy, heavy: bool, spark: bool) -> float:
 		out += 0.08
 	if world.now() < s.perk.get("march", 0.0):
 		out += 0.3
-	return out + 0.04 * duet
+	return out + 0.04 * duet + world.archers.dealt(id, enemy)
 
 func sure_crit(id: int) -> bool:
 	var s: Dictionary = world.sheets[id]
@@ -86,6 +86,7 @@ func sure_crit(id: int) -> bool:
 func dodged(id: int) -> void:
 	world.sheets[id].perk.smoke = true
 	world.sheets[id].perk.phantom = world.now() + 2.3
+	world.archers.dodged(id)
 
 func landed(id: int, enemy: Enemy, amount: float, heavy: bool, spark: bool, crit: bool) -> void:
 	var s: Dictionary = world.sheets[id]
@@ -104,6 +105,7 @@ func landed(id: int, enemy: Enemy, amount: float, heavy: bool, spark: bool, crit
 
 func beat(id: int, enemy: Enemy, heavy: bool, echo: bool) -> void:
 	var s: Dictionary = world.sheets[id]
+	world.archers.beaten(id, enemy)
 	if has(id, "momentum"):
 		s.perk.stacks = mini(momentum(id) + 1, 5)
 		s.perk.stacks_until = world.now() + 6.0

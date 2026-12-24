@@ -306,6 +306,21 @@ def ult_puppet(k):
 def ult_music(k):
     return run("G4 B4 D5 E5 D5+G5", 0.09, 0.12, 0.1)
 
+@sfx(-31, 0.7)
+def ult_archer(k):
+    """Rubber pulled back, let go, and a soft plop."""
+    return mix((0, 0.7, bend(210, 330, 0.32)), (0.34, 0.6, pluck("D4", 0.06)), (0.46, 0.9, bend(300, 190, 0.12)))
+
+@sfx(-32, 0.6)
+def ult_archer_target(k):
+    """A nail tapped in twice, then a little bell."""
+    return mix((0, 0.7, tap(360)), (0.12, 0.7, tap(360)), (0.26, 0.8, run("B4+E5", 0.1, 0.08)))
+
+@sfx(-32, 0.7)
+def ult_archer_pegs(k):
+    """Pegs popping up one after the other."""
+    return mix(*[(0.06 * i, 0.6, tap(300 + 36 * i)) for i in range(5)], (0.32, 0.7, run("G4 B4", 0.07, 0.05, 0.06)))
+
 # Menus.
 
 @sfx(-40, 0.06)
