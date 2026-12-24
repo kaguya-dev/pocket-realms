@@ -56,6 +56,12 @@ static func _top(stat: String) -> float:
 	var rules := GameData.item_rules()
 	return rules.affixes.get(stat, rules.old_affixes.get(stat, [0.0, 0.0]))[1] * 2.2
 
+## The same for a thing that may go in any place, or {}.
+static func any_item(raw: Variant) -> Dictionary:
+	if not raw is Dictionary or not raw.get("id") is String or not GameData.items().has(raw.id):
+		return {}
+	return _item(raw, GameData.items()[raw.id].slot)
+
 static func _item(raw: Variant, slot: String) -> Dictionary:
 	if not raw is Dictionary or not raw.get("id") is String or not GameData.items().has(raw.id) or GameData.items()[raw.id].slot != slot:
 		return {}
