@@ -20,17 +20,18 @@ func _init(visual: CharacterVisual) -> void:
 	HauntedKit.put(visual._body, HauntedKit.once("d_knight_keep", _keep), mat)
 	HauntedKit.put(chest, HauntedKit.once("d_knight_chest", _chest), mat)
 	for side: float in [1.0, -1.0]:
-		var tower := HauntedKit.put(chest, HauntedKit.once("d_knight_tower%d" % side, _shoulder.bind(side)), mat, Vector3(side * 0.56, 0.16, -0.02))
-		tower.rotation.z = -side * 0.16
+		var tower := HauntedKit.put(chest, HauntedKit.once("d_knight_tower%d" % side, _shoulder.bind(side)), mat, Vector3(side * 0.63, 0.13, -0.04))
+		tower.rotation.z = -side * 0.2
 		towers.append(tower)
-	helmet = HauntedKit.put(head, HauntedKit.once("d_knight_head", _helmet), mat, Vector3(0, 0.02, 0.02))
+	helmet = HauntedKit.put(head, HauntedKit.once("d_knight_head", _helmet), mat, Vector3(0, 0.13, 0.02))
+	helmet.scale = Vector3.ONE * 0.92
 	_eyes = HauntedKit.paint(visual, 0.0, 0.6)
 	HauntedKit.put(helmet, HauntedKit.once("d_knight_eyes", _slit_eyes), _eyes, Vector3.ZERO, false)
 	for side in ["l", "r"]:
 		HauntedKit.put(FoeLook.on_bone(visual, "upperarm." + side), HauntedKit.once("d_knight_arm", _arm), mat)
 		HauntedKit.put(FoeLook.on_bone(visual, "lowerarm." + side), HauntedKit.once("d_knight_fist", _fist), mat)
 	spade = HauntedKit.put(FoeLook.on_bone(visual, "handslot.r"), HauntedKit.once("d_knight_spade", spade_mesh), mat)
-	HauntedKit.put(FoeLook.on_bone(visual, "lowerarm.l"), HauntedKit.once("d_knight_shield", _shield), mat, Vector3(0.24, 0.3, 0.0))
+	HauntedKit.put(FoeLook.on_bone(visual, "lowerarm.l"), HauntedKit.once("d_knight_shield", _shield), mat, Vector3(0.3, 0.3, 0.0))
 	visual.key.scale = Vector3.ONE * 1.35
 	visual.key.position = Vector3(0, 0.0, -0.98)
 
@@ -62,19 +63,19 @@ func _keep() -> Mesh:
 	for i in 9:
 		var a := i * TAU / 9.0 + 0.2
 		kit.ball(0.22, DRY.lightened(0.1) if i % 2 else DRY.darkened(0.05), Vector3(sin(a) * 0.86, 0.02, cos(a) * 0.86), Vector3(1.2, 0.55, 1.2))
-	DesertKit.tower(kit, 0.78, 0.6, 0.72, Vector3.ZERO, DAMP, 9)
-	for y: float in [0.24, 0.46]:
-		kit.tube(0.775 - y * 0.24, 0.77 - y * 0.24, 0.025, DesertKit.SHADE, Vector3(0, y, 0))
+	DesertKit.tower(kit, 0.82, 0.66, 0.5, Vector3.ZERO, DAMP, 10)
+	for y: float in [0.16, 0.33]:
+		kit.tube(0.825 - y * 0.32, 0.82 - y * 0.32, 0.025, DesertKit.SHADE, Vector3(0, y, 0))
 	# A gate with a shell above it, and a window on both sides.
-	kit.box(Vector3(0.3, 0.34, 0.1), DesertKit.WOOD, Vector3(0, 0.2, 0.72), Vector3(-0.2, 0, 0))
-	kit.tube(0.15, 0.15, 0.1, DesertKit.WOOD, Vector3(0, 0.37, 0.69), Vector3(PI / 2 - 0.2, 0, 0))
+	kit.box(Vector3(0.3, 0.24, 0.1), DesertKit.WOOD, Vector3(0, 0.16, 0.76), Vector3(-0.2, 0, 0))
+	kit.tube(0.15, 0.15, 0.1, DesertKit.WOOD, Vector3(0, 0.28, 0.73), Vector3(PI / 2 - 0.2, 0, 0))
 	for x: float in [-0.08, 0.0, 0.08]:
-		kit.box(Vector3(0.022, 0.4, 0.03), DesertKit.INK, Vector3(x, 0.23, 0.77), Vector3(-0.2, 0, 0))
+		kit.box(Vector3(0.022, 0.32, 0.03), DesertKit.INK, Vector3(x, 0.19, 0.805), Vector3(-0.2, 0, 0))
 	for side: float in [-1.0, 1.0]:
 		for i in 2:
 			var a := side * (0.62 + i * 0.75)
-			kit.box(Vector3(0.12, 0.18, 0.08), DesertKit.INK, Vector3(sin(a) * 0.68, 0.36, cos(a) * 0.68), Vector3(0, a, 0))
-		kit.ball(0.1, Color("ffb6a0"), Vector3(sin(side * 0.36) * 0.76, 0.12, cos(side * 0.36) * 0.76), Vector3(1.2, 1, 0.6), Vector3(0, side * 0.36, 0))
+			kit.box(Vector3(0.12, 0.16, 0.08), DesertKit.INK, Vector3(sin(a) * 0.73, 0.26, cos(a) * 0.73), Vector3(0, a, 0))
+		kit.ball(0.1, Color("ffb6a0"), Vector3(sin(side * 0.36) * 0.82, 0.12, cos(side * 0.36) * 0.82), Vector3(1.2, 1, 0.6), Vector3(0, side * 0.36, 0))
 	return kit.mesh()
 
 func _chest() -> Mesh:
@@ -112,8 +113,8 @@ func _helmet() -> Mesh:
 		kit.box(Vector3(0.06, 0.3, 0.2), DesertKit.SUN, Vector3(side * 0.37, 0.385, 0.38), Vector3(-0.13, side * 0.4, 0))
 		kit.ball(0.12, Color("3f8f5a"), Vector3(side * 0.13, 0.1, 0.56), Vector3(1.5, 0.72, 0.6), Vector3(0, 0, -side * 0.25))
 		kit.ball(0.08, Color("4fa568"), Vector3(side * 0.33, 0.13, 0.5), Vector3(1.4, 0.7, 0.6), Vector3(0, 0, side * 0.55))
-	for i in 4:
-		kit.ball(0.13 - i * 0.012, Color.WHITE if i % 2 else DesertKit.SUN, Vector3(0, 0.98 + i * 0.13, -0.06 - i * i * 0.045), Vector3(0.5, 1.1, 1.15), Vector3(-0.25 * i, 0, 0))
+	for i in 7:
+		kit.ball(0.15 - i * 0.012, DesertKit.TEAL.lightened(0.1 * (i % 2)), Vector3(0, 0.98 + i * 0.075 - i * i * 0.003, -0.02 - i * i * 0.014), Vector3(0.45, 1.0, 1.25), Vector3(-0.17 * i, 0, 0))
 	return kit.mesh()
 
 func _slit_eyes() -> Mesh:

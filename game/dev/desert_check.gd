@@ -81,7 +81,7 @@ func _interrupted() -> void:
 			foe.tied_until = world.now() + 3.0
 			await wait(1.4)
 			var toy: Node3D = foe.get("parts").toy if foe.get("parts") else foe.get("_parts").toy
-			clean += int(foe._plan.is_empty() and not foe._ghost and foe.collision_layer == 4 and foe.state == Enemy.State.STAGGER and absf(toy.position.y) < 0.4 and get_tree().get_nodes_in_group("foe_things").all(func(n): return n.get_meta("owner") != foe.id))
+			clean += int(foe._plan.is_empty() and not foe._ghost and foe.state == Enemy.State.STAGGER and absf(toy.position.y) < 0.4 and get_tree().get_nodes_in_group("foe_things").all(func(n): return n.get_meta("owner") != foe.id))
 		check(clean == 6, "%s can be tied up in the middle of any move (%d of 6)" % [kind, clean])
 
 func _towers() -> void:

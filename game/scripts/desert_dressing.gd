@@ -16,7 +16,10 @@ const INK := Color("4a2c48")
 const WATER := Color("4fd0c8")
 const BONE := Color("fff3da")
 
+var _pool := Vector3.ZERO        ## the pond of this island: x, z and radius
+
 func dress(island: Dictionary) -> void:
+	_pool = _find_pool(island) if island.kind == "rest" else Vector3.ZERO
 	# Things with a front look toward the camera.
 	for thing in island.trees + island.bushes:
 		thing.yaw = GameCamera.YAW + rng.randf_range(-0.7, 0.7)
@@ -30,7 +33,7 @@ func dress(island: Dictionary) -> void:
 	match island.kind:
 		"home": _home(island)
 		"side": _toys(island, 34)
-		"rest": _pond(island)
+		"rest": _pond(island, Vector3(_pool.x, 0, _pool.y), _pool.z)
 		"arena": _frame(island)
 		"fight": _toys(island, 5)
 	_flush(island, true)
@@ -228,7 +231,7 @@ func _grass(island: Dictionary, colors: Dictionary) -> void:
 		var heart := LevelPlan.rim(island, rng.randf() * TAU, rng.randf_range(0.5, 0.96))
 		for k in rng.randi_range(2, 6):
 			var p := heart + Vector3(rng.randfn(0.0, 0.35), 0, rng.randfn(0.0, 0.35))
-			if LevelPlan.depth(island, p) > 0.3 and LevelPlan.path_distance(island, p) > 1.5:
+			if LevelPlan.depth(island, p) > 0.3 and LevelPlan.path_distance(island, p) > 1.5 and _is_dry(p):
 				_batch(tuft, _stand(p, rng.randf() * TAU, rng.randf_range(0.7, 1.4)))
 	for kind in 2:
 		var flower := _flower_mesh(Color(colors.flowers[kind]))
@@ -236,11 +239,11 @@ func _grass(island: Dictionary, colors: Dictionary) -> void:
 			var heart := LevelPlan.rim(island, rng.randf() * TAU, rng.randf_range(0.45, 0.92))
 			for i in rng.randi_range(2, 5):
 				var p := heart + Vector3(rng.randfn(0.0, 0.6), 0, rng.randfn(0.0, 0.6))
-				if LevelPlan.depth(island, p) > 0.4 and LevelPlan.path_distance(island, p) > 1.4 and LevelPlan.is_clear(island, p, 0.1):
+				if LevelPlan.depth(island, p) > 0.4 and LevelPlan.path_distance(island, p) > 1.4 and LevelPlan.is_clear(island, p, 0.1) and _is_dry(p):
 					_batch(flower, _stand(p, rng.randf() * TAU, rng.randf_range(0.8, 1.2)))
 	for i in int(r * 2.6):
 		var p := LevelPlan.rim(island, rng.randf() * TAU, sqrt(rng.randf_range(0.08, 0.9)))
-		if LevelPlan.path_distance(island, p) > 1.3 and LevelPlan.is_clear(island, p, 0.2):
+		if LevelPlan.path_distance(island, p) > 1.3 and LevelPlan.is_clear(island, p, 0.2) and _is_dry(p):
 			_batch(_shell_mesh(rng.randi() % 5), _stand(p, rng.randf() * TAU, rng.randf_range(0.7, 1.25)))
 
 func _shell_mesh(look: int) -> Mesh:
@@ -276,7 +279,7 @@ func _stepping_stones(island: Dictionary) -> void:
 					continue
 				var p := path[i].lerp(path[i + 1], (k + 0.5) / many)
 				var pick := 3 + rng.randi() % 2 if rng.randf() < 0.14 else rng.randi() % 3
-				_batch(sticks[pick], _stand(Vector3(p.x + rng.randf_range(-0.12, 0.12), 0.0, p.y + rng.randf_range(-0.12, 0.12)), atan2(way.x, way.y) + rng.randf_range(-0.16, 0.16), 1.0))
+				_batch(sticks[pick], _stand(Vector3(p.x + rng.randf_range(-0.12, 0.12), 0.035, p.y + rng.randf_range(-0.12, 0.12)), atan2(way.x, way.y) + rng.randf_range(-0.16, 0.16), 1.0))
 
 ## A flat stick with round ends, lying along X.
 func _stick(kit: LevelKit, long: float, wide: float, color: Color, thick := 0.05) -> LevelKit:
@@ -450,17 +453,20 @@ func _toy_mesh(look: int) -> Mesh:
 		return kit.mesh(LevelKit.tinted(true)))
 
 ## Somebody has carried water here. You can walk through it.
-func _pond(island: Dictionary) -> void:
-	var best := Vector3.INF
-	var room := 0.0
+func _find_pool(island: Dictionary) -> Vector3:
+	var best := Vector3.ZERO
 	for i in 40:
 		var p := LevelPlan.rim(island, TAU * i / 40.0, 0.56)
 		for size: float in [2.3, 2.0, 1.7, 1.4]:
-			if size > room and LevelPlan.is_clear(island, p, size, true):
-				best = p
-				room = size
+			if size > best.z and LevelPlan.is_clear(island, p, size, true):
+				best = Vector3(p.x, p.z, size)
 				break
-	if best == Vector3.INF:
+	return best
+
+func _is_dry(p: Vector3) -> bool: return Vector2(p.x - _pool.x, p.z - _pool.y).length() > _pool.z * 1.15
+
+func _pond(island: Dictionary, best: Vector3, room: float) -> void:
+	if room == 0.0:
 		return
 	var kit := LevelKit.new()
 	kit.lathe([[room * 1.12, 0.0, SHADE.lightened(0.15)], [room, 0.045, DAMP], [room * 0.95, 0.05, WATER.lightened(0.35)], [room * 0.86, 0.05, WATER], [room * 0.5, 0.05, Color("36b8b8")], [0.0, 0.05, Color("36b8b8")]], 24, Vector3.ZERO, Vector3(1.0, 1.0, 0.86))
@@ -476,7 +482,7 @@ func _pond(island: Dictionary) -> void:
 		boat.quad(Vector3(-0.42, 0.22, 0), Vector3(-0.2, 0, side * 0.04), Vector3(0.2, 0, side * 0.04), Vector3(0.42, 0.22, 0), CREAM.darkened(0.05), Vector3(0, 0, -side))
 		boat.quad(Vector3(-0.42, 0.22, 0), Vector3(-0.2, 0, side * 0.04), Vector3(0.2, 0, side * 0.04), Vector3(0.36, 0.2, side * 0.18), CREAM, Vector3(0, 0, side))
 		boat.tri(Vector3(-0.2, 0.12, side * 0.03), Vector3(0.2, 0.12, side * 0.03), Vector3(0, 0.55, 0), CORAL, Vector3(0, 0, side))
-	var node := boat.node(realm, island.center + best + Vector3(0.2, 0.06, 0.1))
+	var node := boat.node(realm, island.center + best + Vector3(0.2, 0.06, 0.1), LevelKit.tinted(false, 0.0, 0.25))
 	node.scale = Vector3.ONE * 1.35
 	node.rotation.y = GameCamera.YAW + 0.3
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
