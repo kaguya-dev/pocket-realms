@@ -162,7 +162,7 @@ func _actions(lobby: Node) -> void:
 	lobby.open_page("play")
 	await _wait(0.5)          # the page slides in
 	lobby._pages.play.first_focus().grab_focus()
-	for code in [KEY_UP, KEY_UP, KEY_RIGHT]:
+	for code in [KEY_UP, KEY_UP, KEY_UP, KEY_RIGHT]:
 		await _key(code)
 	await _shot("focus_globe")
 	await _key(KEY_ENTER)
@@ -235,7 +235,7 @@ func _actions(lobby: Node) -> void:
 	await _key(KEY_Q)
 	_expect(lobby.page == "build", "typing Q in a name doesn't turn the page")
 	await _key(KEY_ENTER)
-	_expect(Profile.talent_points_free() == points - 1 and Profile.build().abilities[1] == "bomb" and Profile.build().name.length() >= 4, "build edits stick")
+	_expect(Profile.talent_points_free() == points - 1 and Profile.build().abilities[1] == "bomb" and Profile.build().name.length() >= 4, "build edits stick (%d of %d points, %s, %s)" % [Profile.talent_points_free(), points, Profile.build().abilities, Profile.build().name])
 	lobby._pages.build._builds[1].button.pressed.emit()
 	await _wait(0.2)
 	_expect(Profile.data.build == 1, "switches build")

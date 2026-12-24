@@ -44,6 +44,7 @@ func _host_mix(recipe: String, a: int, b: int, pos: Vector3) -> void:
 	Net.world_event.rpc("ult_combo", [recipe, a, b, pos])
 	for id in [a, b]:
 		world.sheets[id].perk.combos = world.sheets[id].perk.get("combos", 0) + 1
+		world.tally.add(id, "combos")
 	var might: float = (_might(a) + _might(b)) / 2.0
 	if kind.has("shield"):
 		for id in world.sheets:

@@ -23,7 +23,9 @@ const WHOLE := ["gold", "xp", "level", "wins", "best", "build", "pockets"]    # 
 var account := {}
 var data := {}
 var run := {}      ## what you gained in the current mission: {gold, xp, gems, items: [], consumables: {}, level_before,
-                   ## sold: [items a full bag gave up], seen: the results were on screen}
+                   ## sold: [items a full bag gave up], seen: the results were on screen,
+                   ## spent: coins paid along the way, opened: worlds unlocked,
+                   ## feats: [[text, whether the hero turned golden], ...]}
 var _path := "user://profile.json"
 var _dirty := 0.0
 var _backed_up := -BACKUP_EVERY
@@ -469,7 +471,13 @@ func loadout() -> Dictionary:
 func xp_needed(level: int = data.level) -> int: return 120 + 110 * (level - 1)
 
 func begin_run() -> void:
-	run = {"gold": 0, "xp": 0, "gems": 0, "items": [], "consumables": {}, "level_before": data.level, "sold": [], "seen": false}
+	run = {"gold": 0, "xp": 0, "gems": 0, "items": [], "consumables": {}, "level_before": data.level, "sold": [], "seen": false, "spent": 0, "opened": [], "feats": []}
+
+## Coins paid during a mission; below zero gives change back.
+func spend(coins: int) -> void:
+	data.gold = maxi(data.gold - coins, 0)
+	run.spent += coins
+	save()
 
 ## Adds a drop from the host and saves it right away.
 func collect(drop: Dictionary) -> void:
@@ -686,15 +694,17 @@ func buy_cosmetic(part: String, choice: String) -> bool:
 	save()
 	return true
 
+const OPENERS := ["forest", "haunted", "future"]      ## the worlds whose bosses or secrets open the others
+
 func is_unlocked(world_id: String) -> bool:
-	var needs: Array = ["forest", "haunted", "future"]
 	match GameData.world(world_id).get("unlock", ""):
-		"bosses": return needs.all(func(w): return int(account.beaten.get(w, 0)) > 0)
-		"secrets": return needs.all(func(w): return w in account.secrets)
+		"bosses": return OPENERS.all(func(w): return int(account.beaten.get(w, 0)) > 0)
+		"secrets": return OPENERS.all(func(w): return w in account.secrets)
 	return true
 
 ## Called on every PC when a mission is won. The first win of each world and difficulty pays gems.
 func won(world_id: String, difficulty: int) -> void:
+	var shut := _shut_worlds()
 	data.wins += 1
 	data.best = maxi(data.best, difficulty + 1)
 	account.trades = TRADES
@@ -702,6 +712,11 @@ func won(world_id: String, difficulty: int) -> void:
 	for step in range(before, difficulty + 1):
 		add_gems(3 + step)
 	account.beaten[world_id] = maxi(before, difficulty + 1)
+	_note_opened(shut)
+
+func _shut_worlds() -> Array: return GameData.WORLDS.filter(func(w): return not is_unlocked(w))
+
+func _note_opened(shut: Array) -> void: run.opened += shut.filter(is_unlocked)
 
 ## What you did in a mission counts for your class's feats. Tells about the finished ones.
 signal feat_done(text: String, golden: bool)
@@ -710,13 +725,16 @@ func note_feats(counts: Dictionary, victory: bool, world_id: String, difficulty:
 	if not GameData.classes().has(data["class"]):
 		return
 	for feat in Mastery.note(data, counts, victory, world_id, difficulty):
+		run.feats.append([feat.text, Mastery.is_golden(data)])
 		feat_done.emit(feat.text, Mastery.is_golden(data))
 	save(true)
 
 func found_secret(world_id: String) -> void:
 	if not world_id in account.secrets:
+		var shut := _shut_worlds()
 		account.secrets.append(world_id)
 		add_gems(2)
+		_note_opened(shut)
 
 # --- Sorting out the bag -------------------------------------------------------------
 # Items may carry two marks of their own, "keep" and "new". Older saves simply don't have them.

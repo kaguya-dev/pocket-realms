@@ -4,7 +4,7 @@ extends Node3D
 
 const BEAM := 74.0             ## how tall the wooden beam with the tags is
 ## width and felt colour of each page
-const PAGES := {"play": [400.0, "3b7f6e"], "gear": [844.0, "3f6f9e"], "build": [844.0, "6d4f9a"], "look": [540.0, "b04f78"], "shop": [844.0, "2f7d5b"]}
+const PAGES := {"play": [440.0, "3b7f6e"], "gear": [844.0, "3f6f9e"], "build": [844.0, "6d4f9a"], "look": [540.0, "b04f78"], "shop": [844.0, "2f7d5b"]}
 const TABS := [["play", "Play", "play", "ff6b52"], ["gear", "Gear", "shield", "3f8fe0"], ["build", "Build", "cog", "9a63d8"],
 	["look", "Look", "hat", "f0709f"], ["shop", "Shop", "bag", "2f9e6a"]]
 
@@ -14,6 +14,7 @@ const PAGE_KEYS := {"keep": [KEY_F, JOY_BUTTON_Y], "tidy": [KEY_T, JOY_BUTTON_X]
 var stage := LobbyStage.new()
 var difficulty := 0            ## the host's choice; guests are told
 var world_id := ""             ## the snow globe the host picked; guests are told
+var modifier := ""             ## the house rule the host picked (see Modifiers); guests are told
 var page := ""
 
 var _layer: CanvasLayer
@@ -50,6 +51,7 @@ func _ready() -> void:
 	if Net.is_host():
 		Net.mission.world = Globes.last_chosen()      # friends who join get it with their welcome
 	world_id = Net.mission.world
+	modifier = Net.mission.get("modifier", "")
 	stage.show_world(world_id, false)
 	Net.players_changed.connect(_changed)
 	Profile.changed.connect(_changed)
@@ -122,25 +124,30 @@ func change_character() -> void:
 func start() -> void:
 	Profile.data.difficulty = difficulty
 	Profile.save()
-	Net.start_mission(difficulty, world_id)
+	Net.start_mission(difficulty, world_id, modifier)
 
 func choose_difficulty(value: int) -> void:
 	difficulty = value
 	_tell_friends()
 
 func choose_world(id: String) -> void:
-	if not Net.is_host() or not id in GameData.WORLDS or id == world_id:
+	if not Net.is_host() or not Net.may_enter(id) or id == world_id:
 		return
 	world_id = id
 	Net.mission.world = id
 	Settings.set_value("world", id)
 	_tell_friends()
 
+func choose_modifier(id: String) -> void:
+	modifier = Net._rule(id)
+	Net.mission.modifier = modifier
+	_tell_friends()
+
 func _tell_friends() -> void:
 	_changed()
 	for id in _told:
 		if Net.players.has(id):
-			_tell_choice.rpc_id(id, difficulty, world_id)
+			_tell_choice.rpc_id(id, difficulty, world_id, modifier)
 
 ## The hardest choice whose enemies are about your own level.
 func fitting_difficulty() -> int:
@@ -216,13 +223,14 @@ func _ask_choice() -> void:
 	if Net.is_host() and Net.players.has(id):
 		if not id in _told:
 			_told.append(id)
-		_tell_choice.rpc_id(id, difficulty, world_id)
+		_tell_choice.rpc_id(id, difficulty, world_id, modifier)
 
 @rpc("authority", "call_remote", "reliable")
-func _tell_choice(value: int, world: String) -> void:
+func _tell_choice(value: int, world: String, rule := "") -> void:
 	_heard = true
 	difficulty = clampi(value, 0, GameData.DIFFICULTIES.size() - 1)
 	world_id = world if world in GameData.WORLDS else GameData.WORLDS[0]
+	modifier = Net._rule(rule)
 	_changed()
 
 # --- Input ---------------------------------------------------------------------------
@@ -564,14 +572,19 @@ func _show_gains() -> void:
 	Profile.begin_run()
 	if run.get("seen", false):      # the results screen has shown it all
 		return
-	if run.gold == 0 and run.xp == 0 and run.items.is_empty():
+	if run.gold == 0 and run.xp == 0 and run.items.is_empty() and run.get("gems", 0) == 0:
 		return
 	var box := LobbyPopup.new("Back at the workshop", 560)
 	var sums := LobbyKit.row(26)
 	sums.alignment = BoxContainer.ALIGNMENT_CENTER
 	sums.add_child(LobbyKit.price(run.gold, 34))
 	sums.add_child(LobbyKit.title(LobbyKit.t("%d XP") % run.xp, 34))
+	if run.get("gems", 0) > 0:
+		sums.add_child(IconView.new("gem", "", 46))
+		sums.add_child(LobbyKit.title("+%d" % run.gems, 34))
 	box.body.add_child(sums)
+	for id in run.get("opened", []):
+		box.body.add_child(HudMedals._opened(id))
 	if Profile.data.level > run.level_before:
 		var up := UiKit.sign_text(LobbyKit.t("Level %d!") % Profile.data.level, 32, UiKit.GOLD)
 		up.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

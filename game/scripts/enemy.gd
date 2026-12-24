@@ -6,6 +6,7 @@ extends CharacterBody3D
 
 enum State { IDLE, WALK, WINDUP, ATTACK, DEAD, STAGGER }
 
+const FIERCER := 2              ## from this difficulty on, one more may attack at once
 const NOTICE := 18.0            ## how far away a player wakes it up
 const STEPS := [0.45, 0.9, 1.35, 1.8, 2.3]     ## detours to try around obstacles, in radians
 
@@ -18,6 +19,8 @@ var hp := 1.0
 var max_hp := 1.0
 var damage := 10.0          ## already scaled for level and difficulty
 var body_radius := 0.5
+var mark := 0                ## see Champion; set before setup()
+var champion: Champion
 var state := State.IDLE
 var tied_until := 0.0       ## host: tangled up until then, and easier to hurt
 var asleep_until := 0.0     ## host: sleeps until then, or until it is hit hard
@@ -49,8 +52,9 @@ var _free_time := 1.0
 func setup(enemy_id: int, enemy_kind: String, spawn: Vector3) -> void:
 	id = enemy_id
 	kind = enemy_kind
-	data = GameData.enemies()[kind]
+	data = _info()
 	look = data.look
+	_fit_size()
 	max_hp = data.hp
 	hp = max_hp
 	position = spawn
@@ -68,9 +72,24 @@ func setup(enemy_id: int, enemy_kind: String, spawn: Vector3) -> void:
 	add_child(visual)
 	_build_visual()
 	_build_bar()
+	if mark != Champion.NONE:
+		champion = Champion.new(self)
+		add_child(champion)
 	_side = 1.0 if id % 2 else -1.0
 	_way_age = randf() * 0.1
 	_rest = randf_range(1.0, 1.8)
+
+func _info() -> Dictionary: return GameData.enemies()[kind]
+
+## Champions, and everybody in a mission of giants. Bosses have arenas made for their size.
+func _fit_size() -> void:
+	if kind == world.realm.plan.world.boss or data.has("own_size"):
+		return
+	var size := Champion.of(mark, "size") * Modifiers.value("size")
+	if size != 1.0:
+		look = look.duplicate()
+		look.size *= size
+		body_radius *= lerpf(1.0, size, 0.7)
 
 ## Big toys walk on small feet but block players with their full width. The capsule reaches
 ## below the floor so its sides are straight; a round belly would push players down.
@@ -150,6 +169,8 @@ func show_hit() -> void:
 
 ## Something only this enemy shows, sent by the host with _tell(). See FoeFx.
 func on_show(what: String, d: Array) -> void:
+	if champion and champion.on_show(what, d):
+		return
 	match what:
 		"act": visual.once(d[0], d[1])
 		"strike": FoeLook.strike(visual, d[0], d[1], d[2], d[3])
@@ -179,6 +200,8 @@ func _host_die() -> void:
 	hp = 0.0
 	_drop_plan()
 	_show_state(State.DEAD)
+	if champion:
+		champion.host_beaten()
 	world.host_enemy_died(self)
 
 func _process(_delta: float) -> void:
@@ -200,7 +223,7 @@ func _physics_process(delta: float) -> void:
 	if not Net.is_host():
 		return
 	_stun = maxf(_stun - delta, 0.0)
-	_rest = maxf(_rest - delta, 0.0)
+	_rest = maxf(_rest - delta * Champion.of(mark, "pace"), 0.0)
 	if state == State.DEAD:
 		_dead_time += delta
 		gone = _dead_time > _dead_for
@@ -234,9 +257,10 @@ func _host_move(_delta: float) -> Vector3:
 
 ## The nearest player, but without changing its mind all the time.
 func _choose_target() -> void:
-	var nearest: Dictionary = world.host_nearest_target(global_position)
+	var all: Array = world.foe_targets()
+	var nearest: Dictionary = world.host_nearest_target(global_position, all)
 	var current := {}
-	for t in world.host_targets():
+	for t in all:
 		if not _target.is_empty() and t.id == _target.id:
 			current = t
 	if current.is_empty() and (nearest.is_empty() or global_position.distance_to(nearest.pos) > (NOTICE if hp >= max_hp else 60.0)):
@@ -255,7 +279,7 @@ func _ask_turn() -> bool:
 	for other: Enemy in world.enemies.values():
 		if other != self and not other.is_dead() and other._attacking == _target.id:
 			taken += 1
-	if taken < (2 if world.level < 7 else 3):
+	if taken < (2 if world.level < 7 else 3) + (1 if int(Net.mission.difficulty) >= FIERCER else 0):
 		_attacking = _target.id
 	return _attacking != 0
 
@@ -298,7 +322,7 @@ func _cry(sound: String) -> void:
 ## Hurts everyone standing in the wedge a "fan" mark shows. Returns how many.
 func _hurt_fan(yaw: float, radius: float, arc: float, amount: float, push: float) -> int:
 	var hit := 0
-	for t in world.host_targets():
+	for t in world.foe_targets():
 		var to: Vector3 = (t.pos - global_position) * Vector3(1, 0, 1)
 		if to.length() < radius + 0.15 and (to.length() < 0.7 or absf(angle_difference(yaw, atan2(to.x, to.z))) < deg_to_rad(arc) / 2.0 + 0.1) and absf(t.pos.y - global_position.y) < 2.0:
 			world.host_hurt_player(t.id, amount, global_position, push)
@@ -332,7 +356,7 @@ func _walk(dir: Vector3, speed: float, delta: float) -> Vector3:
 	if _way == Vector3.ZERO:
 		return _stay()
 	_show_state(State.WALK)
-	return _way * speed
+	return _way * speed * Champion.of(mark, "pace")
 
 ## Away from other toys, so a group spreads out instead of stacking.
 func _crowd_push() -> Vector3:
