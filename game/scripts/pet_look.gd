@@ -7,11 +7,12 @@ const CREAM := Color("fff4e0")
 const INKY := Color("3b2140")
 const BRASS := Color("ffc53d")
 const LINE := 0.022
-## How each one gets around: walk (legs), fly (wings), roll (wheels) or slide (on its belly).
-const KINDS := {"beetle": "walk", "pincushion": "walk", "bobbin": "fly", "radio": "roll", "seal": "slide", "teapot": "walk"}
+## How each one gets around: walk (legs), fly (wings), roll (wheels), slide (on its belly), hop or inch.
+const KINDS := {"beetle": "walk", "pincushion": "walk", "bobbin": "fly", "radio": "roll", "seal": "slide", "teapot": "walk",
+	"checker": "hop", "bookworm": "inch"}
 const KEYS := {"beetle": Vector3(0, 0.50, -0.06), "pincushion": Vector3(0, 0.30, -0.36), "bobbin": Vector3(0, 0.30, -0.24), "radio": Vector3(0, 0.62, -0.08),
-	"seal": Vector3(0, 0.36, -0.14), "teapot": Vector3(0, 0.36, -0.40)}
-const UPRIGHT := ["beetle", "radio", "seal"]      ## the key stands on top instead of sticking out behind
+	"seal": Vector3(0, 0.36, -0.14), "teapot": Vector3(0, 0.36, -0.40), "checker": Vector3(0, 0.26, -0.37), "bookworm": Vector3(0, 0.66, -0.13)}
+const UPRIGHT := ["beetle", "radio", "seal", "bookworm"]      ## the key stands on top instead of sticking out behind
 
 var kind := ""
 var moves := ""
@@ -51,6 +52,12 @@ func _init(which: String) -> void:
 		"slide":
 			for side: float in [-1.0, 1.0]:
 				_part("flipper_%d" % side, Vector3(side * 0.24, 0.16, 0.06), Callable(self, "_%s_flipper" % kind).bind(side), false)
+		"hop":
+			for side: float in [-1.0, 1.0]:
+				_part("spring_%d" % side, Vector3(side * 0.25, 0.13, -0.14), Callable(self, "_%s_spring" % kind).bind(side), false)
+		"inch":
+			for i in 2:
+				_part("ring_%d" % i, RINGS[i], Callable(self, "_%s_ring" % kind).bind(i), false)
 
 ## `inked`: with a line around it. Small moving pieces do without, to save drawing.
 func _part(name_: String, pos: Vector3, build: Callable, inked := true) -> MeshInstance3D:
@@ -98,6 +105,22 @@ func animate(delta: float) -> void:
 			_parts["flipper_-1"].rotation = Vector3(push * 0.7 * gait, 0, 0.25 + 0.2 * absf(push) * gait)
 			body.rotation.y += sin(_time * 6.0) * 0.12 * gait
 			body.rotation.x -= 0.10 * gait
+		"hop":
+			var leap := sin(_time * 5.2)                  # half the time in the air, half of it gathering itself
+			var up := maxf(leap, 0.0) * gait
+			var low := maxf(-leap, 0.0) * gait
+			body.position.y += up * 0.26 - 0.05 * sleepy
+			body.scale *= Vector3(1.0 + 0.10 * low - 0.05 * up, 1.0 - 0.16 * low + 0.10 * up, 1.0 + 0.10 * low)
+			body.rotation.x -= cos(_time * 5.2) * 0.22 * gait
+			for side in ["spring_1", "spring_-1"]:
+				_parts[side].rotation.x = up * 1.5
+				_parts[side].position.y = 0.13 - up * 0.04
+		"inch":
+			var reach := sin(_time * 7.0) * gait          # long and flat, then short and tall
+			body.scale *= Vector3(1.0 - 0.04 * reach, 1.0 - 0.10 * reach, 1.0 + 0.16 * reach)
+			body.rotation.x += 0.10 * reach
+			for i in 2:
+				_parts["ring_%d" % i].position = RINGS[i] + Vector3(0, maxf(sin(_time * 7.0 - 1.3 * (i + 1)), 0.0) * 0.13 * gait, 0)
 	_key.rotate_object_local(Vector3.BACK, delta * lerpf(1.4 + 5.0 * gait, 0.25, sleepy))
 	_blink -= delta
 	if _blink < -0.13:
@@ -333,3 +356,73 @@ func _teapot_body(kit: LevelKit) -> void:
 func _teapot_lids(kit: LevelKit) -> void: _shut(kit, 0.082, 0.355, 0.48, 0.062, Color("8fbf6a"))
 
 func _teapot_legs(kit: LevelKit, side: float) -> void: _feet(kit, [Vector2(side * 0.21, 0.15), Vector2(-side * 0.21, -0.27)], Color("7fae5c"), 0.075)
+
+# Table: a frog made of two counters. Its mouth is the gap between them.
+const COUNTER := Color("4fae6a")
+
+func _checker_body(kit: LevelKit) -> void:
+	var rim := []
+	for i in 28:
+		rim.append(COUNTER.darkened(0.12) if i % 2 else COUNTER)      # milled edges, as on a real one
+	kit.lathe([[0.0, 0.05, COUNTER.darkened(0.2)], [0.27, 0.05, COUNTER.darkened(0.2)], [0.32, 0.075, rim], [0.32, 0.155, COUNTER], [0.29, 0.18, Color("d8546a")], [0.0, 0.18, Color("d8546a")]], 28)
+	kit.ball(0.21, Vector3(0, 0.12, 0.13), CREAM, 14, Vector3(1.05, 0.52, 1.0))
+	# The upper one is tilted back a little: it is always about to say something.
+	kit.at(Vector3(0, 0.215, -0.02), Basis(Vector3.RIGHT, -0.13))
+	kit.lathe([[0.0, 0.0, Color("8f2f48")], [0.29, 0.0, COUNTER], [0.32, 0.025, rim], [0.32, 0.105, COUNTER.lightened(0.12)], [0.29, 0.13, COUNTER.lightened(0.12)], [0.235, 0.13, COUNTER.darkened(0.1)], [0.225, 0.112, COUNTER], [0.135, 0.112, COUNTER.darkened(0.1)], [0.125, 0.130, COUNTER.lightened(0.12)], [0.0, 0.132, COUNTER]], 28)
+	kit.at(Vector3.ZERO)
+	for side: float in [-1.0, 1.0]:
+		kit.ball(0.105, Vector3(side * 0.155, 0.405, 0.125), COUNTER, 14, Vector3(1.0, 1.0, 0.95))
+		kit.ball(0.036, Vector3(side * 0.215, 0.265, 0.245), Color("ff9ea8"), 8, Vector3(0.9, 0.7, 0.6))
+		kit.lathe([[0.0, 0.0, COUNTER], [0.085, 0.0, COUNTER], [0.075, 0.035, COUNTER], [0.05, 0.10, COUNTER], [0.0, 0.11, COUNTER]], 10, Vector3(side * 0.19, 0, 0.23))
+	_eyes(kit, 0.155, 0.42, 0.195, 0.082)
+
+func _checker_lids(kit: LevelKit) -> void: _shut(kit, 0.155, 0.42, 0.195, 0.082, COUNTER)
+
+## A folded hind leg; it turns around the hip.
+func _checker_spring(kit: LevelKit, side: float) -> void:
+	kit.ball(0.125, Vector3(side * 0.045, 0.02, 0.02), COUNTER, 12, Vector3(0.7, 0.95, 1.25))
+	kit.ball(0.075, Vector3(side * 0.07, -0.095, 0.10), COUNTER.darkened(0.1), 10, Vector3(1.0, 0.45, 1.8))
+
+# Library: a bookworm. The book on its back is not finished yet, so it goes slowly.
+const WORM := Color("a8cf6a")
+const COVER := Color("c8465a")
+const RINGS := [Vector3(0, 0.15, -0.34), Vector3(0, 0.11, -0.54)]
+
+func _bookworm_body(kit: LevelKit) -> void:
+	kit.ball(0.19, Vector3(0, 0.18, -0.13), WORM, 16, Vector3(1.05, 0.95, 0.95))
+	kit.ball(0.17, Vector3(0, 0.19, 0.08), WORM.darkened(0.08), 16, Vector3(1.05, 1.0, 0.9))
+	kit.ball(0.215, Vector3(0, 0.39, 0.22), WORM, 18, Vector3(1.05, 1.0, 0.95))
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-0.12, 0.10]:
+			kit.ball(0.05, Vector3(x * 0.11, 0.04, z), WORM.darkened(0.25), 8, Vector3(1, 0.8, 1))
+		kit.ball(0.034, Vector3(x * 0.145, 0.325, 0.385), Color("ff9ea8"), 8, Vector3(1, 0.7, 0.5))
+		for i in 3:      # feelers
+			kit.ball(0.016, Vector3(x * (0.07 + i * 0.022), 0.60 + i * 0.038, 0.20 + i * 0.012), INKY, 6)
+		kit.ball(0.038, Vector3(x * 0.135, 0.725, 0.235), COVER, 10)
+	_eyes(kit, 0.092, 0.415, 0.385, 0.064, false)
+	# Round glasses.
+	for x: float in [-1.0, 1.0]:
+		kit.at(Vector3(x * 0.098, 0.415, 0.422), Basis(Vector3.UP, x * 0.26) * Basis(Vector3.RIGHT, PI / 2.0))
+		kit.lathe([[0.080, -0.013, BRASS], [0.100, -0.013, BRASS], [0.100, 0.013, BRASS.lightened(0.2)], [0.080, 0.013, BRASS], [0.080, -0.013, BRASS]], 16)
+	kit.at(Vector3.ZERO)
+	for i in 5:          # a small smile
+		var a := (i - 2) * 0.33
+		kit.ball(0.010, Vector3(sin(a) * 0.085, 0.300 - cos(a) * 0.02, 0.408 + cos(a) * 0.012), INKY, 5)
+	# The open book: two covers like a roof, pages under them.
+	for x: float in [-1.0, 1.0]:
+		kit.at(Vector3(0, 0.455, -0.13), Basis(Vector3.BACK, -x * 0.62))
+		kit.box(Vector3(0.27, 0.030, 0.36), Vector3(x * 0.135, 0, 0), COVER, 0.010)
+		kit.box(Vector3(0.235, 0.050, 0.32), Vector3(x * 0.122, -0.036, 0), CREAM, 0.008)
+		for i in 3:
+			kit.box(Vector3(0.24, 0.006, 0.325), Vector3(x * 0.122, -0.024 - i * 0.013, 0), Color("dcc69c"), 0.001)
+		kit.box(Vector3(0.13, 0.010, 0.022), Vector3(x * 0.15, 0.017, 0.05), BRASS, 0.003)
+		kit.box(Vector3(0.09, 0.010, 0.022), Vector3(x * 0.15, 0.017, -0.02), BRASS, 0.003)
+	kit.at(Vector3(0, 0.455, -0.13), Basis(Vector3.RIGHT, PI / 2.0)).lathe([[0.0, -0.18, COVER], [0.030, -0.18, COVER], [0.030, 0.18, COVER], [0.0, 0.18, COVER]], 10).at(Vector3.ZERO)
+
+func _bookworm_lids(kit: LevelKit) -> void: _shut(kit, 0.092, 0.415, 0.375, 0.068, WORM)
+
+func _bookworm_ring(kit: LevelKit, i: int) -> void:
+	var size: float = [0.165, 0.12][i]
+	kit.ball(size, Vector3.ZERO, WORM.darkened(0.08) if i == 0 else WORM, 14, Vector3(1.05, 0.95, 0.95))
+	for x: float in [-1.0, 1.0]:
+		kit.ball(size * 0.28, Vector3(x * size * 0.55, -size * 0.80, 0.02), WORM.darkened(0.25), 8, Vector3(1, 0.8, 1))

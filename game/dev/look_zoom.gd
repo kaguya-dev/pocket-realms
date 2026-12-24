@@ -24,6 +24,8 @@ const CASTS := {
 	"new_backs": [{"back": "snail", "hair": "bob"}, {"back": "ghost"}, {"back": "jetpack", "cape": "knight"}, {"back": "music_box", "hair": "long"}, {"back": "spade", "top": "rogue"}],
 	"closet_heads": [{"horns": "cat", "hair": "bob"}, {"horns": "party", "hair": "curly"}, {"hair": "puffs", "neck": "medal"}, {"horns": "halo", "hair": "spiky"}, {"horns": "crab", "hat": "straw"}, {"face": "carrot", "hat": "penguin"}, {"hat": "acorn", "hair": "puffs"}, {"hat": "cauldron", "hair": "long"}],
 	"closet_backs": [{"back": "ladybug", "key": "moon"}, {"back": "battery", "cape": "knight", "key": "ghost"}, {"back": "surfboard", "hair": "long"}],
+	"library": [{"hat": "book", "hair": "long"}, {"hat": "book", "hair": "curly", "shape": "chunky"}, {"face": "reading", "horns": "lamp", "hair": "bob"}, {"face": "reading", "horns": "lamp", "hat": "top_hat", "beard": "full"}, {"face": "reading", "eyes": "round", "hair": "none", "head_size": "big"},
+		{"cape": "pages", "hair": "short"}, {"cape": "pages", "hair": "long", "back": "inkwell"}, {"back": "inkwell", "hair": "pigtails", "shape": "slim", "height": "tall"}],
 	"new_keys": [{"key": "acorn"}, {"key": "bolt"}, {"key": "snowflake"}],
 	"eyes": [{"eyes": "dots"}, {"eyes": "round"}, {"eyes": "sleepy"}, {"eyes": "sharp"}, {"eyes": "sparkle"}, {"eyes": "button"}],
 	"face": [{"face": "round_glasses", "eyes": "round"}, {"face": "square_glasses"}, {"face": "monocle", "eyes": "sparkle"}, {"face": "eye_patch"}, {"face": "mask", "eyes": "sharp"}, {"beard": "long", "neck": "scarf"}, {"beard": "moustache"}, {"beard": "stubble"}]}

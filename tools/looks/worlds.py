@@ -671,3 +671,201 @@ def key_pawn(m):
     heads = [can((0, s * 0.365, 0), 0.088, 0.060, 0.03, (0, 0, 1)) for s in (-1, 1)]
     f = join(half(1), half(-1), *heads, can((0, 0, 0), 0.115, 0.066, 0.03, (0, 0, 1)), k=0.016)
     key(m, placed(cookie(f, 0.48, 0.029, 0.8), turn=(0, 0, 90)))
+
+
+# --- Library ----------------------------------------------------------------------------------------------------
+
+TEAL, PAPER, WINE = "2b8a8f", "fbeccb", "b23a55"
+
+
+@recipe("hat_book")
+def book_hat(m):
+    """Somebody only wanted to keep the page, so it lies there open, like a roof."""
+    ridge, eave = np.array([0.0, 0.600]), np.array([0.660, 0.150])
+    along = (eave - ridge) / np.linalg.norm(eave - ridge)
+    out = np.array([-along[1], along[0]])
+    deep, slope_ = 0.475, np.degrees(np.arctan2(along[1], along[0]))
+    # The pages follow the covers; seen from the front they are a gable full of fine lines.
+    gable = np.array([(0.0, 0.525), (0.615, 0.125), (0.555, -0.035), (-0.555, -0.035), (-0.615, 0.125)])[::-1]
+    pages = lambda p: np.maximum(polygon(gable, p[:, :2]), np.abs(p[:, 2]) - deep) - 0.012
+    v, n, i = mesh(carve(pages, grow(dome, 0.012)), (-0.66, -0.06, -0.52), (0.66, 0.58, 0.52), 0.050, 0.42)
+    on_head(m, (v, n, i), PAPER, shade=np.interp(v[:, 1], [0, 0.5], [0.90, 1.04]))
+    for z in (-1, 1):
+        for s in (-1, 1):
+            for k in range(1, 5):            # where the sheets lie on each other
+                a = ridge + [0, -0.075 - k * 0.096]
+                b = a + along * min((0.60 - 0.004 * k) / along[0], (a[1] + 0.022) / -along[1])
+                if b[0] - a[0] > 0.08:
+                    on_head(m, tube([(s * (a[0] + 0.022), a[1] - 0.012, z * (deep + 0.010)), (s * b[0], b[1], z * (deep + 0.010))], [0.0065, 0.0065], 4), "d9bd8c", line=0, shade=1.0)
+    for s in (-1, 1):
+        middle = (ridge + eave) / 2 + out * 0.012
+        board = placed(brick(np.linalg.norm(eave - ridge) / 2 + 0.018, 0.028, deep + 0.055, 0.016), (0, 0, 0), (0, 0, 0))
+        put = lambda piece: placed(piece, (s * middle[0], middle[1], 0), (0, 0, s * slope_))
+        on_head(m, put(board), TEAL, "hat", shade=(0.84, 1.06), shine=0.25)
+        flat_ = lambda piece, x, z, turn=0.0: put(placed(placed(piece, turn=(0, 0, turn)), (s * x, 0.029, z), (-90, 0, 0)))
+        half_ = np.linalg.norm(eave - ridge) / 2 + 0.018
+        for z in (-1, 1):                    # brass corners
+            corner = np.array([(0, 0), (-0.13, 0), (0, 0.13)]) * [s, z]
+            corner = corner if s * z > 0 else corner[::-1]
+            on_head(m, flat_(placed(slab(corner - corner.mean(0), 0.010, 0.005), (corner.mean(0)[0], corner.mean(0)[1], 0)), half_ - 0.004, z * (deep + 0.050)), GOLD, line=0.45, shine=0.9, shade=1.0)
+        on_head(m, flat_(slab(outline("star", 0.125, 5, 0.5), 0.010, 0.005), 0.0, 0.0, -90 * s), GOLD, line=0.45, shine=0.9, shade=1.0)
+        for z in (-1, 1):
+            on_head(m, flat_(brick(0.225, 0.011, 0.007, 0.003), 0.0, z * 0.36), GOLD, line=0, shine=0.8, shade=1.0)
+    on_head(m, placed(lathe([(0, -deep - 0.055), (0.066, -deep - 0.055), (0.074, -deep - 0.045), (0.074, deep + 0.045), (0.066, deep + 0.055), (0, deep + 0.055)], 16, 45), (0, ridge[1] - 0.004, 0), (90, 0, 0)), TEAL, "hat", shade=(0.9, 1.12), shine=0.25)
+    for z in (-0.30, 0.0, 0.30):
+        on_head(m, placed(lathe([(0.070, -0.026), (0.084, -0.020), (0.084, 0.020), (0.070, 0.026)], 16, 45), (0, ridge[1] - 0.004, z), (90, 0, 0)), GOLD, line=0.45, shine=0.9)
+    # The ribbon still marks the place, at the back.
+    v, t = [], []
+    for k in range(11):
+        q = k / 10
+        for side in (-1, 1):
+            v.append((0.16 + side * 0.042 + 0.030 * np.sin(q * 5), 0.36 - 0.62 * q, -deep - 0.030 - 0.050 * np.sin(q * 3.1)))
+    for k in range(10):
+        t += [(2 * k, 2 * k + 1, 2 * k + 2), (2 * k + 1, 2 * k + 3, 2 * k + 2)]
+    on_head(m, cloth(np.array(v), np.array(t)), WINE, line=0.6, shade=(0.9, 1.1), sway=lambda q: np.clip(2.1 - q[:, 1], 0, 0.5) * 0.8)
+
+
+def on_cape(u, t, hem=0.16, off=0.0):
+    """A spot on a cape cut like hanging(): u across, t down; off away from the back."""
+    def spot(u, t):
+        y = 1.225 + (hem - 1.225) * t
+        z = np.interp(1.225 - y, [0, 0.16, 0.45, 1.1], (-0.13, -0.33, -0.37, -0.36)) + 0.10 * u * u * np.clip(1.15 - t, 0, 1) + 0.022 * np.sin(u * 15) * t
+        return np.array([u * wide_cape(t), y, z])
+    p = spot(u, t)
+    n = np.cross(spot(u, t + 0.02) - spot(u, t - 0.02), spot(u + 0.02, t) - spot(u - 0.02, t))
+    n = n / np.linalg.norm(n)
+    return p + (n if n[2] < 0 else -n) * off
+
+
+@recipe("cape_pages")
+def page_cape(m):
+    """Loose pages, laid like tiles on a roof. All from different stories."""
+    v, t = hanging(lambda s: wide_cape(s) * 0.96, lambda u: 0 * u + 0.24, cols=30, rows=10)
+    q, n, i = cloth(v, t)
+    m.add((q, n, i), "8a5a4a", bone=cape_weights, shade=np.interp(q[:, 1], [0.1, 1.2], [0.8, 1.0]), sway=in_wind)
+    dice = np.random.default_rng(7)
+    rows = 5
+    for r in range(rows - 1, -1, -1):
+        count = 4 + r % 2
+        for k in range(count):
+            u0, u1 = -1.04 + 2.08 * k / count - 0.03, -1.04 + 2.08 * (k + 1) / count + 0.03
+            t0 = 0.035 + r * 0.178
+            t1 = t0 + 0.245 + dice.uniform(-0.012, 0.028)
+            lean, tone = dice.uniform(-0.055, 0.055), dice.uniform(0.93, 1.06)
+            color = {2: "f6cfc4", 8: "cfe3ea", 15: "f3dfa0", 23: "f6cfc4"}.get(r * 5 + k, PAPER)
+            def at(a, b, off):
+                """a, b: 0..1 across and down this page. The lower edge stands off a little."""
+                u = np.clip(u0 + (u1 - u0) * a, -1.06, 1.06)
+                return on_cape(u, t0 + (t1 - t0) * b + lean * (a - 0.5), 0.16, 0.016 + 0.030 * b ** 2 + off + 0.004 * (k % 2))
+            v, tri = [], []
+            cut = dice.random() < 0.35 and r > 0               # a dog-eared corner
+            for b in np.linspace(0, 1, 3):
+                for a in np.linspace(0, 1, 4):
+                    v.append(at(min(a, 0.80) if cut and b == 1 and a == 1 else a, b, 0.0))
+            for y in range(2):
+                for x in range(3):
+                    c = y * 4 + x
+                    tri += [(c, c + 1, c + 4), (c + 1, c + 5, c + 4)]
+            m.add(cloth(np.array(v), np.array(tri)), color, "cape" if color == PAPER else "fixed", cape_weights, line=0.6, shade=(0.90 * tone, 1.03 * tone), sway=in_wind)
+            if dice.random() < 0.25:
+                continue                                       # nobody wrote anything here yet
+            v, tri = [], []
+            for line_ in range(3):                             # writing, too small to read
+                low, wide_ = 0.50 + line_ * 0.145, [0.84, 0.84, 0.58][line_]
+                steps = np.linspace(0.16, wide_, 4)
+                for a in steps:
+                    v += [at(a, low, 0.0135), at(a, low + 0.050, 0.0135)]
+                for x in range(3):
+                    c = line_ * 8 + x * 2
+                    tri += [(c, c + 2, c + 1), (c + 1, c + 2, c + 3)]
+            m.add(soften(np.array(v), np.array(tri), 180), "b8977c", bone=cape_weights, line=0, shade=1.0, sway=in_wind)
+    # Bound at the top, like any good book.
+    band = [(np.sin(a) * 0.330, 1.205 + 0.045 * np.cos(a) ** 2, np.cos(a) * 0.290 - 0.02) for a in np.radians(np.linspace(26, 334, 27))]
+    m.add(tube(band, [0.040, 0.056, 0.040], 9), WINE, bone="chest", shade=(0.86, 1.08), shine=0.2)
+    for a in np.radians((74, 118, 162, 198, 242, 286)):
+        c = np.array([np.sin(a) * 0.330, 1.205 + 0.045 * np.cos(a) ** 2, np.cos(a) * 0.290 - 0.02])
+        d = np.array([np.cos(a) * 0.330, 0, -np.sin(a) * 0.290]); d = d / np.linalg.norm(d)
+        m.add(tube([c - d * 0.017, c + d * 0.017], [0.063, 0.063], 10), GOLD, bone="chest", line=0.4, shine=0.9)
+    c = np.array([0, 1.135, 0.375])
+    m.add(facing(slab(outline("circle", 0.060, steps=16), 0.018, 0.012, 0.008), c, (0, -0.05, 1)), GOLD, bone="chest", line=0.6, shine=0.95)
+    m.add(tube([(-0.13, 1.225, 0.27), (0, 1.140, 0.355), (0.13, 1.225, 0.27)], [0.020, 0.020], 6, 9), WINE, bone="chest", line=0.5)
+
+
+@recipe("face_reading")
+def reading_glasses(m):
+    """Half glasses for small print, on a string of beads so they are never lost. They are always lost."""
+    low = Y - 0.040
+    lens = [(-0.128, 0.034), (-0.112, 0.046), (0.112, 0.046), (0.128, 0.034)] + [(np.cos(a) * 0.130, np.sin(a) * 0.098 + 0.020) for a in np.radians(np.linspace(-8, -172, 13))]
+    for s in (-1, 1):
+        rim = np.array([front(s * X + x, low + y, 0.052) for x, y in lens])
+        m.add(tube(np.vstack([rim, rim[:2]]), [0.0185, 0.0185], 6, up=(0, 0, 1)), WINE, "worn", line=0.45, shine=0.6, shade=(0.92, 1.1))
+        m.add(tube([front(s * X - 0.060, low - 0.030, 0.056), front(s * X - 0.020, low + 0.020, 0.056)], [0.008, 0.008], 5), "ffffff", line=0, shine=1.2, shade=1.0)
+        hinge = front(s * (X + 0.124), low + 0.040, 0.052)
+        m.add(tube([hinge, (s * 0.440, low + 0.055, 0.27), (s * 0.488, Y - 0.005, 0.06), (s * 0.485, Y - 0.05, -0.03)], [0.016, 0.016], 6, 9), WINE, "worn", line=0.4)
+        chain = curve([(s * 0.462, low + 0.030, 0.21), (s * 0.505, 1.455, 0.235), (s * 0.500, 1.330, 0.180), (s * 0.440, 1.265, 0.055), (s * 0.375, 1.270, -0.11)], 15)
+        for k, p in enumerate(chain):
+            big = k % 4 == 2
+            m.add(lump(ball(p, 0.027 if big else 0.0165), p, 0.030 if big else 0.02, 0.018 if big else 0.014, 0.9), "4fc0b8" if big else GOLD, line=0.4, shine=0.8)
+    m.add(tube([front(-0.066, low + 0.030, 0.050), front(0, low + 0.040, 0.030) + [0, 0, 0.016], front(0.066, low + 0.030, 0.050)], [0.017, 0.017], 6, 8), WINE, "worn", line=0.45, shine=0.6)
+
+
+@recipe("horns_lamp")
+def lamp(m):
+    """For reading under the blanket."""
+    foot, big = np.array([0.13, 2.130, -0.06]), 1.25
+    spot = lambda x, y, z: foot + np.array([x, y, z]) * big
+    m.add(placed(lathe([(0, -0.02), (0.112, -0.02), (0.118, 0.018), (0.098, 0.046), (0.040, 0.058), (0.034, 0.090), (0, 0.090)], 20, 45), foot, (-6, 0, -16), 1.1), "2f9a72", "extra", shade=(0.84, 1.08), shine=0.5)
+    neck = [spot(0.025, 0.07, 0), spot(0.10, 0.20, -0.055), spot(0.10, 0.38, -0.045), spot(0.02, 0.485, 0.09), spot(-0.045, 0.465, 0.215)]
+    m.add(tube(neck, [0.021, 0.021], 8, 22), GOLD, line=0.6, shine=0.9)
+    for p in curve(neck, 22)[2:19:2]:
+        m.add(bead(p, 0.0295, 0.020), GOLD, line=0.4, shine=0.9)
+    head_ = dict(by=spot(-0.052, 0.462, 0.235), turn=(-38, -8, 0), scale=big)
+    m.add(placed(lathe([(0.150, -0.110), (0.164, -0.112), (0.168, -0.092), (0.140, -0.010), (0.085, 0.052), (0.046, 0.068), (0.044, 0.098), (0, 0.104)], 24, 48), **head_), "2f9a72", "extra", shade=(0.84, 1.10), shine=0.6)
+    m.add(placed(lathe([(0, -0.082), (0.152, -0.098), (0.152, -0.110), (0, -0.090)][::-1], 24, 60), **head_), "ffe9a8", line=0, shine=1.75, shade=1.0)
+    m.add(placed(lump(ball((0, -0.098, 0), (0.062, 0.058, 0.062)), (0, -0.098, 0), 0.07, 0.026, 0.9), **head_), "fff6d0", line=0, shine=1.95, shade=1.0)
+    # The little chain that switches it.
+    top = spot(0.060, 0.385, 0.245)
+    for k in range(4):
+        m.add(bead(top - [0, 0.030 * k, 0], 0.0125 if k < 3 else 0.021), GOLD, line=0.35, shine=0.9, sway=0.04 * k)
+
+
+@recipe("back_inkwell")
+def inkwell(m):
+    """Enough ink for a very long story, and a feather from somebody who was asked nicely."""
+    c = np.array([0, 0.835, -0.540])
+    add = lambda piece, *look, **more: m.add(placed(piece, c, (0, 22.5, 0)), *look, bone="chest", **more)
+    add(lathe([(0, -0.215), (0.205, -0.215), (0.250, -0.185), (0.262, -0.120), (0.250, 0.060), (0.185, 0.135), (0.100, 0.158), (0.094, 0.215), (0, 0.215)], 8, 28), "35509f", "back", shade=(0.78, 1.16), shine=0.95)
+    add(placed(lathe([(0.090, 0.180), (0.122, 0.182), (0.130, 0.200), (0.130, 0.232), (0.118, 0.246), (0.078, 0.246), (0.072, 0.222), (0, 0.222)], 20, 45)), GOLD, line=0.7, shine=0.9)
+    add(lathe([(0.074, 0.2235), (0, 0.2245)], 18, 60), INK, line=0, shine=0.9, shade=1.0)
+    # The label, with a moon on it.
+    label = np.array([(-0.118, -0.088), (0.118, -0.088), (0.134, -0.066), (0.134, 0.066), (0.118, 0.088), (-0.118, 0.088), (-0.134, 0.066), (-0.134, -0.066)]) * 0.74
+    m.add(facing(slab(label, 0.010, 0.006), c + [0, -0.045, -0.241], (0, 0.03, -1)), PAPER, bone="chest", line=0.55, shade=(0.94, 1.04))
+    t = np.radians(np.linspace(55, 305, 14)); r = np.radians(np.linspace(290, 70, 10))
+    moon = np.vstack([np.stack([np.cos(t), np.sin(t)], 1) * 0.048, np.stack([np.cos(r) * 0.038 + 0.017, np.sin(r) * 0.040], 1)])
+    m.add(facing(slab(moon + [0.022, 0], 0.005, 0.002), c + [0, -0.045, -0.253], (0, 0.03, -1), 20), "35509f", bone="chest", line=0, shade=1.0)
+    # One drop that got away.
+    drip = join(ball(c + [0.085, 0.120, -0.155], (0.034, 0.046, 0.024)), ball(c + [0.088, 0.070, -0.190], (0.024, 0.034, 0.020)), k=0.03)
+    m.add(mesh(drip, c + [0.03, 0.02, -0.23], c + [0.14, 0.19, -0.11], 0.024, 0.8), INK, bone="chest", line=0.3, shine=0.95, shade=(1.0, 1.5))
+    # The feather: a curved shaft with two vanes, a few splits in them.
+    start = c + [0.0, 0.17, 0.0]
+    path = curve([start, start + [0.25, 0.28, -0.035], start + [0.53, 0.57, -0.075], start + [0.70, 0.92, -0.03]], 25)
+    free = lambda q: np.clip((q[:, 1] - 1.15) * 0.16, 0, 0.14)
+    m.add(tube(path, [0.017, 0.013, 0.006], 6), "fff6e2", bone="chest", line=0.5, sway=free)
+    for s in (-1, 1):
+        v, tri = [], []
+        for k in range(6, 25):
+            q = (k - 6) / 18
+            d = path[min(k + 1, 24)] - path[k - 1]; d = d / np.linalg.norm(d)
+            side_ = np.cross(d, (0.10, 0.05, -1.0)); side_ = side_ / np.linalg.norm(side_)
+            wide_ = (0.125 if s > 0 else 0.085) * np.sin(np.pi * np.clip(q * 0.93 + 0.07, 0, 1)) ** 0.62
+            wide_ *= 0.50 if (k in (11, 17) and s > 0) or (k == 14 and s < 0) else 1.0
+            tip = path[k] + side_ * s * wide_ + d * wide_ * 0.42
+            v += [path[k] + [0, 0, 0.004], (path[k] + tip) / 2 + [0, 0, 0.016], tip]
+        for k in range(18):
+            for x in range(2):
+                a = k * 3 + x
+                tri += [(a, a + 1, a + 3), (a + 1, a + 4, a + 3)] if s > 0 else [(a, a + 3, a + 1), (a + 1, a + 3, a + 4)]
+        v = np.array(v)
+        q, n, i = cloth(v, np.array(tri))
+        near = np.min(np.linalg.norm(q[:, None] - path[None], axis=2), 1)
+        m.add((q, n, i), "f0785a", bone="chest", line=0.65, shade=np.interp(near, [0, 0.12], [0.88, 1.14]) * np.interp(q[:, 1], [1.2, 1.95], [1.12, 0.95]), sway=free)
