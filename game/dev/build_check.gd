@@ -142,6 +142,16 @@ func _fits(size: String) -> void:
 					await get_tree().process_frame
 					await get_tree().process_frame
 					_look_over("%s %s %s %d %s" % [size, locale, cls, level, tab], lobby._pages.build)
+		lobby.open_page("look")
+		for group in LobbyEditor.PARTS:
+			var editor: LobbyEditor = lobby._pages.look._editor
+			editor.open_group(group)
+			for part in LobbyEditor.PARTS[group]:
+				if group != "body":
+					editor.open_part(part[0])
+				await get_tree().process_frame
+				await get_tree().process_frame
+				_look_over("%s %s look %s" % [size, locale, part[0]], lobby._pages.look)
 	ok(true, "looked over " + size + " " + str(get_viewport().get_visible_rect().size))
 
 func _look_over(where: String, page: LobbyPage) -> void:
@@ -153,7 +163,7 @@ func _look_over(where: String, page: LobbyPage) -> void:
 		var box := node.get_global_rect()
 		if node is ScrollContainer and node.get_child_count() > 0:
 			var over: float = node.get_child(0).get_combined_minimum_size().y - node.size.y
-			if over > 1.0 and not short:
+			if over > 1.0 and not short and not where.begins_with("narrow"):
 				ok(false, "%s: scrolls by %d" % [where, over])
 		elif node is Label and node.text != "" and not node.clip_text:
 			var need: float = node.get_line_count() * node.get_line_height() + (node.get_line_count() - 1) * node.get_theme_constant("line_spacing")

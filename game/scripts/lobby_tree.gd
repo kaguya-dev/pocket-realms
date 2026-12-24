@@ -250,6 +250,7 @@ class Patch extends LobbyKit.Felt:
 		var have := Profile.branch_points(branch) if is_open() else -1
 		var middle := _board.size.x / 2.0
 		var from := Vector2(middle, _head() + 2.0)
+		var beads := []           # on top of all the thread
 		for i in _rows.size():
 			var lit: bool = have >= Stats.ROW_NEEDS[i]
 			var first: Knob = tree.nodes[_rows[i][0]]
@@ -260,8 +261,10 @@ class Patch extends LobbyKit.Felt:
 				var end := knob.position + knob.center()
 				if id != Profile.data["class"]:
 					_sew(PackedVector2Array([gate, gate.lerp(end, 0.5) + Vector2(0, 5), end]), lit, i)
-			_bead(gate, i, lit, have)
+			beads.append([gate, i, lit])
 			from = gate
+		for bead in beads:
+			_bead(bead[0], bead[1], bead[2], have)
 
 	func _sew(path: PackedVector2Array, lit: bool, i: int) -> void:
 		LobbySketch.thread(_board, Transform2D(0, Vector2(0, 2.5)) * path, Color(UiKit.INK, 0.5), 5.0)
@@ -356,7 +359,7 @@ class Knob extends Button:
 	func _place() -> void:
 		disc.position = Vector2((size.x - DISC) / 2.0, 0)
 		disc.pivot_offset = disc.size / 2.0
-		_label.position = Vector2(1, DISC - 1.0)
+		_label.position = Vector2(1, DISC)
 		_label.size = Vector2(size.x - 2.0, 40.0 if ultimate else 24.0)
 
 	func _draw() -> void: disc.queue_redraw()
@@ -393,7 +396,7 @@ class Knob extends Button:
 		if id == Profile.data["class"] or not ultimate:
 			var have := Profile.talent(id)
 			if have > 0:
-				HudArt.text(on, "%d/%d" % [have, _most], Vector2(DISC / 2.0, DISC - 5.0), UiKit.SMALL, UiKit.GOLD)
+				HudArt.text(on, "%d/%d" % [have, _most], Vector2(DISC / 2.0, DISC - 10.0), UiKit.SMALL, UiKit.GOLD)
 		elif Profile.talent(id) == 0:
 			on.draw_circle(Vector2(DISC - 7.0, 11.0), 11.0, UiKit.INK, true, -1, true)
 			LobbyGlyph.paint(on, "lock", Rect2(DISC - 13.0, 4.5, 12.0, 12.0), UiKit.CREAM)
@@ -465,7 +468,7 @@ class Card extends PanelContainer:
 			return
 		LobbyKit.clear(_picture)
 		var ult := tree.is_ultimate(id)
-		_picture.add_child(IconView.new("ultimate" if ult else "perk", id, 48 if _short else 62))
+		_picture.add_child(IconView.new("ultimate" if ult else "perk", id, 48 if _short else 72))
 		var info: Dictionary = GameData.ultimate(id) if ult else Stats.perks(cls)[id]
 		_name.text = info.name
 		_text.text = info.text

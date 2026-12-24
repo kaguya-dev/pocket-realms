@@ -177,7 +177,7 @@ class Choice extends Button:
 		words.add_child(name)
 		if not short:
 			words.add_child(_state)
-		var text := LobbyKit.wrapped(UiKit.label(info.text, UiKit.SMALL))
+		var text := LobbyKit.wrapped(UiKit.label(info.text, UiKit.SMALL if short else UiKit.BODY))
 		text.add_theme_constant_override("line_spacing", -4)
 		text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

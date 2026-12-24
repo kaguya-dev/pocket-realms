@@ -91,7 +91,7 @@ func _more(lobby: Node) -> void:
 		lobby._popup.close()
 		await _wait(0.3)
 	lobby.open_page("build")
-	for tab in ["gadgets", "sum"]:
+	for tab in ["paths", "gadgets", "sum"]:
 		lobby._pages.build._tabs.buttons[tab].pressed.emit()
 		await _wait(0.8)
 		await _shot("build_" + tab)
@@ -204,9 +204,10 @@ func _actions(lobby: Node) -> void:
 	lobby.open_page("build")
 	await _wait(0.2)
 	var points := Profile.talent_points_free()
-	lobby._pages.build._perks.vigor.plus.pressed.emit()
-	lobby._pages.build._slot = 1
-	lobby._pages.build._gadgets.bomb.button.pressed.emit()
+	var build: LobbyBuild = lobby._pages.build
+	build.tree.press("shield_bash", true)
+	build.show_tab("gadgets")
+	build.gadgets.cards.bomb.keys[1].pressed.emit()
 	lobby._pages.build._pencil.pressed.emit()
 	await _wait(0.4)
 	lobby._popup.box.text = "Qeqe"
@@ -235,7 +236,6 @@ func _actions(lobby: Node) -> void:
 	_expect(Profile.data.look.key_color == "bubblegum" and lobby.stage.looks_back(), "a new key shows its back")
 	await _shot("look_key")
 	for i in 12:
-		lobby._pages.look._editor._step("hat", 1)
 		lobby._pages.look._editor._shuffle()
 	await _wait(0.4)
 	await _key(KEY_ESCAPE)

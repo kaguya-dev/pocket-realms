@@ -87,13 +87,9 @@ func _tab_row() -> Control:
 		_badges[id].position += Vector2(6, -4)
 	_tabs.picked.connect(show_tab)
 	row.add_child(_tabs)
-	_line = LobbyKit.wrapped(UiKit.sign_text("", 19, UiKit.GOLD))
+	_line = LobbyKit.trimmed(UiKit.sign_text("", 18, UiKit.GOLD))
 	_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_line.max_lines_visible = 2
-	_line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_line.add_theme_constant_override("line_spacing", -6)
-	_line.clip_text = true
+	_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_line)
 	_reset = LobbyKit.SignedButton.new("turn", "Reset", UiKit.SAND, 19)
 	_reset.pressed.connect(_ask_reset)
@@ -101,6 +97,7 @@ func _tab_row() -> Control:
 	_ult = LobbyKit.button("", UiKit.GOLD, 18)
 	_ult.custom_minimum_size = Vector2(250, LobbyKit.tap())
 	_ult.tooltip_text = "Choose your ultimate"
+	LobbyKit.grow(_ult)
 	_ult.pressed.connect(pick_ultimate)
 	row.add_child(_ult)
 	return row
@@ -117,7 +114,6 @@ func show_tab(id: String) -> void:
 	_reset.visible = id == "perks"
 	_ult.visible = id == "gadgets"
 	_line.visible = id in ["perks", "paths"]
-	_line.add_theme_font_size_override("font_size", 19 if id == "perks" else 17)
 	# On the Totals page the tray shrinks to the cards and tabs, and the toy stands in the open space below.
 	_frame.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if id == "sum" else Control.PRESET_FULL_RECT)
 	refresh()

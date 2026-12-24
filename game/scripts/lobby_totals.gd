@@ -31,7 +31,7 @@ func setup(page: LobbyBuild, short: bool) -> void:
 		window.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		window.follow_focus = true
 		board.add_child(window)
-		var stack := LobbyKit.column(6)
+		var stack := LobbyKit.column(5)
 		LobbyKit.grow(stack)
 		stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		window.add_child(stack)
@@ -99,8 +99,8 @@ func place(low: float) -> void:
 	var wide := clampf((screen - 32.0) * 0.31, 312.0, 390.0)
 	var x := 16.0 - tray_left                    # the left edge of the screen, seen from the page
 	var full := tray_left > wide + 24.0          # beside the tray there is room up to the beam
-	_put(_boards.left.board, Rect2(x, 0.0 if full else low + 8.0, wide, size.y - (0.0 if full else low + 8.0)))
-	_put(_boards.right.board, Rect2(_page.width - wide, low + 8.0, wide, size.y - low - 8.0))
+	_board(_boards.left, Vector2(x, 0.0 if full else low + 8.0), wide)
+	_board(_boards.right, Vector2(_page.width - wide, low + 8.0), wide)
 	var from := x + wide
 	var to := _page.width - wide
 	var side: float = gear.weapon.custom_minimum_size.x
@@ -112,7 +112,21 @@ func place(low: float) -> void:
 		var top := low + 3.0 + (size.y - low - 4.0 - step * many + step - side) / 2.0
 		_put(gear.values()[i], Rect2(from + 14.0 if here else to - side - 14.0, top + (i if here else i - worn) * step, side, side))
 	_put(_threads, Rect2(from, low, to - from, size.y - low))
-	_note.place(Rect2(from + 10.0, low, to - from - 20.0, size.y - low - 6.0))
+	_note.place(Rect2(from + side + 20.0, low, to - from - 2.0 * side - 40.0, size.y - low - 6.0))
+
+## A board is as tall as what is on it. With room to spare its lines get a bit taller first.
+func _board(side: Dictionary, at: Vector2, wide: float) -> void:
+	var lines: Array = numbers.values().filter(func(n): return n.small and n.visible and side.stack.is_ancestor_of(n))
+	for n in lines:
+		n.custom_minimum_size.y = n.least
+	var room := size.y - at.y
+	var need: float = side.stack.get_combined_minimum_size().y + side.board.get_theme_stylebox("panel").get_minimum_size().y
+	if lines and need < room:
+		var more := minf((room - need) / lines.size(), 14.0)
+		for n in lines:
+			n.custom_minimum_size.y = n.least + floorf(more)
+		need += floorf(more) * lines.size()
+	_put(side.board, Rect2(at, Vector2(wide, minf(need, room))))
 
 func _put(node: Control, box: Rect2) -> void:
 	node.position = box.position
@@ -156,8 +170,10 @@ func refresh() -> void:
 		_groups[id].box.visible = some
 	for slot in gear:
 		_fill_gear(slot)
-	_threads.queue_redraw()
 	_note.visible = false
+	if _low > 0.0:
+		place(_low)
+	_threads.queue_redraw()
 
 func _fill_gear(slot: String) -> void:
 	var b: Button = gear[slot]
@@ -191,6 +207,8 @@ func _tell(stat: String) -> void:
 ## A number you can press. Big ones (`large` 1 or 2) have a picture and large letters, small ones a bar.
 class Number extends Button:
 	var words: Label
+	var small := false
+	var least := 0.0              # how flat it may be
 	var _value: Label
 	var _bar := Control.new()
 	var _holder := CenterContainer.new()
@@ -220,7 +238,9 @@ class Number extends Button:
 			stack.add_child(words)
 			LobbyKit.fill(self, line, Vector4(14 if large == 2 else 9, 3, 6, 9))
 		else:
-			custom_minimum_size.y = LobbyKit.tap(46)
+			small = true
+			least = LobbyKit.tap(46)
+			custom_minimum_size.y = least
 			_value = LobbyKit.title("", 20)
 			var line := LobbyKit.row(8)
 			line.add_child(_holder)
