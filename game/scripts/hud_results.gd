@@ -181,6 +181,8 @@ func _add_news() -> void:
 		_inside.add_child(HudMedals._opened(id))
 	for feat in Profile.run.feats:
 		_inside.add_child(HudMedals._feat(feat[0], feat[1]))
+	if not Profile.paths_waiting().is_empty():
+		_inside.add_child(HudMedals.path_waits())
 
 func _sold(item: Dictionary) -> bool: return Profile.run.sold.any(func(s): return s.uid == item.uid)
 

@@ -16,6 +16,17 @@ static func _feat(text: String, golden: bool) -> Control:
 	LobbyKit.ignore_mouse(line)
 	return line
 
+static func path_waits() -> Control:
+	var line := LobbyKit.row(10)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_child(LobbyKit.centered(LobbyGlyph.new("up", 28, LobbyKit.GOOD)))
+	var words := LobbyKit.column(0)
+	words.add_child(LobbyKit.title("You can choose a class path!", 20))
+	words.add_child(UiKit.label("It waits on the Build page.", UiKit.SMALL, UiKit.MUTED))
+	line.add_child(words)
+	LobbyKit.ignore_mouse(line)
+	return line
+
 ## A globe you can visit from now on.
 static func _opened(id: String) -> Control:
 	var line := LobbyKit.row(14)

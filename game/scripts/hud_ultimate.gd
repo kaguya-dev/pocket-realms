@@ -4,12 +4,15 @@ extends Control
 ## gold, and breathes slowly until you use it.
 
 const SIZE := 108.0
+const PATIENCE := 9.0         ## seconds
+const HOPS := 3.5
 var cls := ""             ## the ultimate's id
 var _icon: IconView
 var _behind := Control.new()
 var _shade := Control.new()
 var _part := -1.0
 var _pop := 0.0
+var _unused := 0.0
 var _percent := UiKit.sign_text("", 30, Color("fff0b0"))      ## says why nothing happened
 var _saying: Tween
 
@@ -54,6 +57,12 @@ func show_charge(part: float) -> void:
 		_pop = 1.0
 	elif part < _part - 0.5:
 		HudArt.bounce(_icon, 0.75)
+	# Left alone for a while, it hops now and then: people forget it in the thick of things.
+	_unused = _unused + get_process_delta_time() if part >= 1.0 else 0.0
+	if _unused > PATIENCE:
+		_unused -= HOPS
+		HudArt.bounce(_icon, 1.22)
+		_pop = 0.7
 	if not is_equal_approx(part, _part):
 		_part = part
 		_shade.queue_redraw()
