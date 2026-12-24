@@ -127,7 +127,12 @@ func _focus_page() -> void:
 # --- The map ---------------------------------------------------------------------------
 
 func open_map() -> void:
-	if map.is_open or not map.is_built or page != "play" or _shelf or _view or _popup:
+	if not map.is_built:      # a slow phone still sets it up: it opens as soon as it stands
+		if not map.built.is_connected(open_map):
+			map.built.connect(open_map, CONNECT_ONE_SHOT)
+			map.build()
+		return
+	if map.is_open or page != "play" or _shelf or _view or _popup:
 		return
 	Iris.melt(self)
 	map.open(_main, open_worlds())

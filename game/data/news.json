@@ -6,6 +6,8 @@
 			{"show": "world", "world": "table", "time": 4.4, "short": true, "card": ["Dicey Heights", "A new world, built from board games"]},
 			{"show": "foes", "world": "table", "time": 4.0, "card": ["New troublemakers", "Pawns, cards and dice cups that cheat"]},
 			{"show": "boss", "world": "table", "boss": "t_baron", "time": 4.0, "card": ["Baron Boardom", "He hates losing"]},
+			{"show": "world", "world": "library", "time": 4.4, "card": ["The Whispering Stacks", "A library in a snow globe. Somebody keeps saying shhh"]},
+			{"show": "boss", "world": "library", "boss": "l_keeper", "time": 4.0, "card": ["Keeper Shushworth", "Quiet, please"]},
 			{"show": "class", "class": "archer", "weapon": "rubber_bow", "time": 4.4, "short": true, "card": ["Elastic Archer", "A new class with a bow and very good timing"]},
 			{"show": "looks", "world": "haunted", "time": 4.6, "card": ["Dressed to be wound", "New emotes, things to wear, and pets"],
 				"toys": [

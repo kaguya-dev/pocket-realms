@@ -54,7 +54,9 @@ func _ready() -> void:
 	var lobby := get_tree().current_scene
 	await shot("0_bench")
 	_doing = "opening"
-	lobby.open_map()
+	lobby.open_map()      # maybe before it is built
+	while not lobby.map.is_open:
+		await wait(0.1)
 	await wait(1.2)
 	_doing = "standing"
 	await wait(0.4)

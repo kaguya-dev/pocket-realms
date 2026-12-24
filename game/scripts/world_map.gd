@@ -21,6 +21,7 @@ var _stops := {}               ## world id -> MapStop
 var _ways: Array[MapWay] = []
 var _signs := {}               ## world id -> MapSign
 var _sheet: Control            ## what the signs lie on
+signal built
 var is_built := false
 var _began := false
 var _at := ""                  ## where the party goes or stands
@@ -61,6 +62,7 @@ func build() -> void:
 	add_child(party)
 	party.arrived.connect(_on_arrived)
 	is_built = true
+	built.emit()
 
 func _breath() -> void:
 	if is_inside_tree() and DisplayServer.get_name() != "headless":
