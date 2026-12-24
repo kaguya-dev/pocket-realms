@@ -397,6 +397,6 @@ func _place_signs() -> void:
 		var tag: MapSign = _signs[id]
 		var at := cam.unproject_position(global_position + roads.stops[id].at + Vector3(0, 0, 1.35)) - _sheet.global_position
 		tag.position = (at - Vector2(tag.size.x / 2.0, 0)).round()
-		if at.x < free:      # its globe is in sight, so its name should be, too
-			tag.position.x = minf(tag.position.x, free - tag.size.x)
-		tag.visible = at.x < free + 30.0 and tag.position.x + tag.size.x > 0.0 and tag.position.y < _sheet.size.y and tag.position.y > lobby.BEAM - 20.0
+		if at.x > 0.0 and at.x < free:      # its globe is in sight, so its name should be, too
+			tag.position.x = clampf(tag.position.x, 4.0, maxf(free - tag.size.x, 4.0))
+		tag.visible = at.x < free + 30.0 and at.x > 0.0 and tag.position.y < _sheet.size.y and tag.position.y > lobby.BEAM - 20.0
