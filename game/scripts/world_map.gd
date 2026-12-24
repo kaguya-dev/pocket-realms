@@ -59,6 +59,7 @@ func build() -> void:
 		add_child(_stops[id])
 		await _breath()
 	add_child(party)
+	party.position.y = MapWay.HIGH
 	party.arrived.connect(_on_arrived)
 	is_built = true
 

@@ -201,6 +201,10 @@ func _photos() -> void:
 		photo._sheet.add("star")
 	ok(photo._pose == 0 and photo._sheet.stickers.size() == PhotoMode.MOST, "all poses work, stickers have a limit")
 	var where := PhotoMode._write(Image.create(8, 8, false, Image.FORMAT_RGB8), "test.png")
+	var kept := PhotoMode.folder
+	PhotoMode.folder = ""
+	ok(PhotoMode.place() == ProjectSettings.globalize_path("user://photos"), "a test never saves into the user's own pictures")
+	PhotoMode.folder = kept
 	ok(where == PhotoMode.folder and FileAccess.file_exists(where + "/test.png"), "a photo is saved where it says")
 	DirAccess.remove_absolute(where + "/test.png")
 	DirAccess.remove_absolute(where)

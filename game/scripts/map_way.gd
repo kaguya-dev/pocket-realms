@@ -5,6 +5,8 @@ extends Node3D
 
 const STUB := 3.1              ## metres of a rolled-up road that can be seen: the roll lies beside the mat
 
+const HIGH := 0.13             ## above the highest felt
+
 var road: Dictionary
 var _pieces := MultiMeshInstance3D.new()
 var _roll: MeshInstance3D
@@ -20,7 +22,7 @@ func _init(the_road: Dictionary) -> void:
 	for i in points.size() - 1:
 		var to := points[i + 1] - points[i]
 		var turn := Basis(Vector3.UP, atan2(to.x, to.z)).scaled_local(Vector3(1, 1, to.length() / MapRoads.STEP * 1.04))
-		many.set_instance_transform(i, Transform3D(turn, (points[i] + points[i + 1]) / 2.0 + Vector3.UP * 0.05))
+		many.set_instance_transform(i, Transform3D(turn, (points[i] + points[i + 1]) / 2.0 + Vector3.UP * HIGH))
 	_pieces.multimesh = many
 	_pieces.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_pieces)
@@ -69,7 +71,7 @@ func unroll(part: float) -> void:
 		var to := points[i + 1] - points[i]
 		var size := lerpf(1.0, 0.35, part)
 		_roll.scale = Vector3(1.0, size, size)
-		_roll.position = points[i].lerp(points[i + 1], shown - i) + Vector3.UP * (0.05 + 0.46 * size)
+		_roll.position = points[i].lerp(points[i + 1], shown - i) + Vector3.UP * (HIGH + 0.46 * size)
 		_roll.rotation = Vector3(shown * 0.7, atan2(to.x, to.z), 0)
 
 func part() -> float: return _part

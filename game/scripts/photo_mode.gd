@@ -395,7 +395,8 @@ func _say(words: String, stay := 5.0) -> void:
 static func place() -> String:
 	if folder != "":
 		return folder
-	var pictures := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+	var testing := Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--autopilot"))
+	var pictures := "" if testing else OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)      # a test never writes there
 	return pictures.path_join("Pocket Realms") if pictures != "" else ProjectSettings.globalize_path("user://photos")
 
 func snap() -> void:
