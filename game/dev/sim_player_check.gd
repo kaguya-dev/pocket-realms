@@ -63,6 +63,7 @@ func _ready() -> void:
 	if world != "":
 		_fixed = [world, difficulty]
 		Profile.account.beaten = {"forest": 1, "haunted": 1, "future": 1, "frozen": 1, "desert": 1, "table": 1}
+	Lean.start()
 	Net.host()
 	await Autopilot.wait(0.5)
 	Diary.write("who", [_who, cls, number])
@@ -75,11 +76,15 @@ func _ready() -> void:
 func _one_mission() -> void:
 	_prepare()
 	var where := _choose()
+	var loading := Lean.busy()
 	Net.start_mission(where[1], where[0])
 	while Net.world == null or Net.world.local_player() == null or Net.world.realm == null:
 		await get_tree().process_frame
 	_world = Net.world
 	_me = _world.local_player()
+	Lean.world(_world)
+	var ready := Lean.busy()
+	var frame := Engine.get_physics_frames()
 	_seen = {}
 	_due = {}
 	_rooms = {}
@@ -105,6 +110,7 @@ func _one_mission() -> void:
 			break
 		_live(get_physics_process_delta_time())
 	_let_go_of_everything()
+	print("SPEED loading %d ms, then %.2f ms a frame, %.1f times real time" % [ready - loading, (Lean.busy() - ready) / maxi(Engine.get_physics_frames() - frame, 1), (Engine.get_physics_frames() - frame) * 1000.0 / 60.0 / maxf(Lean.busy() - ready, 1.0)])
 	print("SIM %s %s | %s %s | %s in %d s, %d health lost of %d, level %d" % [_who, Profile.data["class"], where[0], GameData.DIFFICULTIES[where[1]], "won" if won[0] else "lost", _world.now() - began, hurt, _me.max_hp, Profile.data.level])
 	_streak = maxi(_streak, 0) + 1 if won[0] else mini(_streak, 0) - 1
 	await Autopilot.wait(4.0)
