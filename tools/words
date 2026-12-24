@@ -7,7 +7,7 @@ for f in glob.glob("data/pt/*.json"): pt.update(json.load(open(f)))
 code = re.compile(r"^(res://|user://|[a-z_0-9:.%/-]+$|[A-Z][A-Za-z0-9]+(_[A-Za-z0-9]+)+$|[0-9a-f]{6}$)")
 nodes = set("Idle Head Cape Hat Body ArmLeft ArmRight LegLeft LegRight Cloak Hood Player SFX Master Music".split())
 def missing(t): return len(t) > 1 and re.search("[A-Za-z]{2}", t) and t not in pt and not code.match(t) and t not in nodes and not re.fullmatch(r"(?:[A-Z][a-z]+){2,}(3D)?", t)
-for f in ["items", "abilities", "consumables", "classes", "enemies", "bosses", "modifiers", "goals", "helpers"] + ["worlds/" + os.path.basename(w)[:-5] for w in glob.glob("data/worlds/*.json")]:
+for f in ["items", "abilities", "consumables", "classes", "enemies", "bosses", "modifiers", "goals", "helpers"] + [n for n in ("combos", "feats", "perks", "paths", "gadgets", "trees", "offers") if os.path.exists(f"data/{n}.json")] + ["worlds/" + os.path.basename(w)[:-5] for w in glob.glob("data/worlds/*.json")]:
     def walk(o):
         if isinstance(o, dict):
             for k, v in o.items():
@@ -32,4 +32,4 @@ for f in sorted(glob.glob("scripts/*.gd")):
         line = line.split("##")[0]
         if re.search(r"push_|print\(|preload|assert|find_children", line): continue
         for m in re.finditer(r'"((?:[^"\\]|\\.)*)"', line):
-            if missing(m[1]): print(f"{f}:{n}: {m[1]}")
+            if missing(m[1].replace("\\n", "\n").replace('\\"', '"')): print(f"{f}:{n}: {m[1]}")
