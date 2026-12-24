@@ -24,6 +24,8 @@ func _init() -> void:
 	grit = BossPaper.PAPER
 	rubble = "map_open"
 
+static func warm(stage: Node3D) -> void: BossPaper.warm(stage)
+
 func _build_visual() -> void:
 	super()
 	_heap.mesh = BossPaper.heap()
@@ -328,7 +330,6 @@ func _do_returns() -> void:
 	_tell("act", ["Taunt", 1.2])
 	_cry("boss_roar")
 	var helpers: int = world.living_enemies() - 1
-	var kind: String = world.realm.plan.world.kinds.m
 	var start := randf() * TAU
 	var steps := []
 	for i in clampi(2 + phase / 2 + world.sheets.size() / 2 - helpers, 0, 5):
@@ -336,6 +337,6 @@ func _do_returns() -> void:
 		_mark("circle", spot, 0.0, 1.3, 0.0, 1.0)
 		steps.append([1.0 + i * 0.08, func():
 			world.host_hurt_area(spot, 1.3, damage * 0.4, 7.0)
-			world.spawn_enemy(kind, spot, {"hp": 0.7})])
+			world.spawn_enemy("l_return", spot)])
 	steps.append([1.9, _finish_move.bind(0.4)])
 	_start_plan(steps)

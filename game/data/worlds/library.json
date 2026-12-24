@@ -438,11 +438,40 @@
 				"pages",
 				"hush"
 			]
+		},
+		"l_return": {
+			"name": "Overdue Worm",
+			"scene": "res://assets/enemies/Skeleton_Minion.glb",
+			"hp": 27,
+			"damage": 11,
+			"speed": 4.4,
+			"knockback": 1.0,
+			"gold": [
+				0,
+				1
+			],
+			"xp": 1,
+			"item_chance": 0,
+			"consumable_chance": 0.02,
+			"script": "res://scripts/library_worm.gd",
+			"look": {
+				"size": 0.8,
+				"key": "ffd23f",
+				"cloth": "2f7a62"
+			},
+			"dress": "res://scripts/library_worm_look.gd",
+			"resist": "",
+			"weak": "magic"
 		}
 	},
 	"tier": 6,
 	"unlock": "bosses",
 	"needs": [
 		"table"
+	],
+	"last_words": [
+		"Finally... some silence.",
+		"Put everything back... where it belongs.",
+		"The end. Already?"
 	]
 }

@@ -20,6 +20,9 @@ static func mission(world: Node3D) -> void:
 	_foes(stage, world.realm.plan.world)
 	if world.realm.plan.world.boss in GameData.variants():
 		BossBits.warm(stage)
+	var boss: GDScript = Toy.kept(GameData.enemies()[world.realm.plan.world.boss].script)
+	if boss.get_script_method_list().any(func(m): return m.name == "warm"):
+		boss.call("warm", stage)       # brings its own tricks
 	Sound.prepare_music(world.realm.plan.world.boss_music)
 	_effects(stage)
 	_visitors(stage)
