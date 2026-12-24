@@ -4,7 +4,7 @@ extends PanelContainer
 ## A locked one says what opens it.
 
 var world_id := ""
-var _name := LobbyKit.title("", 19)
+var _name := LobbyKit.title("", 16)
 var _crown := LobbyGlyph.new("crown", 19, Color("b87a00"))
 var _lock := LobbyGlyph.new("lock", 18)
 var _facts := LobbyKit.row(4)
@@ -41,6 +41,7 @@ func show_state(picked: bool, why: String) -> void:
 	_name.text = GameData.world(world_id).name
 	if picked != _picked:
 		_picked = picked
+		_name.add_theme_font_size_override("font_size", 22 if picked else 16)
 		_paint()
 	var locked := why != ""
 	_lock.visible = locked

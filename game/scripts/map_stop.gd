@@ -41,6 +41,8 @@ func _init(id: String, at: Vector3) -> void:
 	_cloth = _drape().node(self, spot)
 	show_state(true, false)
 
+func _ready() -> void: globe.set_process(false)      # keep() decides
+
 static func _foot(gold: bool) -> LevelKit:
 	var main := Color("ffc53d") if gold else Color("e2574c")
 	var trim := Color("fff0b8") if gold else Color("ffc53d")
@@ -83,7 +85,7 @@ func is_covered() -> bool: return _covered
 
 ## The little world is only there while somebody can see it.
 func keep(near: float, delta: float) -> void:
-	var on := not _covered and absf(global_position.x - near) < SEEN
+	var on := not _covered and DisplayServer.get_name() != "headless" and absf(global_position.x - near) < SEEN
 	if on:
 		globe.rotation.y += delta * 0.1
 		if globe.world_id != world_id:

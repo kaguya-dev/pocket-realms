@@ -83,6 +83,7 @@ func _load() -> void:
 		await stage.trophies.fill()
 	if is_inside_tree():
 		await map.build()
+	_follow_host()
 
 # --- For the pages and the test bot --------------------------------------------------
 
@@ -90,8 +91,8 @@ func open_page(id: String) -> void:
 	if not PAGES.has(id) or id == page:
 		return
 	_make_page(id)
-	close_map()
 	if page != "":
+		close_map()
 		_pages[page].closed()
 	page = id
 	stage.try_on({})
@@ -126,7 +127,7 @@ func _focus_page() -> void:
 # --- The map ---------------------------------------------------------------------------
 
 func open_map() -> void:
-	if map.is_open or page != "play" or _shelf or _view or _popup:
+	if map.is_open or not map.is_built or page != "play" or _shelf or _view or _popup:
 		return
 	Iris.melt(self)
 	map.open(_main, open_worlds())
@@ -337,10 +338,9 @@ func _check_made() -> void:
 	_footer = MarginContainer.new()
 	_plates.clear()
 	_build_ui()
-	var on_map := map.is_open
 	open_page(shown)
-	if on_map:
-		open_map()
+	if map.is_open:
+		map.put_signs(_main)
 	_refresh()
 
 func note(text: String) -> void:

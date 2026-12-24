@@ -21,9 +21,9 @@ var _stops := {}               ## world id -> MapStop
 var _ways: Array[MapWay] = []
 var _signs := {}               ## world id -> MapSign
 var _sheet: Control            ## what the signs lie on
-var _built := false
+var is_built := false
+var _began := false
 var _at := ""                  ## where the party goes or stands
-var _closed_for := ""          ## why nothing is open: the host's name, for guests
 var _held := 0.0
 var _way_before := Vector2.ZERO
 var _pan := Vector2.ZERO
@@ -31,6 +31,7 @@ var _drag := Vector2.INF
 var _dragged := 0.0
 var _show: Tween               ## a world opens for the first time
 var _looks_at := ""            ## the world that is shown meanwhile
+var _waiting: Array = []       ## and those whose turn comes
 
 func _init(the_lobby: Node) -> void:
 	lobby = the_lobby
@@ -41,9 +42,9 @@ func _init(the_lobby: Node) -> void:
 
 ## Made behind the closed iris, one piece a frame.
 func build() -> void:
-	if _built:
+	if _began:
 		return
-	_built = true
+	_began = true
 	var land := MapLand.new(roads)
 	add_child(land)
 	for part in land.parts():
@@ -59,6 +60,7 @@ func build() -> void:
 		await _breath()
 	add_child(party)
 	party.arrived.connect(_on_arrived)
+	is_built = true
 
 func _breath() -> void:
 	if is_inside_tree() and DisplayServer.get_name() != "headless":
@@ -68,8 +70,6 @@ func _breath() -> void:
 
 ## `on`: the screen the signs belong to. `worlds`: what the host may enter.
 func open(on: Control, worlds: Array) -> void:
-	if not _built:
-		build()
 	is_open = true
 	visible = true
 	process_mode = Node.PROCESS_MODE_INHERIT
@@ -128,9 +128,9 @@ func refresh(worlds := roads.open) -> void:
 		_lay_roads([])
 	party.gather()
 	for id: String in _stops:
-		var covered: bool = not roads.is_open(id) or id in _hidden()
+		var covered: bool = not roads.is_open(id) or id in _waiting
 		_signs[id].show_state(id == lobby.world_id, "" if not covered else _why(id))
-		if _stops[id].is_covered() != covered:
+		if _stops[id].is_covered() != covered or not is_showing():
 			_stops[id].show_state(covered, MapSign.is_done(id))
 	if lobby.world_id != _at:
 		_go(lobby.world_id)
@@ -181,10 +181,6 @@ func _fresh() -> Array:
 	for id in out:
 		Profile.saw_scene("map_" + id)
 	return [] if Settings.get_value("scenes") == "off" else out
-
-var _waiting: Array = []       ## worlds whose turn comes
-
-func _hidden() -> Array: return _waiting
 
 func is_showing() -> bool: return _show != null and _show.is_running()
 

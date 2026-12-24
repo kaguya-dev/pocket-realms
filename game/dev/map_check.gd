@@ -56,7 +56,7 @@ func _press(code: Key) -> void:
 
 func _map() -> void:
 	Net.host()
-	await until("the lobby", func(): return scene() == "Lobby" and lobby().page == "play", 10.0)
+	await until("the lobby", func(): return scene() == "Lobby" and lobby().page == "play" and map().is_built, 20.0)
 	_plan()
 	await _alone()
 	await _locks()
@@ -226,7 +226,7 @@ func _start() -> void:
 		lobby()._pages.play._big.pressed.emit()
 	await until("the mission starts from the map, even while they walk", func(): return Net.phase == "mission" and Net.world != null and Net.world.realm.world_id == "future", 20.0)
 	Net.return_to_lobby()
-	await until("and home again", func(): return scene() == "Lobby" and Net.world == null, 20.0)
+	await until("and home again", func(): return scene() == "Lobby" and Net.world == null and map().is_built, 20.0)
 	lobby().open_map()
 	ok(map().is_open and map()._at == "future", "the map remembers")
 	await wait(0.3)
