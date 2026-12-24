@@ -15,8 +15,8 @@ func _do_claw() -> void:
 	_cry("boss_roar")
 	var steps := []
 	for i in 3 + phase:
-		steps.append([0.2 + i * 2.5, _aim_claw.bind(i)])
-	steps.append([steps[-1][0] + 3.4, _finish_move.bind(0.6)])
+		steps.append([0.2 + i * 3.0, _aim_claw.bind(i)])
+	steps.append([steps[-1][0] + 3.6, _finish_move.bind(0.6)])
 	_start_plan(steps)
 
 func _aim_claw(i: int) -> void:

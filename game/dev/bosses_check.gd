@@ -12,6 +12,8 @@ var failures := 0
 var only: Array = []
 var _time := 0.0
 var _walk := false
+var _had := 0.0
+var _last: Array = []        ## what was around in the last moment, to explain a hit
 
 func _ready() -> void:
 	var case := ""
@@ -84,6 +86,7 @@ func _fights() -> void:
 	check(Net.mission.boss == kinds[0] and world.realm.plan.world.boss == kinds[0] and GameData.world(Autopilot.world_id).boss != kinds[0], "--boss brings %s" % kinds[0])
 	home = world.realm.plan.boss_spot * Vector3(1, 0, 1)
 	Engine.time_scale = 10.0
+	Engine.physics_ticks_per_second = 400      # or every step would be a sixth of a second long
 	Engine.max_fps = 0
 	Engine.max_physics_steps_per_frame = 30
 	for kind: String in kinds:
@@ -98,7 +101,14 @@ func _world_of(kind: String) -> String:
 func _physics_process(delta: float) -> void:
 	_time += delta
 	if world and _walk:
+		if sheet().hp < _had:
+			print("      hit %.1f at %s, %s" % [_had - sheet().hp, _here(me().global_position), "; ".join(_last)])
+		_had = sheet().hp
+		_last = [_foes()] + things().map(func(n): return "%s%s %s %.2f" % [n.get_script().get_global_name(), [n._shape, n._a, n._b] if n is FoeMark else "", _here(n.global_position), n._age if "_age" in n else 0.0])
 		me().global_position += _leave_danger(delta)
+
+func _here(at: Vector3) -> String: return "(%.1f, %.1f)" % [at.x - home.x, at.z - home.z]
+func _foes() -> String: return " ".join(world.enemies.values().map(func(e): return "%s %s" % [e.kind, _here(e.global_position)]))
 
 func me() -> Player: return world.local_player()
 func sheet() -> Dictionary: return world.sheets[1]
@@ -120,6 +130,7 @@ func _fight(kind: String, last: bool) -> void:
 	var mission: Mission = world.mission
 	mission._running = false
 	world.realm.plan.world.boss = kind
+	Net.mission.boss = kind
 	mission.state.stage = 0
 	mission.state.fight = world.realm.plan.arena
 	mission.state.at = world.realm.plan.arena
@@ -168,8 +179,10 @@ func _can_be_left(boss: Enemy, move: String, phase: int, party: int) -> void:
 		var friend: Dictionary = sheet().duplicate()
 		friend.merge({"pos": home + Vector3(0, 0, randf_range(4.0, 12.0)).rotated(Vector3.UP, i * 1.1), "safe_until": INF}, true)
 		world.sheets[i] = friend
+		world.players[i] = me()
 	for i in tries:
 		await _play(boss, move, phase)
+		_had = sheet().hp
 		_walk = true
 		check(await until(func(): return boss._plan.is_empty(), 40.0), "%s: %s ends" % [boss.kind, move]) if i == 0 else await until(func(): return boss._plan.is_empty(), 40.0)
 		await until(func(): return things().is_empty(), 6.0)
@@ -177,6 +190,7 @@ func _can_be_left(boss: Enemy, move: String, phase: int, party: int) -> void:
 	_walk = false
 	for i in range(2, party + 1):
 		world.sheets.erase(i)
+		world.players.erase(i)
 	check(lost <= 0.0, "%s: %s, phase %d, %d players: who walks away isn't hit (%d hp lost)" % [boss.kind, move, phase + 1, party, lost])
 
 func _falls(boss: Enemy, last: bool) -> void:
@@ -190,14 +204,15 @@ func _falls(boss: Enemy, last: bool) -> void:
 	check(boss.is_dead() and world.mission.state.stage == world.mission.state.stages, "%s falls, and the mission is won" % boss.kind)
 	world.mission._later.clear()
 	var id := boss.id
+	var kind := boss.kind
 	if last:
 		var over := [null]
 		Net.mission_over.connect(func(won): over[0] = won)
 		world.mission._running = true
 		world.mission._in(6.0, func(): world.host_finish(true))
-		check(await until(func(): return over[0] == true, 9.0) and boss.kind in Profile.account.bosses, "everybody sees the results, and %s is in the album" % boss.kind)
+		check(await until(func(): return over[0] == true, 9.0) and kind in Profile.account.bosses, "everybody sees the results, and %s is in the album" % kind)
 	else:
-		check(await until(func(): return not world.enemies.has(id), 9.0), "%s is cleaned up" % boss.kind)
+		check(await until(func(): return not world.enemies.has(id), 9.0), "%s is cleaned up" % kind)
 	world.mission.state.boss = -1
 
 ## Walks to the nearest spot that nothing threatens. If there is none, to the one that is free
@@ -213,6 +228,13 @@ func _leave_danger(delta: float) -> Vector3:
 			threats.append([func(at): return (at - node.global_position).length() < node._radius + 0.5, node._delay + node._wait - node._age])
 		elif node.has_method("covers"):
 			threats.append([node.covers, node._time - node._age if node is BossFlood else 0.4])
+	# While he dashes there is no mark any more, but nobody sensible steps in front of him.
+	for foe in world.enemies.values():
+		if foe._motion.length() > 6.0 and not foe.is_dead():
+			var from: Vector3 = foe.global_position
+			var way: Vector3 = foe._motion.normalized()
+			threats.append([func(at): return (at - from).dot(way) > -2.0 and absf((at - from).cross(way).y) < 2.7, 0.2])
+	var syrup := things().filter(func(n): return n is BossPancake and n._landed and not n.covers(me().global_position))
 	var here := (me().global_position - home) * Vector3(1, 0, 1)
 	var best := Vector3.ZERO
 	var best_cost := INF
@@ -225,6 +247,9 @@ func _leave_danger(delta: float) -> Vector3:
 			for t in threats:
 				if t[0].call(home + spot):
 					cost += 40.0 - 8.0 * t[1]
+			for n in syrup:      # walking through costs a little health, so better go around
+				if cost < best_cost and Geometry3D.get_closest_point_to_segment(n.global_position, home + here, home + spot).distance_to(n.global_position) < n._radius + 0.2:
+					cost += 6.0
 			if cost < best_cost:
 				best_cost = cost
 				best = spot - here
