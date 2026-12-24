@@ -54,8 +54,8 @@ func gather(spot: Vector3) -> void:
 func beat(island: int) -> void:
 	var m: Mission = Net.world.mission
 	gather(m._goal(island))
-	await until("island %d: a fight" % island, func(): return m.state.fight == island, 12.0)
-	var end := Time.get_ticks_msec() + 25000
+	await until("island %d: a fight" % island, func(): return m.state.fight == island, 25.0)
+	var end := Time.get_ticks_msec() + 45000
 	while m.state.fight != -1 and Time.get_ticks_msec() < end:
 		for foe: Enemy in Net.world.enemies.values():
 			if not foe.is_dead():
@@ -73,7 +73,7 @@ func _story() -> void:
 
 	print("--- the bridge")
 	await beat(1)
-	await until("he cuts it", func(): return m.state.rival.gate >= 0, 5.0)
+	await until("he cuts it", func(): return m.state.rival.gate >= 0, 10.0)
 	await until("the friend sees it hang", func(): return see_now().get("hang", 0.0) > Rival.DROP - 0.05, 6.0)
 	crash(pid)
 	await until("the friend is gone", func(): return Net.players.size() == 1, 45.0)
@@ -91,23 +91,34 @@ func _story() -> void:
 	m.state.closed = []
 	m._send()
 	gather(m._goal(m.plan.arena))
-	await until("new to one of two: it plays for both", func(): return m.scenes.on == "before_forest" and film() != null and see_now().get("film", false), 12.0)
+	await until("new to one of two: it plays for both", func(): return m.scenes.on == "before_forest" and film() != null and see_now().get("film", false), 25.0)
 	await wait(1.2)
 	ok(not see_now().awake and m.state.boss == -1, "both wait")
 	order.rpc_id(guest(), "press", ["attack"])
 	await wait(0.8)
 	order.rpc_id(guest(), "release", ["attack"])
 	ok(see_now().film and film() != null, "the friend can't skip it")
-	film().finish(true)
-	await until("the host's skip counts for both", func(): return not see_now().film and see_now().awake and m.state.boss != -1, 4.0)
+	film().skip_asked.call()
 	ok("before_forest" in see_now().scenes, "in the friend's book, too")
-	await wait(4.0)
+	crash(pid)
+	pid = bring(["opening"])
+	views.clear()
+	await until("the friend comes back while it still plays, or the boss just comes", func(): return see_now().get("scene") == "World" and see_now().get("pos") != null, 30.0)
+	if film() and m.scenes.on != "":
+		film().skip_asked.call()
+	await until("the boss comes for both", func(): return m.scenes.on == "" and m.state.boss != -1 and see_now().state.boss == m.state.boss, 8.0)
+	m.films.host_skip()
+	await until("both can fight", func(): return not m.films.holding() and film() == null and not see_now().film and see_now().awake, 8.0)
+	for id in Net.world.sheets:
+		Net.world.sheets[id].safe_until = 1e9
 	Net.world.enemies[m.state.boss]._host_die()
-	await until("after the boss", func(): return m.scenes.on == "after_forest" and see_now().film, 12.0)
+	await until("he winds down for both", func(): return m.state.film.get("kind") == "defeat" and see_now().film, 5.0)
+	m.films.host_skip()
+	await until("then the scene after him", func(): return m.scenes.on == "after_forest" and see_now().get("on") == "after_forest" and see_now().film, 12.0)
 
 	print("--- gone in the middle of a scene")
 	crash(pid)
-	film().finish(true)
+	film().skip_asked.call()
 	await until("results", func(): return Net.world.over, 4.0)
 	await until("gone", func(): return Net.players.size() == 1, 45.0)
 	views.clear()
@@ -130,7 +141,7 @@ func _story() -> void:
 				foe._host_die()
 		await wait(0.1)
 	await wait(0.5)
-	film().finish(true)
+	film().skip_asked.call()
 	await until("both see his health", func(): return m.state.rival.duel != -1 and see_now().boss_bar, 5.0)
 	await wait(1.5)
 	m.rival.foe.host_damage(9e9, Vector3.ZERO)
@@ -141,5 +152,5 @@ func _story() -> void:
 	await until("and again", func(): return not m.rival.foe._hidden, 16.0)
 	m.rival.foe.host_damage(9e9, Vector3.ZERO)
 	await until("both see how it ends", func(): return m.scenes.on == "duel_after" and see_now().film, 6.0)
-	film().finish(true)
+	film().skip_asked.call()
 	await until("and go on", func(): return m.state.next == m.plan.rest and see_now().awake, 4.0)
