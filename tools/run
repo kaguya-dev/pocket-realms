@@ -5,10 +5,10 @@ cd "$(dirname "$0")/.." || exit 1
 NICE=; SLICE=pocketrealms.slice
 # Every test takes its turn, see tools/queue. LIMIT=seconds stops it, counted from when it starts.
 if [ -z "$POCKET_TICKET" ]; then
-  case "$*" in *--autopilot*|*res://dev/*) exec tools/queue -t "${LIMIT:-0}" tools/run "$@";; esac
+  case "$*" in *--autopilot*|*res://dev/*|*--import*) exec tools/queue -t "${LIMIT:-0}" tools/run "$@";; esac
 fi
 case "$*" in *--export-*|*--import*) . tools/limits; SLICE=prtests.slice; NICE="nice -n 19";;
-  *--autopilot*|*res://dev/*) set -- --audio-driver Dummy "$@"; . tools/limits; SLICE=prtests.slice
+  *--autopilot*|*res://dev/*|*--import*) set -- --audio-driver Dummy "$@"; . tools/limits; SLICE=prtests.slice
   # A place of their own for saves and settings, so they are never near the real ones.
   export XDG_DATA_HOME="${XDG_DATA_HOME_TEST:-$PWD/build/test-home}"; mkdir -p "$XDG_DATA_HOME"
   # Never on the port of a real game, or a friend could see the test in their list.
