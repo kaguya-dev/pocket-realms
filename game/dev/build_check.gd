@@ -138,11 +138,16 @@ func _presses() -> void:
 	await wait(0.2)
 	ok(Mastery.is_golden(d) and not d.gold_toy and not Profile.loadout().golden, "a golden one can go back to its own colours")
 
+	var hat: Array = GameData.looks().parts.hat[-1]
+	var real := hat.duplicate()
+	if hat.size() == 2:      # nothing costs gems yet, so for a moment this one does
+		hat.append({"world": "haunted", "gems": 12})
 	var dear: Dictionary = LobbyMirror.all()[0]
 	lobby.open_page("look")
 	lobby._pages.look._go_shopping(dear.part, dear.choice)
 	await wait(0.2)
 	ok(lobby.page == "shop" and lobby._pages.shop._mirror._picked == [dear.part, dear.choice], "a look that has to be bought is tried on at the shop's mirror")
+	hat.assign(real)
 	lobby.open_page("build")
 
 ## Nothing falls off, nothing is too small, and only short screens scroll.
