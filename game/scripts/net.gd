@@ -347,6 +347,7 @@ func _submit_ready(on: bool) -> void:
 func start_mission(difficulty: int, world_id := "forest", modifier := "") -> void:
 	if not is_host() or phase == "mission":
 		return
+	Trade.stop_all()
 	for id in players:
 		players[id].ready = false
 	_sync_players.rpc(players)
