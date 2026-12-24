@@ -36,12 +36,12 @@ def tucked(part, name):
     cell = [tuple(c) for c in np.floor(part["uv"] * [8, 4]).astype(int)]
     cloth = np.array([c in ((7, 1), (0, 0)) for c in cell])
     top = part["v"][np.array([c in BOOTS[name] for c in cell]), 1].max()
-    low = np.clip((top + 0.10 - part["v"][:, 1]) / 0.10, 0, 1) * cloth
+    low = np.clip((top + 0.14 - part["v"][:, 1]) / 0.12, 0, 1) * cloth
     middle = np.array([np.sign(part["v"][:, 0].mean()) * 0.171, 0, 0])
-    part["v"] = part["v"] + (middle - part["v"]) * [1, 0, 1] * (0.17 * low)[:, None]
+    part["v"] = part["v"] + (middle - part["v"]) * [1, 0, 1] * (0.22 * cloth + 0.10 * low)[:, None]
     shin = KNIGHT.joints.index("lowerleg.l" if middle[0] > 0 else "lowerleg.r")
     part["b"] = np.column_stack([part["b"], np.full(len(low), shin)])
-    part["w"] = np.column_stack([part["w"] * (1 - 0.75 * low)[:, None], 0.75 * low])
+    part["w"] = np.column_stack([part["w"] * (1 - low)[:, None], low])
     return part
 
 

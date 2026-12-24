@@ -50,7 +50,7 @@ def cuff(m, x, r, wide, color, slot="fixed", shine=0.0, round=0.025, line=0.8):
 
 def hips(m):
     """Trousers above the legs."""
-    m.add(mesh(box((0, 0.475, 0), (0.30, 0.12, 0.24), 0.10), (-0.35, 0.3, -0.3), (0.35, 0.65, 0.3), 0.06, 0.6), "6d5a7a", "legs", mix_hips, shade=0.85)
+    m.add(mesh(box((0, 0.485, 0), (0.29, 0.11, 0.21), 0.10), (-0.35, 0.3, -0.3), (0.35, 0.65, 0.3), 0.06, 0.6), "6d5a7a", "legs", mix_hips, shade=0.85)
 
 
 def mix_hips(v):
