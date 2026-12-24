@@ -378,21 +378,20 @@ func _checker_spring(kit: LevelKit, side: float) -> void:
 
 # Library: half of a pair of bookends. It holds up whatever stands beside it, and looks for the other half.
 const GLAZED := Color("7f9fd0")
-const FOREHEAD := Color("a9c1e6")
+const PALE := Color("a9c1e6")
 
 func _bookend_body(kit: LevelKit) -> void:
 	kit.at(Vector3(0, 0.33, -0.10), Basis(Vector3.RIGHT, PI / 2.0))
 	kit.lathe([[0.0, -0.30, GLAZED], [0.13, -0.28, GLAZED], [0.23, -0.17, GLAZED], [0.255, 0.0, GLAZED], [0.23, 0.17, GLAZED], [0.12, 0.27, GLAZED]], 18)
 	kit.at(Vector3.ZERO)
 	kit.ball(0.205, Vector3(0, 0.44, 0.23), GLAZED, 18, Vector3(1.0, 1.0, 0.95))
-	kit.ball(0.10, Vector3(0, 0.575, 0.27), FOREHEAD, 12, Vector3(1.1, 0.6, 1.0))
 	for side: float in [-1.0, 1.0]:      # ears like two plates, turned a little to the front
 		kit.at(Vector3(side * 0.27, 0.47, 0.16), Basis(Vector3.UP, side * 0.42) * Basis(Vector3.BACK, side * 0.12))
 		kit.ball(0.165, Vector3.ZERO, GLAZED, 16, Vector3(1.0, 1.12, 0.26)).ball(0.115, Vector3(0, -0.005, 0.030), Color("f3b8c6"), 14, Vector3(1.0, 1.12, 0.22))
 		kit.at(Vector3.ZERO).ball(0.032, Vector3(side * 0.135, 0.375, 0.375), Color("ff9ea8"), 8, Vector3(1, 0.7, 0.5))
 	for i in 12:         # the trunk hangs down and curls up at the end
 		var t := i / 11.0
-		kit.ball(lerpf(0.075, 0.045, t), Vector3(0, 0.40 - 0.24 * sin(t * 2.3) + 0.03 * t, 0.40 + 0.20 * t), GLAZED if i < 11 else FOREHEAD, 12)
+		kit.ball(lerpf(0.075, 0.045, t), Vector3(0, 0.40 - 0.24 * sin(t * 2.3) + 0.03 * t, 0.40 + 0.20 * t), GLAZED if i < 11 else PALE, 12)
 	_eyes(kit, 0.098, 0.485, 0.395, 0.050, false)
 	# What it carries: two books and a ribbon that hangs out like a tail.
 	for i in 2:
@@ -401,10 +400,10 @@ func _bookend_body(kit: LevelKit) -> void:
 		for y: float in [-0.038, 0.038]:
 			kit.box(Vector3(0.34 - i * 0.05, 0.020, 0.27 - i * 0.03), Vector3(0, y, 0), color, 0.007)
 		kit.box(Vector3(0.31 - i * 0.05, 0.060, 0.245 - i * 0.03), Vector3(0.008, 0, 0), CREAM, 0.004).box(Vector3(0.022, 0.092, 0.27 - i * 0.03), Vector3(-0.165 + i * 0.025, 0, 0), color.darkened(0.1), 0.007)
-	kit.at(Vector3(0.02, 0.53, -0.32), Basis(Vector3.RIGHT, 0.25)).box(Vector3(0.055, 0.20, 0.014), Vector3.ZERO, Color("d9506a"), 0.004).at(Vector3.ZERO)
+	kit.at(Vector3(0.02, 0.475, -0.335), Basis(Vector3.RIGHT, 0.28)).box(Vector3(0.055, 0.28, 0.014), Vector3.ZERO, Color("d9506a"), 0.004).at(Vector3.ZERO)
 
 func _bookend_lids(kit: LevelKit) -> void: _shut(kit, 0.098, 0.485, 0.385, 0.052, GLAZED)
 
 func _bookend_legs(kit: LevelKit, side: float) -> void:
 	for at: Vector2 in [Vector2(side * 0.13, 0.08), Vector2(-side * 0.13, -0.26)]:
-		kit.lathe([[0.0, -0.14, FOREHEAD], [0.088, -0.14, FOREHEAD], [0.088, -0.105, GLAZED], [0.078, 0.0, GLAZED], [0.078, 0.10, GLAZED], [0.0, 0.10, GLAZED]], 11, Vector3(at.x, 0, at.y))
+		kit.lathe([[0.0, -0.14, PALE], [0.088, -0.14, PALE], [0.088, -0.105, GLAZED], [0.078, 0.0, GLAZED], [0.078, 0.10, GLAZED], [0.0, 0.10, GLAZED]], 11, Vector3(at.x, 0, at.y))
