@@ -14,6 +14,12 @@ var me: Player
 
 func wait(t: float) -> void: await get_tree().create_timer(t, true, false, true).timeout
 
+func host() -> void:
+	Net.host()
+	while get_tree().current_scene == null or not "stage" in get_tree().current_scene:
+		await get_tree().process_frame
+	await wait(1.2)
+
 func shot(what: String, audit := false) -> void:
 	if audit:
 		MenuAudit.report(get_tree().root, what)
@@ -37,8 +43,7 @@ func _ready() -> void:
 
 func _begin(world_id: String) -> void:
 	Mission.wanted = {"helper": false, "lock": "", "eggs": true, "eggs_of": world_id}
-	Net.host()
-	await wait(1.0)
+	await host()
 	Net.start_mission(0, world_id if world_id in GameData.WORLDS else "forest")
 	while Net.world == null or not Net.world.local_player():
 		await get_tree().process_frame
@@ -114,6 +119,36 @@ func _emotes() -> void:
 			await shot("emote_%s_%d" % [pair[0], int(t * 10)])
 		me.visual.stop_emote()
 		await wait(0.6)
+	var bodies := [{"height": "short", "shape": "chunky", "head_size": "big", "neck": "bell"}, {"height": "tall", "shape": "slim", "head_size": "small"}, {"hat": "mage", "hair": "long"}, {"hair": "pigtails", "neck": "float", "head_size": "big"}]
+	var toys := []
+	for i in bodies.size():
+		var toy := CharacterVisual.new()
+		w.add_child(toy)
+		toy.setup_hero({"look": Loadout.default_look().merged(bodies[i], true), "equip": {"armor": {"id": ["acorn_plate", "ribbon_cloak", "patchwork_robe", "button_mail"][i], "rarity": 3, "level": 1, "affixes": [], "uid": ""}}, "class": "guard"})
+		toy.global_position = me.global_position + LevelPlan.toward(GameCamera.YAW + PI / 2) * (i - 1.5) * 2.5
+		toy.rotation.y = GameCamera.YAW
+		toy.loop("Idle")
+		toys.append(toy)
+	me.visual.visible = false
+	cam.position += LevelPlan.toward(GameCamera.YAW) * 6.0 + Vector3.UP
+	cam.look_at(me.global_position + Vector3.UP * 1.3)
+	await wait(1.5)
+	for pair in [["power", [1.2, 3.4]], ["ribbons", [2.0, 4.2]], ["toast", [1.0]]]:
+		for toy in toys:
+			toy.show_emote(pair[0])
+		var before := 0.0
+		for t: float in pair[1]:
+			await wait(t - before)
+			before = t
+			await shot("bodies_%s_%d" % [pair[0], int(t * 10)])
+		for toy in toys:
+			toy.stop_emote()
+		await wait(0.8)
+	for toy in toys:
+		toy.queue_free()
+	me.visual.visible = true
+	cam.position -= LevelPlan.toward(GameCamera.YAW) * 6.0 + Vector3.UP
+	cam.look_at(me.global_position + Vector3.UP * 1.3)
 	Shades.put_on(me.visual)
 	me.visual.loop("Running_A")
 	await wait(0.9)
@@ -138,8 +173,7 @@ func _note() -> void:
 	await _end()
 
 func _items() -> void:
-	Net.host()
-	await wait(1.0)
+	await host()
 	Profile.data.level = 12
 	for id in ["market_leek", "trusty_towel"]:
 		for rarity in 4:
@@ -170,8 +204,8 @@ func _stickers() -> void:
 	layer.queue_free()
 
 func _lobby() -> void:
-	Net.host()
-	await wait(2.4)
+	await host()
+	await wait(1.2)
 	var lobby := get_tree().current_scene
 	await shot("lobby", true)
 	var keep: LobbyKeepsakes = lobby.find_children("*", "LobbyKeepsakes", true, false)[0]
@@ -210,6 +244,8 @@ func _lobby() -> void:
 func _title() -> void:
 	Profile.data = Profile.fresh("guard")
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")
+	while get_tree().current_scene == null or not "_globe" in get_tree().current_scene:
+		await get_tree().process_frame
 	await wait(2.5)
 	var code: TitleCode = get_tree().current_scene.find_children("*", "TitleCode", true, false)[0]
 	for i in 8:

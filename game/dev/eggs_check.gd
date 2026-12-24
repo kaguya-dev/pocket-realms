@@ -94,7 +94,8 @@ func _begin(world_id: String, wanted := {}) -> void:
 	Profile.account.stickers = []
 	Stickers.news.clear()
 	Net.host()
-	await wait(1.0)
+	await until(func(): return _lobby_now() != null and "stage" in _lobby_now(), 20.0)
+	await wait(0.6)
 	Net.start_mission(0, world_id if world_id in GameData.WORLDS else "forest")
 	await until(func(): return Net.world != null and Net.world.local_player() != null, 30.0)
 	w = Net.world
@@ -163,10 +164,15 @@ func _do_near(_i: int) -> void: await wait(0.4)
 
 func _do_touch(i: int) -> void:
 	if eggs.all[i].kind == "box":
-		go(eggs.props[i].global_position + LevelPlan.toward(GameCamera.YAW) * 6.0)
-		w.sheets[1].yaw = GameCamera.YAW
-		me.visual.rotation.y = GameCamera.YAW
 		var from := eggs.props[i].global_position
+		var island: Dictionary = w.mission.plan.islands[eggs.all[i].island]
+		for k in 24:      # some way off, with nothing in between, and looking the other way
+			var way := GameCamera.YAW + k * TAU / 24.0
+			if range(2, 7).all(func(m): return LevelPlan.depth(island, from + LevelPlan.toward(way) * m - island.center) > 1.2 and LevelPlan.is_clear(island, from + LevelPlan.toward(way) * m - island.center, 0.8)):
+				go(from + LevelPlan.toward(way) * 6.0)
+				w.sheets[1].yaw = way
+				me.visual.rotation.y = way
+				break
 		ok(await until(func(): return eggs.props[i].global_position.distance_to(from) > 1.0, 6.0), "the box walks while nobody looks")
 		await wait(1.0)
 		go(eggs.props[i].global_position + Vector3(0.6, 0, 0.6))
@@ -478,7 +484,8 @@ func _party() -> void:
 	Mission.wanted = {"helper": false, "lock": "", "surprise": "", "eggs": true}
 	Profile.account.stickers = []
 	Net.host()
-	await wait(1.0)
+	await until(func(): return _lobby_now() != null and "stage" in _lobby_now(), 20.0)
+	await wait(0.6)
 	var pid := _guest()
 	ok(await until(func(): return Net.players.size() == 2, 30.0), "a guest comes in")
 	await wait(1.0)
