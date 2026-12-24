@@ -513,6 +513,7 @@ func _refresh_plates() -> void:
 			label.clip_text = small
 		p.word.size_flags_horizontal = Control.SIZE_EXPAND_FILL if small else Control.SIZE_FILL
 		p.name.add_theme_font_size_override("font_size", 18 if small else 21)
+		p.word.add_theme_font_size_override("font_size", UiKit.SMALL if small else 17)
 		p.plate.reset_size()
 		var style := UiKit.block(LobbyKit.PAPER if by_slot.has(slot) else Color("d9c19a"), 12, 8, 7)
 		if by_slot.has(slot):
@@ -526,8 +527,10 @@ func _refresh_plates() -> void:
 			p.sign.color = Color("b87a00") if id == 1 else LobbyKit.GOOD
 			var level: int = Profile.data.level if id == Net.my_id() else int(who.loadout.level)
 			var line := "Level %d" if small else "Level %d, host" if id == 1 else "Level %d, ready" if who.ready else "Level %d"
-			p.word.text = "Trying it on" if id == Net.my_id() and stage.is_trying() else LobbyKit.t(line) % level
-			p.kind.visible = true
+			var trying: bool = id == Net.my_id() and stage.is_trying()
+			p.word.text = "Trying it on" if trying else LobbyKit.t(line) % level
+			p.sign.visible = p.sign.visible and not (trying and small)
+			p.kind.visible = not stage.is_wide() and not (trying and small)      # words need the room, and the toy shows its class
 			p.kind.kind = LobbyClasses.SIGNS.get(who.loadout["class"], "shield")
 			p.kind.color = Color(GameData.classes().get(who.loadout["class"], GameData.classes().guard).color).darkened(0.4)
 		else:

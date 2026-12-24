@@ -43,14 +43,15 @@ static func _check_words(label: Label, screen: Rect2, found: Dictionary) -> void
 	var width := func(t: String) -> float: return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, tall).x
 	var text := label.tr(label.text) if label.can_auto_translate() else label.text
 	if label.autowrap_mode != TextServer.AUTOWRAP_OFF:
-		for word in text.replace("\n", " ").split(" ", false):
+		for word in text.replace("\n", " ").replace("-", "- ").split(" ", false):
 			if width.call(word) > label.size.x + 1.0:
 				_note(found, "squeezed to %d wide: %s" % [label.size.x, text.left(24)])
 				break
 	elif (label.clip_text or label.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING) and width.call(text) > label.size.x * 2.0:
 		_note(found, "less than half to read: %s" % text.left(24))
-	if not _scrolls(label) and label.modulate.a > 0.0 and not screen.grow(2.0).encloses(Rect2(label.global_position, label.size * label.get_global_transform().get_scale())):
-		_note(found, "words off the screen: %s" % text.left(24))
+	var tall_as_words := minf(label.size.y, label.get_line_count() * label.get_line_height())      # its box may be taller
+	if not _scrolls(label) and label.modulate.a > 0.0 and label.vertical_alignment == VERTICAL_ALIGNMENT_TOP and not screen.grow(2.0).encloses(Rect2(label.global_position, Vector2(label.size.x, tall_as_words) * label.get_global_transform().get_scale())):
+		_note(found, "words off the screen: %s at %s" % [text.left(24), label.get_global_rect()])
 
 static func _scrolls(node: Node) -> bool:
 	while node:
