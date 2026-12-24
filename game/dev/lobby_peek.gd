@@ -75,6 +75,22 @@ func _ready() -> void:
 		lobby.popup(LobbyShop.Reveal.new(Loot.make("ruler_greatsword", 3, 12)))
 		await _wait(1.8)
 		await _shot("reveal")
+	if _wants("emotes"):
+		if lobby._popup:
+			lobby._popup.close()
+		lobby.open_page("play")
+		await _wait(1.0)
+		await _shot("emote_button")
+		lobby._emote.pressed.emit()
+		lobby._wheel.chosen = 4
+		lobby._wheel._from = lobby._wheel.get_local_mouse_position()
+		await _wait(0.4)
+		await _shot("emote_wheel")
+		lobby._wheel.pick(-1)
+		for id in Net.players:
+			Net.show_emote(id, [0, 2, 6, 4, 7, 8][int(Net.players[id].slot)])
+		await _wait(1.0)
+		await _shot("emotes_shown")
 	if _wants("more"):
 		await _more(lobby)
 	if _wants("actions"):
@@ -91,7 +107,7 @@ func _more(lobby: Node) -> void:
 		lobby._popup.close()
 		await _wait(0.3)
 	lobby.open_page("build")
-	for tab in ["gadgets", "sum"]:
+	for tab in ["paths", "gadgets", "sum"]:
 		lobby._pages.build._tabs.buttons[tab].pressed.emit()
 		await _wait(0.8)
 		await _shot("build_" + tab)
@@ -113,6 +129,7 @@ func _more(lobby: Node) -> void:
 	lobby.open_page("shop")
 	await _wait(0.8)
 	await _shot("shop_full")
+	lobby._pages.shop.pick("crate")
 	_expect(lobby._pages.shop._tidy.visible, "a full bag leads from the shop to tidying up")
 	lobby.open_page("gear")
 	await _wait(0.4)
@@ -145,7 +162,7 @@ func _actions(lobby: Node) -> void:
 	lobby.open_page("play")
 	await _wait(0.5)          # the page slides in
 	lobby._pages.play.first_focus().grab_focus()
-	for code in [KEY_UP, KEY_UP, KEY_RIGHT]:
+	for code in [KEY_UP, KEY_UP, KEY_UP, KEY_RIGHT]:
 		await _key(code)
 	await _shot("focus_globe")
 	await _key(KEY_ENTER)
@@ -193,27 +210,33 @@ func _actions(lobby: Node) -> void:
 	lobby.open_page("shop")
 	await _wait(0.3)
 	var had := Profile.count("candy")
-	lobby._pages.shop._goods.candy.buy.pressed.emit()
+	var shop: LobbyShop = lobby._pages.shop
+	shop.pick("candy")
+	shop._buy.pressed.emit()
 	await _wait(0.2)
 	_expect(Profile.count("candy") == had + 1, "shop sells candy")
-	lobby._pages.shop._crate_buy.pressed.emit()
-	await _wait(1.8)
+	shop.pick("crate")
+	shop._buy.pressed.emit()
+	await _wait(0.4)
+	shop._skip.pressed.emit()
+	await _wait(2.0)
 	_expect(lobby._popup != null, "mystery crate opens")
 	await _key(KEY_ESCAPE)
 	_expect(lobby._popup == null, "escape closes the crate")
 	lobby.open_page("build")
 	await _wait(0.2)
 	var points := Profile.talent_points_free()
-	lobby._pages.build._perks.vigor.plus.pressed.emit()
-	lobby._pages.build._slot = 1
-	lobby._pages.build._gadgets.bomb.button.pressed.emit()
+	var build: LobbyBuild = lobby._pages.build
+	build.tree.press("shield_bash", true)
+	build.show_tab("gadgets")
+	build.gadgets.cards.bomb.keys[1].pressed.emit()
 	lobby._pages.build._pencil.pressed.emit()
 	await _wait(0.4)
 	lobby._popup.box.text = "Qeqe"
 	await _key(KEY_Q)
 	_expect(lobby.page == "build", "typing Q in a name doesn't turn the page")
 	await _key(KEY_ENTER)
-	_expect(Profile.talent_points_free() == points - 1 and Profile.build().abilities[1] == "bomb" and Profile.build().name.length() >= 4, "build edits stick")
+	_expect(Profile.talent_points_free() == points - 1 and Profile.build().abilities[1] == "bomb" and Profile.build().name.length() >= 4, "build edits stick (%d of %d points, %s, %s)" % [Profile.talent_points_free(), points, Profile.build().abilities, Profile.build().name])
 	lobby._pages.build._builds[1].button.pressed.emit()
 	await _wait(0.2)
 	_expect(Profile.data.build == 1, "switches build")
@@ -235,7 +258,6 @@ func _actions(lobby: Node) -> void:
 	_expect(Profile.data.look.key_color == "bubblegum" and lobby.stage.looks_back(), "a new key shows its back")
 	await _shot("look_key")
 	for i in 12:
-		lobby._pages.look._editor._step("hat", 1)
 		lobby._pages.look._editor._shuffle()
 	await _wait(0.4)
 	await _key(KEY_ESCAPE)

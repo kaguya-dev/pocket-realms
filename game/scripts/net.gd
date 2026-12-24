@@ -12,6 +12,7 @@ signal games_changed
 signal join_failed(reason: String)
 signal notice(text: String)
 signal mission_over(victory: bool)
+signal emoted(id: int, which: int)       ## somebody shows an emote, in the workshop or on a mission
 
 const PROTOCOL := 5
 const MAX_PLAYERS := 6
@@ -21,13 +22,14 @@ const JOIN_TIMEOUT := 6.0
 const SILENT_LIMIT := 9000     ## ms without a word before someone counts as gone
 const LOADING_LIMIT := 25000  ## the same while a world loads, which can freeze a slow phone for a while
 const AWAY_LIMIT := 60000     ## ms a phone may show another app before it counts as gone
+const ANSWER_LIMIT := 2.5      ## seconds a connected player gets to show that they are still there
 
 var PORT := 24565            ## tests may move it with --port=
 var DISCOVERY_PORT := 24566
 
 var players := {}            ## peer id -> {name, slot, ready, loadout}
 var phase := "lobby"         ## "lobby" or "mission"
-var mission := {"seed": 7, "difficulty": 0, "world": "forest", "level": 1, "modifier": "", "boss": "boss"}   ## level: of the enemies, boss: which of the world's bosses waits
+var mission := {"seed": 7, "difficulty": 0, "world": "forest", "level": 1, "modifier": "", "run": 0, "boss": "boss"}   ## level: of the enemies, run: a number that is only this mission's, boss: which of the world's bosses waits
 var games := {}              ## ip -> {name, players, max, v, seen}
 var world: Node = null       ## the running World, or null (always null in the lobby)
 var active := false
@@ -41,8 +43,13 @@ var _searcher: PacketPeerUDP    # menu: searches
 var _search_timer := 0.0
 var _join_timer := 0.0
 var _joining_ip := ""
+var _last_emotes := {}          # host: peer id -> when, in ms
 var _asker: PacketPeerUDP       # guest: asks the host for its version while joining
 var _ask_timer := 0.0
+var comeback := Comeback.new()  # host: who may re-enter a running mission
+var _victory := false           # host: how the mission ended
+var _waved := {}                # host: peer id -> it answered wave()
+var _asked := {}                # host: peers whose greeting is being looked at
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -118,6 +125,8 @@ func host() -> String:
 	active = true
 	phase = "lobby"
 	players = {1: {"name": clean_name(my_name), "slot": 0, "ready": false, "loadout": Loadout.clean(Profile.loadout())}}
+	comeback = Comeback.new()
+	comeback.note(1, Profile.account.token)
 	_responder = PacketPeerUDP.new()
 	if _responder.bind(DISCOVERY_PORT) != OK:
 		_responder = null
@@ -177,13 +186,17 @@ func _fail(reason: String) -> void:
 	join_failed.emit(reason)
 
 func _on_connected() -> void:
-	_register.rpc_id(1, PROTOCOL, my_name, Profile.loadout())
+	# The token travels only here, and only the host reads it (Loadout.clean drops it).
+	_register.rpc_id(1, PROTOCOL, my_name, Profile.loadout().merged({"token": Profile.account.token}))
 
 func _on_peer_left(id: int) -> void:
 	if is_host() and players.has(id):
 		var who: String = players[id].name
+		if phase == "mission":
+			comeback.left(id, players[id])
 		players.erase(id)
 		_sync_players.rpc(players)
+		comeback.forget(id)
 		_notice.rpc("%s left", who)
 
 static func clean_name(text: String) -> String:
@@ -196,10 +209,21 @@ static func clean_name(text: String) -> String:
 @rpc("any_peer", "call_remote", "reliable")
 func _register(version: int, player_name: String, loadout: Dictionary) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if not is_host() or players.has(id):
+	if not is_host() or players.has(id) or _asked.has(id):
 		return
 	if version != PROTOCOL:
 		_reject.rpc_id(id, "Your game and the host's are different versions. Everyone needs the same one.")
+		return
+	_asked[id] = true
+	var token: String = await _settle_token(id, Comeback.token_of(loadout))
+	_asked.erase(id)
+	if not is_host() or players.has(id) or not id in multiplayer.get_peers() or token == "refused":
+		return
+	if phase == "mission":
+		if comeback.may_return(token):
+			_let_back_in(id, token)
+		else:
+			_reject.rpc_id(id, "The party is on a mission right now. Join when they are back in the lobby!")
 		return
 	if players.size() >= MAX_PLAYERS:
 		_reject.rpc_id(id, "That game is full.")
@@ -210,11 +234,54 @@ func _register(version: int, player_name: String, loadout: Dictionary) -> void:
 		slot += 1
 	var who := clean_name(player_name)
 	players[id] = {"name": who, "slot": slot, "ready": false, "loadout": Loadout.clean(loadout)}
-	if phase == "mission":
-		_be_patient(LOADING_LIMIT, id)      # until world_ready
+	comeback.note(id, token)
 	_set_phase.rpc_id(id, phase, mission)
 	_sync_players.rpc(players)
 	_notice.rpc("%s joined", who)
+
+## The same save, but on a new connection.
+func _let_back_in(id: int, token: String) -> void:
+	players[id] = comeback.welcome(id, token)
+	comeback.note(id, token)
+	_be_patient(LOADING_LIMIT, id)      # until world_ready
+	_set_phase.rpc_id(id, phase, mission)
+	_sync_players.rpc(players)
+	_notice.rpc("%s is back!", players[id].name)
+
+## One save plays once. If a connection with this token no longer answers, it is the old one of a
+## player who crashed, and makes room. Returns the token that counts, or "refused".
+func _settle_token(id: int, token: String) -> String:
+	while is_host() and id in multiplayer.get_peers():
+		var twin := comeback.peer_with(token)
+		if twin == 0:
+			return token
+		if await _answers(twin):
+			if phase == "lobby":
+				return ""       # two windows with one save may meet in the lobby, but only one can come back
+			_reject.rpc_id(id, "You are already playing in this party. If your game just crashed, try again in a few seconds.")
+			return "refused"
+		if comeback.peer_with(token) == twin and players.has(twin):
+			(multiplayer as SceneMultiplayer).disconnect_peer(twin)      # tells nobody, so:
+			_on_peer_left(twin)
+	return "refused"
+
+func _answers(id: int) -> bool:
+	if id == 1 or comeback.just_came(id):      # loading may keep it from answering for a while
+		return true
+	_waved.erase(id)
+	wave.rpc_id(id)
+	var end := Time.get_ticks_msec() + ANSWER_LIMIT * 1000.0
+	while is_host() and players.has(id) and Time.get_ticks_msec() < end:
+		if _waved.has(id):
+			return true
+		await get_tree().process_frame
+	return false
+
+@rpc("authority", "call_remote", "reliable")
+func wave() -> void: wave_back.rpc_id(1)
+
+@rpc("any_peer", "call_remote", "reliable")
+func wave_back() -> void: _waved[multiplayer.get_remote_sender_id()] = true
 
 @rpc("authority", "call_remote", "reliable")
 func _reject(reason: String) -> void:
@@ -225,7 +292,7 @@ func _set_phase(new_phase: String, new_mission: Dictionary) -> void:
 	phase = new_phase
 	mission = {"seed": int(new_mission.get("seed", 7)), "difficulty": clampi(int(new_mission.get("difficulty", 0)), 0, GameData.DIFFICULTIES.size() - 1),
 		"world": new_mission.world if new_mission.get("world") in GameData.WORLDS else "forest",
-		"level": Loadout._int(new_mission.get("level"), 1, 40), "modifier": str(new_mission.get("modifier", "")).left(20)}
+		"level": Loadout._int(new_mission.get("level"), 1, 40), "modifier": _rule(new_mission.get("modifier")), "run": Loadout._int(new_mission.get("run"), 0, 1 << 30)}
 	mission.boss = GameData.known_boss(mission.world, new_mission.get("boss"))
 	if active:
 		_enter_phase()
@@ -246,6 +313,9 @@ func _sync_players(list: Dictionary) -> void:
 func _enter_phase() -> void:
 	if phase == "mission":
 		Profile.begin_run()
+		if not is_host():      # so the join list knows which party is still waiting for you
+			Profile.account.last_host.run = mission.run
+			Profile.save(true)
 		_be_patient(LOADING_LIMIT)          # the host goes back to normal at world_ready, guests after a while
 		if not is_host():
 			get_tree().create_timer(LOADING_LIMIT / 1000.0).timeout.connect(_be_patient.bind(SILENT_LIMIT))
@@ -280,18 +350,26 @@ func _submit_ready(on: bool) -> void:
 func start_mission(difficulty: int, world_id := "forest", modifier := "") -> void:
 	if not is_host() or phase == "mission":
 		return
+	Trade.stop_all()
 	for id in players:
 		players[id].ready = false
 	_sync_players.rpc(players)
 	mission = {"seed": randi() % 100000, "difficulty": clampi(difficulty, 0, GameData.DIFFICULTIES.size() - 1),
-		"world": Autopilot.world_id if Autopilot.world_id != "" else world_id if world_id in GameData.WORLDS else "forest", "modifier": modifier}
+		"world": Autopilot.world_id if Autopilot.world_id != "" else world_id if may_enter(world_id) else "forest", "modifier": _rule(modifier), "run": randi_range(1, 1 << 30)}
 	mission.boss = GameData.pick_boss(mission.world, mission.seed, int(Profile.account.beaten.get(mission.world, 0)) > 0)
 	if Autopilot.boss_id != "":
 		mission.boss = GameData.known_boss(mission.world, Autopilot.boss_id)
 	mission.level = GameData.enemy_level(mission.world, mission.difficulty, party_level())
+	comeback.began()
 	phase = "mission"
 	_set_phase.rpc(phase, mission)
 	_enter_phase()
+
+## Only the host needs a world unlocked. Test players may go anywhere.
+func may_enter(world_id: String) -> bool:
+	return world_id in GameData.WORLDS and (Profile.is_unlocked(world_id) or Profile._path == "")
+
+static func _rule(id: Variant) -> String: return id if id is String and Modifiers.all().has(id) else ""
 
 func party_level() -> float:
 	var sum := 0.0
@@ -302,12 +380,18 @@ func party_level() -> float:
 ## Host only: shows everyone the results. The party stays together.
 func finish_mission(victory: bool) -> void:
 	if is_host() and phase == "mission":
-		_mission_over.rpc(victory)
+		comeback.ended()
+		_victory = victory
+		for id in players:      # everybody hears what they did, for their own feats
+			_mission_over.rpc_id(id, victory, false, world.tally.all(id) if world else {})
 
+## `again`: this PC has heard it before, but had to load the world once more.
 @rpc("authority", "call_local", "reliable")
-func _mission_over(victory: bool) -> void:
-	if victory:
+func _mission_over(victory: bool, again := false, counts := {}) -> void:
+	if victory and not again:
 		Profile.won(mission.world, int(mission.difficulty), mission.boss)
+	if not again:
+		Profile.note_feats(Tally.clean(counts), victory, mission.world, int(mission.difficulty))
 	Profile.save(true)
 	mission_over.emit(victory)
 
@@ -315,6 +399,7 @@ func _mission_over(victory: bool) -> void:
 func return_to_lobby() -> void:
 	if is_host() and phase == "mission":
 		phase = "lobby"
+		comeback.clear()
 		_set_phase.rpc(phase, mission)
 		_enter_phase()
 		_ask_loadouts.rpc()
@@ -377,6 +462,29 @@ func submit_consumable(item: String, pos: Vector3, aim: Vector3) -> void:
 	if _accepts(id) and _is_spot(pos) and aim.is_finite() and GameData.consumables().has(item):
 		world.host_consumable(id, item, pos, aim)
 
+@rpc("any_peer", "call_local", "reliable")
+func submit_emote(which: int) -> void:
+	var id := _sender()
+	if not is_host() or not players.has(id) or which < 0 or which >= Emotes.KINDS.size():
+		return
+	var now := Time.get_ticks_msec()
+	if now - int(_last_emotes.get(id, -9999)) < Emotes.WAIT * 1000.0 or (world and (not world.sheets.has(id) or world.sheets[id].down)):
+		return
+	_last_emotes[id] = now
+	show_emote.rpc(id, which)
+
+@rpc("authority", "call_local", "reliable")
+func show_emote(id: int, which: int) -> void:
+	emoted.emit(id, clampi(which, 0, Emotes.KINDS.size() - 1))
+
+## Coins somebody puts into one of the CoinSpots. They are gone from that purse already; the host
+## answers with the change.
+@rpc("any_peer", "call_local", "reliable")
+func submit_coins(spot: int, coins: int) -> void:
+	var id := _sender()
+	if _accepts(id):
+		world.mission.spots.host_paid(id, spot, clampi(coins, 0, 9999))
+
 @rpc("authority", "call_local", "unreliable_ordered", 2)
 func snapshot(player_rows: PackedFloat32Array, enemy_rows: PackedFloat32Array) -> void:
 	if world:
@@ -399,9 +507,12 @@ func world_ready() -> void:
 	var id := _sender()
 	if _accepts(id):
 		_be_patient(SILENT_LIMIT, id)
+		comeback.loaded(id)
 		mission_state.rpc_id(id, world.mission.state)
 		if world.twist and world.twist.has_method("host_greet"):
 			world.twist.host_greet(id)       # shows a latecomer what is going on
+		if world.over:
+			_mission_over.rpc_id(id, _victory, not comeback.missed_end(id), world.tally.all(id))
 
 # --- Finding games on the network ----------------------------------------------------
 
@@ -436,7 +547,7 @@ func _answer_searches() -> void:
 			continue
 		_responder.set_dest_address(_responder.get_packet_ip(), _responder.get_packet_port())
 		_responder.put_packet(JSON.stringify({"name": players[1].name, "players": players.size(),
-			"max": MAX_PLAYERS, "v": PROTOCOL, "phase": phase}).to_utf8_buffer())
+			"max": MAX_PLAYERS, "v": PROTOCOL, "phase": phase, "run": mission.run if phase == "mission" else 0}).to_utf8_buffer())
 
 func _search(delta: float) -> void:
 	_search_timer -= delta
@@ -454,7 +565,7 @@ func _search(delta: float) -> void:
 			if ip in lan_addresses():
 				ip = "127.0.0.1"
 			games[ip] = {"name": clean_name(str(info.name)), "players": int(info.players),
-				"max": int(info.max), "v": int(info.v), "phase": str(info.get("phase", "lobby")), "seen": Time.get_ticks_msec()}
+				"max": int(info.max), "v": int(info.v), "phase": str(info.get("phase", "lobby")), "run": Loadout._int(info.get("run"), 0, 1 << 30), "seen": Time.get_ticks_msec()}
 			changed = true
 	for ip in games.keys():
 		if Time.get_ticks_msec() - games[ip].seen > 3500:
@@ -468,6 +579,10 @@ func _broadcast_addresses() -> Array[String]:
 	for ip in lan_addresses():
 		out.append(ip.get_slice(".", 0) + "." + ip.get_slice(".", 1) + "." + ip.get_slice(".", 2) + ".255")
 	return out
+
+## Your own mission is still going on over there.
+func is_waiting(game: Dictionary) -> bool:
+	return game.get("phase") == "mission" and int(game.get("run", 0)) > 0 and int(game.run) == int(Profile.account.last_host.get("run", 0))
 
 ## This PC's home-network IPv4 addresses, ignoring VPN, container, VM and mobile data adapters.
 func lan_addresses() -> Array[String]:

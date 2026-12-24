@@ -272,3 +272,38 @@ func _draw_path_virtuoso() -> void:
 	for i in [0, 1, 3]:
 		_flat(_box(-0.56 + i * 0.31, -0.24, 0.18, 0.5, 0.02), INK)
 	_crown(0, -0.64, 0.44)
+
+# --- Tiny actors for the gadget plays, see LobbyGadgetShow -----------------------------
+
+func _draw_mini_toy() -> void:
+	_solid(_box(-0.86, -0.02, 0.3, 0.12, 0.04), BRASS, 0.08, 0.0)      # the key on its back
+	_solid(_oval(-0.92, 0.04, 0.13, 0.24), BRASS, 0.08, 0.0)
+	for x: float in [-0.34, 0.06]:
+		_solid(_box(x, 0.6, 0.3, 0.38, 0.08), DARK, 0.09, 0.0)
+	_solid(_box(-0.52, 0.0, 1.0, 0.72, 0.24), RED)
+	_flat(_box(-0.52, 0.42, 1.0, 0.12, 0.01), CREAM)
+	_solid(_oval(0, -0.38, 0.56, 0.5), Color("ffd9b0"))
+	_solid(_soft([Vector2(-0.58, -0.36), Vector2(-0.46, -0.86), Vector2(0.1, -1.0), Vector2(0.56, -0.7), Vector2(0.5, -0.5), Vector2(0.0, -0.62), Vector2(-0.3, -0.4)]), WOOD, 0.08, 0.05)
+	for x: float in [0.06, 0.36]:
+		_flat(_oval(x, -0.32, 0.07, 0.11), INK)
+
+func _draw_mini_foe() -> void:
+	for side: float in [-1.0, 1.0]:
+		_solid(PackedVector2Array([Vector2(side * 0.3, -0.6), Vector2(side * 0.74, -0.98), Vector2(side * 0.68, -0.36)]), CREAM, 0.1, 0.0)
+	_solid(_soft([Vector2(-0.78, 0.2), Vector2(-0.56, -0.52), Vector2(0, -0.74), Vector2(0.56, -0.52), Vector2(0.78, 0.2), Vector2(0.62, 0.86), Vector2(-0.62, 0.86)]), Color("7a68c8"), 0.11, 0.13)
+	for side: float in [-1.0, 1.0]:
+		_flat(_oval(side * 0.28, -0.1, 0.17, 0.2), CREAM)
+		_flat(_oval(side * 0.24, -0.06, 0.08, 0.11), INK)
+	_flat(_box(-0.3, 0.3, 0.6, 0.16, 0.05), INK)
+
+func _draw_mini_heart() -> void:
+	_love(0, 0, 1.8)
+
+func _draw_mini_note() -> void:
+	_tune(-0.1, 0.1, 1.1, PALE)
+
+func _draw_mini_key() -> void:
+	_wind_key(Vector2(0, -0.2), 1.0, 0.0, BRASS)
+
+func _draw_mini_spark() -> void:
+	_spark(Vector2.ZERO, 0.9)

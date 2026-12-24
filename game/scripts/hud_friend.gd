@@ -58,6 +58,7 @@ func show_player(player: Player) -> void:
 		_hearts.visible = not player.is_down()
 		_help.visible = player.is_down()
 		HudArt.bounce(_portrait, 1.4)
-	_portrait.ring = player.revive if player.is_down() else 1.0
+	_portrait.ring = maxf(player.revive, 0.0) if player.is_down() else 1.0
 	if player.is_down():
+		_help.text = "Wind me up!" if player.revive >= 0.0 else "Out for now"
 		_help.modulate = Color.WHITE.lerp(Color("ff8a7a"), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008))

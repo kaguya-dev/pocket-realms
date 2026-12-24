@@ -18,10 +18,13 @@ func _process(delta: float) -> void:
 	var goal: Variant = world.mission.state.get("goal")
 	var wanted: bool = me != null and goal is Vector3 and not me.is_down() and not world.over and _calm(me) and (me.global_position.distance_to(goal) > FAR_GOAL or not _on_screen(_spot(goal)))
 	_goal_seen = move_toward(_goal_seen, 1.0 if wanted else 0.0, delta * (1.5 if wanted else 5.0))
-	var busy: bool = _goal_seen > 0.0 or world.players.values().any(func(p): return p.is_down() and not p.is_local)
+	var busy: bool = _goal_seen > 0.0 or world.players.values().any(func(p): return _calls(p))
 	if busy or _drawn:
 		queue_redraw()
 	_drawn = busy
+
+## A friend who can still be wound up.
+static func _calls(player: Player) -> bool: return player.is_down() and not player.is_local and player.revive >= 0.0
 
 func _calm(me: Player) -> bool:
 	for enemy: Enemy in world.enemies.values():
@@ -47,7 +50,7 @@ func _draw() -> void:
 		return
 	var taken: Array[Vector2] = []
 	for player: Player in world.players.values():
-		if player.is_down() and not player.is_local:
+		if _calls(player):
 			_draw_fallen(player, taken)
 	var goal: Variant = world.mission.state.get("goal")
 	if goal is Vector3 and _goal_seen > 0.0 and taken.is_empty():      # friends come first

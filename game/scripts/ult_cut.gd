@@ -5,6 +5,7 @@ extends Control
 ## Alone, the game holds its breath meanwhile. With friends it can't, so there it is shorter.
 
 const LONG := 0.95
+const HUSH := 0.12           ## how slow the world gets meanwhile
 const SHOT := Vector2i(720, 300)
 
 static var _faces := {}      ## loadout hash -> its photo, or null while it is being taken
@@ -13,7 +14,8 @@ var _face: Texture2D
 var _color: Color
 var _words := ""
 var _small := false
-var _time := 0.0
+var _time := 0.0             ## real seconds, whatever the speed of the game
+var _began := Time.get_ticks_msec()
 var _long := LONG
 var _slow := false
 
@@ -71,7 +73,7 @@ static func _photo(host: Node, loadout: Dictionary) -> void:
 	cam.environment = env
 	view.add_child(cam)
 	for i in 3:
-		await host.get_tree().process_frame
+		await (Engine.get_main_loop() as SceneTree).process_frame      # the host may be leaving the tree
 		if not is_instance_valid(view):
 			_faces.erase(hash(loadout))
 			return
@@ -89,19 +91,23 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 5
 	if _slow:
-		Engine.time_scale = 0.12
+		Engine.time_scale *= HUSH
 	else:
 		_long *= 0.62
 
 func _exit_tree() -> void:
-	if _slow:
-		Engine.time_scale = 1.0
+	_wake()
 
-func _process(delta: float) -> void:
-	_time += delta / Engine.time_scale
-	if _slow and _time > 0.6:
-		Engine.time_scale = 1.0
+## Undoes only its own share: a house rule may have changed the speed too.
+func _wake() -> void:
+	if _slow:
 		_slow = false
+		Engine.time_scale /= HUSH
+
+func _process(_delta: float) -> void:
+	_time = (Time.get_ticks_msec() - _began) / 1000.0
+	if _time > 0.6:
+		_wake()
 	if _time > _long:
 		queue_free()
 	queue_redraw()

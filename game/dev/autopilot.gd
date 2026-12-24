@@ -272,6 +272,9 @@ func _play_mission(is_host_role: bool) -> void:
 			await wait(0.25)
 		else:
 			follow_goal()
+			if is_host_role:      # nobody here helps the fallen by itself
+				for id in Net.world.sheets:
+					Net.world.host_help_up(id, 0.5)
 			await wait(0.35)
 	Engine.time_scale = 1.0
 	check(in_world() and Net.world.over, "the mission ends")
@@ -292,8 +295,9 @@ func _test_revive() -> void:
 		await wait(0.05)
 	await wait(0.4)
 	check(Net.world.players[friend].is_down(), "a friend can go down (state %d, hp %d, down %s)" % [s.state, s.hp, s.down])
-	for i in 14:
+	for i in 40:       # winding takes 6 s alone, and stops while the helper is being hit
 		if not s.down: break
+		Net.world.sheets[1].merge({"hit_at": -9.0, "safe_until": Net.world.now() + 1.0, "down": false, "hp": Net.world.sheets[1].stats.max_hp}, true)
 		me().global_position = s.pos + Vector3(0.8, 0.2, 0)
 		await wait(0.25)
 		if i == 4: await shot("07b_reviving")

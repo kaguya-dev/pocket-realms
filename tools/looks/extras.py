@@ -16,7 +16,7 @@ def temples(m, z, color, slot):
         m.add(tube([(s * 0.315, Y + 0.02, z), (s * 0.455, Y + 0.02, 0.30), (s * 0.488, Y, 0.06), (s * 0.485, Y - 0.05, -0.03)], [0.015, 0.015], 6, 8), color, slot, line=0.4)
 
 
-def glasses(m, poly, color, fat, slot="extra", shine=0.6):
+def glasses(m, poly, color, fat, slot="worn", shine=0.6):
     n = len(poly)
     for s in (-1, 1):
         ring_ = np.array([(s * X + x, Y + y, 0) for x, y in poly])
@@ -42,20 +42,20 @@ def square_glasses(m):
 @recipe("face_monocle")
 def monocle(m):
     rim = np.array([(X + x, Y + y, 0.49 - 2.0 * max(X + x - 0.16, 0) ** 2) for x, y in oval(0.128, 0.132, 22)])
-    m.add(tube(np.vstack([rim, rim[:2]]), [0.021, 0.021], 6, up=(0, 0, 1)), GOLD, "extra", line=0.45, shine=0.9)
+    m.add(tube(np.vstack([rim, rim[:2]]), [0.021, 0.021], 6, up=(0, 0, 1)), GOLD, "worn", line=0.45, shine=0.9)
     m.add(tube([(X - 0.055, Y + 0.02, 0.495), (X - 0.015, Y + 0.07, 0.495)], [0.008, 0.008], 5), "ffffff", line=0, shine=1.2, shade=1.0)
     chain = curve([(X + 0.10, Y - 0.10, 0.45), (0.37, 1.40, 0.36), (0.44, 1.36, 0.22), (0.49, 1.45, 0.06)], 15)
     for p in chain:
-        m.add(mesh(ball(p, 0.0165), p - 0.02, p + 0.02, 0.014), GOLD, "extra", line=0.35, shine=0.8)
+        m.add(mesh(ball(p, 0.0165), p - 0.02, p + 0.02, 0.014), GOLD, "worn", line=0.35, shine=0.8)
 
 
 @recipe("face_eye_patch")
 def eye_patch(m):
     pad = [(-0.115, 0.075), (-0.06, 0.105), (0.06, 0.105), (0.115, 0.075), (0.10, -0.03), (0.055, -0.105), (0, -0.125), (-0.055, -0.105), (-0.10, -0.03)][::-1]
-    m.add(decal(np.array(pad) * 1.05, (-X, Y), 0.055, 0.022), INK, "extra", shade=(0.95, 1.3), line=0.5)
+    m.add(decal(np.array(pad) * 1.05, (-X, Y), 0.055, 0.022), INK, "worn", shade=(0.95, 1.3), line=0.5)
     for a, b in (((0.0, 1.87), (52, 15)),):
         path = [front(-0.10, Y + 0.09, 0.03), front(0.10, 1.80, 0.03), reach(42, 16, 0.064), reach(75, 13, 0.070), reach(110, 6, 0.070), reach(150, -2, 0.070), reach(180, -5, 0.070), reach(-150, -6, 0.070), reach(-110, -6, 0.070), reach(-75, -5, 0.066), reach(-52, -5, 0.050), front(-0.28, Y + 0.05, 0.035)]
-        m.add(tube(path, [0.021, 0.021], 6, 40, 0.5), INK, "extra", line=0.4)
+        m.add(tube(path, [0.021, 0.021], 6, 40, 0.5), INK, "worn", line=0.4)
 
 
 @recipe("face_mask")
@@ -67,7 +67,7 @@ def mask(m):
         return lobe
     hole = lambda p: np.hypot((np.abs(p[:, 0]) - X) / 1.0, (p[:, 1] - Y) / 1.1) - 0.101
     f = both(grow(skull, 0.034), rim, lambda p: 0.05 - p[:, 2], lambda p: -hole(p), k=0.012)
-    m.add(mesh(f, (-0.55, 1.4, 0.0), (0.55, 1.85, 0.6), 0.024, 0.6), "8f5bd0", "extra", line=0.45, shade=(0.92, 1.08))
+    m.add(mesh(f, (-0.55, 1.4, 0.0), (0.55, 1.85, 0.6), 0.024, 0.6), "8f5bd0", "worn", line=0.45, shade=(0.92, 1.08))
     for s in (-1, 1):
         ring_ = np.array([front(s * X + x, Y + y, 0.036) for x, y in oval(0.110, 0.120, 22)])
         m.add(tube(np.vstack([ring_, ring_[:2]]), [0.012, 0.012], 6, up=(0, 0, 1)), GOLD, line=0, shine=0.8)
@@ -82,15 +82,15 @@ def mask(m):
 def scarf(m):
     folds = lambda p: 0.012 * np.sin(p[:, 1] * 60 + np.arctan2(p[:, 0], p[:, 2]) * 2)
     wrap = bumpy(lambda p: ring((0, 0, 0), 0.335, 0.098)(((p - [0, 1.205, 0.0]) @ euler((8, 0, 0))) * [1, 0.86, 1]), folds)
-    m.add(mesh(wrap, (-0.55, 1.0, -0.55), (0.55, 1.42, 0.55), 0.042, 0.7), "e2574c", "extra", "chest", shade=(0.82, 1.06))
+    m.add(mesh(wrap, (-0.55, 1.0, -0.55), (0.55, 1.42, 0.55), 0.042, 0.7), "e2574c", "neck", "chest", shade=(0.82, 1.06))
     knot = mesh(ball((0.17, 1.15, 0.37), (0.085, 0.080, 0.075)), (0.05, 1.05, 0.25), (0.3, 1.25, 0.5), 0.036)
-    m.add(knot, "e2574c", "extra", "chest", shade=(0.9, 1.05))
+    m.add(knot, "e2574c", "neck", "chest", shade=(0.9, 1.05))
     for k, (dx, end) in enumerate(((0.015, 0.70), (0.13, 0.80))):
         path = [(0.17, 1.13, 0.38), (0.18 + dx * 0.6, 1.00, 0.43), (0.18 + dx, 0.86, 0.445), (0.18 + dx * 1.2, end, 0.46)]
         v, n, i = tube(path, [0.055, 0.080, 0.085, 0.085], 10, 12, 0.32, up=(0, 0, 1))
         loose = lambda q: np.clip((1.05 - q[:, 1]) * 1.1, 0, 0.35)
         stripe = np.where(np.sin(v[:, 1] * 40) > 0.55, 1.35, 1.0)
-        m.add((v, n, i), "e2574c", "extra", "chest", shade=stripe * 0.95, sway=loose)
+        m.add((v, n, i), "e2574c", "neck", "chest", shade=stripe * 0.95, sway=loose)
         for x in (-0.05, 0.0, 0.05):
             tip = np.array(path[-1]) + [x, 0.01, 0]
             m.add(tube([tip, tip - [0, 0.075, 0]], [0.018, 0.012], 5), CREAM, bone="chest", line=0.5, sway=0.4)
@@ -111,13 +111,13 @@ def bow(m, at, size, color, slot, bone, line=0.8, tails=False, shade=(0.88, 1.08
 
 @recipe("neck_bow_tie")
 def bow_tie(m):
-    m.add(tube([(np.sin(a) * 0.30, 1.21 - 0.07 * np.cos(a), np.cos(a) * 0.31 - 0.015) for a in np.linspace(0, 2 * np.pi, 25)], [0.028, 0.028], 6), "e2484c", "extra", "chest", line=0.7)
-    bow(m, (0, 1.135, 0.375), 1.12, "e2484c", "extra", "chest", turn=(-12, 0, 0))
+    m.add(tube([(np.sin(a) * 0.30, 1.21 - 0.07 * np.cos(a), np.cos(a) * 0.31 - 0.015) for a in np.linspace(0, 2 * np.pi, 25)], [0.028, 0.028], 6), "e2484c", "neck", "chest", line=0.7)
+    bow(m, (0, 1.135, 0.375), 1.12, "e2484c", "neck", "chest", turn=(-12, 0, 0))
 
 
 @recipe("neck_bell")
 def bell(m):
-    m.add(mesh(lambda p: ring((0, 0, 0), 0.315, 0.040)(((p - [0, 1.20, 0]) @ euler((13, 0, 0))) * [1, 0.7, 1]), (-0.45, 1.0, -0.45), (0.45, 1.4, 0.45), 0.034, 0.7), "d9433f", "extra", "chest", line=0.8)
+    m.add(mesh(lambda p: ring((0, 0, 0), 0.315, 0.040)(((p - [0, 1.20, 0]) @ euler((13, 0, 0))) * [1, 0.7, 1]), (-0.45, 1.0, -0.45), (0.45, 1.4, 0.45), 0.034, 0.7), "d9433f", "neck", "chest", line=0.8)
     shape = turned(np.vstack([[(0, 0.10)], curve([(0.055, 0.10, 0), (0.095, 0.04, 0), (0.115, -0.05, 0), (0.15, -0.10, 0)], 8)[:, :2], [(0.15, -0.125), (0, -0.125)]]), round=0.008)
     m.add(placed(mesh(shape, (-0.17, -0.15, -0.17), (0.17, 0.12, 0.17), 0.026, 0.8), (0, 1.03, 0.415), (-6, 0, 0)), GOLD, bone="chest", line=0.8, shine=1.0, sway=0.05)
     m.add(mesh(ball((0, 0.89, 0.425), 0.042), (-0.05, 0.84, 0.37), (0.05, 0.94, 0.48), 0.024), "c98a1e", bone="chest", line=0.8, sway=0.05)
@@ -146,7 +146,7 @@ def ruff(m):
         tri += [(a, a + 3 * steps, b), (b, a + 3 * steps, b + 3 * steps)]
     q, n, i = soften(np.array(v), np.array(tri), 60)
     a = np.arctan2(q[:, 0], q[:, 2])
-    m.add((q, n, i), "fbf6ea", "extra", "chest", shade=0.93 + 0.12 * np.sin(a * 15) * np.clip(np.hypot(q[:, 0], q[:, 2]) * 2 - 0.4, 0, 1), line=0.7)
+    m.add((q, n, i), "fbf6ea", "neck", "chest", shade=0.93 + 0.12 * np.sin(a * 15) * np.clip(np.hypot(q[:, 0], q[:, 2]) * 2 - 0.4, 0, 1), line=0.7)
 
 
 # --- On the back ------------------------------------------------------------------------------------
@@ -174,11 +174,11 @@ for kind in STRAPS:
 @recipe("back_backpack")
 def backpack(m):
     main = box((0, 0.92, -0.53), (0.27, 0.27, 0.16), 0.11)
-    m.add(mesh(main, (-0.35, 0.6, -0.75), (0.35, 1.25, -0.3), 0.05, 0.6), "c97f4a", "extra", "chest", shade=(0.84, 1.04))
+    m.add(mesh(main, (-0.35, 0.6, -0.75), (0.35, 1.25, -0.3), 0.05, 0.6), "c97f4a", "back", "chest", shade=(0.84, 1.04))
     flap = both(grow(main, 0.026), lambda p: 0.98 - p[:, 1] - 0.9 * np.maximum(-p[:, 2] - 0.62, 0) + 0.35 * p[:, 0] ** 2, k=0.02)
-    m.add(mesh(flap, (-0.36, 0.8, -0.78), (0.36, 1.3, -0.3), 0.045, 0.6), "a65f35", "extra", "chest", shade=(0.72, 0.86))
+    m.add(mesh(flap, (-0.36, 0.8, -0.78), (0.36, 1.3, -0.3), 0.045, 0.6), "a65f35", "back", "chest", shade=(0.72, 0.86))
     for s in (-1, 1):
-        m.add(mesh(box((s * 0.30, 0.82, -0.52), (0.065, 0.12, 0.10), 0.05), (s * 0.30 - 0.1, 0.65, -0.65), (s * 0.30 + 0.1, 1.0, -0.38), 0.036, 0.7), "a65f35", "extra", "chest", shade=0.8, line=0.8)
+        m.add(mesh(box((s * 0.30, 0.82, -0.52), (0.065, 0.12, 0.10), 0.05), (s * 0.30 - 0.1, 0.65, -0.65), (s * 0.30 + 0.1, 1.0, -0.38), 0.036, 0.7), "a65f35", "back", "chest", shade=0.8, line=0.8)
         m.add(placed(slab(outline("circle", 0.036, steps=14), 0.016, 0.008, 0.004), (s * 0.13, 0.915, -0.725), (0, 180, 0)), GOLD, bone="chest", line=0.5, shine=0.9)
     roll = can((0, 1.255, -0.50), 0.095, 0.30, 0.05, (1, 0, 0))
     m.add(mesh(roll, (-0.35, 1.1, -0.65), (0.35, 1.4, -0.35), 0.04, 0.6), "62b6a8", bone="chest", shade=(0.85, 1.08))
@@ -189,7 +189,7 @@ def backpack(m):
 @recipe("back_quiver")
 def quiver(m):
     tilt = dict(by=(-0.15, 0.95, -0.45), turn=(-7, 0, 27))
-    m.add(placed(lathe([(0, -0.36), (0.085, -0.35), (0.115, -0.30), (0.135, 0.27), (0.125, 0.29), (0.10, 0.28), (0.0, 0.22)], 18, 45), **tilt), "a5623c", "extra", "chest", shade=(0.82, 1.05))
+    m.add(placed(lathe([(0, -0.36), (0.085, -0.35), (0.115, -0.30), (0.135, 0.27), (0.125, 0.29), (0.10, 0.28), (0.0, 0.22)], 18, 45), **tilt), "a5623c", "back", "chest", shade=(0.82, 1.05))
     for y, r in ((0.22, 0.140), (-0.26, 0.126)):
         m.add(placed(lathe([(r - 0.03, y - 0.04), (r + 0.010, y - 0.03), (r + 0.010, y + 0.03), (r - 0.03, y + 0.04)], 18, 40), **tilt), "6d3a24", bone="chest", line=0.7)
     for k, (x, z, h, color) in enumerate(((-0.05, 0.03, 0.50, "ff6f5e"), (0.05, 0.035, 0.56, "ffd04f"), (0.0, -0.05, 0.47, "62b6f0"))):
@@ -221,7 +221,7 @@ def wings(m):
         piece = (w, n, np.arange(len(w)).reshape(-1, 3))
         # Flat facets need an outline that does not split at the folds.
         piece = piece if side == 1 else flipped(piece)
-        m.add(piece, "fbf4e6", "extra", "chest", shade=tone, line=0.75, sway=lambda q: np.clip(np.abs(q[:, 0]) - 0.3, 0, 1) * 0.16)
+        m.add(piece, "fbf4e6", "back", "chest", shade=tone, line=0.75, sway=lambda q: np.clip(np.abs(q[:, 0]) - 0.3, 0, 1) * 0.16)
 
 
 @recipe("back_balloon")
@@ -229,8 +229,8 @@ def balloon(m):
     c = np.array([0.56, 2.52, -0.62])
     drop = join(ball(c, (0.245, 0.285, 0.245)), pill(c - [0, 0.12, 0], c - [0, 0.27, 0], 0.13, 0.03), k=0.08)
     free = 0.55
-    m.add(mesh(drop, c - 0.36, c + 0.36, 0.05, 0.7), "ff5f6d", "extra", "chest", shade=(0.85, 1.05), shine=0.9, sway=free)
-    m.add(placed(lathe([(0.0, 0.03), (0.02, 0.03), (0.05, -0.02), (0.0, -0.015)], 10), c - [0, 0.31, 0]), "e2484c", "extra", "chest", line=0.6, sway=free, shade=0.85)
+    m.add(mesh(drop, c - 0.36, c + 0.36, 0.05, 0.7), "ff5f6d", "back", "chest", shade=(0.85, 1.05), shine=0.9, sway=free)
+    m.add(placed(lathe([(0.0, 0.03), (0.02, 0.03), (0.05, -0.02), (0.0, -0.015)], 10), c - [0, 0.31, 0]), "e2484c", "back", "chest", line=0.6, sway=free, shade=0.85)
     knot = np.array([0.12, 0.98, -0.37])
     m.add(tube([knot, (0.24, 1.35, -0.52), (0.42, 1.75, -0.50), c - [0, 0.31, 0]], [0.011, 0.011], 5, 18), CREAM, bone="chest", line=0.5, sway=lambda q: np.clip((q[:, 1] - 1.0) / 1.2, 0, 1) * free)
 
@@ -263,6 +263,16 @@ def folds(v):
     return low ** 1.2 * (0.034 * np.sin(v[:, 0] * 21 + 1.6) + 0.010 * np.sin(v[:, 0] * 47 + 1.3) - 0.036)
 
 
+def cloth(v, t):
+    """Two layers and a rim, so the ink line goes all the way around."""
+    _, up, order = soften(v, t, 180)
+    flat = np.zeros_like(v); flat[t.ravel()] = up[order.ravel()]
+    sides = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+    seen = set(map(tuple, sides.tolist()))
+    rim = [x for a_, b_ in sides.tolist() if (b_, a_) not in seen for x in ((b_, a_, a_ + len(v)), (b_, a_ + len(v), b_ + len(v)))]
+    return soften(np.concatenate([v + flat * 0.011, v - flat * 0.011]), np.concatenate([t, t[:, ::-1] + len(v), np.array(rim)]), 60)
+
+
 def kit_cape(m, kit):
     """The kit's cape, cut finer, with folds pressed in and a darker hem."""
     name, slots = CAPES[kit]
@@ -279,13 +289,7 @@ def kit_cape(m, kit):
         for _ in range(2):
             v, t = finer(v, t)
         v = v + np.column_stack([0 * v[:, 0], 0 * v[:, 0], folds(v)])
-        # Two layers and a rim, so the ink line goes all the way around.
-        _, up, order = soften(v, t, 180)
-        flat = np.zeros_like(v); flat[t.ravel()] = up[order.ravel()]
-        sides = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
-        seen = set(map(tuple, sides.tolist()))
-        rim = [x for a_, b_ in sides.tolist() if (b_, a_) not in seen for x in ((b_, a_, a_ + len(v)), (b_, a_ + len(v), b_ + len(v)))]
-        q, n, i = soften(np.concatenate([v + flat * 0.011, v - flat * 0.011]), np.concatenate([t, t[:, ::-1] + len(v), np.array(rim)]), 60)
+        q, n, i = cloth(v, t)
         hem = np.clip((0.33 - q[:, 1]) / 0.05, 0, 1)
         tone = np.interp(q[:, 1], [0.1, 1.2], [0.86, 1.04]) + (folds(q) + 0.03) * -2.6 - 0.10 * hem
         m.add((q, n, i), color, slot, cape_weights, shade=tone, sway=lambda p: np.clip((1.05 - p[:, 1]) / 0.95, 0, 1) ** 1.4)

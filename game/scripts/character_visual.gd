@@ -10,6 +10,7 @@ var key: Node3D
 var waddle := 0.0          ## 0 = still, 1 = full waddle
 var key_speed := 1.0
 var life: LookLife         ## only heroes have one
+var emote: Emotes          ## what it is showing right now, or null
 
 var _body := Node3D.new()  # squashes and waddles; this node itself only turns
 var _materials: Array[ShaderMaterial] = []
@@ -76,6 +77,7 @@ func setup_hero(loadout: Dictionary, bend := 1.0) -> void:
 	_tall = LookBody.tall(look)
 	_bend = bend
 	var paint := Toy.look(plan.dyes, bend)
+	paint.set_shader_parameter("glass", plan.glass)
 	_keep(paint)
 	var toy := MeshInstance3D.new()
 	toy.mesh = LookParts.mesh(plan.parts, plan.moved)
@@ -103,7 +105,7 @@ func _add_key(plan: LookPlan, look: Dictionary) -> void:
 	brass[9] = GameData.look_color("key", look.key_color)
 	key = _piece(["key_" + plan.key_shape], Toy.look(brass, _bend))
 	_keep(key.material_override)
-	key.position = Vector3(0, 0.12, -0.72 * lerpf(1.0, LookBody.wide(look), 0.5) - plan.key_back + (1.0 - plan.key_size) * 0.35)
+	key.position = Vector3(0, 0.12 - plan.key_low, -0.72 * lerpf(1.0, LookBody.wide(look), 0.5) - plan.key_back + (1.0 - plan.key_size) * 0.35)
 	key.scale = Vector3.ONE * plan.key_size
 	_ride("chest").add_child(key)
 
@@ -187,17 +189,51 @@ func _process(delta: float) -> void:
 	_body.position.y = absf(sin(_step)) * 0.16 * _sway
 	_body.rotation.x = _lean.x
 	_body.rotation.z = sin(_step) * 0.10 * _sway + _lean.y
+	if emote:
+		_show_emote(delta)
 	var wind := key_speed
 	if life:
 		wind += life.key_boost
 		life.resting = _loop == "Idle" and _sway < 0.05
 		life.lying = _loop == "Lie_Idle"
-		life.busy = _busy
+		life.busy = _busy or emote != null
 	if key:
 		key.rotation.z += delta * (1.2 + 9.0 * _sway) * wind
 	if _spinner:
 		_spinner.rotate_object_local(Vector3.UP, delta * (3.0 + 16.0 * _sway) * key_speed)
 	_blow(delta)
+
+## Plays an emote until it ends or the toy does something else.
+func show_emote(id: String) -> void:
+	if life == null or _busy and _loop == "" or _loop == "Lie_Idle":
+		return
+	_busy = false
+	emote = Emotes.new(id)
+	_lay_down(true)
+	_play_loop()
+
+func stop_emote() -> void:
+	if emote and not emote.ending():
+		emote.stop()
+		_play_loop()
+
+## Hands are needed, so whatever they hold is gone for a moment.
+func _lay_down(gone: bool) -> void:
+	for thing: Node3D in _held:
+		thing.visible = not gone
+
+func _show_emote(delta: float) -> void:
+	var before := emote.ending()
+	if not emote.step(self, delta):
+		emote = null
+		_body.rotation.y = 0.0
+		_lay_down(false)
+		return
+	if emote.ending() and not before:
+		_play_loop()
+	_body.position.y += emote.lift
+	_body.rotation.y = emote.turn.y
+	_body.rotation.z += emote.turn.z
 
 ## Shows a feeling on the face for a while. See LookLife.FACES.
 func feel(feeling: String, seconds := 1.0) -> void:
@@ -232,17 +268,21 @@ func loop(animation: String, speed := 1.0) -> void:
 	if _loop == animation:
 		return
 	_loop = animation
+	if animation != "Idle":
+		stop_emote()
 	if not _busy:
 		_play_loop(speed)
 
 func _play_loop(speed := 1.0) -> void:
-	if _loop == "":
+	var animation := emote.below if emote and not emote.ending() and _loop == "Idle" else _loop
+	if animation == "":
 		return
-	anim.get_animation(_loop).loop_mode = Animation.LOOP_LINEAR
-	anim.play(_loop, 0.12, speed)
+	anim.get_animation(animation).loop_mode = Animation.LOOP_LINEAR
+	anim.play(animation, 0.12 if animation == _loop else 0.3, speed)
 
 ## Plays once, squeezed or stretched to last `seconds`.
 func once(animation: String, seconds: float, hold := false) -> void:
+	stop_emote()
 	_busy = true
 	_feel_move(animation, seconds)
 	anim.stop(true)
@@ -258,6 +298,7 @@ func _end_one_shot() -> void:
 func flash(color := Color.WHITE, time := 0.16) -> void:
 	if color.r > 0.9 and color.g < 0.45:
 		feel("hurt", 0.55)
+		stop_emote()
 	if _flash_tween:
 		_flash_tween.kill()
 	_flash_tween = create_tween()

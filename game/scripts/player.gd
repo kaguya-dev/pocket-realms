@@ -267,7 +267,7 @@ func _update_aim_hint() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_local or not controls_enabled or (event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION):
 		return
-	if event.is_action_pressed("attack"):
+	if event.is_action_pressed("attack") and not EmoteWheel.takes_clicks():
 		_attack_buffered = true
 	for i in 2:
 		if event.is_action_pressed("ability_%d" % (i + 1)):
@@ -293,7 +293,7 @@ func _use_ability(slot: int) -> void:
 		velocity.y = GRAVITY * LEAP_TIME / 2.0
 
 func _use_consumable(item: String, action: String) -> void:
-	if Profile.count(item) > 0 and is_down() == (item == "spare_key"):
+	if Profile.count(item) > 0 and is_down() == (item == "spare_key") and (item != "spare_key" or HudDown.key_works()):
 		Net.submit_consumable.rpc_id(1, item, global_position, _aim_offset(action))
 
 func _physics_process(delta: float) -> void:
@@ -304,7 +304,7 @@ func _physics_process(delta: float) -> void:
 	if can_act:
 		stick = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var wish := Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW)
-	if can_act and (InputMode.is_touch() or _shoots()) and Input.is_action_pressed("attack"):
+	if can_act and (InputMode.is_touch() or _shoots()) and Input.is_action_pressed("attack") and not EmoteWheel.takes_clicks():
 		_attack_buffered = true      # held down, a ranged weapon keeps shooting. So does any weapon under a thumb
 	dodge_cooldown = maxf(dodge_cooldown - delta, 0.0)
 	for i in 2:

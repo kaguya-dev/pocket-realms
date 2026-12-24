@@ -363,5 +363,9 @@
 			"weak": ""
 		}
 	},
-	"tier": 1
+	"tier": 1,
+	"last_words": [
+		"My strings go up and up. The hands up there have not moved in so long.",
+		"It has been midnight for ages. Did nobody else find that strange?"
+	]
 }

@@ -1,0 +1,94 @@
+extends Node
+## Development only: writes posed toys as plain triangles, for tools/looks/posed.py to draw. Needs no graphics card,
+## so clothes can be judged while somebody else is using it.
+##   tools/run --headless res://dev/look_dump.tscn -- --autopilot=none --port=N --cases=/abs/cases.json --out=/abs/file.bin
+## A case: {"name", "look": {}, "equip": {slot: [id, rarity]}, "pose": "Idle", "at": 0.4}
+
+func _ready() -> void:
+	var args := {}
+	for arg in OS.get_cmdline_user_args():
+		if "=" in arg:
+			args[arg.get_slice("=", 0)] = arg.get_slice("=", 1)
+	var out := FileAccess.open(args["--out"], FileAccess.WRITE)
+	for row: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(args["--cases"])):
+		_write(out, row)
+	out.close()
+	get_tree().quit()
+
+func _write(out: FileAccess, row: Dictionary) -> void:
+	var equip := {}
+	for slot: String in row.get("equip", {}):
+		equip[slot] = {"id": row.equip[slot][0], "rarity": int(row.equip[slot][1]), "level": 1, "affixes": [], "uid": ""}
+	var visual := CharacterVisual.new()
+	add_child(visual)
+	visual.setup_hero({"look": Loadout.default_look().merged(row.get("look", {}), true), "equip": equip, "class": "guard"})
+	visual.anim.play(row.get("pose", "Idle"))
+	visual.anim.seek(row.get("at", 0.4), true)
+	visual.anim.pause()
+	var pieces := []
+	for node: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
+		if node.mesh is ArrayMesh and node.material_override is ShaderMaterial:
+			pieces.append(posed(node, visual))
+	out.store_line(JSON.stringify({"name": row.name, "pieces": pieces.map(func(p): return [p.v.size(), p.i.size()]), "face": _face(visual)}))
+	for p: Dictionary in pieces:
+		for key in ["v", "n", "c", "s", "l", "r", "i"]:
+			out.store_buffer(p[key].to_byte_array())
+	visual.free()
+
+## What the shader would paint: the numbers of LookLife.FACES, then the kind of eyes, stubble, gaze and the hair's colour.
+func _face(visual: CharacterVisual) -> Array:
+	var paint: ShaderMaterial = visual.life._paint
+	var hair: Color = paint.get_shader_parameter("dyes")[2]
+	var glass: Color = paint.get_shader_parameter("glass")
+	var out := Array(visual.life._now)
+	out[16] = maxf(out[16], visual.life._lid)
+	out[17] = maxf(out[17], visual.life._lid)
+	out[19] += visual.life._slant
+	return out.slice(0, 22) + [paint.get_shader_parameter("eye_kind"), paint.get_shader_parameter("stubble"), visual.life._eyes.x, visual.life._eyes.y, hair.r, hair.g, hair.b, glass.r, glass.g, glass.b, glass.a]
+
+## A mesh as it looks right now, in the space of the whole toy, with its dyes worked in.
+static func posed(node: MeshInstance3D, visual: CharacterVisual) -> Dictionary:
+	var a := node.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var s: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	if node.skin:
+		var skeleton: Skeleton3D = node.get_node(node.skeleton)
+		var bones: Array[Transform3D] = []
+		for i in node.skin.get_bind_count():
+			bones.append(skeleton.get_bone_global_pose(skeleton.find_bone(node.skin.get_bind_name(i))) * node.skin.get_bind_pose(i))
+		var b: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		for i in v.size():
+			var spot := Vector3.ZERO
+			var way := Vector3.ZERO
+			for k in range(i * 4, i * 4 + 4):
+				if w[k] > 0.0:
+					spot += bones[b[k]] * v[i] * w[k]
+					way += bones[b[k]].basis * n[i] * w[k]
+			v[i] = spot
+			n[i] = way.normalized()
+	var to := place(node, visual)
+	v = to * v
+	n = Transform3D(to.basis.orthonormalized(), Vector3.ZERO) * n
+	var dyes: PackedColorArray = node.material_override.get_shader_parameter("dyes")
+	for i in c.size():
+		var slot := roundi(c[i].a * 255.0)
+		var dye := dyes[1 if slot == 11 else slot]
+		if dye.a > 0.5:
+			c[i] = Color(dye.r * s[i].x, dye.g * s[i].x, dye.b * s[i].x, c[i].a)
+	return {"v": v, "n": n, "c": c, "s": s, "l": a[Mesh.ARRAY_TEX_UV2], "r": a[Mesh.ARRAY_CUSTOM0], "i": a[Mesh.ARRAY_INDEX]}
+
+## Where a node sits inside the toy. Bone attachments are asked directly: without a frame they lag behind.
+static func place(node: Node3D, visual: Node3D) -> Transform3D:
+	var to := Transform3D()
+	var at: Node = node
+	while at != visual:
+		if at is BoneAttachment3D:
+			var skeleton: Skeleton3D = at.get_parent()
+			to = skeleton.get_bone_global_pose(skeleton.find_bone(at.bone_name)) * to
+		elif at is Node3D:
+			to = at.transform * to
+		at = at.get_parent()
+	return to

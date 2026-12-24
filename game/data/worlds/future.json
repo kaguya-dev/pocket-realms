@@ -370,5 +370,9 @@
 			"weak": ""
 		}
 	},
-	"tier": 2
+	"tier": 2,
+	"last_words": [
+		"ERROR: the time is still the same time. It was the same time yesterday.",
+		"Low battery. All of us. Please check the clock."
+	]
 }

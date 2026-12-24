@@ -211,5 +211,9 @@
 		"twist": ""
 	},
 	"foes": {},
-	"tier": 0
+	"tier": 0,
+	"last_words": [
+		"Who winds the winder? Nobody has. Not since the big clock went quiet.",
+		"I wound them all myself, you know. Somebody had to. It stopped ticking."
+	]
 }

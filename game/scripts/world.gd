@@ -5,7 +5,8 @@ extends Node3D
 
 const SNAPSHOT_RATE := 1.0 / 30.0
 const PLAYER_ROW := 12
-const ENEMY_ROW := 9
+const ENEMY_ROW := 10
+const HELPER_SLOT := 50      ## a player row that belongs to the found helper
 const QUICK_LIMIT := 1.2     ## no dodge or leap, or one after the other, lasts longer
 
 var players := {}          ## peer id -> Player
@@ -19,6 +20,7 @@ var combos := Combos.new()       ## two friends' moves together
 var perks := Perks.new()         ## class perks that change the rules
 var twist: Node = null     ## the world's own trick, if it has one (data/worlds: scripts.twist)
 var level := 1             ## enemy and loot level
+var tally := Tally.new()   ## host: who did what, for goals and awards
 var over := false
 
 # Host only: peer id -> what the host knows about a player. See _new_sheet().
@@ -26,6 +28,7 @@ var sheets := {}
 var _snapshot_timer := 0.0
 var _clock := 0.0
 var _next_enemy := 1
+var _pace := 1.0             ## how much faster this mission runs
 var _next_shot := 1
 var _shots := {}
 var _kinds: Array = GameData.enemies().keys()
@@ -33,6 +36,8 @@ var _kinds: Array = GameData.enemies().keys()
 func _ready() -> void:
 	Toy.set_world_bend(true)
 	level = int(Net.mission.get("level", 1))
+	_pace = Modifiers.pace()
+	Engine.time_scale *= _pace
 	add_child(realm)
 	realm.build(int(Net.mission.seed), false, Net.mission.world)
 	realm.plan.world = realm.plan.world.merged({"boss": GameData.known_boss(Net.mission.world, Net.mission.get("boss"))}, true)
@@ -69,8 +74,13 @@ func _send_first_state() -> void:
 	Net.mission_state.rpc(mission.state)
 
 func _exit_tree() -> void:
+	_normal_pace()
 	if Net.world == self:
 		Net.world = null
+
+func _normal_pace() -> void:
+	Engine.time_scale /= _pace
+	_pace = 1.0
 
 func _match_players() -> void:
 	var before := sheets.size()
@@ -79,6 +89,8 @@ func _match_players() -> void:
 			Fx.dust(self, players[id].global_position, Color.WHITE, 20, 0.5)
 			players[id].queue_free()
 			players.erase(id)
+			if sheets.has(id):
+				Net.comeback.keep(id, sheets[id], tally.take(id), mission.state.rested)
 			sheets.erase(id)
 	for id: int in Net.players:
 		if players.has(id):
@@ -94,6 +106,7 @@ func _match_players() -> void:
 			camera.swoop()
 		if Net.is_host():
 			sheets[id] = _new_sheet(player)
+			Net.comeback.restore(id, self)
 	_fit_enemies(before, sheets.size())
 	hud.refresh_party()
 
@@ -113,13 +126,14 @@ func now() -> float:
 
 # --- Host: things level and enemy code can use ----------------------------------------
 
-## Adds an enemy. opts: {hp: multiplier, damage: multiplier}
+## Adds an enemy. opts: {hp: multiplier, damage: multiplier, mark: see Champion}
 func spawn_enemy(kind: String, pos: Vector3, opts := {}) -> Enemy:
-	var enemy := _add_enemy(_next_enemy, kind, pos)
+	var enemy := _add_enemy(_next_enemy, kind, pos, opts.get("mark", 0))
+	var rule_hp := Modifiers.value("boss_hp" if kind == realm.plan.world.boss else "hp") * Champion.of(enemy.mark, "hp")
 	_next_enemy += 1
-	enemy.max_hp = enemy.data.hp * _party_health(enemy, sheets.size()) * (1.0 + 0.16 * (level - 1)) * opts.get("hp", 1.0)
+	enemy.max_hp = enemy.data.hp * _party_health(enemy, sheets.size()) * (1.0 + 0.16 * (level - 1)) * rule_hp * opts.get("hp", 1.0)
 	enemy.hp = enemy.max_hp
-	enemy.damage = enemy.data.damage * GameData.for_party("damage", sheets.size()) * (1.0 + 0.11 * (level - 1)) * opts.get("damage", 1.0)
+	enemy.damage = enemy.data.damage * GameData.for_party("damage", sheets.size()) * (1.0 + 0.11 * (level - 1)) * Modifiers.value("damage") * Champion.of(enemy.mark, "damage") * opts.get("damage", 1.0)
 	return enemy
 
 func _party_health(enemy: Enemy, party: int) -> float:
@@ -147,21 +161,29 @@ func host_targets() -> Array:
 			out.append({"id": id, "pos": sheets[id].pos, "hp": sheets[id].hp})
 	return out
 
-func host_nearest_target(from: Vector3) -> Dictionary:
+## The same and the found helper, whose id is below zero: whom enemies may go for.
+func foe_targets() -> Array: return host_targets() + mission.helper_target()
+
+func host_nearest_target(from: Vector3, among := host_targets()) -> Dictionary:
 	var best := {}
-	for t in host_targets():
+	for t in among:
 		if best.is_empty() or from.distance_squared_to(t.pos) < from.distance_squared_to(best.pos):
 			best = t
 	return best
 
 ## Hurts one player. Dodging, bubbles and protection against this type count. `push` throws them away from `from`.
 func host_hurt_player(id: int, amount: float, from := Vector3.INF, push := 0.0, type := "phys") -> void:
+	if id < 0 and not over:
+		mission.hurt_helper(amount, from)
 	if not sheets.has(id) or over:
 		return
 	var s: Dictionary = sheets[id]
+	if s.state == Player.State.DODGE and not s.down and now() - s.get("rolled_at", -9.0) > 0.4:
+		s.rolled_at = now()
+		tally.add(id, "dodged")
 	if s.down or s.state == Player.State.DODGE or s.state == Player.State.LEAP or now() < s.safe_until:
 		return
-	amount *= (1.0 - (s.stats.ward if type == "magic" else s.stats.armor)) * perks.taken(id) * ults.taken(s.pos)
+	amount *= Modifiers.value("taken") * (1.0 - (s.stats.ward if type == "magic" else s.stats.armor)) * perks.taken(id) * ults.taken(s.pos)
 	var soaked := minf(s.shield, amount)
 	s.shield -= soaked
 	amount -= soaked
@@ -177,7 +199,7 @@ func host_hurt_player(id: int, amount: float, from := Vector3.INF, push := 0.0, 
 	_host_lose_hp(id, amount)
 
 func host_hurt_area(pos: Vector3, radius: float, amount: float, push := 6.0, type := "phys") -> void:
-	for t in host_targets():
+	for t in foe_targets():
 		if ((t.pos - pos) * Vector3(1, 0, 1)).length() <= radius and absf(t.pos.y - pos.y) < 2.5:
 			host_hurt_player(t.id, amount, pos, push, type)
 
@@ -192,6 +214,7 @@ func spawn_shot(opts: Dictionary) -> void:
 
 func host_finish(victory: bool) -> void:
 	if not over:
+		mission.host_closing()
 		over = true
 		Net.finish_mission(victory)
 
@@ -199,6 +222,7 @@ func host_finish(victory: bool) -> void:
 func host_give_loot(pos: Vector3, roll: Callable) -> void:
 	for id in sheets:
 		var drop: Dictionary = roll.call(sheets[id].stats)
+		tally.add(id, "gold", drop.gold)
 		if id == 1:
 			on_event("loot", [pos, drop])
 		else:
@@ -208,6 +232,7 @@ func host_give_loot(pos: Vector3, roll: Callable) -> void:
 
 func host_player_state(id: int, pos: Vector3, yaw: float, state: int) -> void:
 	if sheets.has(id):
+		tally.add(id, "walked", minf(sheets[id].pos.distance_to(pos), 1.0))
 		sheets[id].pos = pos
 		sheets[id].yaw = yaw
 		var quick := state == Player.State.DODGE or state == Player.State.LEAP
@@ -219,6 +244,7 @@ func host_player_state(id: int, pos: Vector3, yaw: float, state: int) -> void:
 			state = Player.State.RUN
 		if state == Player.State.DODGE and sheets[id].state != state:
 			perks.dodged(id)
+			tally.add(id, "rolls")
 		# Only the host decides who is down; an old message must not undo a revive.
 		sheets[id].state = Player.State.IDLE if state == Player.State.DOWN else state
 
@@ -283,6 +309,9 @@ func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heav
 		amount *= randf_range(0.9, 1.1) * perks.dealt(owner_id, enemy, heavy, spark) * ((2.0 + 0.2 * perks.points(owner_id, "deep_cuts") + (0.3 if perks.path(owner_id, "cutthroat") else 0.0)) if crit else 1.0)
 		if s.stats.lifesteal > 0.0 and not s.down:
 			s.hp = minf(s.hp + amount * s.stats.lifesteal, s.stats.max_hp)
+	amount *= Modifiers.value("dealt")
+	if enemy.champion:
+		amount = enemy.champion.host_soak(amount)
 	var before := enemy.hp
 	var killed := enemy.host_damage(amount, push)
 	if not killed:
@@ -291,6 +320,13 @@ func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heav
 		return      # it can't be hurt right now
 	Net.world_event.rpc("hit", [enemy.id, roundi(amount), owner_id, heavy, killed, crit, signf(roundf((suits - 1.0) * 10.0))])
 	if sheets.has(owner_id):
+		tally.add(owner_id, "damage", minf(amount, before))
+		if crit:
+			tally.add(owner_id, "crits")
+		if killed:
+			tally.add(owner_id, "kills")
+			if heavy:
+				tally.add(owner_id, "heavy_kills")
 		if not echo:
 			ults.charge(owner_id, amount)
 			ults.echo(owner_id, enemy, amount, push)
@@ -317,6 +353,7 @@ func host_ability(id: int, slot: int, pos: Vector3, yaw: float, aim: Vector3) ->
 	aim = (aim * Vector3(1, 0, 1)).limit_length(9.0)
 	Net.world_event.rpc("ability", [id, ability, pos, yaw, aim])
 	perks.used_gadget(id)
+	tally.add(id, "gadgets")
 	combos.host_note(id, ability, pos + aim if ability in ["bomb", "leap"] else pos, ability in ["bomb", "leap", "music_box"])
 	match ability:
 		"whirl":
@@ -351,9 +388,10 @@ func host_consumable(id: int, item: String, pos: Vector3, aim: Vector3) -> void:
 	if not sheets.has(id) or over:
 		return
 	var s: Dictionary = sheets[id]
-	if now() < s.next_item or s.down != (item == "spare_key") or (item == "spare_key" and sheets.size() > 1):
+	if now() < s.next_item or s.down != (item == "spare_key") or (item == "spare_key" and (sheets.size() > 1 or Modifiers.current() == "no_revive")):
 		return
 	s.next_item = now() + 0.5
+	tally.add(id, "snacks")
 	Net.world_event.rpc("used", [id, item])
 	match item:
 		"oil_can": host_heal(id, 45.0)
@@ -366,6 +404,7 @@ func host_heal(id: int, amount: float, show := true, healer := 0) -> void:
 	var s: Dictionary = sheets[id]
 	if sheets.has(healer):
 		amount *= 1.0 + sheets[healer].stats.healing
+		tally.add(healer, "healed", minf(amount, s.stats.max_hp - s.hp) * (1.0 if id != healer else 0.3))
 		ults.charge(healer, minf(amount, s.stats.max_hp - s.hp) * 1.5)
 		if perks.has(healer, "soft_landing"):
 			s.shield = maxf(s.shield, minf(s.shield + s.hp + amount - s.stats.max_hp, 25.0))
@@ -375,11 +414,13 @@ func host_heal(id: int, amount: float, show := true, healer := 0) -> void:
 
 func host_fell(id: int) -> void:
 	if sheets.has(id) and not sheets[id].down and not over:
+		tally.add(id, "cliff")
 		_host_lose_hp(id, GameData.combat().fall_damage)
 
 func _host_lose_hp(id: int, amount: float) -> void:
 	var s: Dictionary = sheets[id]
 	s.hp -= amount
+	tally.add(id, "hurt", amount)
 	ults.charge(id, amount * 1.5)
 	if s.hp <= 0.0 and perks.last_stand(id):
 		s.hp = 1.0
@@ -389,6 +430,7 @@ func _host_lose_hp(id: int, amount: float) -> void:
 		s.down = true
 		s.revive = 0.0
 		s.bleed = 0.0
+		tally.add(id, "downs")
 		Net.world_event.rpc("down", [id])
 
 func _host_revive(id: int, part: float) -> void:
@@ -422,11 +464,13 @@ func _host_downed(delta: float) -> void:
 		if is_out(id):
 			s.revive = -1.0
 			continue
-		var helpers := 0
+		var helpers := mission.helper_near(s.pos) if mission.helper_may_wind(id) else 0
+		var who := []
 		var part: float = GameData.combat().revive_health
 		for other in sheets:
 			var o: Dictionary = sheets[other]
 			if not o.down and o.pos.distance_to(s.pos) < 2.2 and now() - o.hit_at > 1.0:
+				who.append(other)
 				helpers += 2 if perks.has(other, "quick_tune") else 1
 				if perks.path(other, "guardian_angel"):
 					part = 0.5
@@ -434,8 +478,12 @@ func _host_downed(delta: float) -> void:
 		s.revive = clampf(s.revive + delta * speed, 0.0, 1.0)
 		if s.revive >= 1.0:
 			host_help_up(id, part)
-	# Alone, a few seconds of grace, so a spare key can still save the day.
-	var grace := 4.0 if sheets.size() == 1 else 1.5
+			for other in who:
+				tally.add(other, "helped")
+	# Alone, a few seconds of grace, so a spare key can still save the day, or a helper who is on its way.
+	var grace := 1.5
+	if sheets.size() == 1:
+		grace = 9.0 if mission.helper_target() and mission.helper_may_wind(sheets.keys()[0]) else 4.0
 	if not anyone_up and not sheets.is_empty() and sheets.values().all(func(s): return s.bleed > grace):
 		host_finish(false)
 
@@ -460,23 +508,25 @@ func _send_snapshot() -> void:
 		var buffs := (1 if now() < s.overwind_until else 0) + (2 if now() < s.candy_until else 0) + (4 if perks.momentum(id) > 0 else 0) \
 			+ (8 if now() < s.puppets_until else 0) + (16 if now() < s.concert_until else 0) + (32 if now() < s.perk.get("march", 0.0) else 0)
 		player_rows.append_array([players[id].slot, s.pos.x, s.pos.y, s.pos.z, s.yaw, Player.State.DOWN if s.down else s.state, s.hp, s.stats.max_hp, s.shield, buffs, s.revive, s.ult])
+	player_rows.append_array(mission.helper_row())
 	var enemy_rows := PackedFloat32Array()
 	for e: Enemy in enemies.values():
 		var p := e.global_position
-		enemy_rows.append_array([e.id, _kinds.find(e.kind), p.x, p.y, p.z, e.visual.rotation.y, e.state, e.hp, e.max_hp])
+		enemy_rows.append_array([e.id, _kinds.find(e.kind), p.x, p.y, p.z, e.visual.rotation.y, e.state, e.hp, e.max_hp, e.mark])
 	Net.snapshot.rpc(player_rows, enemy_rows)
 
 func host_enemy_died(enemy: Enemy) -> void:
 	var kind := enemy.data
-	host_give_loot(enemy.global_position, func(stats): return Loot.from_enemy(kind, level, stats.gold_find))
+	host_give_loot(enemy.global_position, func(stats): return Loot.from_enemy(kind, level, stats.gold_find, enemy.mark))
 	mission.host_enemy_died(enemy)
 
 # --- Everyone: showing what the host decided -----------------------------------------
 
-func _add_enemy(id: int, kind: String, pos: Vector3) -> Enemy:
+func _add_enemy(id: int, kind: String, pos: Vector3, mark := 0) -> Enemy:
 	var info: Dictionary = GameData.enemies()[kind]
 	var enemy: Enemy = Toy.kept(info.script).new() if info.has("script") else Enemy.new()
 	enemy.world = self
+	enemy.mark = mark
 	enemy.setup(id, kind, pos)
 	enemies[id] = enemy
 	add_child(enemy)
@@ -496,6 +546,9 @@ func apply_snapshot(player_rows: PackedFloat32Array, enemy_rows: PackedFloat32Ar
 	for i in range(0, player_rows.size(), PLAYER_ROW):
 		var r := player_rows.slice(i, i + PLAYER_ROW)
 		# Slots, not network ids: those are too big for 32-bit floats and would get rounded.
+		if int(r[0]) == HELPER_SLOT:
+			mission.show_helper(r)
+			continue
 		var player := _in_slot(int(r[0]))
 		if player:
 			player.push_state(Vector3(r[1], r[2], r[3]), r[4], int(r[5]), r[6], r[7], r[8], int(r[9]), r[10], r[11])
@@ -506,7 +559,7 @@ func apply_snapshot(player_rows: PackedFloat32Array, enemy_rows: PackedFloat32Ar
 		var pos := Vector3(r[2], r[3], r[4])
 		seen[id] = true
 		if not enemies.has(id):
-			_add_enemy(id, _kinds[int(r[1])], pos)
+			_add_enemy(id, _kinds[int(r[1])], pos, int(r[9]))
 		enemies[id].max_hp = r[8]
 		enemies[id].apply(pos, r[5], int(r[6]), r[7])
 	if not Net.is_host():
@@ -527,6 +580,8 @@ func on_event(kind: String, d: Array) -> void:
 	elif kind.begins_with("foe_"):
 		FoeFx.on_event(self, kind, d)
 	elif kind.begins_with("ult"):
+		if kind == "ult" and Net.is_host():
+			tally.add(d[0], "ults")
 		ults.on_event(kind, d)
 	elif kind == "loot":
 		_show_loot(d[0], d[1])
@@ -615,7 +670,16 @@ func _show_loot(pos: Vector3, drop: Dictionary) -> void:
 		Pickup.launch(self, pos, "consumable", id, 0)
 	Profile.collect(drop)
 
+## Ultra Gems fly to you like items do.
+func show_gems(many: int) -> void:
+	Profile.add_gems(many)
+	hud.toast(tr("+%d Ultra Gem") % many if many == 1 else tr("+%d Ultra Gems") % many)
+	if local_player():
+		for i in many:
+			Pickup.launch(self, local_player().global_position, "gem", "", 3, i * 0.1)
+
 func _on_mission_over(victory: bool) -> void:
+	_normal_pace()
 	over = true
 	Sound.music("")
 	Sound.play("victory" if victory else "defeat")

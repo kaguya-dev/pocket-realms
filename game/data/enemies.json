@@ -122,5 +122,29 @@
     },
     "resist": "",
     "weak": ""
+  },
+  "piggy": {
+    "name": "Runaway Piggy Bank",
+    "scene": "res://assets/enemies/Skeleton_Minion.glb",
+    "hp": 70,
+    "damage": 0,
+    "speed": 6.1,
+    "knockback": 0.35,
+    "gold": [
+      22,
+      34
+    ],
+    "xp": 20,
+    "item_chance": 0.2,
+    "consumable_chance": 0.4,
+    "script": "res://scripts/piggy_bank.gd",
+    "own_size": true,
+    "look": {
+      "size": 0.95,
+      "key": "ffc53d",
+      "cloth": "ff9ec4"
+    },
+    "resist": "",
+    "weak": ""
   }
 }

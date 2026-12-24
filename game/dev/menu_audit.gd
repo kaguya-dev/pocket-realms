@@ -2,12 +2,12 @@ class_name MenuAudit
 ## Development only: finds letters too small to read, things too small to press and buttons that
 ## fall off the screen. Prints one AUDIT line per problem, and "AUDIT ok" when there is none.
 
-static func report(root: Node, where: String) -> int:
+static func report(root: Node, where: String, quiet := false) -> int:
 	var found := {}
 	_walk(root, root.get_viewport().get_visible_rect(), found)
 	for problem in found:
 		print("AUDIT %s: %s%s" % [where, problem, " (x%d)" % found[problem] if found[problem] > 1 else ""])
-	if found.is_empty():
+	if found.is_empty() and not quiet:
 		print("AUDIT ok ", where)
 	return found.size()
 
