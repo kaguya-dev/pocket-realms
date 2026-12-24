@@ -87,11 +87,12 @@ static func torn_page(parent: Node3D, pos := Vector3.ZERO) -> MeshInstance3D:
 		kit.box(Vector3(0.82, 1.2, 0.05), CREAM, Vector3(0.05, 0, 0))
 		for i in 6:
 			kit.box(Vector3(0.17, 0.17, 0.05), CREAM, Vector3(-0.36 - 0.03 * (i % 2), -0.5 + i * 0.2, 0), Vector3(0, 0, PI / 4.0 + 0.2 * (i % 3)))
-		kit.ring(0.25, 0.035, DEEP, Vector3(0.06, 0.24, 0.03), up)
-		kit.box(Vector3(0.035, 0.2, 0.03), INK, Vector3(0.06, 0.32, 0.03))
-		kit.box(Vector3(0.14, 0.035, 0.03), INK, Vector3(0.12, 0.24, 0.03))
-		for i in 3:
-			kit.box(Vector3(0.6 - 0.16 * (i / 2), 0.045, 0.02), Color("b9a07c"), Vector3(0.06 - 0.08 * (i / 2), -0.16 - i * 0.13, 0.03)), pos, 0.03, 0.12)
+		for z: float in [0.03, -0.03]:       # it turns, so both sides are printed
+			kit.ring(0.25, 0.035, DEEP, Vector3(0.06, 0.24, z), up)
+			kit.box(Vector3(0.035, 0.2, 0.03), INK, Vector3(0.06, 0.32, z))
+			kit.box(Vector3(0.14, 0.035, 0.03), INK, Vector3(0.12 if z > 0.0 else 0.0, 0.24, z))
+			for i in 3:
+				kit.box(Vector3(0.6 - 0.16 * (i / 2), 0.045, 0.02), Color("b9a07c"), Vector3(0.06 - 0.08 * (i / 2), -0.16 - i * 0.13, z)), pos, 0.03, 0.12)
 
 ## The piece a world guards, whichever it is.
 static func piece_of(parent: Node3D, world_id: String, pos := Vector3.ZERO) -> MeshInstance3D:
