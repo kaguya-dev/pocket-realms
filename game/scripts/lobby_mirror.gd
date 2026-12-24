@@ -96,10 +96,14 @@ func _show_world(id: String) -> void:
 		_cells.append(cell)
 	let_go()
 
-## The first press puts it on for a look, the second is for real.
+## The first press puts it on for a look. The second wears it, or goes to the button that buys it: gems
+## are never spent by pressing twice too fast.
 func pick(part: String, choice: String) -> void:
 	if _picked == [part, choice]:
-		_press()
+		if Profile.owns(part, choice):
+			_press()
+		else:
+			_go.grab_focus()
 		return
 	_picked = [part, choice]
 	trying.emit(part, choice)

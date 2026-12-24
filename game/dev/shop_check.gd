@@ -2,9 +2,10 @@ extends Node
 ## Development only: offers, pockets, fusing and trading. Trades run between real separate processes that
 ## die at the worst moments; afterwards the saves are read, and every thing has to exist exactly once.
 ##   LIMIT=60 tools/run --headless res://dev/shop_check.tscn -- --autopilot= --port=42500 --only=offers
+##   ... --only=ui         the pages themselves, pressed with real keys and buttons
 ##   ... --only=trade      every way a trade can go      --only=storm --rounds=12     killed at random moments
 
-const A := "tiny_top"            ## what the one who asks gives
+const A := "star_hat"            ## a hat; what the one who asks gives
 const B := "loaded_die"          ## what the other one gives
 
 var failures := 0
@@ -34,6 +35,8 @@ func _ready() -> void:
 		_offers()
 		_pockets_and_gems()
 		_promises()
+	if only in ["", "ui"]:
+		await _pages()
 	if only in ["", "trade"]:
 		await _trades()
 	if only in ["", "storm"]:
@@ -149,6 +152,147 @@ func _promises() -> void:
 	ok(Profile.is_promised(mine) and not Profile.find(mine).is_empty() and Profile.account.trades == 2 and Profile.account.trade_log.is_empty() and _count(Profile.account, B) == 0, "and everything is as before")
 	Profile._path = good
 	Profile._dirty = 0.0
+
+# --- The pages -------------------------------------------------------------------------------------------
+
+var _lobby: Node
+
+func _tap(code: Key) -> void:
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.keycode = code
+		event.pressed = down
+		Input.parse_input_event(event)
+		await wait(0.06)
+
+func _pages() -> void:
+	_clean()
+	_load("ui")
+	Profile.create_character(0, "guard", "Ana", {})
+	Profile.use_character(0)
+	Profile.data.level = 12
+	Profile.data.gold = 9000
+	Profile.data.wins = 3
+	Profile.account.gems = 7
+	for id: String in ["star_hat", "tin_helmet", "acorn_plate"]:
+		for level in [9, 11, 10]:
+			Profile.data.bag.append(Loot.make(id, 1, level))
+	var crown: Array = GameData.looks().parts.hat.filter(func(o): return o[0] == "crown")[0]
+	if crown.size() < 3:
+		crown.append({"world": "forest", "gems": 6})
+	Net.host()
+	await wait(1.4)
+	_lobby = get_tree().current_scene
+	await _shop_page()
+	await _gear_page()
+	await _swap_boxes()
+	Net.leave()
+	await wait(0.5)
+
+func _shop_page() -> void:
+	_lobby.open_page("shop")
+	await wait(0.6)
+	var shop: LobbyShop = _lobby._pages.shop
+	var gold: int = Profile.data.gold
+	shop.pick("candy")
+	var had := Profile.count("candy")
+	shop._buy.grab_focus(true)
+	await _tap(KEY_ENTER)
+	ok(Profile.count("candy") == had + 1 and Profile.data.gold == gold - 25, "Enter on the button buys the candy, once")
+	shop.pick("spare_key")
+	ok(shop._about.find_children("*", "Label", true, false).any(func(l): return l.text == "Only when playing alone"), "the Spare Key says it is for playing alone")
+	Profile.data.gold = 3
+	shop.pick("candy")
+	shop._buy.pressed.emit()
+	ok(Profile.data.gold == 3 and Profile.count("candy") == had + 1, "without coins nothing is sold")
+	Profile.data.gold = 9000
+	var bag: int = Profile.data.bag.size()
+	shop.pick("crate")
+	shop._buy.pressed.emit()
+	await wait(0.3)
+	shop._buy.pressed.emit()
+	ok(Profile.data.bag.size() == bag + 1, "a second press doesn't buy a second crate")
+	shop._skip.pressed.emit()
+	await wait(1.3)
+	ok(_lobby._popup is LobbyShop.Reveal, "pressing again skips to what is inside")
+	await _tap(KEY_ESCAPE)
+	await wait(0.3)
+	shop.pick("crate")
+	shop._buy.pressed.emit()
+	await wait(0.3)
+	_lobby.open_page("play")
+	await wait(3.5)
+	ok(Profile.data.bag.size() == bag + 2 and _lobby._popup == null and _lobby.stage.visible, "leaving while it shakes: the thing is in the bag, nothing else opens")
+	_lobby.open_page("shop")
+	await wait(0.5)
+	ok(shop._side.visible and not shop._skip.visible, "and the stall is ready again")
+	shop._quiet = 100.0
+	await wait(0.2)
+	ok(shop.stall.tic.asleep, "Tic falls asleep")
+	await _tap(KEY_SHIFT)
+	ok(not shop.stall.tic.asleep, "and any press wakes her")
+	shop._tabs.buttons.mirror.pressed.emit()
+	await wait(0.3)
+	shop._mirror.pick("hat", "crown")
+	shop._mirror.pick("hat", "crown")
+	ok(Profile.account.gems == 7 and not Profile.owns("hat", "crown"), "trying twice never spends gems")
+	shop._mirror._go.pressed.emit()
+	ok(Profile.account.gems == 1 and Profile.owns("hat", "crown") and Profile.data.look.hat == "crown", "the button does, and puts it on")
+
+func _gear_page() -> void:
+	_lobby.open_page("gear")
+	await wait(0.6)
+	var gear: LobbyGear = _lobby._pages.gear
+	gear.show_corner("bag")
+	var hat: Dictionary = Profile.data.bag.filter(func(i): return i.id == "star_hat")[0]
+	gear.pick(hat.uid)
+	gear._equip.pressed.emit()
+	ok(Profile.equipped("hat").uid == hat.uid and Net.players[1].loadout.equip.hat.id == "star_hat", "a hat goes on like anything else")
+	gear.show_corner("bench")
+	await wait(0.2)
+	ok(GearBench.groups()["star_hat:1"].size() == 2 and gear.bench._rows.has("tin_helmet:1"), "worn things stay off the bench, hats can be fused")
+	gear.bench.pick("tin_helmet:1")
+	var gold: int = Profile.data.gold
+	gear.bench._go.pressed.emit()
+	gear.bench._go.pressed.emit()
+	gear.bench.pick("star_hat:1")
+	await wait(2.2)
+	var made: Dictionary = gear.bench._made
+	ok(made.id == "tin_helmet" and made.rarity == 2 and made.level == 11 and Profile.data.gold == gold - 180 and not Profile.find(made.uid).is_empty(), "two helmets become one, paid once")
+	ok(Profile.data.bag.filter(func(i): return i.id == "tin_helmet" and i.rarity == 1).size() == 1, "and only two are gone")
+	Profile.data.gold = 0
+	gear.bench.pick("star_hat:1")
+	ok(gear.bench._go.disabled and gear.bench._why.visible, "without coins the bench says so")
+	Profile.data.gold = 9000
+
+func _swap_boxes() -> void:
+	Net.players[2] = {"name": "Bia", "slot": 1, "ready": false, "loadout": Loadout.clean({"class": "tinker", "level": 12})}
+	Net.players_changed.emit()
+	var gear: LobbyGear = _lobby._pages.gear
+	gear.show_corner("swap")
+	await wait(0.2)
+	ok(gear.swap.first_focus() is Button, "a friend can be asked")
+	var view := {"with": 2, "name": "Bia", "asked": true, "open": false, "mine": {}, "theirs": {}, "yes": false, "they_yes": false, "closing": false}
+	_lobby.popup(LobbyGear.TidyUp.new())
+	await wait(0.2)
+	Trade.show_deal(view)
+	await wait(0.3)
+	ok(_lobby._popup is LobbyGear.TidyUp, "a friend's question waits for what is open")
+	_lobby._popup.close()
+	await wait(0.5)
+	ok(_lobby._popup != null and not _lobby._popup is LobbyGear.TidyUp, "and then comes")
+	view.asked = false
+	view.open = true
+	Trade.show_deal(view)
+	await wait(0.4)
+	ok(_lobby._popup is TradeWindow and _lobby._popup._yes.disabled, "the table opens, with nothing to agree to yet")
+	_lobby._popup._press(Profile.equipped("hat").uid)
+	ok("You wear it" in _lobby._popup._said, "it says why a worn hat can't go")
+	ok(TradeWindow.unfair(Loot.make("star_hat", 1, 9), Loot.make("tiny_top", 2, 9)) != "" and TradeWindow.unfair(Loot.make("star_hat", 1, 9), Loot.make("tiny_top", 1, 13)) != "" and TradeWindow.unfair(Loot.make("star_hat", 1, 9), Loot.make("tiny_top", 1, 12)) == "", "colour and level have to fit")
+	Trade.ended("left", "Bia")
+	await wait(0.4)
+	ok(_lobby._popup == null, "when they leave, the table is put away")
 
 # --- Saves for the actors ------------------------------------------------------------------------------
 
