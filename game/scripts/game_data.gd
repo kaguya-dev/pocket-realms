@@ -3,7 +3,7 @@ class_name GameData
 
 const SLOT_COLORS: Array[Color] = [Color("4fc3f7"), Color("ff8a65"), Color("aed581"), Color("ce93d8"), Color("ffd740"), Color("f277b0")]
 const DIFFICULTIES := ["Cosy", "Lively", "Tricky", "Fierce", "Overwound"]
-const WORLDS: Array[String] = ["forest", "haunted", "future"]     # snow globes to choose from
+const WORLDS: Array[String] = ["forest", "haunted", "future", "frozen", "desert"]     # snow globes to choose from
 const BELT := ["oil_can", "firecracker", "candy", "spare_key"]   # consumables on keys 1-4
 
 ## How much harder a mission gets with 1 to 6 friends. Health and crowd together ask about the same work
@@ -16,6 +16,25 @@ const PARTY := {
 
 static func for_party(what: String, players: int) -> float:
 	return PARTY[what][clampi(players, 1, PARTY[what].size()) - 1]
+
+## Enemy level. Every world has a strength of its own ("tier"), enemies follow the party's average level
+## at a slower pace, and a harder difficulty adds to that.
+static func enemy_level(world_id: String, difficulty: int, party_level: float) -> int:
+	var floor_level := 1.0 + 3.0 * float(world(world_id).tier)
+	return clampi(roundi(floor_level + 0.6 * maxf(party_level - floor_level, 0.0) + 2.5 * difficulty), 1, 40)
+
+## "phys" or "magic": what a weapon deals.
+static func damage_type(item: Dictionary) -> String:
+	return "magic" if not item.is_empty() and items()[item.id].get("moves", "") == "wand" else "phys"
+
+## The class an ultimate belongs to, or "".
+static func ult_class(id: String) -> String:
+	for cls in classes():
+		if classes()[cls].ultimates.has(id):
+			return cls
+	return ""
+
+static func ultimate(id: String) -> Dictionary: return classes()[ult_class(id)].ultimates[id]
 
 static var _cache := {}
 

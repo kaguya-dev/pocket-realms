@@ -9,7 +9,7 @@ SIZE=${SIZE:-640x360}; OUT=${1:-$(mktemp -d)}; HOME_DIR=$(mktemp -d); mkdir -p "
 exec 9>/tmp/pocketrealms-smooth.lock; flock -w 300 9 || exit 1
 . tools/hidden; hidden_screen 76 $SIZE 'rm -rf "$HOME_DIR"'
 export POLITE=0      # full priority: this one measures speed, so don't use the PC meanwhile
-export XDG_DATA_HOME="$HOME_DIR/data" XDG_CONFIG_HOME="$HOME_DIR/config" XDG_CACHE_HOME="$HOME_DIR/cache"
+export XDG_DATA_HOME_TEST="$HOME_DIR/data" XDG_DATA_HOME="$HOME_DIR/data" XDG_CONFIG_HOME="$HOME_DIR/config" XDG_CACHE_HOME="$HOME_DIR/cache"
 export __GL_SHADER_DISK_CACHE_PATH="$HOME_DIR/driver" MESA_SHADER_CACHE_DIR="$HOME_DIR/driver"
 mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$HOME_DIR/driver"
 for run in ${RUNS:-cold warm}; do

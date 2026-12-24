@@ -30,6 +30,7 @@ func _ready() -> void:
 	w.mission.set_process(false)
 	_messages()
 	_party_size()
+	_types()
 	await _combat()
 	await _ultimates()
 	await _perks()
@@ -81,6 +82,7 @@ func _profile_rules() -> void:
 	ok(Profile.data.level == 2 and Profile.data.xp == 10 and Profile.count("candy") == 1, "levels and consumables survive a restart")
 	ok(Profile.data.look.hair == "bob" and Profile.data.look.skin == "mint" and Profile.data["class"] == "guard", "class and look survive a restart")
 	ok(not Profile.sell(item.uid), "can't sell equipped items")
+	Profile.data.branches = ["body"]
 	Profile.change_talent("might", 1)
 	Profile.change_talent("spiky_shell", 1)
 	ok(Profile.talent("might") == 1 and Profile.talent("spiky_shell") == 0, "perk points are limited by level")
@@ -104,6 +106,7 @@ func _profile_rules() -> void:
 		Profile.collect({"gold": 0, "xp": 0, "items": [Loot.item(3)], "consumables": []})
 	ok(Profile.data.bag.size() == Profile.BAG_SIZE, "a full bag turns extras into gold")
 	_bag_rules()
+	_growing()
 	Profile.delete_character(0)
 	ok(Profile.data.name == "Bia" and Profile.characters()[0] == null, "deleting one leaves the others")
 	_old_save()
@@ -168,6 +171,83 @@ func _bag_rules() -> void:
 	Profile.collect({"gold": 0, "xp": 0, "items": [Loot.make("tin_sword", 0, 1)], "consumables": []})
 	ok(d.bag.size() == Profile.BAG_SIZE and d.bag.all(func(i): return Profile.is_kept(i) or Profile.is_equipped_anywhere(i.uid)), "with everything kept, the new item is sold")
 
+## The skill tree, class paths, gems, fusing and trading.
+func _growing() -> void:
+	var d: Dictionary = Profile.data
+	var a: Dictionary = Profile.account
+	d.level = 30
+	d.gold = 0
+	d.branches = []
+	Profile.reset_talents()
+	ok(Profile.why_not("might") == "branch" and not Profile.open_branch("body"), "a branch needs gold")
+	d.gold = 10000
+	ok(Profile.open_branch("body") and d.gold == 9850 and not Profile.open_branch("body"), "it is paid for once")
+	Profile.change_talent("tempo", 1)
+	ok(Profile.talent("tempo") == 0 and Profile.why_not("tempo") == "row", "lower rows wait for points above")
+	for i in 2: Profile.change_talent("might", 1)
+	Profile.change_talent("tempo", 1)
+	Profile.change_talent("might", -1)
+	ok(Profile.talent("tempo") == 1 and Profile.talent("might") == 2, "and hold the points they lean on")
+	Profile.choose_ult("guard_parade")
+	ok(Profile.build().ult == "guard", "an ultimate has to be learned first")
+	for perk in ["thick_tin", "spiky_shell", "shield_bash"]:
+		for i in 3: Profile.change_talent(perk, 1)
+	Profile.change_talent("guard_parade", 1)
+	Profile.choose_ult("guard_parade")
+	ok(Profile.build().ult == "guard_parade" and Loadout.clean(Profile.loadout()).ult == "guard_parade", "then it can be chosen, and friends hear of it")
+	ok(Loadout.clean({"class": "guard", "level": 30, "ult": "guard_parade"}).ult == "guard", "but not made up")
+	ok(Profile.choose_path(10, "paladin") and d.gold == 9850 and Stats.own_types(Profile.loadout()) == ["phys", "magic"], "the first class path is free, and a paladin deals magic too")
+	ok(Profile.choose_path(10, "bulwark") and d.gold == 9550 and Profile.paths_waiting() == [20, 30], "changing it costs gold")
+	ok(Profile.upgrade_gadget("leap") and Profile.loadout().gadgets.leap == 1 and Profile.buy_pocket() and Profile.bag_size() == 70, "gold also buys better gadgets and pockets")
+	d.bag = d.bag.filter(func(i): return Profile.is_equipped_anywhere(i.uid))
+	var one := Loot.make("tiny_top", 1, 4)
+	var two := Loot.make("tiny_top", 1, 7)
+	d.bag.append_array([one, two, Loot.make("ruby_gear", 1, 7)])
+	ok(Profile.fuse(one.uid, d.bag[-1].uid).is_empty(), "different things don't fuse")
+	var made := Profile.fuse(one.uid, two.uid)
+	ok(made.rarity == 2 and made.level == 7 and Profile.find(one.uid).is_empty() and Profile.find(two.uid).is_empty(), "two of a kind become a better one")
+	ok(not Profile.swap(made.uid, Loot.make("tiny_top", 0, 7)) and not Profile.swap(made.uid, Loot.make("tiny_top", 2, 20)), "a trade can't be a gift")
+	var count: int = d.bag.size()
+	ok(Profile.swap(made.uid, Loot.make("loaded_die", 2, 8)) and d.bag.size() == count and a.trades == 1, "a fair one works, and uses one up")
+	ok(not Profile.can_trade(d.bag[-1]), "a traded thing stays")
+	a.trades = 0
+	a.gems = 0
+	ok(not Profile.swap(d.bag[-2].uid, Loot.make("loaded_die", 1, 7)), "no trades left")
+	ok(not Profile.is_unlocked("frozen") and not Profile.is_unlocked("desert") and Profile.is_unlocked("future"), "two worlds start locked")
+	Profile.won("forest", 1)
+	ok(a.gems == 7 and a.trades == 2, "a first win pays gems and brings trades back")
+	Profile.won("forest", 0)
+	ok(a.gems == 7, "the same win pays only once")
+	Profile.won("haunted", 0)
+	Profile.won("future", 0)
+	for w in ["forest", "haunted", "future"]: Profile.found_secret(w)
+	ok(Profile.is_unlocked("frozen") and Profile.is_unlocked("desert"), "all bosses open the frozen world, all secrets the desert")
+	Profile.flush()
+	Profile._load()
+	ok(Profile.is_unlocked("desert") and Profile.account.gems == a.gems and Profile.build().ult == "guard_parade" and Profile.talent("tempo") == 1 and Profile.data.specs["10"] == "bulwark", "all of it survives a restart")
+	Profile.data.level = 2
+	Profile.data.builds[Profile.data.build].talents = {}
+
+## Two types of damage, and enemies that keep up.
+func _types() -> void:
+	var plain := func(cls: String, weapon: String, more := {}): return Stats.compute(Loadout.clean({"class": cls, "level": 30, "equip": {"weapon": {"id": weapon, "level": 1}}}.merged(more)))
+	ok(Stats.might(plain.call("guard", "tin_sword"), "phys") > Stats.might(plain.call("guard", "spark_wand"), "magic"), "a class is better with its own type")
+	ok(Stats.might(plain.call("guard", "spark_wand", {"specs": {"10": "paladin"}}), "magic") > 1.0, "a class path can add the other")
+	var foe := _dummy(Vector3(3, 0, 0))
+	foe.data = foe.data.duplicate()
+	foe.data.resist = "phys"
+	foe.data.weak = "magic"
+	w.sheets[1].stats.crit = 0.0
+	w.host_strike(foe, 100.0, 1, Vector3.ZERO, false, false, false, "phys")
+	var first := 1000.0 - foe.hp
+	w.host_strike(foe, 100.0, 1, Vector3.ZERO, false, false, false, "magic")
+	ok(first > 55.0 and first < 90.0 and 1000.0 - first - foe.hp > 105.0, "resisting and being weak show")
+	w._remove_enemy(foe.id)
+	for at in [1.0, 10.0, 25.0]:
+		var row: Array = GameData.WORLDS.map(func(id): return GameData.enemy_level(id, 0, at))
+		ok(range(1, 5).all(func(i): return row[i] > row[i - 1] or at > 13.0 and row[i] >= row[i - 1]), "every world is harder than the one before, at level %d: %s" % [at, row])
+	ok(GameData.enemy_level("forest", 0, 25.0) > 12 and GameData.enemy_level("forest", 0, 25.0) < 20, "an old world keeps up, a little slower")
+
 ## A save exactly as version 0.2.0 wrote it.
 func _old_save() -> void:
 	var sword := Loot.make("squire_blade", 2, 6)
@@ -181,7 +261,7 @@ func _old_save() -> void:
 	ok(d.bag.size() == 1 and Profile.equipped("weapon").id == "squire_blade" and Profile.build().name == "Mine" and Profile.talent("might") == 2, "an old save keeps items and builds")
 	ok(d.look.top == "mage" and d.look.legs == "rogue" and d.look.top_color == "ocean" and d.look.key_color == "mint", "an old look becomes the closest new one")
 	ok(Profile.account.volume.sfx == 0.0 and Profile.account.last_host.name == "Leo", "an old save keeps its settings")
-	ok(Profile.needs_class() and _copies("before-v2") == 1, "it is backed up, and asks for a class once")
+	ok(Profile.needs_class() and _copies("before-v3") == 1 and Profile.data.branches == ["body"], "it is backed up, and asks for a class once")
 	Profile.choose_class("puppet")
 	Profile._load()
 	ok(Profile.data["class"] == "puppet" and not Profile.needs_class() and Profile.data.gold == 635, "the converted save loads again")
@@ -323,7 +403,7 @@ func _ultimates() -> void:
 	var s := _as("guard")
 	s.ult = 0.0
 	var foe := _dummy(Vector3(0, 0, 2), 5000.0)
-	w.host_strike(foe, 300.0, 1, Vector3.ZERO)
+	w.host_strike(foe, 900.0, 1, Vector3.ZERO)
 	ok(s.ult > 0.1 and s.ult < 1.0, "fighting charges the ultimate")
 	w._remove_enemy(foe.id)
 

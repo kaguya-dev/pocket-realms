@@ -101,7 +101,7 @@ func refresh() -> void:
 		var full: bool = have >= kind.stack
 		_goods[id].owned.text = LobbyKit.t("Have %d/%d") % [have, kind.stack]
 		_set_price(_goods[id].buy, "Full" if full else "Buy", 0 if full else int(kind.price), not full and Profile.data.gold >= kind.price)
-	var room: bool = Profile.data.bag.size() < Profile.BAG_SIZE
+	var room: bool = Profile.data.bag.size() < Profile.bag_size()
 	var missing: int = Profile.mystery_price() - int(Profile.data.gold)
 	_set_price(_crate_buy, "Open", Profile.mystery_price(), room and missing <= 0)
 	_crate_why.text = "Your bag is full. Make some room first." if not room else LobbyKit.t("You need %d more gold.") % missing if missing > 0 else ""

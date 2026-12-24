@@ -210,5 +210,6 @@
 		"sky": "res://scripts/level_sky.gd",
 		"twist": ""
 	},
-	"foes": {}
+	"foes": {},
+	"tier": 0
 }

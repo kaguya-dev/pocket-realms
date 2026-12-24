@@ -23,5 +23,10 @@
   },
   "base_hp": 100,
   "fall_damage": 20,
-  "revive_seconds": 2.0
+  "revive_seconds": [6.0, 4.0, 3.0],
+  "revive_health": 0.25,
+  "revives": 2,
+  "wrong_type": 0.85,
+  "resist": 0.75,
+  "weak": 1.25
 }

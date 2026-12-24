@@ -19,7 +19,9 @@
       "key": "ff7eb0",
       "cloth": "ff8fb8",
       "right": "Skeleton_Blade"
-    }
+    },
+    "resist": "",
+    "weak": "magic"
   },
   "rogue": {
     "name": "Snip",
@@ -43,7 +45,9 @@
       "right": "Skeleton_Blade",
       "left": "Skeleton_Blade",
       "walk": "Running_A"
-    }
+    },
+    "resist": "",
+    "weak": ""
   },
   "mage": {
     "name": "Doodler",
@@ -65,7 +69,9 @@
       "key": "b9e35a",
       "cloth": "9a5cf0",
       "right": "Skeleton_Staff"
-    }
+    },
+    "resist": "magic",
+    "weak": "phys"
   },
   "warrior": {
     "name": "Tin Brute",
@@ -88,7 +94,9 @@
       "cloth": "5fc6e6",
       "right": "Skeleton_Axe",
       "left": "Skeleton_Shield_Large_A"
-    }
+    },
+    "resist": "phys",
+    "weak": "magic"
   },
   "boss": {
     "name": "The Grand Winder",
@@ -110,6 +118,8 @@
       "size": 2.25,
       "key": "ffc53d",
       "cloth": "ff5a5f"
-    }
+    },
+    "resist": "",
+    "weak": ""
   }
 }

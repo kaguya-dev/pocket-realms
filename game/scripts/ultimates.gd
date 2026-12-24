@@ -19,7 +19,7 @@ func host_use(id: int, pos: Vector3, aim: Vector3) -> void:
 	s.ult_rest = world.now() + 8.0      # an ultimate doesn't charge the next one
 	aim = (aim * Vector3(1, 0, 1)).limit_length(13.0)
 	Net.world_event.rpc("ult", [id, s["class"], pos, aim])
-	var might: float = (1.0 + s.stats.power * 0.7 + s.stats.focus * 0.7) * (1.0 + 0.12 * (world.level - 1))
+	var might: float = (1.0 + (s.stats.power + s.stats[world.own_type(id)]) * 0.7 + s.stats.focus * 0.7) * (1.0 + 0.12 * (world.level - 1))
 	match s["class"]:
 		"guard": _fortress(id, pos)
 		"brawler": _unsprung(id, 55.0 * might)
@@ -100,7 +100,7 @@ func _fireworks(id: int, center: Vector3, amount: float) -> void:
 func _concert(id: int) -> void:
 	for other in world.sheets:
 		if world.sheets[other].down:
-			world._host_revive(other, 0.6)
+			world.host_help_up(other, 0.5)
 	for i in 16:
 		if not world.sheets.has(id) or world.over:
 			return
@@ -118,7 +118,7 @@ func echo(id: int, enemy: Enemy, amount: float, push: Vector3) -> void:
 	for i in 2:
 		await get_tree().create_timer(0.12).timeout
 		if is_instance_valid(enemy) and world.sheets.has(id):
-			world.host_strike(enemy, amount * 0.45, id, push * 0.3, false, false, true)
+			world.host_strike(enemy, amount * 0.45, id, push * 0.3, false, false, true, "magic")
 
 # --- Everyone ------------------------------------------------------------------------
 

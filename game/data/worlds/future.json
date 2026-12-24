@@ -232,7 +232,11 @@
 		"top": "4fdcff",
 		"key": "ffd23f"
 	},
-	"crate_dust": ["ffb347", "ff7d66", "bfeeff"],
+	"crate_dust": [
+		"ffb347",
+		"ff7d66",
+		"bfeeff"
+	],
 	"chest": {
 		"plain": "2f9fe8",
 		"grand": "8f5cf0",
@@ -264,7 +268,9 @@
 				"size": 0.9,
 				"key": "ff7eb0",
 				"cloth": "ffffff"
-			}
+			},
+			"resist": "phys",
+			"weak": "magic"
 		},
 		"f_scoot": {
 			"name": "Zipwheel",
@@ -286,7 +292,9 @@
 				"size": 1.0,
 				"key": "5fd0e8",
 				"cloth": "ffffff"
-			}
+			},
+			"resist": "",
+			"weak": ""
 		},
 		"f_drone": {
 			"name": "Beam Buzzer",
@@ -308,7 +316,9 @@
 				"size": 1.05,
 				"key": "ffd23f",
 				"cloth": "ffffff"
-			}
+			},
+			"resist": "magic",
+			"weak": "phys"
 		},
 		"f_fork": {
 			"name": "Big Lifty",
@@ -330,7 +340,9 @@
 				"size": 1.2,
 				"key": "5fd0e8",
 				"cloth": "ffffff"
-			}
+			},
+			"resist": "phys",
+			"weak": "magic"
 		},
 		"f_boss": {
 			"name": "Rebootron",
@@ -353,7 +365,10 @@
 				"size": 2.25,
 				"key": "ffc53d",
 				"cloth": "ffffff"
-			}
+			},
+			"resist": "",
+			"weak": ""
 		}
-	}
+	},
+	"tier": 2
 }

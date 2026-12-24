@@ -226,8 +226,8 @@ func refresh() -> void:
 		_slots[slot].name.text = LobbyItems.full_name(worn) if worn else LobbyKit.t(NOTHING[slot])
 		LobbyKit.recolor(_slots[slot].button, UiKit.GOLD if _filter == slot else UiKit.SAND)
 	LobbyKit.recolor(_all, UiKit.GOLD if _filter == "" else UiKit.SAND)
-	_count.text = LobbyKit.t("%d of %d") % [Profile.data.bag.size(), Profile.BAG_SIZE]
-	_count.add_theme_color_override("font_color", UiKit.GOLD if Profile.data.bag.size() >= Profile.BAG_SIZE else UiKit.CREAM)
+	_count.text = LobbyKit.t("%d of %d") % [Profile.data.bag.size(), Profile.bag_size()]
+	_count.add_theme_color_override("font_color", UiKit.GOLD if Profile.data.bag.size() >= Profile.bag_size() else UiKit.CREAM)
 	LobbyKit.enable(_tidy, not Profile.sellable(2).is_empty())
 	_fill_grid()
 	_fill_card()

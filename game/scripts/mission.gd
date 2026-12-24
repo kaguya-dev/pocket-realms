@@ -120,6 +120,7 @@ func apply_state(new_state: Dictionary) -> void:
 	_seen_state = true
 	state = new_state
 	_write_text()
+	_note_secret()
 	_show_state(first and not Net.is_host())
 	# Someone who joins midway was placed at the start before this message arrived.
 	if first and not Net.is_host() and state.at > 0 and world.local_player():
@@ -292,6 +293,11 @@ func _host_tick() -> void:
 func _anyone_on(island: int, margin: float) -> bool:
 	return world.host_targets().any(func(t): return t.pos.y > -1.0 and plan.inside(island, t.pos, margin))
 
+## Everyone: the treasure island is this world's secret room.
+func _note_secret() -> void:
+	if plan.side in state.visited and plan.side != -1:
+		Profile.found_secret(Net.mission.world)
+
 func _note_visits() -> void:
 	for i in plan.islands.size():
 		if not i in state.visited and _anyone_on(i, 1.0):
@@ -306,9 +312,14 @@ func _watch_room() -> void:
 			_arrive(state.next)
 		return
 	var newcomers := false
+	var need: int = world.sheets.size()
 	var fallen := false
 	for id in world.sheets:
 		var s: Dictionary = world.sheets[id]
+		if world.is_out(id):
+			_in_room.erase(id)
+			need -= 1      # nobody can help this one; the checkpoint will
+			continue
 		fallen = fallen or s.down
 		var there: bool = not s.down and s.pos.y > -1.0 and plan.inside(state.next, s.pos, LEAVE if _in_room.has(id) else ARRIVE)
 		if there and not _in_room.has(id):
@@ -320,7 +331,6 @@ func _watch_room() -> void:
 		if not world.sheets.has(id):
 			_in_room.erase(id)
 	var here := _in_room.size()
-	var need: int = world.sheets.size()
 	if here == need and need > 0:
 		_in_room.clear()
 		state.waiting = null
@@ -376,7 +386,9 @@ func _arrive(island: int) -> void:
 			_say("The boss waits ahead. Ready?")
 			state.goal = _goal(plan.arena)
 			for id in world.sheets:
+				world.sheets[id].revived = 0
 				if world.sheets[id].down:
+					_pull_in(id)
 					world._host_revive(id, 1.0)
 				else:
 					world.host_heal(id, 9999.0, false)

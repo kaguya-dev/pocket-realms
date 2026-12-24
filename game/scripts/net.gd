@@ -13,7 +13,7 @@ signal join_failed(reason: String)
 signal notice(text: String)
 signal mission_over(victory: bool)
 
-const PROTOCOL := 4
+const PROTOCOL := 5
 const MAX_PLAYERS := 6
 const FAR_OUT := 5000.0        ## no level reaches this far
 const QUERY := "POCKET_REALMS?"
@@ -27,7 +27,7 @@ var DISCOVERY_PORT := 24566
 
 var players := {}            ## peer id -> {name, slot, ready, loadout}
 var phase := "lobby"         ## "lobby" or "mission"
-var mission := {"seed": 7, "difficulty": 0, "world": "forest"}
+var mission := {"seed": 7, "difficulty": 0, "world": "forest", "level": 1, "modifier": ""}   ## level: of the enemies
 var games := {}              ## ip -> {name, players, max, v, seen}
 var world: Node = null       ## the running World, or null (always null in the lobby)
 var active := false
@@ -224,7 +224,8 @@ func _reject(reason: String) -> void:
 func _set_phase(new_phase: String, new_mission: Dictionary) -> void:
 	phase = new_phase
 	mission = {"seed": int(new_mission.get("seed", 7)), "difficulty": clampi(int(new_mission.get("difficulty", 0)), 0, GameData.DIFFICULTIES.size() - 1),
-		"world": new_mission.world if new_mission.get("world") in GameData.WORLDS else "forest"}
+		"world": new_mission.world if new_mission.get("world") in GameData.WORLDS else "forest",
+		"level": Loadout._int(new_mission.get("level"), 1, 40), "modifier": str(new_mission.get("modifier", "")).left(20)}
 	if active:
 		_enter_phase()
 
@@ -275,17 +276,24 @@ func _submit_ready(on: bool) -> void:
 		_sync_players.rpc(players)
 
 ## Host only: everyone leaves the lobby together.
-func start_mission(difficulty: int, world_id := "forest") -> void:
+func start_mission(difficulty: int, world_id := "forest", modifier := "") -> void:
 	if not is_host() or phase == "mission":
 		return
 	for id in players:
 		players[id].ready = false
 	_sync_players.rpc(players)
 	mission = {"seed": randi() % 100000, "difficulty": clampi(difficulty, 0, GameData.DIFFICULTIES.size() - 1),
-		"world": Autopilot.world_id if Autopilot.world_id != "" else world_id if world_id in GameData.WORLDS else "forest"}
+		"world": Autopilot.world_id if Autopilot.world_id != "" else world_id if world_id in GameData.WORLDS else "forest", "modifier": modifier}
+	mission.level = GameData.enemy_level(mission.world, mission.difficulty, party_level())
 	phase = "mission"
 	_set_phase.rpc(phase, mission)
 	_enter_phase()
+
+func party_level() -> float:
+	var sum := 0.0
+	for id in players:
+		sum += Profile.data.level if id == my_id() else int(players[id].loadout.level)
+	return sum / maxi(players.size(), 1)
 
 ## Host only: shows everyone the results. The party stays together.
 func finish_mission(victory: bool) -> void:
@@ -295,8 +303,7 @@ func finish_mission(victory: bool) -> void:
 @rpc("authority", "call_local", "reliable")
 func _mission_over(victory: bool) -> void:
 	if victory:
-		Profile.data.wins += 1
-		Profile.data.best = maxi(Profile.data.best, int(mission.difficulty) + 1)
+		Profile.won(mission.world, int(mission.difficulty))
 	Profile.save(true)
 	mission_over.emit(victory)
 

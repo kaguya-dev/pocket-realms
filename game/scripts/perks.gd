@@ -12,6 +12,10 @@ func points(id: int, perk: String) -> int:
 func has(id: int, perk: String) -> bool:
 	return points(id, perk) > 0
 
+## Class paths that change a rule: "rule" in data/classes.json.
+func path(id: int, rule: String) -> bool:
+	return world.sheets.has(id) and world.sheets[id].specs.any(func(s): return s.get("rule", "") == rule)
+
 ## Friends (and yourself) close to this player, who are still up.
 func _near(id: int) -> Array:
 	return world.sheets.keys().filter(func(other): return not world.sheets[other].down and world.sheets[other].pos.distance_to(world.sheets[id].pos) < NEAR)
@@ -22,6 +26,10 @@ func taken(id: int) -> float:
 	for other in _near(id):
 		if other != id and has(other, "bodyguard"):
 			out = 0.85
+	if _near(id).any(func(other): return path(other, "conductor")):
+		out *= 0.92
+	if path(id, "phantom") and world.now() < world.sheets[id].perk.get("phantom", 0.0):
+		out *= 0.6
 	if world.now() < world.sheets[id].perk.get("absorb", 0.0):
 		out *= 1.0 - 0.07 * points(id, "shock_absorber")
 	return out
@@ -37,9 +45,10 @@ func hurt_by(id: int, from: Vector3, _amount: float) -> void:
 
 func last_stand(id: int) -> bool:
 	var s: Dictionary = world.sheets[id]
-	if not has(id, "last_stand") or world.now() < s.perk.get("stand_again", 0.0):
+	var often := path(id, "last_wall")
+	if not (often or has(id, "last_stand")) or world.now() < s.perk.get("stand_again", 0.0):
 		return false
-	s.perk.stand_again = world.now() + 60.0
+	s.perk.stand_again = world.now() + (30.0 if often else 60.0)
 	s.safe_until = world.now() + 1.5
 	Net.world_event.rpc("last_stand", [id])
 	return true
@@ -49,7 +58,7 @@ func dealt(id: int, enemy: Enemy, heavy: bool, spark: bool) -> float:
 	var s: Dictionary = world.sheets[id]
 	var out := 1.0 + 0.03 * points(id, "momentum") * momentum(id)
 	if heavy:
-		out += 0.10 * points(id, "heavy_hands")
+		out += 0.10 * points(id, "heavy_hands") + (0.2 if path(id, "crusher") else 0.0)
 	if spark:
 		out += 0.08 * points(id, "big_sparks")
 	if has(id, "bounce_back") and s.hp < s.stats.max_hp * 0.4:
@@ -61,6 +70,10 @@ func dealt(id: int, enemy: Enemy, heavy: bool, spark: bool) -> float:
 	var duet := 0
 	for other in _near(id):
 		duet = maxi(duet, points(other, "duet"))
+	if _near(id).any(func(other): return path(other, "captain")):
+		out += 0.08
+	if world.now() < s.perk.get("march", 0.0):
+		out += 0.3
 	return out + 0.04 * duet
 
 func sure_crit(id: int) -> bool:
@@ -72,13 +85,14 @@ func sure_crit(id: int) -> bool:
 
 func dodged(id: int) -> void:
 	world.sheets[id].perk.smoke = true
+	world.sheets[id].perk.phantom = world.now() + 2.3
 
 func landed(id: int, enemy: Enemy, amount: float, heavy: bool, spark: bool, crit: bool) -> void:
 	var s: Dictionary = world.sheets[id]
 	s.perk.absorb = world.now() + 1.5
 	if heavy and has(id, "shield_bash"):
 		s.shield = minf(s.shield + 4.0 * points(id, "shield_bash"), 40.0)
-	if spark and randf() < 0.12 * points(id, "static"):
+	if spark and randf() < 0.12 * points(id, "static") + (1.0 if path(id, "storm") else 0.0):
 		for other: Enemy in world.enemies.values():
 			if other != enemy and not other.is_dead() and other.global_position.distance_to(enemy.global_position) < 5.0:
 				world.host_strike(other, amount * 0.6, id, Vector3.ZERO, false, false, true)

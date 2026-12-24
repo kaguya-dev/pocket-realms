@@ -73,7 +73,7 @@ func _host_step() -> bool:
 			var to: Vector3 = (enemy.global_position - global_position) * Vector3(1, 0, 1)
 			if not _already.has(enemy.id) and not enemy.is_dead() and to.length() < _opts.radius + enemy.body_radius * 0.8:
 				if _opts.get("splash", 0.0) <= 0.0:
-					_world.host_strike(enemy, _opts.damage, _opts.owner, _dir * _opts.get("push", 3.0), _opts.get("heavy", false), _opts.get("spark", false))
+					_world.host_strike(enemy, _opts.damage, _opts.owner, _dir * _opts.get("push", 3.0), _opts.get("heavy", false), _opts.get("spark", false), false, _opts.get("type", ""))
 					if _opts.get("pierce", 0) > 0:
 						_opts.pierce -= 1
 						_already[enemy.id] = true
@@ -84,10 +84,14 @@ func _host_step() -> bool:
 		for target in _world.host_targets():
 			if ((target.pos - global_position) * Vector3(1, 0, 1)).length() < _opts.radius + 0.4 and absf(target.pos.y + 1.0 - global_position.y) < 1.8:
 				if _opts.get("splash", 0.0) <= 0.0:
-					_world.host_hurt_player(target.id, _opts.damage, global_position - _dir, _opts.get("push", 3.0))
+					_world.host_hurt_player(target.id, _opts.damage, global_position - _dir, _opts.get("push", 3.0), _type())
 				_host_end()
 				return true
 	return false
+
+## What an enemy's shot deals: sparks and rockets are magic, thrown things are not.
+func _type() -> String:
+	return _opts.get("type", "magic" if _look.begins_with("spark") or _look == "rocket" else "phys")
 
 ## A shot stopped by something other than its target.
 func host_stop() -> void:
@@ -101,9 +105,9 @@ func _host_end() -> void:
 	var splash: float = _opts.get("splash", 0.0)
 	if splash > 0.0:
 		if _opts.team == "player":
-			_world.host_blast(global_position, splash, _opts.damage, _opts.owner, _opts.get("push", 10.0))
+			_world.host_blast(global_position, splash, _opts.damage, _opts.owner, _opts.get("push", 10.0), _opts.get("type", ""))
 		else:
-			_world.host_hurt_area(global_position * Vector3(1, 0, 1), splash, _opts.damage, _opts.get("push", 6.0))
+			_world.host_hurt_area(global_position * Vector3(1, 0, 1), splash, _opts.damage, _opts.get("push", 6.0), _type())
 	_opts = {}
 	Net.world_event.rpc("shot_end", [_id, global_position, splash])
 

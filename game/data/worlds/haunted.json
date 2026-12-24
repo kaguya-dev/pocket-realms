@@ -225,7 +225,11 @@
 		"top": "8a62d0",
 		"key": "ffb52e"
 	},
-	"crate_dust": ["b98a6a", "a8785e", "ff9a5c"],
+	"crate_dust": [
+		"b98a6a",
+		"a8785e",
+		"ff9a5c"
+	],
 	"chest": {
 		"plain": "8a5ad8",
 		"grand": "ff7a2e",
@@ -257,7 +261,9 @@
 				"key": "ff7eb0",
 				"cloth": "9a5cf0"
 			},
-			"dress": "res://scripts/haunted_ghost_look.gd"
+			"dress": "res://scripts/haunted_ghost_look.gd",
+			"resist": "phys",
+			"weak": "magic"
 		},
 		"h_jack": {
 			"name": "Jack Lantern",
@@ -279,7 +285,9 @@
 				"key": "ffd23f",
 				"cloth": "9a5cf0"
 			},
-			"dress": "res://scripts/haunted_jack_look.gd"
+			"dress": "res://scripts/haunted_jack_look.gd",
+			"resist": "",
+			"weak": ""
 		},
 		"h_witch": {
 			"name": "Sweetwitch",
@@ -301,7 +309,9 @@
 				"key": "b9e35a",
 				"cloth": "9a5cf0"
 			},
-			"dress": "res://scripts/haunted_witch_look.gd"
+			"dress": "res://scripts/haunted_witch_look.gd",
+			"resist": "magic",
+			"weak": "phys"
 		},
 		"h_bear": {
 			"name": "Mummy Bear",
@@ -323,7 +333,9 @@
 				"key": "5fd0e8",
 				"cloth": "9a5cf0"
 			},
-			"dress": "res://scripts/haunted_bear_look.gd"
+			"dress": "res://scripts/haunted_bear_look.gd",
+			"resist": "phys",
+			"weak": "magic"
 		},
 		"h_count": {
 			"name": "Count Cobweb",
@@ -346,7 +358,10 @@
 				"key": "ffc53d",
 				"cloth": "9a5cf0"
 			},
-			"dress": "res://scripts/haunted_count_look.gd"
+			"dress": "res://scripts/haunted_count_look.gd",
+			"resist": "",
+			"weak": ""
 		}
-	}
+	},
+	"tier": 1
 }

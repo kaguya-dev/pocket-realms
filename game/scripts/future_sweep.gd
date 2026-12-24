@@ -80,7 +80,7 @@ func _host_hurt(yaw: float, length: float) -> void:
 			_hit[t.id] = _age
 			# Throws you out behind the laser, not along in front of it.
 			var from: Vector3 = t.pos + Vector3(signf(_turn), 0, 0).rotated(Vector3.UP, yaw)
-			Net.world.host_hurt_player(t.id, _damage, from, 7.0)
+			Net.world.host_hurt_player(t.id, _damage, from, 7.0, "magic")
 
 func clear() -> void:
 	queue_free()

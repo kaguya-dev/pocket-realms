@@ -60,7 +60,7 @@ func _host_hit() -> void:
 		for i in _angles.size():
 			var to: Vector3 = (t.pos - global_position - _offset(i)) * Vector3(1, 0, 1)
 			if not _gone.has(i) and to.length() < RADIUS + 0.3 and absf(t.pos.y - global_position.y) < 1.5:
-				Net.world.host_hurt_player(t.id, _damage, t.pos - _offset(i), 3.0)
+				Net.world.host_hurt_player(t.id, _damage, t.pos - _offset(i), 3.0, "magic")
 				Net.world_event.rpc("foe_pop", [volley, i])
 
 func pop(i: int) -> void:

@@ -149,8 +149,8 @@ func _fit_class() -> void:
 	var kind: Dictionary = GameData.classes().get(cls, {})
 	for id in kind.get("perks", {}):
 		_own_list.add_child(_perk_row(id, kind.perks[id]))
-	_ult_name.text = kind.ultimate.name if kind else ""
-	_ult_text.text = kind.ultimate.text if kind else ""
+	_ult_name.text = GameData.ultimate(Profile.build().ult).name if kind else ""
+	_ult_text.text = GameData.ultimate(Profile.build().ult).text if kind else ""
 
 # --- Gadgets: two pockets on the left, what fits in them on the right ------------------
 

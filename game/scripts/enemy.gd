@@ -19,6 +19,8 @@ var max_hp := 1.0
 var damage := 10.0          ## already scaled for level and difficulty
 var body_radius := 0.5
 var state := State.IDLE
+var tied_until := 0.0       ## host: tangled up until then, and easier to hurt
+var asleep_until := 0.0     ## host: sleeps until then, or until it is hit hard
 var gone := false           ## host: remove me
 var visual := CharacterVisual.new()
 
@@ -203,7 +205,11 @@ func _physics_process(delta: float) -> void:
 		gone = _dead_time > _dead_for
 	var drag := 14.0 if is_on_floor() else 2.0
 	var flat := Vector3(velocity.x, 0, velocity.z).move_toward(Vector3.ZERO, drag * delta)
-	if state != State.DEAD and _stun <= 0.0 and is_on_floor():
+	if world.now() < maxf(tied_until, asleep_until) and state != State.DEAD:
+		if not _plan.is_empty():
+			_drop_plan()
+		_show_state(State.STAGGER)
+	elif state != State.DEAD and _stun <= 0.0 and is_on_floor():
 		flat = _host_think(delta)
 	velocity = Vector3(flat.x, velocity.y - 30.0 * delta, flat.z)
 	move_and_slide()

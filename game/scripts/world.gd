@@ -31,7 +31,7 @@ var _kinds: Array = GameData.enemies().keys()
 
 func _ready() -> void:
 	Toy.set_world_bend(true)
-	level = 1 + int(Net.mission.difficulty) * 3
+	level = int(Net.mission.get("level", 1))
 	add_child(realm)
 	realm.build(int(Net.mission.seed), false, Net.mission.world)
 	realm.add_atmosphere()
@@ -97,7 +97,8 @@ func _new_sheet(player: Player) -> Dictionary:
 	return {"pos": player.position, "yaw": 0.0, "state": 0, "stats": player.stats, "level": Net.players[player.id].loadout.level,
 		"hp": player.stats.max_hp, "down": false, "revive": 0.0, "bleed": 0.0, "shield": 0.0, "safe_until": 0.0,
 		"quick_since": INF, "next_attack": 0.0, "ready_at": [0.0, 0.0], "overwind_until": 0.0, "candy_until": 0.0, "next_item": 0.0,
-		"class": Net.players[player.id].loadout["class"], "talents": Net.players[player.id].loadout.talents, "ult": 0.0, "ult_rest": 0.0, "concert_until": 0.0, "puppets_until": 0.0, "perk": {}}
+		"class": Net.players[player.id].loadout["class"], "talents": Net.players[player.id].loadout.talents, "specs": Stats.specs(Net.players[player.id].loadout),
+		"ult_id": Net.players[player.id].loadout.ult, "revived": 0, "hit_at": -9.0, "ult": 0.0, "ult_rest": 0.0, "concert_until": 0.0, "puppets_until": 0.0, "perk": {}}
 
 func local_player() -> Player:
 	return players.get(Net.my_id())
@@ -149,20 +150,21 @@ func host_nearest_target(from: Vector3) -> Dictionary:
 			best = t
 	return best
 
-## Hurts one player. Dodging, bubbles and armour count. `push` throws them away from `from`.
-func host_hurt_player(id: int, amount: float, from := Vector3.INF, push := 0.0) -> void:
+## Hurts one player. Dodging, bubbles and protection against this type count. `push` throws them away from `from`.
+func host_hurt_player(id: int, amount: float, from := Vector3.INF, push := 0.0, type := "phys") -> void:
 	if not sheets.has(id) or over:
 		return
 	var s: Dictionary = sheets[id]
 	if s.down or s.state == Player.State.DODGE or s.state == Player.State.LEAP or now() < s.safe_until:
 		return
-	amount *= (1.0 - s.stats.armor) * perks.taken(id) * ults.taken(s.pos)
+	amount *= (1.0 - (s.stats.ward if type == "magic" else s.stats.armor)) * perks.taken(id) * ults.taken(s.pos)
 	var soaked := minf(s.shield, amount)
 	s.shield -= soaked
 	amount -= soaked
 	s.safe_until = now() + 0.35
+	s.hit_at = now()
 	perks.hurt_by(id, from, amount)
-	if push > 0.0 and from.is_finite() and not perks.has(id, "rooted"):
+	if push > 0.0 and from.is_finite() and not perks.has(id, "rooted") and not perks.path(id, "unstoppable"):
 		var dir: Vector3 = (s.pos - from) * Vector3(1, 0, 1)
 		Net.world_event.rpc("push", [id, dir.normalized() * push])
 	if amount < 0.5:
@@ -170,10 +172,10 @@ func host_hurt_player(id: int, amount: float, from := Vector3.INF, push := 0.0) 
 		return
 	_host_lose_hp(id, amount)
 
-func host_hurt_area(pos: Vector3, radius: float, amount: float, push := 6.0) -> void:
+func host_hurt_area(pos: Vector3, radius: float, amount: float, push := 6.0, type := "phys") -> void:
 	for t in host_targets():
 		if ((t.pos - pos) * Vector3(1, 0, 1)).length() <= radius and absf(t.pos.y - pos.y) < 2.5:
-			host_hurt_player(t.id, amount, pos, push)
+			host_hurt_player(t.id, amount, pos, push, type)
 
 ## Fires something. opts: from, dir, speed, life, radius, damage, team ("foe"/"player"),
 ## look ("spark", "spark_big", "thorn", "acorn", "bomb"), and optionally owner, splash, push, lob.
@@ -217,7 +219,7 @@ func host_player_state(id: int, pos: Vector3, yaw: float, state: int) -> void:
 		sheets[id].state = Player.State.IDLE if state == Player.State.DOWN else state
 
 func _haste(s: Dictionary) -> float:
-	return 1.0 + s.stats.haste + (0.5 if now() < s.overwind_until else 0.0) + (0.2 if now() < s.concert_until else 0.0) + (0.25 if now() < s.perk.get("overclock", 0.0) else 0.0)
+	return 1.0 + s.stats.haste + (0.5 if now() < s.overwind_until else 0.0) + (0.2 if now() < s.concert_until else 0.0) + (0.25 if now() < s.perk.get("overclock", 0.0) else 0.0) + (0.2 if now() < s.perk.get("march", 0.0) else 0.0)
 
 func host_attack(id: int, step: int, pos: Vector3, yaw: float) -> void:
 	if not sheets.has(id) or over:
@@ -235,12 +237,13 @@ func host_attack(id: int, step: int, pos: Vector3, yaw: float) -> void:
 		return
 	var facing := Vector3(sin(yaw), 0, cos(yaw))
 	var heavy: bool = move.get("heavy", false)
-	var amount: float = move.damage * (1.0 + s.stats.power) * (1.3 if now() < s.candy_until else 1.0)
+	var type: String = s.stats.type
+	var amount: float = move.damage * Stats.might(s.stats, type) * (1.3 if now() < s.candy_until else 1.0)
 	if move.has("bolt"):
 		spawn_shot({"from": s.pos + Vector3.UP * 1.1 + facing * 0.7, "dir": facing, "speed": move.bolt, "life": move.range / move.bolt,
 			"radius": 0.95 if heavy else 0.7, "damage": amount, "team": "player", "owner": id, "push": move.knockback,
 			"heavy": heavy, "look": "spark_big" if heavy else "spark", "splash": 2.4 if heavy else 0.0,
-			"spark": true, "pierce": 1 if perks.has(id, "piercing") else 0})
+			"spark": true, "type": type, "pierce": 1 if perks.has(id, "piercing") else 0})
 		return
 	for enemy: Enemy in enemies.values():
 		if enemy.is_dead():
@@ -250,17 +253,30 @@ func host_attack(id: int, step: int, pos: Vector3, yaw: float) -> void:
 		if to.length() > move.range * (1.0 + s.stats.range) + enemy.body_radius or absf(enemy.global_position.y - s.pos.y) > 2.0:
 			continue
 		if close or rad_to_deg(facing.angle_to(to)) <= move.arc / 2.0:
-			host_strike(enemy, amount, id, (to.normalized() if to.length() > 0.9 else facing) * float(move.knockback), heavy)
+			host_strike(enemy, amount, id, (to.normalized() if to.length() > 0.9 else facing) * float(move.knockback), heavy, false, false, type)
 
-## Damage from a player to an enemy, with critical hits and life on hit.
-func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heavy := false, spark := false, echo := false) -> void:
+## What an enemy takes of this type of damage: "resist" and "weak" in its data.
+func _taken(enemy: Enemy, type: String) -> float:
+	return float(GameData.combat().resist) if enemy.data.get("resist", "") == type else float(GameData.combat().weak) if enemy.data.get("weak", "") == type else 1.0
+
+## The type of this player's gadgets and ultimates.
+func own_type(id: int) -> String:
+	return sheets[id].stats.own[0] if sheets.has(id) else "phys"
+
+## Damage from a player to an enemy, with critical hits and life on hit. `type` is "phys", "magic",
+## or "" for whatever the owner's class deals.
+func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heavy := false, spark := false, echo := false, type := "") -> void:
 	if enemy.is_dead() or over:
 		return
 	var crit := false
+	if type == "":
+		type = own_type(owner_id)
+	var suits := _taken(enemy, type)
+	amount *= suits * (1.35 if now() < enemy.tied_until else 1.0)
 	if sheets.has(owner_id):
 		var s: Dictionary = sheets[owner_id]
 		crit = randf() < s.stats.crit or perks.sure_crit(owner_id)
-		amount *= randf_range(0.9, 1.1) * perks.dealt(owner_id, enemy, heavy, spark) * ((2.0 + 0.2 * perks.points(owner_id, "deep_cuts")) if crit else 1.0)
+		amount *= randf_range(0.9, 1.1) * perks.dealt(owner_id, enemy, heavy, spark) * ((2.0 + 0.2 * perks.points(owner_id, "deep_cuts") + (0.3 if perks.path(owner_id, "cutthroat") else 0.0)) if crit else 1.0)
 		if s.stats.lifesteal > 0.0 and not s.down:
 			s.hp = minf(s.hp + amount * s.stats.lifesteal, s.stats.max_hp)
 	var before := enemy.hp
@@ -269,7 +285,7 @@ func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heav
 		amount = before - enemy.hp
 	if amount <= 0.0:
 		return      # it can't be hurt right now
-	Net.world_event.rpc("hit", [enemy.id, roundi(amount), owner_id, heavy, killed, crit])
+	Net.world_event.rpc("hit", [enemy.id, roundi(amount), owner_id, heavy, killed, crit, signf(roundf((suits - 1.0) * 10.0))])
 	if sheets.has(owner_id):
 		if not echo:
 			ults.charge(owner_id, amount)
@@ -278,11 +294,11 @@ func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heav
 		if killed:
 			perks.beat(owner_id, enemy, heavy, echo)
 
-func host_blast(pos: Vector3, radius: float, amount: float, owner_id: int, push := 12.0) -> void:
+func host_blast(pos: Vector3, radius: float, amount: float, owner_id: int, push := 12.0, type := "") -> void:
 	for enemy: Enemy in enemies.values():
 		var to: Vector3 = (enemy.global_position - pos) * Vector3(1, 0, 1)
 		if not enemy.is_dead() and to.length() <= radius + enemy.body_radius:
-			host_strike(enemy, amount, owner_id, to.normalized() * push, true)
+			host_strike(enemy, amount, owner_id, to.normalized() * push, true, false, false, type)
 
 func host_ability(id: int, slot: int, pos: Vector3, yaw: float, aim: Vector3) -> void:
 	if not sheets.has(id) or over:
@@ -293,7 +309,7 @@ func host_ability(id: int, slot: int, pos: Vector3, yaw: float, aim: Vector3) ->
 	if s.down or now() < s.ready_at[slot] or pos.distance_to(s.pos) > 4.0 or s.level < kind.level:
 		return
 	s.ready_at[slot] = now() + kind.cooldown * (1.0 - s.stats.cooldown) * 0.93
-	var might: float = (1.0 + s.stats.focus + s.stats.power * 0.5) * (1.3 if now() < s.candy_until else 1.0)
+	var might: float = (1.0 + s.stats.focus + (s.stats.power + s.stats[own_type(id)]) * 0.5) * (1.0 + 0.15 * int(Net.players[id].loadout.gadgets.get(ability, 0))) * (1.3 if now() < s.candy_until else 1.0)
 	aim = (aim * Vector3(1, 0, 1)).limit_length(9.0)
 	Net.world_event.rpc("ability", [id, ability, pos, yaw, aim])
 	perks.used_gadget(id)
@@ -330,7 +346,7 @@ func host_consumable(id: int, item: String, pos: Vector3, aim: Vector3) -> void:
 	if not sheets.has(id) or over:
 		return
 	var s: Dictionary = sheets[id]
-	if now() < s.next_item or s.down != (item == "spare_key"):
+	if now() < s.next_item or s.down != (item == "spare_key") or (item == "spare_key" and sheets.size() > 1):
 		return
 	s.next_item = now() + 0.5
 	Net.world_event.rpc("used", [id, item])
@@ -377,24 +393,45 @@ func _host_revive(id: int, part: float) -> void:
 	s.safe_until = now() + 2.0
 	Net.world_event.rpc("revive", [id])
 
-## Standing next to a fallen friend winds them back up. If everyone is down, it's over.
+## Nobody can help this one up any more; the checkpoint can.
+func is_out(id: int) -> bool:
+	return sheets[id].down and sheets.size() > 1 and (sheets[id].revived >= int(GameData.combat().revives) or Net.mission.get("modifier", "") == "no_revive")
+
+## A friend, a concert or a found bot gets somebody up. Counts toward the limit.
+func host_help_up(id: int, part: float) -> void:
+	if sheets.has(id) and sheets[id].down and not is_out(id):
+		sheets[id].revived += 1
+		_host_revive(id, part)
+
+## Standing next to a fallen friend winds them back up, faster with more helpers. Nobody helps while
+## being hit. If everyone is down, it's over.
 func _host_downed(delta: float) -> void:
 	var anyone_up := false
+	var times: Array = GameData.combat().revive_seconds
 	for id in sheets:
 		var s: Dictionary = sheets[id]
 		if not s.down:
 			anyone_up = true
 			continue
 		s.bleed += delta
-		var helped := 0.0
+		if is_out(id):
+			s.revive = -1.0
+			continue
+		var helpers := 0
+		var part: float = GameData.combat().revive_health
 		for other in sheets:
-			if not sheets[other].down and sheets[other].pos.distance_to(s.pos) < 2.2:
-				helped = maxf(helped, 2.0 if perks.has(other, "quick_tune") else 1.0)
-		s.revive = clampf(s.revive + (delta * helped if helped > 0.0 else -delta * 0.5) / GameData.combat().revive_seconds, 0.0, 1.0)
+			var o: Dictionary = sheets[other]
+			if not o.down and o.pos.distance_to(s.pos) < 2.2 and now() - o.hit_at > 1.0:
+				helpers += 2 if perks.has(other, "quick_tune") else 1
+				if perks.path(other, "guardian_angel"):
+					part = 0.5
+		var speed: float = 1.0 / times[mini(helpers, times.size()) - 1] if helpers > 0 else -0.12
+		s.revive = clampf(s.revive + delta * speed, 0.0, 1.0)
 		if s.revive >= 1.0:
-			_host_revive(id, 0.5)
-	# A few seconds of grace, so a spare key can still save the day.
-	if not anyone_up and not sheets.is_empty() and sheets.values().all(func(s): return s.bleed > 4.0):
+			host_help_up(id, part)
+	# Alone, a few seconds of grace, so a spare key can still save the day.
+	var grace := 4.0 if sheets.size() == 1 else 1.5
+	if not anyone_up and not sheets.is_empty() and sheets.values().all(func(s): return s.bleed > grace):
 		host_finish(false)
 
 func _physics_process(delta: float) -> void:
@@ -502,7 +539,7 @@ func on_event(kind: String, d: Array) -> void:
 		Sound.play(d[2], d[0])
 		camera.shake(0.15)
 	elif kind == "hit":
-		_show_hit(d[0], d[1], d[2], d[3], d[4], d[5])
+		_show_hit(d[0], d[1], d[2], d[3], d[4], d[5], d[6])
 	elif players.has(d[0]):
 		_player_event(kind, players[d[0]], d)
 
@@ -543,13 +580,13 @@ func _player_event(kind: String, player: Player, d: Array) -> void:
 			Sound.play("revive", player.global_position)
 			Fx.sparkle(self, player.global_position, Color("ffc53d"))
 
-func _show_hit(enemy_id: int, damage: int, attacker: int, heavy: bool, killed: bool, crit: bool) -> void:
+func _show_hit(enemy_id: int, damage: int, attacker: int, heavy: bool, killed: bool, crit: bool, suits := 0.0) -> void:
 	if not enemies.has(enemy_id):
 		return
 	var enemy: Enemy = enemies[enemy_id]
 	enemy.show_hit()
 	var at := bent(enemy.global_position)
-	Fx.pop_text(self, at, str(damage) + ("!" if crit else ""), Color("ffc53d") if heavy or crit else Color("fff6df"), 92 if heavy or crit else 60)
+	Fx.pop_text(self, at, str(damage) + ("!" if crit else ""), Color("9aa3b8") if suits < 0.0 else Color("ff8a5c") if suits > 0.0 else Color("ffc53d") if heavy or crit else Color("fff6df"), 92 if heavy or crit else 60)
 	Fx.star(self, at + Vector3.UP * 1.1, 3.2 if heavy or crit else 1.8, Color("ff7a45") if heavy or crit else Color("ffc53d"))
 	Sound.play("crit" if crit else "hit_heavy" if heavy else "hit", enemy.global_position, 1.0 if attacker == Net.my_id() else 0.4)
 	if killed:

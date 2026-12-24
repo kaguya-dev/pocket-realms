@@ -125,8 +125,8 @@ func show_class(id: String) -> void:
 	_name.text = kind.name
 	_text.text = kind.text
 	_likes.text = LobbyKit.t("%s hit 10%% harder in these hands.") % LobbyKit.t(WEAPONS[kind.favorite])
-	_ult_name.text = LobbyKit.t("Ultimate: %s") % LobbyKit.t(kind.ultimate.name)
-	_ult_text.text = kind.ultimate.text
+	_ult_name.text = LobbyKit.t("Ultimate: %s") % LobbyKit.t(kind.ultimates.values()[0].name)
+	_ult_text.text = kind.ultimates.values()[0].text
 	var perks: Array = kind.perks.values()
 	for i in _perks.size():
 		_perks[i].text = perks[i].name

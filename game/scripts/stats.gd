@@ -1,25 +1,98 @@
 class_name Stats
 ## Turns a build (equipment and talents) into numbers. Used by the host's rules and by the UI.
 
-const NAMES := ["power", "max_hp", "armor", "speed", "crit", "haste", "lifesteal", "focus", "cooldown", "gold_find", "dodge", "range", "healing", "ult"]
+const NAMES := ["power", "phys", "magic", "max_hp", "armor", "ward", "speed", "crit", "haste", "lifesteal", "focus", "cooldown", "gold_find", "dodge", "range", "healing", "ult"]
 ## Perks every class can take. Each class adds its own in data/classes.json.
 const SHARED := {
 	"might": {"name": "Might", "max": 10, "text": "+3% damage and +1% critical hits per point.", "gives": {"power": 0.03, "crit": 0.01}},
-	"vigor": {"name": "Vigor", "max": 10, "text": "+6 health and +1% protection per point.", "gives": {"max_hp": 6, "armor": 0.01}},
+	"vigor": {"name": "Vigor", "max": 10, "text": "+6 health and +1% to both protections per point.", "gives": {"max_hp": 6, "armor": 0.01, "ward": 0.01}},
 	"tempo": {"name": "Tempo", "max": 10, "text": "+2% attack speed, +1% move speed and +2% gadget recharge per point.", "gives": {"haste": 0.02, "speed": 0.01, "cooldown": 0.02}},
 	"quick_roll": {"name": "Quick Roll", "max": 5, "text": "Dodge recharges 6% faster per point.", "gives": {"dodge": 0.06}},
 	"warm_up": {"name": "Warm-up", "max": 5, "text": "Your ultimate charges 6% faster per point.", "gives": {"ult": 0.06}},
+	"handy": {"name": "Handy", "max": 5, "text": "+4% gadget power and +1% gadget recharge per point.", "gives": {"focus": 0.04, "cooldown": 0.01}},
 	"mending": {"name": "Mending", "max": 5, "text": "+1% life on hit per point.", "gives": {"lifesteal": 0.01}},
 	"treasure_nose": {"name": "Treasure Nose", "max": 5, "text": "+8% gold found per point.", "gives": {"gold_find": 0.08}},
 }
+## The skill tree: three branches. Your class branch is open from the start, the others open once for gold.
+## Every row of a branch needs that many points in the branch first.
+const BRANCHES := {
+	"class": {"name": "Class", "price": 0, "rows": []},       # filled in by branch()
+	"body": {"name": "Body", "price": 150, "rows": [["might", "vigor"], ["tempo", "mending"]]},
+	"tricks": {"name": "Tricks", "price": 400, "rows": [["quick_roll", "treasure_nose"], ["handy", "warm_up"]]},
+}
+const ROW_NEEDS := [0, 2, 5, 9]
+const SPEC_LEVELS := [10, 20, 30]      ## a class path is chosen at each of these
 const FAVORITE_BONUS := 0.10
-const CAPS := {"armor": 0.6, "speed": 0.4, "crit": 0.75, "haste": 0.8, "lifesteal": 0.2, "cooldown": 0.5, "dodge": 0.6, "range": 0.4}
+const CAPS := {"armor": 0.6, "ward": 0.6, "speed": 0.4, "crit": 0.75, "haste": 0.8, "lifesteal": 0.2, "cooldown": 0.5, "dodge": 0.6, "range": 0.4}
 
 ## Every perk this class can take: its own first, then the shared ones.
 static func perks(cls: String) -> Dictionary:
 	var out: Dictionary = GameData.classes().get(cls, {}).get("perks", {}).duplicate()
 	out.merge(SHARED)
 	return out
+
+## Rows of perk ids of one branch. The class branch: two at a time, and its two extra ultimates last.
+static func rows(cls: String, branch: String) -> Array:
+	if branch != "class":
+		return BRANCHES[branch].rows
+	var own: Array = GameData.classes().get(cls, {}).get("perks", {}).keys()
+	var out := []
+	for i in range(0, own.size(), 2):
+		out.append(own.slice(i, i + 2))
+	return out
+
+## Where a perk stands: [branch, row], or [] when this class can't have it.
+static func place(cls: String, perk: String) -> Array:
+	for branch in BRANCHES:
+		var list := rows(cls, branch)
+		for i in list.size():
+			if perk in list[i]:
+				return [branch, i]
+	return []
+
+## Only what the tree allows, in the order of its rows, with at most `points` points.
+static func legal_talents(cls: String, wanted: Dictionary, points: int, open: Array) -> Dictionary:
+	var out := {}
+	for branch in BRANCHES:
+		if branch != "class" and not branch in open:
+			continue
+		var spent := 0
+		var list := rows(cls, branch)
+		for i in list.size():
+			if spent < ROW_NEEDS[i]:
+				break
+			var here := 0
+			for perk in list[i]:
+				var most: int = perks(cls)[perk].max
+				var take := mini(Loadout._int(wanted.get(perk), 0, most), points)
+				if take > 0:
+					out[perk] = take
+					points -= take
+					here += take
+			spent += here
+	return out
+
+## The chosen class paths as data: [{name, gives, rule, own}, ...]
+static func specs(loadout: Dictionary) -> Array:
+	var all: Dictionary = GameData.classes().get(loadout.get("class", ""), {}).get("specs", {})
+	var out := []
+	for at in SPEC_LEVELS:
+		var id: String = loadout.get("specs", {}).get(str(at), "")
+		if int(loadout.get("level", 30)) >= at and all.has(str(at)) and all[str(at)].has(id):
+			out.append(all[str(at)][id])
+	return out
+
+## Damage types this toy deals in full. The other one is a bit weaker.
+static func own_types(loadout: Dictionary) -> Array:
+	var out := [GameData.classes().get(loadout.get("class", ""), {}).get("damage", "phys")]
+	for spec in specs(loadout):
+		if spec.has("own"):
+			out.append(spec.own)
+	return out
+
+## How much a hit of this type is multiplied by.
+static func might(stats: Dictionary, type: String) -> float:
+	return (1.0 + stats.power + stats[type]) * (1.0 if type in stats.own else float(GameData.combat().wrong_type))
 
 static func likes(cls: String, item: Dictionary) -> bool:
 	return not item.is_empty() and GameData.items()[item.id].get("moves", "") == GameData.classes().get(cls, {}).get("favorite", "-")
@@ -34,7 +107,8 @@ static func of_item(item: Dictionary) -> Dictionary:
 		var v: float = kind.base[stat]
 		out[stat] = v * grade * growth if v > 0 else v
 	if kind.slot == "weapon":
-		out.power = out.get("power", 0.0) + 0.05 * (int(item.level) - 1) + (grade - 1.0) * 0.5
+		var type := GameData.damage_type(item)
+		out[type] = out.get(type, 0.0) + 0.05 * (int(item.level) - 1) + (grade - 1.0) * 0.5
 	for affix in item.affixes:
 		out[affix.stat] = out.get(affix.stat, 0.0) + affix.value
 	return out
@@ -57,16 +131,20 @@ static func compute(loadout: Dictionary) -> Dictionary:
 	for perk in loadout.talents:
 		if known.has(perk):
 			_add(total, known[perk].get("gives", {}), loadout.talents[perk])
+	for spec in specs(loadout):
+		_add(total, spec.gives)
 	for stat in CAPS:
 		total[stat] = minf(total[stat], CAPS[stat])
+	total.own = own_types(loadout)
+	total.type = GameData.damage_type(loadout.equip.get("weapon", {}))
 	return total
 
 ## One number for how strong a build is: damage times how much it can take. Only for comparing.
 static func score(loadout: Dictionary) -> float:
 	var s := compute(loadout)
-	var swings: float = (1.0 + s.power) * (1.0 + s.crit) * (1.0 + s.haste)
-	var gadgets: float = (1.0 + s.power) * (1.0 + s.focus) / (1.0 - s.cooldown)
-	var toughness: float = s.max_hp / (1.0 - s.armor) * (1.0 + 2.0 * s.lifesteal) * (1.0 + 0.5 * s.speed)
+	var swings: float = might(s, s.type) * (1.0 + s.crit) * (1.0 + s.haste)
+	var gadgets: float = might(s, s.own[0]) * (1.0 + s.focus) / (1.0 - s.cooldown)
+	var toughness: float = s.max_hp / (1.0 - 0.6 * s.armor - 0.4 * s.ward) * (1.0 + 2.0 * s.lifesteal) * (1.0 + 0.5 * s.speed)
 	var extras: float = 1.0 + 0.1 * s.gold_find + 0.2 * (s.dodge + s.range + s.healing + s.ult)
 	return (swings * 0.75 + gadgets * 0.25) * toughness * extras
 
