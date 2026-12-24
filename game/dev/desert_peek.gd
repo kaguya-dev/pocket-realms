@@ -1,6 +1,6 @@
 extends "res://dev/haunted_peek.gd"
 ## Development only: pictures of Sandbox Desert's enemies, its boss, its geysers and its stopped clock.
-##   tools/peek res://dev/desert_peek.tscn -- --autopilot=none --port=N --world=desert --out=/abs/dir --what=close|play|blossom|boss|twist|clock [--moves=spade,clods,burrow,storm,glare,towers,crumble,die]
+##   tools/peek res://dev/desert_peek.tscn -- --autopilot=none --port=N --world=desert --out=/abs/dir --what=close|play|blossom|boss|twist|clock|globe [--moves=spade,clods,burrow,storm,glare,towers,crumble,die]
 ## What a guest sees: --what=host headless and --what=guest in a window, both on the same --port.
 
 const PHASES := {"spade": 1, "burrow": 1, "storm": 1, "glare": 1, "towers": 1, "clods": 0, "crumble": 2}
@@ -75,6 +75,21 @@ func _clock() -> void:
 	cam.make_current()
 	await wait(0.2)
 	await shot("clock_near")
+
+## The button on the lobby's shelf, waiting and picked, three times as big.
+func _globe() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 90
+	add_child(layer)
+	for i in 2:
+		var button := LobbyGlobeButton.new("desert")
+		button.chosen = i == 1
+		button.size = Vector2(110, 140)
+		button.position = Vector2(250 + i * 400, 140)
+		button.scale = Vector2.ONE * 3.0
+		layer.add_child(button)
+	await wait(0.6)
+	await shot("globe")
 
 func _host() -> void:
 	for sheet in world.sheets.values(): sheet.safe_until = INF
