@@ -156,6 +156,7 @@ class Plunger extends Node3D:
 	var _tool: Node3D
 	var _strips: Array[MeshInstance3D] = []
 	var _posts: Array[Node3D] = []
+	const OVER := 3.3            ## it is drawn over the head, so the toy never stands inside the cup
 	func _init(pos: Vector3, dir: Vector3, player: Player) -> void:
 		_from = pos
 		_dir = dir
@@ -171,9 +172,9 @@ class Plunger extends Node3D:
 			kit.lathe([[0.15, -0.15, cup.darkened(0.2)], [0.34, -0.1, cup.darkened(0.12)], [0.4, 0.05, cup], [0.62, 0.2, cup], [1.05, 0.55, cup], [1.2, 0.9, cup.lightened(0.12)], [1.3, 1.0, cup.lightened(0.25)], [1.22, 1.1, cup.lightened(0.3)], [0.95, 0.9, cup.darkened(0.4)], [0.3, 0.4, cup.darkened(0.5)], [0.0, 0.35, cup.darkened(0.5)]], 26)
 			return kit.mesh())
 	func _ready() -> void:
-		_tool = LevelKit.place(self, shape(), Vector3(0, 1.25, 0.4))
+		_tool = LevelKit.place(self, shape(), Vector3(0, OVER, 0.4))
 		for side: float in [-1.0, 1.0]:
-			var post := LevelKit.place(self, ArcherFx.peg_mesh(2.3), Vector3(side * 1.75, 0, 1.1))
+			var post := LevelKit.place(self, ArcherFx.peg_mesh(OVER + 0.4), Vector3(side * 1.75, 0, 1.1))
 			post.scale = Vector3(1.4, 0.05, 1.4)
 			post.create_tween().tween_property(post, "scale:y", 1.0, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			_posts.append(post)
@@ -202,17 +203,18 @@ class Plunger extends Node3D:
 		else:
 			var gone := (_time - ArcherUlts.WIND) / ArcherUlts.FLIGHT
 			_tool.position.z = lerpf(-1.3, ArcherUlts.FLY, minf(gone, 1.0))
+			_tool.position.y = lerpf(OVER, 1.25, minf(gone * 4.0, 1.0))
 			_tool.rotation.z += delta * 7.0
 			if gone > 1.6:
 				queue_free()
-		var at := Vector3(0, 1.25, _tool.position.z - 1.9) if _time < ArcherUlts.WIND + 0.05 else Vector3(0, 1.25, 1.1 + sin(_time * 50.0) * 0.5 * maxf(1.0 - (_time - ArcherUlts.WIND) * 2.5, 0.0))
+		var at := Vector3(0, OVER, _tool.position.z - 1.9) if _time < ArcherUlts.WIND + 0.05 else Vector3(0, OVER, 1.1 + sin(_time * 50.0) * 0.5 * maxf(1.0 - (_time - ArcherUlts.WIND) * 2.5, 0.0))
 		var away := clampf(1.0 - (_time - ArcherUlts.WIND - 0.5) * 5.0, 0.0, 1.0)
 		for i in 2:
 			_posts[i].visible = away > 0.0
 			_strips[i].visible = away > 0.0
 			if away < 1.0:
 				_posts[i].scale = Vector3(1.4, maxf(away, 0.02), 1.4)
-			ArcherFx.band_between(_strips[i], Vector3(-1.75 if i == 0 else 1.75, 1.9 * away, 1.1), at * Vector3(1, away, 1) + Vector3.UP * 0.01)
+			ArcherFx.band_between(_strips[i], Vector3(-1.75 if i == 0 else 1.75, OVER * away, 1.1), at * Vector3(1, away, 1) + Vector3.UP * 0.01)
 
 ## Six pegs and the rubber bands between them, wound into a star.
 class Pegs extends Node3D:
