@@ -38,8 +38,8 @@ static func damage_sign(item: Dictionary, size := UiKit.SMALL) -> Control:
 	var own: bool = type in Stats.own_types(Profile.loadout())
 	var line := LobbyKit.row(6)
 	line.add_child(LobbyKit.centered(IconView.new("stat", type, size * 1.7)))
-	var words := "Physical damage" if type == "phys" else "Magic damage"
-	var label := LobbyKit.wrapped(UiKit.label(LobbyKit.t(words) if own else LobbyKit.t("%s: not your kind, so a bit weaker") % LobbyKit.t(words), size, UiKit.INK if own else LobbyKit.BAD))
+	var words := "Deals physical damage" if type == "phys" else "Deals magic damage"
+	var label := LobbyKit.wrapped(UiKit.label(LobbyKit.t(words) if own else LobbyKit.t("%s, not your kind: a bit weaker") % LobbyKit.t(words), size, UiKit.INK if own else LobbyKit.BAD))
 	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(label)
 	return line

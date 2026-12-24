@@ -37,6 +37,7 @@ static func _gear(root: Node3D, id: String, rarity: int) -> void:
 			parts.append("armor_%s_%d" % [id, rank])
 		if id == "ribbon_cloak":
 			parts.append("armor_ribbon_cloak_bow")
+		parts = parts.map(_without_hands)
 		# On a little tailor's stand.
 		ShopKit.put(root, ShopKit.rod(0.035, 0.035, 0.5), ShopKit.hard(Color("a8653a"), 0.012), Vector3(0, 0.25, 0))
 		ShopKit.put(root, ShopKit.rod(0.2, 0.25, 0.06), ShopKit.hard(Color("a8653a"), 0.012), Vector3(0, 0.03, 0))
@@ -54,6 +55,35 @@ static func _gear(root: Node3D, id: String, rarity: int) -> void:
 	for rank in range(1, rarity + 1):
 		parts.append("charm_%d" % rank)
 	_fit(root, parts, dyes, Vector3.ZERO, Vector3(0, 0.25, 0), 0.78)
+
+## A piece of clothing without its gloves, which would hang in the air on a tailor's stand.
+static func _without_hands(part: String) -> String:
+	var models := LookParts.all().models
+	var bare := "stand_" + part
+	if models.has(bare) or not models.has(part):
+		return bare
+	var arms := []
+	for i in LookParts.all().bones.size():
+		var bone: String = LookParts.all().bones[i]
+		if "lowerarm" in bone or "wrist" in bone or "hand" in bone:
+			arms.append(i)
+	var piece: Dictionary = models[part].duplicate()
+	@warning_ignore("integer_division")
+	var each: int = piece.b.size() / piece.v.size()
+	var on_arm := func(v: int) -> bool:
+		var weight := 0.0
+		for k in each:
+			if piece.b[v * each + k] in arms:
+				weight += piece.w[v * each + k]
+		return weight > 0.5
+	for level: String in ["i", "i1", "i2"]:
+		var kept := PackedInt32Array()
+		for t in range(0, piece[level].size(), 3):
+			if not on_arm.call(piece[level][t]):
+				kept.append_array(piece[level].slice(t, t + 3))
+		piece[level] = kept
+	models[bare] = piece
+	return bare
 
 ## Joins the parts, turns them, and puts them on the ground at `at`, `tall` high at most.
 static func _fit(root: Node3D, parts: Array, dyes: PackedColorArray, at: Vector3, turn: Vector3, tall: float) -> void:

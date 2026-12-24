@@ -271,7 +271,7 @@ func fall_asleep() -> void:
 
 func is_busy() -> bool: return _busy != null and _busy.is_running()
 
-func head_spot() -> Vector3: return _head.global_position + Vector3(0, 0.45, 0)
+func head_spot() -> Vector3: return _head.global_position + Vector3(0, 0.78, 0)
 
 func _process(delta: float) -> void:
 	_time += delta
@@ -294,11 +294,12 @@ func _process(delta: float) -> void:
 		# Grumpy by nature: the brows always lean in a little.
 		_brows[i].rotation.z = side * (0.28 + p.brow * 0.24)
 		_brows[i].position.y = 0.475 - p.brow * 0.045
-		_wings[i].rotation.z = side * (0.06 + p["wing_l" if i == 0 else "wing_r"] * 0.35 - breath)
+		var out := -0.32 if i == 1 and _stamp.visible else 0.35       # a stamp lands in front of her
+		_wings[i].rotation.z = side * (0.06 + p["wing_l" if i == 0 else "wing_r"] * out - breath)
 		_wings[i].rotation.x = -p["wing_l" if i == 0 else "wing_r"]
-	# Crooked on the beak; all the way down, they hang from the chest.
-	_glasses.position = Vector3(0.01, 0.19, 0.665).lerp(Vector3(0.06, -0.62, 0.74), p.slip)
-	_glasses.rotation = Vector3(-0.06 + p.slip * 0.5, 0, 0.1 - p.slip * 0.5)
+	# Crooked on the beak; all the way down, they lie on the counter.
+	_glasses.position = Vector3(0.01, 0.19, 0.665).lerp(Vector3(0.06, -1.06, 1.02), p.slip)
+	_glasses.rotation = Vector3(-0.06 - p.slip * 1.2, p.slip * 0.4, 0.1)
 	var wind := 0.10 if asleep else lerpf(1.0, 0.12, drowsy)
 	if asleep:                                        # it catches now and then
 		wind *= maxf(0.0, sin(_time * 0.9)) * 2.0

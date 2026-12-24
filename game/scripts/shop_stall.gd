@@ -364,7 +364,7 @@ func _things_on_the_counter() -> void:
 	ShopKit.put(self, ShopKit.ball(0.045), brass, Vector3(-5.95, COUNTER + 0.24, 1.5))
 	# The receipt in front of Tic.
 	_receipt = Node3D.new()
-	_receipt.position = Vector3(-4.95, COUNTER + 0.015, 1.5)
+	_receipt.position = Vector3(-5.15, COUNTER + 0.015, 1.45)
 	_receipt.rotation = Vector3(0.12, 0.1, 0)
 	add_child(_receipt)
 	ShopKit.put(_receipt, ShopKit.box(Vector3(0.62, 0.015, 0.78)), ShopKit.hard(Color("fff6e0"), 0.01))
