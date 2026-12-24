@@ -119,7 +119,7 @@ func _build() -> void:
 		kit.box(Vector3(all.x + (0.16 if edge else -0.2), 0.15 if edge else 0.09, DEEP + (0.18 if edge else 0.02)), Vector3(0, y * CELL.y + (0.05 if y < rows() else 0.12), 0.03), OAK.lightened(0.08) if edge else OAK, 0.03)
 	kit.node(self)
 	var line := MeshInstance3D.new()      # an ink line around the whole thing
-	line.mesh = LevelKit.new().box(Vector3(all.x + 0.02, all.y + 0.06, DEEP), Vector3(0, middle + 0.02, -0.02), OAK, 0.03).mesh()
+	line.mesh = LevelKit.new().box(Vector3(all.x + 0.02, all.y - 0.12, DEEP - 0.06), Vector3(0, middle - 0.02, -0.04), OAK, 0.03).mesh()
 	line.material_override = FutureToy._ink(0.05)
 	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(line)
