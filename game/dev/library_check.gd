@@ -154,10 +154,11 @@ func _cover() -> void:
 	await wait(0.2)
 	var fold: Vector3 = fight.spot + twist._way() * LibraryPopup.DEEP * 0.5
 	world.spawn_shot({"from": fold + twist._way() * 5.0 + Vector3.UP, "dir": -twist._way(), "speed": 7.0, "life": 1.9, "radius": 0.35, "damage": 5.0, "team": "foe", "look": "thorn"})
-	var shot: Shot = world._shots.values()[-1]
+	var number: int = world._shots.keys()[-1]
 	var nearest := [INF]
 	await until(func():
-		if not is_instance_valid(shot) or shot._opts.is_empty():
+		var shot: Shot = world._shots.get(number)
+		if shot == null or shot._opts.is_empty():
 			return true
 		nearest[0] = (shot.global_position - fold).dot(twist._way())
 		return false, 2.5)
@@ -177,8 +178,12 @@ func _greet() -> void:
 	var twist: Node = fight.twist
 	await _bump(fight)
 	await until(func(): return twist._step == 4, 2.0)
+	me().global_position = fight.spot - twist._way() * LibraryPopup.TAB + Vector3.UP * 0.1
+	await wait(1.5)
+	check(twist._step == 4, "whoever opened it may stay at the ribbon")
+	me().global_position = fight.spot + Vector3(0, 0.1, 30)
 	twist.host_greet(1)
-	await wait(1.0)
+	await wait(0.4)                    # any longer and the parked toy is put back on the island
 	check(is_instance_valid(twist._book) and twist._book._wall != null and twist._book._castle.visible and absf(angle_difference(twist._book.rotation.y, twist._yaw)) < 0.05, "a returning friend sees the open book")
 	twist._leave()
 
