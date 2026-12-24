@@ -319,11 +319,11 @@ static func crate_mesh(look: int) -> Mesh:
 	return HauntedKit.once("d_crate%d" % look, func():
 		var kit := LevelKit.new()
 		match look:
-			0:         # a wooden block with a shape on every side
+			0:         # a wooden block with a diamond on every side
 				kit.box(Vector3(0.84, 0.84, 0.84), Vector3(0, 0.42, 0), Color("ecc48a"), 0.07)
 				kit.box(Vector3(0.62, 0.62, 0.87), Vector3(0, 0.42, 0), TEAL, 0.02).box(Vector3(0.87, 0.62, 0.62), Vector3(0, 0.42, 0), CORAL, 0.02).box(Vector3(0.62, 0.87, 0.62), Vector3(0, 0.42, 0), SUN, 0.02)
 				for i in 4:
-					kit.at(Vector3(0, 0.42, 0), Basis(Vector3.UP, i * PI / 2.0)).box(Vector3(0.34, 0.12, 0.05), Vector3(0, 0, 0.43), CREAM, 0.02).box(Vector3(0.12, 0.34, 0.05), Vector3(0, 0, 0.43), CREAM, 0.02)
+					kit.at(Vector3(0, 0.42, 0), Basis(Vector3.UP, i * PI / 2.0) * Basis(Vector3.BACK, PI / 4.0)).box(Vector3(0.28, 0.28, 0.05), Vector3(0, 0, 0.43), CREAM, 0.02)
 			1:         # a small bucket of sand
 				kit.lathe([[0.3, 0.0, CORAL], [0.35, 0.24, CORAL], [0.36, 0.26, CREAM], [0.39, 0.42, CREAM], [0.4, 0.44, CORAL], [0.44, 0.72, CORAL], [0.49, 0.72, CORAL.lightened(0.16)], [0.49, 0.8, CORAL.lightened(0.16)], [0.41, 0.8, SAND], [0.2, 0.93, SAND.lightened(0.1)], [0.0, 0.95, SAND.lightened(0.1)]], 14)
 			_:         # a painted pot
