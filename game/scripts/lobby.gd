@@ -480,7 +480,7 @@ func _refresh_plates() -> void:
 	var small := _is_narrow() or stage.is_wide()
 	for slot in Net.MAX_PLAYERS:
 		var p: Dictionary = _plates[slot]
-		p.plate.custom_minimum_size.x = (_root_width() - _pages.play.width - 24.0) / 6.0 - 8.0 if stage.is_wide() else 138.0 if _is_narrow() else 176.0
+		p.plate.custom_minimum_size.x = (_root_width() - PAGES.play[0] - 24.0) / 6.0 - 8.0 if stage.is_wide() else 138.0 if _is_narrow() else 176.0
 		for label: Label in [p.name, p.word]:
 			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if small else TextServer.OVERRUN_NO_TRIMMING
 			label.clip_text = small
