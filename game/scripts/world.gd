@@ -20,6 +20,7 @@ var combos := Combos.new()       ## two friends' moves together
 var perks := Perks.new()         ## class perks that change the rules
 var twist: Node = null     ## the world's own trick, if it has one (data/worlds: scripts.twist)
 var level := 1             ## enemy and loot level
+var numbers := HitNumbers.new()  ## what jumps off whoever is hit
 var tally := Tally.new()   ## host: who did what, for goals and awards
 var over := false
 
@@ -48,6 +49,7 @@ func _ready() -> void:
 	combos.world = self
 	add_child(combos)
 	perks.world = self
+	add_child(numbers)
 	mission.setup(self)
 	add_child(mission)
 	add_child(hud)
@@ -620,7 +622,8 @@ func _player_event(kind: String, player: Player, d: Array) -> void:
 		"last_stand":
 			Fx.pop_text(self, at, "Not yet!", Color("ffc53d"), 84)
 		"heal":
-			Fx.pop_text(self, at, "+%d" % d[1], Color("8be36a"), 64)
+			if HitNumbers.wanted(player.id):
+				Fx.pop_text(self, at, "+%d" % d[1], Color("8be36a"), 64)
 			Fx.sparkle(self, player.global_position, Color("8be36a"))
 		"soak":
 			Fx.star(self, at + Vector3.UP, 1.8, Color("9fe8e0"))
@@ -628,7 +631,8 @@ func _player_event(kind: String, player: Player, d: Array) -> void:
 		"hurt":
 			player.visual.flash(Color("ff5a4d"), 0.3)
 			player.visual.squash(0.9)
-			Fx.pop_text(self, at, "-%d" % d[1], Color("ff6b5e"), 76)
+			if HitNumbers.wanted(player.id):
+				Fx.pop_text(self, at, "-%d" % d[1], Color("ff6b5e"), 76)
 			Sound.play("hurt", player.global_position)
 			if player.is_local:
 				camera.shake(0.22)
@@ -646,11 +650,12 @@ func _show_hit(enemy_id: int, damage: int, attacker: int, heavy: bool, killed: b
 	var enemy: Enemy = enemies[enemy_id]
 	enemy.show_hit()
 	var at := bent(enemy.global_position)
-	Fx.pop_text(self, at, str(damage) + ("!" if crit else ""), Color("9aa3b8") if suits < 0.0 else Color("ff8a5c") if suits > 0.0 else Color("ffc53d") if heavy or crit else Color("fff6df"), 92 if heavy or crit else 60)
+	numbers.hit(enemy, at, damage, attacker, heavy or crit, crit, suits)
 	Fx.star(self, at + Vector3.UP * 1.1, 3.2 if heavy or crit else 1.8, Color("ff7a45") if heavy or crit else Color("ffc53d"))
 	Sound.play("crit" if crit else "hit_heavy" if heavy else "hit", enemy.global_position, 1.0 if attacker == Net.my_id() else 0.4)
 	if killed:
-		Fx.pop_text(self, at + Vector3.UP * 0.9, Fx.WORDS.pick_random(), Color("ff7eb0"), 84)
+		if HitNumbers.wanted(attacker):
+			Fx.pop_text(self, at + Vector3.UP * 0.9, Fx.WORDS.pick_random(), Color("ff7eb0"), 84)
 		Fx.dust(self, enemy.global_position, Color("fff0d2"), 18, 0.6)
 		Sound.play("foe_die", enemy.global_position)
 	if attacker == Net.my_id() and players.has(attacker):

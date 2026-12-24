@@ -56,6 +56,15 @@ func _fit() -> void:
 	if not is_equal_approx(_window.custom_minimum_size.y, tall):
 		_window.custom_minimum_size.y = tall
 
+## For a sign with tabs: its list takes the height the screen has left, so nothing jumps between pages.
+func _fit_list(list: ScrollContainer, most: float) -> void:
+	card.get_child(0).get_child(0).visible = size.y >= 640.0       # the tabs say enough on a short screen
+	var others := card.get_combined_minimum_size().y - _window.get_combined_minimum_size().y
+	others += body.get_combined_minimum_size().y - list.get_combined_minimum_size().y
+	var tall := clampf(size.y - others - 24.0, 120.0, most)
+	if not is_equal_approx(list.custom_minimum_size.y, tall):
+		list.custom_minimum_size.y = tall
+
 ## Opens over `behind`, which can't be focused until the popup closes.
 func open(root: Control, behind: Control) -> void:
 	_behind = behind

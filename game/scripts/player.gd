@@ -54,7 +54,6 @@ var _combo_window := 0.0
 var _lunge := Vector3.ZERO
 var _safe_pos := Vector3.ZERO
 var _send_timer := 0.0
-var _tag: Label3D
 var _leap_time := 0.0
 var _leap := Vector3.ZERO
 var _shove := Vector3.ZERO
@@ -107,19 +106,8 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ring)
 
-	var tag := Label3D.new()
-	tag.text = info.name
-	tag.font = UiKit.title_font()
-	tag.modulate = color.lightened(0.45)
-	tag.outline_modulate = UiKit.INK
-	tag.font_size = 44
-	tag.outline_size = 16
-	tag.pixel_size = 0.0075
-	_tag = tag
-	tag.position.y = 2.95
-	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	tag.no_depth_test = true
-	add_child(tag)
+	if not is_local:
+		add_child(NameTag.new(self, info.name, color, visual.top()))
 
 func _build_bubble() -> void:
 	_bubble = MeshInstance3D.new()
@@ -253,9 +241,6 @@ func _process(_delta: float) -> void:
 		_interp.apply(self, visual)
 	else:
 		_update_aim_hint()
-	var cam := get_viewport().get_camera_3d() as GameCamera
-	if cam:
-		_tag.position.y = 2.95 - Toy.drop(global_position, cam._focus)
 
 func _update_aim_hint() -> void:
 	aim_hint = Vector3.ZERO

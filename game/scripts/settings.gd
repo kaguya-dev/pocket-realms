@@ -25,6 +25,9 @@ const RANGES := {"scale": [0.5, 1.0], "scenery": [0.0, 1.0], "effects": [0.25, 1
 	"shake": [0.0, 1.0], "brightness": [0.7, 1.4], "vibration": [0.0, 1.0]}
 const VOLUMES := ["music", "sfx", "menu_sounds", "surroundings"]
 const LETTERS := {"small": 0.8, "normal": 1.0, "large": 1.4}      ## "subtitles"
+## What may be shown to others in a bug report. "learned" and "world" say what somebody does, not what went wrong.
+const SHARED := ["preset", "scale", "shadows", "smoothing", "blur", "scenery", "effects", "fps_limit", "vsync", "fullscreen", "brightness", "language", "ui_size", "scenes",
+	"numbers", "name_tags", "shake", "flashes", "patterns", "attack_mode", "aim_help"]
 const BACKGROUND_FPS := 60
 const RESTING_FPS := 30      ## a phone lying in the menus, to save its battery
 const RESTS_AFTER := 5.0     ## seconds without a touch
@@ -111,8 +114,11 @@ func _load() -> bool:
 	if not FileAccess.file_exists(FILE):
 		return false
 	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE))
-	if not saved is Dictionary:
-		return false
+	if saved is Dictionary:
+		_take(saved)
+	return saved is Dictionary
+
+func _take(saved: Dictionary) -> void:
 	for key: String in _data:
 		if key != "v" and saved.has(key):
 			var value: Variant = _clean(key, saved[key])
@@ -121,7 +127,6 @@ func _load() -> bool:
 	for key in ["menu_sounds", "surroundings"]:      # until 0.6 one volume was for all sounds: whoever turned it down wants quiet
 		if not saved.has(key):
 			_data[key] = _data.sfx
-	return true
 
 ## The value if it is allowed (JSON turns whole numbers into floats), or null.
 func _clean(key: String, value: Variant) -> Variant:

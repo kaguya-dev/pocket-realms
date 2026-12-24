@@ -106,11 +106,13 @@ func _focus_page() -> void:
 func change_character() -> void:
 	if _shelf:
 		return
+	Iris.melt(self)
 	stage.visible = false
 	_main.visible = false
 	var before := Profile.data
 	_shelf = LobbyShelf.new()
 	_shelf.done.connect(func():
+		Iris.melt(self)
 		_shelf = null
 		stage.visible = true
 		_main.visible = true
@@ -185,6 +187,7 @@ func _wanted() -> Array: return [TranslationServer.get_locale(), LobbyKit.tap(),
 func _check_made() -> void:
 	if not is_inside_tree() or _made_for == _wanted() or _popup or _shelf:
 		return
+	Iris.melt(self)
 	var shown := page
 	page = ""
 	_root.queue_free()
@@ -544,6 +547,7 @@ func _place_plates() -> void:
 		for p in _plates:
 			p.plate.visible = false
 		_switch.visible = false
+		_emote.visible = false
 		return
 	var floor: float = _root.size.y - (12.0 if LobbyKit.touch() else 48.0)      # the keys stand below
 	for slot in _plates.size():
