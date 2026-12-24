@@ -3,6 +3,7 @@ extends Node3D
 ## Everything named host_* only ever runs on the host. What it decides reaches the others
 ## through snapshots (positions, health) and Net.world_event (things that happen).
 
+const COSY := 0.8                ## how much of its strength everything keeps on the first difficulty
 const SNAPSHOT_RATE := 1.0 / 30.0
 const PLAYER_ROW := 12
 const ENEMY_ROW := 10
@@ -143,7 +144,7 @@ func spawn_enemy(kind: String, pos: Vector3, opts := {}) -> Enemy:
 	_next_enemy += 1
 	enemy.max_hp = enemy.data.hp * _party_health(enemy, sheets.size()) * (1.0 + 0.16 * (level - 1)) * rule_hp * opts.get("hp", 1.0)
 	enemy.hp = enemy.max_hp
-	enemy.damage = enemy.data.damage * GameData.for_party("damage", sheets.size()) * (1.0 + 0.11 * (level - 1)) * Modifiers.value("damage") * Champion.of(enemy.mark, "damage") * opts.get("damage", 1.0)
+	enemy.damage = enemy.data.damage * (COSY if int(Net.mission.difficulty) == 0 else 1.0) * GameData.for_party("damage", sheets.size()) * (1.0 + 0.11 * (level - 1)) * Modifiers.value("damage") * Champion.of(enemy.mark, "damage") * opts.get("damage", 1.0)
 	return enemy
 
 func _party_health(enemy: Enemy, party: int) -> float:
