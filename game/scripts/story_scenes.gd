@@ -47,6 +47,8 @@ func host_play(page: String, then: Callable) -> void:
 		return
 	_then = then
 	_left = SLOW
+	for id in world.sheets:      # nobody stands in the picture, or where somebody is about to land
+		mission._pull_in(id)
 	Net.world_event.rpc("mission_scene", ["play", page, count])
 
 func _process(delta: float) -> void:
@@ -75,7 +77,7 @@ func greet() -> void:
 	if not _told and not Net.is_host():
 		_told = true
 		if Story.is_told():
-			Net.story_seen.rpc_id(1, Profile.account.scenes)
+			Net.story_seen.rpc_id(1, Story.pages().filter(Story.seen))
 
 func on_event(d: Array) -> void:
 	match d[0]:
@@ -90,7 +92,7 @@ func _show(page: String, count: int) -> void:
 	if Story.mode() == "off" or me == null:
 		world.hud.toast(tr("The others are watching a scene. The boss waits."))
 		return
-	var spot: Vector3 = mission.plan.boss_spot if not page.begins_with("duel") else mission.plan.islands[maxi(mission.state.fight, 0)].center
+	var spot: Vector3 = mission.plan.boss_spot if not page.begins_with("duel") else stage_of(mission.plan.islands[maxi(mission.state.fight, 0)])
 	me.controls_enabled = false
 	_turn_toy(me, spot)
 	_show_tags(false)
@@ -104,6 +106,14 @@ func _show(page: String, count: int) -> void:
 		_film.can_skip = false
 		_film._hint.text = ""
 		_film.done.connect(func(_skipped): _give_back())
+
+## An open place on an island, as near its middle as trees and rocks allow.
+static func stage_of(info: Dictionary) -> Vector3:
+	for i in 60:
+		var p := Vector3(0, 0, sqrt(i) * 0.62).rotated(Vector3.UP, i * 2.4)
+		if LevelPlan.depth(info, p) > 4.5 and LevelPlan.is_clear(info, p, 1.6):
+			return info.center + p
+	return info.center
 
 ## Everybody looks at what is going on.
 func _turn_toy(me: Player, spot: Vector3) -> void:
@@ -157,12 +167,20 @@ static func show_page(on_what: Node, page: String, hide: Array, how := "full") -
 	await film.done
 	if is_instance_valid(set_):
 		set_.queue_free()
-	if is_instance_valid(on_what) and on_what.is_inside_tree():
-		Profile.saw_scene(page)      # not if the screen went away in the middle of it
 	for one in was:
 		if is_instance_valid(one[0]):
 			one[0].visible = one[1]
 			one[0].process_mode = one[2]
+	await Engine.get_main_loop().process_frame
+	if is_instance_valid(on_what) and on_what.is_inside_tree():
+		Profile.saw_scene(page)      # not if the screen went away in the middle of it
+
+## The opening or the cliffhanger when its time has come. With scenes off it only goes into the book.
+static func tell(on_what: Node, page: String, hide: Array) -> void:
+	if Story.mode() == "off":
+		Profile.saw_scene(page)
+	else:
+		await show_page(on_what, page, hide, Story.mode())
 
 ## Without an arena, on the little world of the snow globes at full size, with your own toy watching.
 static func _on_island(on_what: Node, set_: Node3D, page: String, how: String) -> Cinema:

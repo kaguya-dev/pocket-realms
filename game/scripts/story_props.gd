@@ -9,6 +9,7 @@ const CREAM := Color("fff0d2")
 const RED := Color("e2574c")
 const TEAL := Color("2bb8ae")
 const WOOD := Color("c07a3d")
+const WOOL := Color("f2b632")
 
 const PIECES := ["handle", "stem", "teeth", "collar", "heart"]
 ## Where each piece sits in the whole key, which stands on its teeth and is 3.3 tall.

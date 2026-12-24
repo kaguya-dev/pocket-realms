@@ -137,7 +137,7 @@ func spawn_enemy(kind: String, pos: Vector3, opts := {}) -> Enemy:
 	return enemy
 
 func _party_health(enemy: Enemy, party: int) -> float:
-	return GameData.for_party("boss" if enemy.kind == realm.plan.world.boss else "health", party)
+	return GameData.for_party("boss" if enemy.kind == realm.plan.world.boss or enemy.data.has("duel") else "health", party)
 
 ## Someone came or left: enemies already fighting get tougher or weaker, but keep how hurt they are.
 func _fit_enemies(before: int, party: int) -> void:
@@ -173,6 +173,8 @@ func host_nearest_target(from: Vector3, among := host_targets()) -> Dictionary:
 
 ## Hurts one player. Dodging, bubbles and protection against this type count. `push` throws them away from `from`.
 func host_hurt_player(id: int, amount: float, from := Vector3.INF, push := 0.0, type := "phys") -> void:
+	if mission.scenes.on != "":
+		return
 	if id < 0 and not over:
 		mission.hurt_helper(amount, from)
 	if not sheets.has(id) or over:
@@ -413,7 +415,7 @@ func host_heal(id: int, amount: float, show := true, healer := 0) -> void:
 		Net.world_event.rpc("heal", [id, roundi(amount)])
 
 func host_fell(id: int) -> void:
-	if sheets.has(id) and not sheets[id].down and not over:
+	if sheets.has(id) and not sheets[id].down and not over and mission.scenes.on == "":
 		tally.add(id, "cliff")
 		_host_lose_hp(id, GameData.combat().fall_damage)
 

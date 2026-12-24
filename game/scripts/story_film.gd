@@ -169,12 +169,12 @@ func _walk(to: Vector3, time: float, animation: String, waddle := 0.5) -> void:
 	tw.tween_property(_rival, "position", to, time)
 	tw.tween_callback(func():
 		_rival.waddle = 0.0
-		_rival.loop("Idle_B"))
+		_rival.loop("Idle"))
 
 ## On tiptoe, from the right, toward what isn't his.
 func _act_sneak() -> void:
 	_get_rival(Vector3(5.4, 0, 0.9), Vector3.LEFT)
-	_walk(Vector3(1.45, 0, 0.25), 2.0, "Walking_B", 0.7)
+	_walk(Vector3(1.45, 0, 0.25), 2.0, "Walking_D_Skeletons", 0.7)
 
 func _act_jump() -> void:
 	_get_rival(Vector3(1.5, 8.0, 0.0), Vector3(0.45, 0, 1))
@@ -183,7 +183,7 @@ func _act_jump() -> void:
 	tw.tween_property(_rival, "position:y", 0.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		_rival.squash(1.5)
-		_rival.loop("Idle_B")
+		_rival.loop("Idle")
 		_rival.once("Taunt", 1.5)
 		Fx.dust(get_parent(), _rival.global_position, UiKit.CREAM, 12, 0.4))
 
@@ -192,7 +192,7 @@ func _act_flee() -> void:
 	_take_away()
 	if _rival == null:
 		_get_rival(Vector3(1.5, 0, 0.2), Vector3.RIGHT)
-	_rival.once("Hit_A", 0.4)
+	_rival.once("Hit_B", 0.4)
 	_rival.squash(-1.0)
 	await get_tree().create_timer(0.55, true, false, true).timeout
 	if is_instance_valid(_rival) and is_inside_tree():
@@ -206,7 +206,7 @@ func _act_rumble() -> void:
 		get_tree().create_timer(i * 0.3, true, false, true).timeout.connect(func(): if is_inside_tree(): Fx.dust(get_parent(), at, UiKit.CREAM, 8, 0.4))
 	if _rival:
 		_look(Vector3(-0.8, 0, -1), 0.2)
-		_rival.once("Hit_A", 0.6)
+		_rival.once("Hit_B", 0.6)
 
 func _take_away() -> void:
 	if _shade or _under == null:
@@ -234,7 +234,7 @@ func _turn_later(way: Vector3) -> void:
 func _act_back() -> void:
 	if _rival == null:
 		_get_rival(Vector3(2.4, 0, 0.4), Vector3(0, 0, 1))
-	_rival.loop("Idle_B")
+	_rival.loop("Idle")
 	await get_tree().create_timer(1.1, true, false, true).timeout
 	if is_instance_valid(_rival) and is_inside_tree():
 		_look(Vector3(0.25, 0, -1), 0.35)

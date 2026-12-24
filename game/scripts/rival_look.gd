@@ -27,7 +27,7 @@ static func toy() -> CharacterVisual:
 	var out := CharacterVisual.new()
 	out.setup("res://assets/enemies/Skeleton_Minion.glb", [], StoryProps.BRASS)
 	out.set_meta("look", RivalLook.new(out))
-	out.loop("Idle_B")
+	out.loop("Idle")
 	return out
 
 func _init(on: CharacterVisual) -> void:

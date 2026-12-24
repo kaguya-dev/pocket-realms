@@ -57,6 +57,9 @@ static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void
 				points.append([12.0 + sin(TAU * i / 10.0) * r, 12.5 - cos(TAU * i / 10.0) * r])
 			shape.call(points)
 		"crown": shape.call([[2, 6], [7.5, 11], [12, 3], [16.5, 11], [22, 6], [20, 20], [4, 20]])
+		"book":
+			shape.call([[2, 5], [10.6, 7], [10.6, 21], [2, 19]])
+			shape.call([[22, 5], [13.4, 7], [13.4, 21], [22, 19]])
 		"hat":
 			shape.call([[7, 4], [17, 4], [18, 16], [6, 16]])
 			line.call([[3, 18], [21, 18]], 4.5)

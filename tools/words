@@ -22,6 +22,19 @@ for f in ["items", "abilities", "consumables", "classes", "enemies", "bosses", "
                 else: walk(v)
         elif isinstance(o, list): [walk(v) for v in o]
     walk(json.load(open(f"data/{f}.json")))
+def said(o):
+    """The story: every line, title and card, but not the names of functions and files."""
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k == "lines":
+                for l in v:
+                    if missing(l[1]): print("data/story.json:", l[1])
+            elif k in ("title", "piece") and isinstance(v, str):
+                if missing(v): print("data/story.json:", v)
+            elif k not in ("about", "world"): said(v)
+    elif isinstance(o, list): [said(v) for v in o]
+    elif isinstance(o, str) and missing(o): print("data/story.json:", o)
+said(json.load(open("data/story.json")))
 looks = json.load(open("data/looks.json"))
 for group in ("parts", "colors"):
     for options in looks[group].values():

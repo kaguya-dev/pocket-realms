@@ -1,4 +1,4 @@
-extends Node
+extends Node3D
 ## Development only: pictures of the story.
 ##   tools/peek res://dev/story_peek.tscn -- --autopilot=none --port=43050 --dir=/abs --only=look,opening [--pt] [--short]
 ## Parts: look props book opening cliffhanger lobby <page id of story.gd> tricks duel. SIZE=... as always.
@@ -62,14 +62,14 @@ func _look() -> void:
 	await shot("look_turn")
 	for i in 5:
 		toys[i].rotation.y = 0.5
-		toys[i].loop(["Running_A", "Walking_B", "Taunt", "Sit_Floor_Idle", "Cheer"][i])
+		toys[i].loop(["Running_A", "Walking_D_Skeletons", "Taunt", "Sit_Floor_Idle", "Cheer"][i])
 	toys[0].get_meta("look").snip(9)
 	await wait(0.35)
 	await shot("look_moves")
 	cam.position = Vector3(0.9, 2.1, 5.0)
 	cam.look_at(Vector3(0, 1.3, 0))
 	toys[2].rotation.y = 0.15
-	toys[2].loop("Idle_B")
+	toys[2].loop("Idle")
 	for i in [1, 3]: toys[i].visible = false
 	await wait(0.4)
 	await shot("look_face")

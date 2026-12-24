@@ -361,7 +361,8 @@ func _process(delta: float) -> void:
 	if me:
 		_show_me(me)
 	var state: Dictionary = world.mission.state
-	_boss.show_boss(world.enemies.get(int(state.get("boss", -1))))
+	var foe_id := int(state.get("boss", -1)) if int(state.get("boss", -1)) != -1 else int(state.get("rival", {}).get("duel", -1))
+	_boss.show_boss(world.enemies.get(foe_id))
 	_goal.lowered = 84.0 if _boss.active or _narrow else 0.0
 	_goal.under_boss = _boss.active
 	_goal.show_state(state, int(state.get("boss", -1)) != -1)

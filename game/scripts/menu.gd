@@ -45,18 +45,33 @@ func _ready() -> void:
 	_build_ui()
 	Net.games_changed.connect(_show_games)
 	Net.join_failed.connect(func(reason): _set_status(reason, true))
-	Iris.open_on(self, Warmup.photos.bind(get_tree()))
+	Iris.open_on(self, _prepare)
 	Net.start_search()
 	_show_games()
 	_refresh_hero()
-	if not Profile.has_character() or Profile.needs_class():
-		open_shelf.call_deferred()
+	if not Story.opening_due():
+		_ask_for_toy.call_deferred()
 	if Net.last_message != "":
 		_set_status(Net.last_message, true)
 		Net.last_message = ""
 
 func _exit_tree() -> void:
 	Net.stop_search()
+
+## Behind the closed iris. The very first time it opens on the story.
+func _prepare() -> void:
+	await Warmup.photos(get_tree())
+	if Story.opening_due():
+		_open_story()
+
+func _open_story() -> void:
+	await StoryScenes.tell(self, "opening", [_globe, _sky, _hero_spot, _page])
+	if is_inside_tree():
+		_ask_for_toy()
+
+func _ask_for_toy() -> void:
+	if not Profile.has_character() or Profile.needs_class():
+		open_shelf()
 
 func _process(delta: float) -> void:
 	_time += delta

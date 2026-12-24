@@ -358,7 +358,7 @@ func _act_globes() -> void:
 	_thief.position = SHELF + Vector3(7.6, 0, -1.9)
 	_thief.rotation.y = -PI / 2
 	_thief.scale = Vector3.ONE * 1.15
-	_thief.loop("Walking_B")
+	_thief.loop("Walking_D_Skeletons")
 	_thief.waddle = 0.6
 	_tween().tween_property(_thief, "position:x", SHELF.x - 2.0, 4.4).set_delay(0.8)
 
@@ -444,7 +444,7 @@ func _act_mask() -> void:
 	add_child(_thief)
 	_thief.position = WINDOW + Vector3(0.1, -1.96, 0.35)
 	_thief.rotation.y = PI + 0.25
-	_thief.loop("Idle_B")
+	_thief.loop("Idle")
 	var look: RivalLook = _thief.get_meta("look")
 	look.scissors.visible = false
 	look.mask.reparent(FoeLook.on_bone(_thief, "handslot.r"), false)
