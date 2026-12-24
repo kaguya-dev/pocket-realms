@@ -12,6 +12,7 @@ const SLIDE := 3.6        ## never further than this, or your own toy would sit 
 var target: Player
 var pull_back := 0.0      ## extra distance, for things too big for the normal view
 var _pulled := 0.0
+var _room := 0.0          ## see step_back()
 var _boss: Node3D         ## while it stands far up the screen, the picture slides down to show its face
 var _boss_tall := 0.0
 var _slide := 0.0
@@ -67,13 +68,22 @@ func forget_boss() -> void:
 	_boss = null
 	pull_back = 0.0
 
+## Makes room for a moment for something big behind the party.
+func step_back(extra: float, seconds: float) -> void:
+	var tw := create_tween()
+	tw.tween_property(self, "_room", extra, 0.6).set_trans(Tween.TRANS_SINE)
+	tw.tween_interval(maxf(seconds - 0.6, 0.0))
+	tw.tween_property(self, "_room", 0.0, 0.9).set_trans(Tween.TRANS_SINE)
+
 func shake(amount: float) -> void:
 	if Cinema.is_on():
-		Cinema.running.shake(amount)
-	_shake = maxf(_shake, amount)
+		Cinema.running.shake(amount * Settings.get_value("shake"))
+	_shake = maxf(_shake, amount * Settings.get_value("shake"))
+	if amount >= 0.12:
+		Rumble.buzz(amount * 1.8, 0.12 + amount * 0.4)
 
 func punch(amount: float) -> void:
-	_kick_speed += amount
+	_kick_speed += amount * Settings.get_value("shake")
 
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
@@ -91,7 +101,7 @@ func _process(delta: float) -> void:
 		pos.y = maxf(pos.y, -2.5)
 		_focus = _focus.lerp(pos + _lead, 1.0 - exp(-8.0 * delta))
 		var sideways := speed.dot(Vector3.RIGHT.rotated(Vector3.UP, YAW))
-		_roll = lerpf(_roll, -sideways * 0.0042, 1.0 - exp(-4.0 * delta))
+		_roll = lerpf(_roll, -sideways * 0.0042 * Settings.get_value("shake"), 1.0 - exp(-4.0 * delta))
 		RenderingServer.global_shader_parameter_set("hero_pos", target.global_position)
 	_pulled = lerpf(_pulled, pull_back, 1.0 - exp(-2.0 * delta))
 	_slide = lerpf(_slide, _slide_for_boss(), 1.0 - exp(-3.0 * delta))
@@ -115,10 +125,10 @@ func _slide_for_boss() -> float:
 
 func _place() -> void:
 	var idle_zoom := smoothstep(4.0, 9.0, _still) * 4.0
-	var distance := DISTANCE - _kick - idle_zoom + _intro * 48.0 + _pulled
+	var distance := DISTANCE - _kick - idle_zoom + _intro * 48.0 + _pulled + _room
 	fov = FOV
 	rotation = Vector3(PITCH - _intro * 0.35, YAW + _intro * 0.9, _roll)
-	position = _focus + Vector3.UP * 1.1 + basis.z * distance + basis.y * _slide
+	position = _focus + Vector3.UP * 1.1 + basis.z * distance + basis.y * (_slide + _room * 0.22)
 	_lens.dof_blur_far_distance = distance + 6.5
 	_lens.dof_blur_near_distance = maxf(distance - 6.0, 0.5)
 	if _shake > 0.0:

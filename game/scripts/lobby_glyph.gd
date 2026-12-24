@@ -57,6 +57,9 @@ static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void
 				points.append([12.0 + sin(TAU * i / 10.0) * r, 12.5 - cos(TAU * i / 10.0) * r])
 			shape.call(points)
 		"crown": shape.call([[2, 6], [7.5, 11], [12, 3], [16.5, 11], [22, 6], [20, 20], [4, 20]])
+		"book":
+			shape.call([[2, 5], [10.6, 7], [10.6, 21], [2, 19]])
+			shape.call([[22, 5], [13.4, 7], [13.4, 21], [22, 19]])
 		"hat":
 			shape.call([[7, 4], [17, 4], [18, 16], [6, 16]])
 			line.call([[3, 18], [21, 18]], 4.5)
@@ -94,6 +97,11 @@ static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void
 			dot.call(6.5, 18.5, 4.0)
 			dot.call(17.5, 16.5, 4.0)
 			line.call([[9.3, 18], [9.3, 5], [20.3, 3], [20.3, 16]], 2.8)
+		"bow":
+			on.draw_arc(at.call(5, 12), 12.0 * unit, -1.15, 1.15, 24, tint, 3.2 * unit, true)
+			line.call([[9.9, 1.2], [9.9, 22.8]], 1.8)
+			line.call([[3, 12], [20, 12]], 2.6)
+			shape.call([[23.5, 12], [17.5, 7.5], [17.5, 16.5]])
 		"heart":
 			dot.call(7, 8.5, 5.4)
 			dot.call(17, 8.5, 5.4)
@@ -124,6 +132,11 @@ static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void
 		"hammer":
 			line.call([[5, 21], [13, 10]], 4.0)
 			shape.call([[8, 5], [13, 1.5], [21.5, 8.5], [17, 13.5]])
+		"info":
+			dot.call(12, 12, 11.0)
+			var inside := UiKit.SAND if tint.v < 0.5 else UiKit.INK
+			dot.call(12, 6.8, 2.1, inside)
+			on.draw_line(at.call(12, 11), at.call(12, 18), inside, 3.6 * unit, true)
 		"key":
 			on.draw_arc(at.call(6.5, 8), 4.2 * unit, 0, TAU, 24, tint, 3.4 * unit, true)
 			on.draw_arc(at.call(17.5, 8), 4.2 * unit, 0, TAU, 24, tint, 3.4 * unit, true)

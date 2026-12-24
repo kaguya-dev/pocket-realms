@@ -1,11 +1,11 @@
 class_name LobbyClasses
 extends HBoxContainer
-## The five classes: names on the left, and what the chosen one is like on the right.
+## The six classes: names on the left, and what the chosen one is like on the right.
 
 signal chosen(cls: String)
 
-const SIGNS := {"guard": "shield", "brawler": "spring", "tinker": "bolt", "puppet": "mask", "maker": "note"}
-const WEAPONS := {"sword": "Swords and hatchets", "heavy": "Big two-handed weapons", "daggers": "Small, quick blades", "wand": "Wands and staves"}
+const SIGNS := {"guard": "shield", "brawler": "spring", "tinker": "bolt", "puppet": "mask", "maker": "note", "archer": "bow"}
+const WEAPONS := {"sword": "Swords and hatchets", "heavy": "Big two-handed weapons", "daggers": "Small, quick blades", "wand": "Wands and staves", "bow": "Bows of all kinds"}
 
 var cls := "guard"
 var _tabs := {}
@@ -131,7 +131,7 @@ func _perk_sheet() -> Control:
 	stack.add_child(_perk_text)
 	_later.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_later.alignment = BoxContainer.ALIGNMENT_END
-	_later.add_child(LobbyKit.title("Class paths to choose at level 10, 20 and 30", UiKit.BODY))
+	_later.add_child(LobbyKit.title("A class path to choose every ten levels", UiKit.BODY))
 	_later.add_child(_paths)
 	stack.add_child(_later)
 	return sheet
@@ -165,7 +165,7 @@ func show_class(id: String) -> void:
 		if _paths.get_child_count() > 0:
 			_paths.add_child(LobbyKit.space())
 		for path in step:
-			var icon := IconView.new("path", path, 56)
+			var icon := IconView.new("path", path, 38)
 			icon.tooltip_text = step[path].name
 			icon.mouse_filter = Control.MOUSE_FILTER_PASS
 			_paths.add_child(icon)

@@ -5,6 +5,9 @@ extends EditorScenePostImport
 ## Started using a new animation? Import the models again (delete game/.godot/imported/Skeleton_*,
 ## then tools/run --headless --import). rules_check tells when one is missing.
 
+## Only toys that players dress up do these; they have a skeleton file of their own.
+const HEROES_ONLY := ["1H_Melee_Attack_Stab", "1H_Ranged_Shoot", "2H_Ranged_Aiming", "2H_Ranged_Shoot"]
+
 func _post_import(scene: Node) -> Object:
 	var mentioned := mentions()
 	var left_out := PackedStringArray()
@@ -26,4 +29,6 @@ static func mentions() -> Dictionary:
 			if file.get_extension() in ["gd", "json"]:
 				for found in quoted.search_all(FileAccess.get_file_as_string(folder.path_join(file))):
 					out[found.get_string(1)] = true
+	for move in HEROES_ONLY:
+		out.erase(move)
 	return out

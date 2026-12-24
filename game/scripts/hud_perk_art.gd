@@ -489,6 +489,16 @@ func _draw_perk_mending() -> void:
 	_solid(PackedVector2Array([Vector2(-0.74, 0.12), Vector2(0.42, -0.86), Vector2(0.66, -0.78), Vector2(0.66, -0.56)]), STEEL)
 	_flat(Transform2D(-0.7, Vector2(0.5, -0.66)) * _oval(0, 0, 0.13, 0.05), INK)
 
+func _draw_perk_lucky_star() -> void:
+	for i in 4:      # a four-leaf clover with a star in its heart
+		var way := Vector2.from_angle(TAU * i / 4.0 + PI / 4.0)
+		_solid(_oval(way.x * 0.42, way.y * 0.42 - 0.12, 0.4), Color("6cc24a"), 0.07)
+	_stroke([Vector2(0.06, 0.2), Vector2(0.26, 0.9)], 0.13, Color("4c9a35"))
+	var star := PackedVector2Array()
+	for i in 10:
+		star.append(Vector2(0, -0.12) + Vector2.from_angle(TAU * i / 10.0 - PI / 2.0) * (0.42 if i % 2 == 0 else 0.19))
+	_solid(star, BRASS, 0.07)
+
 func _draw_perk_treasure_nose() -> void:
 	_stroke([Vector2(0.3, 0.34), Vector2(0.78, 0.82)], 0.22, WOOD)
 	_solid(_oval(-0.16, -0.14, 0.7), STEEL)

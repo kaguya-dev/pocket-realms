@@ -15,11 +15,11 @@ const GROUPS := [["face", "Face"], ["clothes", "Clothes"], ["extras", "Extras"],
 const PARTS := {
 	"face": [["hair", "Hair", "hair_color"], ["beard", "Beard", "hair_color"], ["eyes", "Eyes", ""], ["mood", "Mood", ""], ["skin", "Skin", "skin"]],
 	"clothes": [["hat", "Hat", "hat_color"], ["top", "Top", "top_color"], ["legs", "Legs", "legs_color"], ["boots_color", "Boots", "boots_color"], ["cape", "Cape", "cape_color"]],
-	"extras": [["face", "Face", "face_color"], ["neck", "Neck", "neck_color"], ["back", "Behind", "back_color"], ["horns", "Ears", "extra_color"], ["key", "Key", "key_color"]],
+	"extras": [["face", "Face", "face_color"], ["neck", "Neck", "neck_color"], ["back", "Behind", "back_color"], ["horns", "Ears", "extra_color"], ["key", "Key", "key_color"], ["pet", "Pet", ""]],
 	"body": [["height", "Height", ""], ["shape", "Shape", ""], ["head_size", "Head", ""]],
 }
 const FRAMES := {"hair": "head", "beard": "head", "eyes": "head", "mood": "head", "skin": "head", "hair_color": "head", "hat": "hat", "hat_color": "hat",
-	"face": "head", "horns": "hat", "neck": "head", "top": "body", "top_color": "body", "legs": "legs", "legs_color": "legs", "boots_color": "legs", "face_color": "head", "neck_color": "head", "extra_color": "hat"}
+	"face": "head", "horns": "hat", "neck": "head", "top": "body", "top_color": "body", "legs": "legs", "legs_color": "legs", "boots_color": "legs", "face_color": "head", "neck_color": "head", "extra_color": "hat", "pet": "pet"}
 const BACKS := ["cape", "cape_color", "back", "back_color", "key", "key_color"]
 const SHELF := 6           ## pictures side by side
 const GROUP_FRAMES := {"face": "head", "clothes": "whole", "extras": "whole", "body": "whole"}

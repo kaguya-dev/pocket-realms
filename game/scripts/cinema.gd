@@ -85,7 +85,7 @@ func _ready() -> void:
 	_drawn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_drawn.draw.connect(_draw_bars)
 	add_child(_drawn)
-	for one: Array in [[_card, 64, UiKit.title_font(), Color("ffd257")], [_under, 26, UiKit.text_font(), UiKit.CREAM], [_line, 26, UiKit.text_font(), Color.WHITE], [_hint, 18, UiKit.text_font(), Color(1, 1, 1, 0.75)]]:
+	for one: Array in [[_card, 64, UiKit.title_font(), Color("ffd257")], [_under, 26, UiKit.text_font(), UiKit.CREAM], [_line, Settings.subtitle_size(26), UiKit.text_font(), Color.WHITE], [_hint, 18, UiKit.text_font(), Color(1, 1, 1, 0.75)]]:
 		var label: Label = one[0]
 		label.add_theme_font_size_override("font_size", one[1])
 		label.add_theme_font_override("font", one[2])
@@ -229,7 +229,8 @@ func _place_words() -> void:
 		_put(_card, Rect2(from, size.y * 0.5 - 170, half, 170))
 		_put(_under, Rect2(from, size.y * 0.5 + 8, half, 90))
 	_card.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if side == 0.0 else VERTICAL_ALIGNMENT_BOTTOM
-	_put(_line, Rect2(left, size.y - bar - 78, wide, 70))
+	var tall := Settings.subtitle_size(70)
+	_put(_line, Rect2(left, size.y - bar - 8 - tall, wide, tall))
 	_put(_hint, Rect2(size.x - 424, size.y - bar / 2.0 - 13, 400, 26))
 
 func _put(label: Label, spot: Rect2) -> void:

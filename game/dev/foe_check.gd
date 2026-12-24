@@ -227,9 +227,15 @@ func _leave_marks(delta: float) -> Vector3:
 	for far in range(0, 19):
 		for i in 24:
 			var spot := here + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 24) * far * 0.5
-			if spot.length() < RADIUS - 0.7 and marks.all(func(m): return not _covers(m, CENTER + spot)):
+			if spot.length() < RADIUS - 0.7 and marks.all(func(m): return not _covers(m, CENTER + spot)) and (far == 0 or _is_way_free(here, spot)):
 				return (spot - here).limit_length(RUN * delta)
 	return Vector3.ZERO
+
+## Nobody walks through a boss.
+func _is_way_free(from: Vector3, to: Vector3) -> bool:
+	return world.enemies.values().all(func(foe):
+		var at: Vector3 = (foe.global_position - CENTER) * Vector3(1, 0, 1)
+		return foe.body_radius < 1.0 or Geometry3D.get_closest_point_to_segment(at, from, to).distance_to(at) > minf(foe.body_radius + 0.55, at.distance_to(from) + 0.05))
 
 func _covers(mark: FoeMark, at: Vector3) -> bool:
 	var local: Vector3 = mark.global_transform.affine_inverse() * at * Vector3(1, 0, 1)

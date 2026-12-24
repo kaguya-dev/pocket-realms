@@ -72,7 +72,7 @@ func _pulses(kind: Dictionary, a: int, b: int, pos: Vector3, might: float) -> vo
 		match kind.does:
 			"blast":
 				world.host_blast(pos, kind.radius, kind.damage * might, owner, 10.0 if i == int(kind.times) - 1 else 3.0)
-				Net.world_event.rpc("ult_ring", [pos, kind.radius, kind.color])
+				Net.world_event.rpc("ult_ring", [pos, kind.radius - 0.6 * (i % 2), world.sheets[owner]["class"]])
 			"pull":
 				world.ults.pull(pos, kind.radius)
 				world.host_blast(pos, kind.radius * 0.6, kind.damage * might, owner, 0.0)
@@ -85,14 +85,14 @@ func show_mix(recipe: String, a: int, b: int, pos: Vector3) -> void:
 	if not recipes().has(recipe):
 		return
 	var kind: Dictionary = recipes()[recipe]
-	var color := Color(kind.color)
+	var yours: bool = Net.my_id() in [a, b]
 	Sound.play("ult_ready", pos)
-	Fx.star(world, world.bent(pos) + Vector3.UP * 1.5, 7.0, color)
-	Fx.ring(world, pos, kind.radius, color)
-	Fx.pop_text(world, world.bent(pos) + Vector3.UP * 1.2, tr(kind.name) + "!", color.lightened(0.25), 118)
-	for i in 10:
-		Fx.puff(world, pos + LevelPlan.toward(i * 0.63) * 2.2 + Vector3.UP * randf_range(0.4, 2.0), color, 0.22)
-	world.camera.shake(0.18)
-	if Net.my_id() in [a, b]:
-		var friend: int = b if Net.my_id() == a else a
-		world.hud.toast(tr("%s with %s!") % [tr(kind.name), Net.players[friend].name if Net.players.has(friend) else "?"])
+	UltCut.say(world, kind.name, Color(kind.color), [a, b], yours)
+	# Two seams side by side, one in the colour of each.
+	for i in 2:
+		var who: int = [a, b][i]
+		if world.players.has(who):
+			FriendMark.ring(world, pos, kind.radius - 0.4 * i, world.players[who].cls, 1.4, 1.0 if yours else FriendMark.FRIEND)
+	Fx.dust(world, pos, UltProp.CREAM, 14 if yours else 7, 0.4)
+	if yours:
+		world.camera.shake(0.12)
