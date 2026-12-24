@@ -17,12 +17,12 @@ func _init(hops: Array, wait: float) -> void:
 func _ready() -> void:
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.mesh = HauntedKit.once("l_blob", _drop)
+	many.mesh = HauntedKit.once("lb_blob", _drop)
 	many.instance_count = _hops.size()
 	_drops.multimesh = many
 	_drops.material_override = BossPaper.clay()
 	_drops.custom_aabb = AABB(Vector3(-30, -5, -30), Vector3(60, 20, 60))
-	_drops.top_level = true
+	global_position = _hops[0][1]        # the box above lies around it
 	add_child(_drops)
 	_pose()
 
@@ -54,7 +54,7 @@ func _pose() -> void:
 		var stretch := 1.0 + 0.35 * sin(t * PI)
 		var turn := Basis(Vector3.UP, BossBits.yaw_of(to - from + Vector3(0, 0, 0.001)))
 		var at := from.lerp(to, t) + Vector3.UP * (size * 0.4 + sin(t * PI) * (3.0 + size))
-		_drops.multimesh.set_instance_transform(i, Transform3D(turn.scaled(Vector3.ONE * maxf(size, 0.01)) * Basis.from_scale(Vector3(1.0 / stretch, stretch, 1.0 / stretch)), at))
+		_drops.multimesh.set_instance_transform(i, Transform3D(turn.scaled(Vector3.ONE * maxf(size, 0.01)) * Basis.from_scale(Vector3(1.0 / stretch, stretch, 1.0 / stretch)), at - global_position))
 
 func clear() -> void:
 	queue_free()

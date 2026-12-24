@@ -38,7 +38,7 @@ func _come_in() -> void:
 	_deep_tween.kill()
 	_deep = -HIGH
 	visual.position.y = HIGH
-	var cord := HauntedKit.put(visual, HauntedKit.once("l_cord", func(): return HauntedKit.new().tube(0.035, 0.035, 16.0, BossPaper.DARK, Vector3(0, 8.0, 0)).mesh()), BossPaper.clay(), Vector3.UP * 2.7)
+	var cord := HauntedKit.put(visual, HauntedKit.once("lb_cord", func(): return HauntedKit.new().tube(0.035, 0.035, 16.0, BossPaper.DARK, Vector3(0, 8.0, 0)).mesh()), BossPaper.clay(), Vector3.UP * 2.7)
 	_parts.light(0.0)
 	_deep_tween = create_tween()
 	_deep_tween.tween_property(self, "_deep", -3.4, 1.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -58,6 +58,10 @@ func _flicker() -> void:
 	_parts.set_phase(_shown_phase)
 
 # --- Everyone --------------------------------------------------------------------------------
+
+## He is taller than the knight, so he goes down further, or his lamp would stick out of the heap.
+func _sink_to(depth: float, seconds: float, wait := 0.0, how := Tween.TRANS_QUAD, ease := Tween.EASE_IN) -> void:
+	super(depth * 1.4 if depth == BURIED else depth, seconds, wait, how, ease)
 
 func on_show(what: String, d: Array) -> void:
 	match what:

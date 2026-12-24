@@ -10,7 +10,7 @@ const WOOD := BossPaper.WALNUT
 ## Turns a lying book so that it stands and shows its spine to the front.
 static var STANDING := Basis(Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 1, 0)).get_euler()
 
-const UPRIGHT := -0.42
+const UPRIGHT := -0.3
 
 var _drawers: MeshInstance3D
 
@@ -43,8 +43,16 @@ func open(on: bool) -> void:
 
 # --- Shapes ----------------------------------------------------------------------------------
 
+## The spring between the lower and the upper half, or he would come apart whenever he stretches.
+static func spring(kit: HauntedKit, from: float, to: float, wide := 0.26) -> HauntedKit:
+	kit.tube(wide * 0.6, wide * 0.6, to - from, BossPaper.DARK, Vector3(0, (from + to) * 0.5, 0))
+	var many := roundi((to - from) / 0.11)
+	for i in many:
+		kit.ring(wide, 0.045, BRASS if i % 2 else BRASS.lightened(0.18), Vector3(0, lerpf(from, to, (i + 0.5) / many), 0))
+	return kit
+
 func _books() -> Mesh:
-	var kit := HauntedKit.new()
+	var kit := spring(HauntedKit.new(), 1.0, 1.85)
 	for i in 4:
 		var a := PI / 4.0 + i * PI / 2.0
 		kit.tube(0.13, 0.13, 0.1, HauntedKit.INK, Vector3(sin(a) * 0.72, 0.13, cos(a) * 0.62), Vector3(0, 0, PI / 2.0)).ball(0.09, BRASS, Vector3(sin(a) * 0.72, 0.26, cos(a) * 0.62))
@@ -154,7 +162,7 @@ func _ledger() -> Mesh:
 
 ## Who really runs the library: 0.9 m of bookworm with a ribbon.
 static func worm() -> Mesh:
-	return HauntedKit.once("l_worm", func():
+	return HauntedKit.once("lb_worm", func():
 		var kit := HauntedKit.new()
 		var green := Color("9cc85a")
 		for i in 5:

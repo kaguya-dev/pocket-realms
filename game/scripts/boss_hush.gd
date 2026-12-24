@@ -36,10 +36,10 @@ func covers(at: Vector3) -> bool: return not _done and not hides(global_position
 func _ready() -> void:
 	add_child(_marks)
 	rotation.y = _turn             # all four sides are alike, so the picture is made once
-	_show(HauntedKit.once("l_hush_floor", _floor), FoeMark.paint(), 0.06)
-	_show(HauntedKit.once("l_hush_heat", _hot), _heat, 0.08)
+	_show(HauntedKit.once("lb_hush_floor", _floor), FoeMark.paint(), 0.06)
+	_show(HauntedKit.once("lb_hush_heat", _hot), _heat, 0.08)
 	for i in SCREENS:
-		var book := HauntedKit.put(self, HauntedKit.once("l_screen", _screen), BossPaper.clay(), BossBits.toward(i * TAU / SCREENS) * STAND)
+		var book := HauntedKit.put(self, HauntedKit.once("lb_screen", _screen), BossPaper.clay(), BossBits.toward(i * TAU / SCREENS) * STAND)
 		book.rotation.y = i * TAU / SCREENS
 		book.scale = Vector3(1, 0.04, 1)
 		create_tween().tween_property(book, "scale", Vector3.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

@@ -13,8 +13,8 @@ func _init(wait: float) -> void:
 	_wait = maxf(wait, SEEN + 0.01)
 
 func _ready() -> void:
-	var stamp := HauntedKit.put(self, HauntedKit.once("l_stamp", _build), BossPaper.clay(), Vector3.UP * (HIGH + 3.0))
-	var print_ := HauntedKit.put(self, HauntedKit.once("l_stamped", _print), FoeMark.paint(), Vector3.UP * 0.06, false)
+	var stamp := HauntedKit.put(self, HauntedKit.once("lb_stamp", _build), BossPaper.clay(), Vector3.UP * (HIGH + 3.0))
+	var print_ := HauntedKit.put(self, HauntedKit.once("lb_stamped", _print), FoeMark.paint(), Vector3.UP * 0.06, false)
 	stamp.scale = Vector3.ONE * 0.05
 	print_.visible = false
 	var tw := create_tween()

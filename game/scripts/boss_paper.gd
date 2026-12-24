@@ -31,7 +31,7 @@ static func book(kit: HauntedKit, size: Vector3, color: Color, pos: Vector3, tur
 
 ## A heap of books and loose sheets, 1 m across at scale 1: somebody is underneath.
 static func heap() -> Mesh:
-	return HauntedKit.once("l_heap", func():
+	return HauntedKit.once("lb_heap", func():
 		var kit := HauntedKit.new()
 		for i in 8:
 			var a := i * TAU / 8.0
@@ -45,7 +45,7 @@ static func heap() -> Mesh:
 
 ## Clay for loose things. Shared, so nothing new is made in a fight.
 static func clay() -> ShaderMaterial:
-	return HauntedKit.once_mat("l_clay", DesertKit.clay.bind(0.05))
+	return HauntedKit.once_mat("lb_clay", DesertKit.clay.bind(0.05))
 
 ## A curl of paper that hangs over an edge, for skirts, cuffs and long receipts.
 static func strip(kit: HauntedKit, wide: float, long: float, color: Color, pos: Vector3, yaw := 0.0, folds := 5) -> HauntedKit:
@@ -67,7 +67,7 @@ static func feather(kit: HauntedKit, tall: float, color: Color, pos: Vector3, tu
 
 ## A thick standing letter, about 2.4 m high, that looks toward +Z.
 static func letter(sign: String) -> Mesh:
-	return HauntedKit.once("l_letter_" + sign, func():
+	return HauntedKit.once("lb_letter_" + sign, func():
 		var out := TextMesh.new()
 		out.font = UiKit.title_font()
 		out.text = sign
@@ -78,7 +78,7 @@ static func letter(sign: String) -> Mesh:
 		return out)
 
 static func letter_paint(i: int) -> ShaderMaterial:
-	return HauntedKit.once_mat("l_letter%d" % (i % 4), func():
+	return HauntedKit.once_mat("lb_letter%d" % (i % 4), func():
 		var mat := DesertKit.clay(0.0)
 		mat.next_pass = null
 		mat.set_shader_parameter("vertex_tint", false)
