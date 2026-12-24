@@ -38,6 +38,7 @@ func _ready() -> void:
 	else:
 		await _enter()
 		if case in ["all", "ults"]:
+			await _warm()
 			await _names()
 			await _ultimates()
 			await _gone_halfway()
@@ -114,9 +115,39 @@ func _clear() -> void:
 func _left() -> Array:
 	return w.find_children("*", "", true, false).filter(func(n): return not n.is_queued_for_deletion() and (n is UltProp or n is FriendMark or n is UltFx.Held or n is UltMaker.Pennant or n is UltCut))
 
+# --- Ready before the fight -------------------------------------------------------------------------
+
+func _warm() -> void:
+	for i in 3:
+		for id in w.players: w.players[id].ult_id = GameData.classes()[w.players[id].cls].ultimates.keys()[i]
+		var stage := Node3D.new()
+		w.add_child(stage)
+		UltFx.warm(w, stage)
+		await get_tree().process_frame
+		stage.queue_free()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var left := _left().filter(func(n): return n is UltProp)
+		ok(left.is_empty(), "warming up leaves nothing behind")
+	for id in w.players:
+		ok(w.players[id].visual.visible and w.players[id].visual.position.y == 0.0, "player %d stands as before" % id)
+	# With everything built, starting one must not cost a visible hitch.
+	for by in [1, 2, 3, 4, 5]:
+		for id: String in GameData.classes()[CLASSES[by - 1]].ultimates:
+			var start := Time.get_ticks_usec()
+			UltFx.show(w, w.players[by], id, _home(), Vector3(4, 0, 0))
+			var took := (Time.get_ticks_usec() - start) / 1000.0
+			ok(took < 25.0, "%s starts in %.1f ms" % [id, took])
+	var began := Time.get_ticks_usec()
+	FinisherFx.stage(w, w.players.keys().map(func(id): return [id, w.players[id].cls]), _home())
+	ok(Time.get_ticks_usec() - began < 25000, "the giant starts in %.1f ms" % ((Time.get_ticks_usec() - began) / 1000.0))
+	for n in _left(): n.queue_free()
+	await wait(0.3)
+
 # --- Names ---------------------------------------------------------------------------------------
 
 func _names() -> void:
+	await wait(1.5)      # frames are uneven right after the warm-up, and names that wait too long are dropped
 	for i in range(2, 6): UltCut.play(w, i, CLASSES[i - 1])
 	UltCut.play(w, 1, "guard")
 	var most := 0

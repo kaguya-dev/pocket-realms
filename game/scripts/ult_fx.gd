@@ -11,6 +11,43 @@ static func show(world: Node, player: Player, id: String, pos: Vector3, aim: Vec
 		"puppet": UltPuppet.show(id, world, player, pos)
 		"maker": UltMaker.show(id, world, player, pos)
 
+## Builds what this party's ultimates need while the iris is still closed; sculpting takes long enough to
+## be noticed in a fight. See Warmup.
+static func warm(world: Node, stage: Node3D) -> void:
+	var at := stage.global_position
+	FriendMark.ring(stage, at, 2.0, "guard", 1.0)
+	for player: Player in world.players.values():
+		for prop: UltProp in _props(player.ult_id):
+			_rest(prop, world, player, at, stage)
+	if world.players.size() > 1:
+		var giant := FinisherFx.new()
+		giant.who = world.players.values().map(func(p): return [p.id, p.cls])
+		_rest(giant, world, world.players.values()[0], at, stage)
+
+static func _rest(prop: UltProp, world: Node, player: Player, at: Vector3, stage: Node3D) -> void:
+	prop.process_mode = Node.PROCESS_MODE_DISABLED
+	UltProp.put(prop, world, player, player.cls, at, 1.0)
+	stage.tree_exiting.connect(prop.queue_free)
+
+static func _props(id: String) -> Array:
+	match id:
+		"guard": return [UltGuard.Castle.new()]
+		"guard_parade": return [UltGuard.Parade.new()]
+		"guard_magnet": return [UltGuard.Magnet.new()]
+		"brawler": return [UltBrawler.Slinky.new()]
+		"brawler_top": return [UltBrawler.Top.new()]
+		"brawler_punch": return [UltBrawler.Punch.new()]
+		"tinker": return [UltTinker.Battery.new()]
+		"tinker_train": return [UltTinker.Express.new()]
+		"tinker_coil": return [UltTinker.Tower.new()]
+		"puppet": return [UltPuppet.Paper.new()]
+		"puppet_curtain": return [UltPuppet.Curtain.new()]
+		"puppet_strings": return [UltPuppet.Handle.new()]
+		"maker": return [UltMaker.Concert.new()]
+		"maker_march": return [UltMaker.March.new()]
+		"maker_lullaby": return [UltMaker.Cradle.new()]
+	return []
+
 ## Something came down here: a seam as wide as it reaches, and a little dust.
 static func land(world: Node, id: int, pos: Vector3, radius: float) -> void:
 	if not world.players.has(id):

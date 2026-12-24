@@ -8,7 +8,7 @@ const LONG := 0.95
 const HUSH := 0.12           ## how slow the world gets meanwhile
 const SHOT := Vector2i(720, 300)
 const PLACE := 0.27          ## of the screen's height
-const STALE := 3500          ## ms; a name that waited longer says nothing any more
+const STALE := 3.5           ## seconds; a name that waited longer says nothing any more
 
 static var _faces := {}      ## loadout hash -> its photo, or null while it is being taken
 static var _line: Array[UltCut] = []      ## who waits
@@ -21,7 +21,8 @@ var _yours := true
 var _time := 0.0             ## real seconds, whatever the speed of the game
 var _long := LONG
 var _slow := false
-var _came := 0
+var _came := 0.0             ## on the clock of its world
+var _world: Node
 
 ## The name of somebody's ultimate.
 static func play(world: Node, id: int, ult: String) -> void:
@@ -37,7 +38,8 @@ static func say(world: Node, words: String, color: Color, who: Array, yours: boo
 	cut._yours = yours
 	cut._slow = slow
 	cut._long = LONG if slow else 0.8 if yours else 0.7
-	cut._came = Time.get_ticks_msec()
+	cut._world = world
+	cut._came = world.now()
 	cut.visible = false
 	world.hud.root.add_child(cut)
 	if yours:
@@ -56,7 +58,7 @@ static func _next() -> void:
 	_shown = null
 	while _shown == null and not _line.is_empty():
 		var cut: UltCut = _line.pop_front()
-		if Time.get_ticks_msec() - cut._came > STALE and not cut._yours:
+		if not cut._yours and (not is_instance_valid(cut._world) or cut._world.now() - cut._came > STALE):
 			cut.queue_free()
 			continue
 		_shown = cut
@@ -124,7 +126,8 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 5
-	set_process(false)
+
+func _ready() -> void: set_process(false)      # its clock starts when it is shown
 
 func _begin() -> void:
 	visible = true
