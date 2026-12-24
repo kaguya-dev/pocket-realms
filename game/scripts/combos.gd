@@ -87,6 +87,7 @@ func show_mix(recipe: String, a: int, b: int, pos: Vector3) -> void:
 	var kind: Dictionary = recipes()[recipe]
 	var yours: bool = Net.my_id() in [a, b]
 	Sound.play("ult_ready", pos)
+	for who in [a, b]: world.ults.calm(who, 2.5)      # the old bursts would bury the seams
 	UltCut.say(world, kind.name, Color(kind.color), [a, b], yours)
 	# Two seams side by side, one in the colour of each.
 	for i in 2:

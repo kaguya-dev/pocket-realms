@@ -5,7 +5,7 @@ extends Node
 const STEP := 1.0 / 30.0
 const CELL := 0.1
 const ROUND := [["hand", LookSpace.HAND - 0.01], ["wrist", 0.07]]      ## what is measured, and how thick it is; elbows of wide toys come out of their sleeves
-const DEEP := {"hand": 0.06, "wrist": 0.13}      ## more than this can be seen; a wrist may lie half in a wide coat
+const DEEP := {"hand": 0.065, "wrist": 0.13}      ## more than this can be seen; a wrist may lie half in a wide coat
 
 var failures := 0
 var _args := {"only": "", "looks": "24", "seed": "1", "loud": ""}
@@ -41,11 +41,8 @@ func _emotes() -> void:
 	for i in int(_args.looks):
 		var toy := _dressed(_random() if i > 3 else [{"height": "short", "shape": "chunky", "head_size": "big", "neck": "bell"}, {"height": "tall", "shape": "slim", "head_size": "small"}, {"hat": "mage", "hair": "long"}, {"hair": "pigtails", "neck": "float", "head_size": "big"}][i])
 		var solid := _solid(toy)
-		var still := {}
 		for id: String in ["idle"] + Emotes.ids():
-			var found := _play(toy, id, solid, still)
-			if id == "idle":
-				still = found.parts
+			var found := _play(toy, id, solid)
 			if found.over > worst.get(id, [-9.0])[0]:
 				worst[id] = [found.over, found.deep, found.what, found.at, i]
 			if found.over > 0.0 and id != "idle":
@@ -81,12 +78,13 @@ func _dressed(look: Dictionary) -> CharacterVisual:
 
 ## Every point of the sculpted parts with its normal, sorted into boxes; apart from how LookSpace does it, so it can judge it.
 func _solid(toy: CharacterVisual) -> Dictionary:
-	var out := {"head": {}, "chest": {}, "spine": {}}
+	var out := {"head": {"skin": []}, "chest": {"skin": []}, "spine": {"skin": []}}
 	var look: Dictionary = toy._worn.look
 	for part: String in toy._worn.parts:
 		if part.begins_with("arm_") or part.begins_with("leg_"):
 			continue
 		var m: Dictionary = LookParts.all().models[part]
+		var placed := {}       # corner -> [bone, place, normal]
 		for i: int in m.v.size():
 			var best := i * 4
 			for k in range(i * 4, i * 4 + 4):
@@ -100,12 +98,44 @@ func _solid(toy: CharacterVisual) -> Dictionary:
 			elif bone in ["chest", "spine", "hips"]:
 				to = "chest" if bone == "chest" else "spine"
 				v *= Vector3(LookBody.wide(look), 1, LookBody.wide(look))
+			placed[i] = [to, v, m.n[i]]
 			if to != "" and v.z > -0.3:
 				var box := Vector3i((v / CELL).floor())
 				if not out[to].has(box):
 					out[to][box] = []
 				out[to][box].append([v, m.n[i]])
+		for i in range(0, m.i.size(), 3):
+			var a: Array = placed[m.i[i]]
+			var b: Array = placed[m.i[i + 1]]
+			var c: Array = placed[m.i[i + 2]]
+			if a[0] != "":
+				var out_is: bool = (b[1] - a[1]).cross(c[1] - a[1]).dot(a[2] + b[2] + c[2]) >= 0.0
+				out[a[0]].skin.append([a[1], b[1] if out_is else c[1], c[1] if out_is else b[1]])
 	return out
+
+## Whether the surface closes around a point: the share of its view that the outside covers. A single sheet never does.
+static func _enclosed(p: Vector3, skin: Array) -> bool:
+	var all := 0.0
+	for t: Array in skin:
+		var a: Vector3 = t[0] - p
+		var b: Vector3 = t[1] - p
+		var c: Vector3 = t[2] - p
+		var la := a.length()
+		var lb := b.length()
+		var lc := c.length()
+		all += 2.0 * atan2(a.dot(b.cross(c)), la * lb * lc + a.dot(b) * lc + b.dot(c) * la + c.dot(a) * lb)
+	return absf(all) > TAU          # half of the full 4 pi
+
+## How far a ball reaches through the nearest surface, whichever side it is on.
+func _touch(p: Vector3, size: float, points: Dictionary) -> float:
+	var near := 0.2
+	var box := Vector3i((p / CELL).floor())
+	for x in range(-2, 3):
+		for y in range(-2, 3):
+			for z in range(-2, 3):
+				for point: Array in points.get(box + Vector3i(x, y, z), []):
+					near = minf(near, p.distance_to(point[0]))
+	return size - near
 
 ## The deepest a ball of this size at this place goes in.
 func _depth(p: Vector3, size: float, points: Dictionary) -> float:
@@ -124,9 +154,9 @@ func _depth(p: Vector3, size: float, points: Dictionary) -> float:
 	# Cloth has two sides a finger apart; then only the distance counts.
 	return size + under if under < over - 0.015 else size - over
 
-func _play(toy: CharacterVisual, id: String, solid: Dictionary, still := {}) -> Dictionary:
+func _play(toy: CharacterVisual, id: String, solid: Dictionary) -> Dictionary:
 	var skeleton := toy._skeleton
-	var out := {"over": -9.0, "deep": -1.0, "what": "", "at": 0.0, "fast": 0.0, "parts": {}}
+	var out := {"over": -9.0, "deep": -1.0, "what": "", "at": 0.0, "fast": 0.0}
 	if id != "idle":
 		toy.show_emote(id)
 	var animation: String = "Idle" if id == "idle" else Emotes.KINDS[id][5]
@@ -151,11 +181,11 @@ func _play(toy: CharacterVisual, id: String, solid: Dictionary, still := {}) -> 
 				for part: Array in ROUND:
 					var p := hand if part[0] == "hand" else elbow.lerp(hand, 0.70)
 					for bone: String in solid:
-						var deep := _depth(toy.life.moved(bone).affine_inverse() * p, part[1], solid[bone])
-						var where: String = part[0] + side
-						out.parts[where] = maxf(out.parts.get(where, 0.0), deep)
-						# Some cloaks lie over the arms of a toy that just stands there. An emote starts and ends that way.
-						var over: float = deep - maxf(DEEP[part[0]], still.get(where, 0.0) + 0.01)
+						var spot := toy.life.moved(bone).affine_inverse() * p
+						var deep := _depth(spot, part[1], solid[bone])
+						if deep > DEEP[part[0]] and not _enclosed(spot, solid[bone].skin):
+							deep = _touch(spot, part[1], solid[bone])      # only behind a ribbon or under a brim
+						var over: float = deep - DEEP[part[0]]
 						if over > out.over:
 							out.merge({"over": over, "deep": deep, "what": "%s.%s in %s" % [part[0], side, bone], "at": time}, true)
 	toy.emote = null

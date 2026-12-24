@@ -11,7 +11,7 @@ const TIMES := [
 	[10.0, "79c3f0", "dff3f4", "fff1d6", 1.10, -46.0, "a6aeee", 0.85, 0.0, 0.0, 0.28],
 	[15.0, "8cc4ea", "f4ecd8", "ffeccb", 1.10, -46.0, "a3a6ec", 0.83, 0.0, 0.0, 0.28],
 	[17.0, "ff9fae", "ffe0b8", "ffd9a0", 1.05, -40.0, "9c93ea", 0.80, 0.0, 0.0, 0.30],
-	[19.0, "7d5cae", "ff9d86", "ffb27c", 0.78, -22.0, "8f86dc", 0.74, 0.7, 0.15, 0.38],
+	[19.0, "8d6fb8", "f6bfa4", "ffb88a", 0.78, -22.0, "8f86dc", 0.74, 0.7, 0.15, 0.38],
 	[21.0, "2b2f6e", "5a5aa6", "b3bcff", 0.44, -46.0, "777ad0", 0.67, 1.0, 0.9, 0.46],
 	[24.0, "1d2456", "46549c", "a9bcff", 0.42, -52.0, "7277cf", 0.66, 1.0, 1.0, 0.46]]
 const WINDOW := Vector3(-7.25, 4.8, -8.0)
@@ -85,7 +85,7 @@ func _process(delta: float) -> void:
 ## The middle of the fairy lights, to be pressed.
 func switch() -> Node3D:
 	var spot := Node3D.new()
-	spot.position = WINDOW + Vector3(0, 2.45, 0.6)
+	spot.position = WINDOW + Vector3(0, 1.65, 0.6)
 	add_child(spot)
 	return spot
 
@@ -188,7 +188,7 @@ func _lights() -> void:
 	var last := Vector3.INF
 	for i in 25:
 		var t := i / 24.0
-		var at := WINDOW + Vector3(lerpf(-3.9, 3.9, t), 2.75 - 0.42 * absf(sin(t * PI * 3.0)), 0.62)
+		var at := WINDOW + Vector3(lerpf(-3.9, 3.9, t), 1.95 - 0.42 * absf(sin(t * PI * 3.0)), 0.62)
 		if last != Vector3.INF:
 			var way := at - last
 			wire.at((at + last) / 2.0, Basis(Vector3.BACK, atan2(way.y, way.x))).box(Vector3(way.length() + 0.02, 0.035, 0.035), Vector3.ZERO, Color("3b5a52"), 0.005).at(Vector3.ZERO)

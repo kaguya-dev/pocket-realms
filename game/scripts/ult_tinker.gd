@@ -14,7 +14,7 @@ static func show(id: String, world: Node, player: Player, pos: Vector3, aim: Vec
 			FriendMark.ring(world, pos + aim, 5.0, "tinker", 3.6, strength)
 		"tinker_train":
 			player.visual.once("Cheer", 1.0)
-			UltProp.put(Express.new(), world, player, "tinker", pos + aim, 3.1, atan2(ahead.x, ahead.z))
+			UltProp.put(Express.new(), world, player, "tinker", Ultimates.track(pos, ahead), 3.1, atan2(ahead.x, ahead.z))
 		"tinker_coil":
 			player.visual.once("Use_Item", 0.8)
 			UltProp.put(Tower.new(), world, player, "tinker", pos + aim.limit_length(8.0), 9.7)
@@ -66,9 +66,9 @@ static func _figure(kind: int, paint: int) -> Mesh:
 	return st.commit()
 
 static func _dot(st: SurfaceTool, at: Vector2, r: float, color: Color, z: float) -> void:
-	for i in 8:
+	for i in 14:
 		st.set_color(color)
-		for p: Vector2 in [at, at + Vector2.from_angle(TAU * i / 8.0) * r, at + Vector2.from_angle(TAU * (i + 1) / 8.0) * r]:
+		for p: Vector2 in [at, at + Vector2.from_angle(TAU * i / 14.0) * r, at + Vector2.from_angle(TAU * (i + 1) / 14.0) * r]:
 			st.add_vertex(Vector3(p.x, p.y, z))
 
 static func _stroke(st: SurfaceTool, a: Vector2, b: Vector2, half: float, color: Color, z: float) -> void:
@@ -88,9 +88,9 @@ static func arc(world: Node, from: Vector3, to: Vector3) -> void:
 		var edge := 0.0 if i == 0 or i == turns else 1.0
 		spots.append(from.lerp(to, float(i) / turns) + side * (0.42 if i % 2 else -0.42) * randf_range(0.5, 1.2) * edge)
 	for layer in 2:
-		var half := 0.17 if layer == 0 else 0.085
+		var half := 0.21 if layer == 0 else 0.11
 		var lift: Vector3 = world.camera.global_basis.z * 0.05 * layer
-		st.set_color(Fx.INK if layer == 0 else Color("fffbd0"))
+		st.set_color(Fx.INK if layer == 0 else Color("fff27a"))
 		for i in turns:
 			var a := spots[i] + lift
 			var b := spots[i + 1] + lift
@@ -103,11 +103,11 @@ static func arc(world: Node, from: Vector3, to: Vector3) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	world.add_child(node)
 	var tw := node.create_tween()
-	tw.tween_interval(0.07)
+	tw.tween_interval(0.1)
 	tw.tween_property(node, "visible", false, 0.0)
 	tw.tween_interval(0.04)
 	tw.tween_property(node, "visible", true, 0.0)
-	tw.tween_interval(0.07)
+	tw.tween_interval(0.09)
 	tw.tween_callback(node.queue_free)
 
 ## The little rocket itself, nose down, as Shot shows it.
@@ -154,7 +154,7 @@ class Battery extends UltProp:
 				Fx.puff(world, _rockets[i].global_position + Vector3.DOWN * 0.6, CREAM, 0.13)
 		_crate.scale.y *= 1.0 - kicks * 0.14
 		if past(3.3, delta):
-			UltTinker.burst(world, goal + Vector3.UP * 2.6, 5.0 if yours else 3.0, 4)
+			UltTinker.burst(world, goal + Vector3.UP * 3.2, 3.9 if yours else 2.6, 4)
 			kick(10.0)
 
 ## The rails are laid sleeper by sleeper between two cardboard tunnels, the train runs from one into the
@@ -167,9 +167,11 @@ class Express extends UltProp:
 	var _rails: Array[Node3D] = []
 	var _hills: Array[Node3D] = []
 	var _cars: Array[Node3D] = []
+	var _tall := 1.0             # lower when the tunnel would stand between you and the camera
 	var _key: Node3D
 	var _smoke := 0.0
 	func build() -> void:
+		_tall = 0.66 if basis.z.dot(AWAY) < -0.5 else 1.0
 		for i in PIECES:
 			_rails.append(add("rails", _piece, Vector3(0, 0, -HALF + 1.0 + i * 2.0)))
 		for side: float in [-1.0, 1.0]:
@@ -233,7 +235,7 @@ class Express extends UltProp:
 			_rails[i].visible = down > 0.01
 		for i in 2:
 			var up := snap(0.05 + 0.15 * i, 0.35 + 0.15 * i) * (1.0 - fold * fold)
-			_hills[i].scale = Vector3(1.0, maxf(up, 0.001), 1.0)
+			_hills[i].scale = Vector3(1.0, maxf(up * _tall, 0.001), 1.0)
 		var front := -HALF + Ultimates.TRACK * (time - GO) / RUN
 		for i in 4:
 			var z := front - i * 2.6
@@ -275,6 +277,7 @@ class Tower extends UltProp:
 		for i in 3:
 			_floors.append(add(["tower", i], [_foot, _coil, _neck][i]))
 		_ball = add("tower ball", _globe)
+		_ball.material_override = LevelKit.tinted(false, 0.0, 0.55)
 		for i in LAMPS:
 			var lamp := MeshInstance3D.new()
 			lamp.mesh = Fx._once(["lamp", 0.13], func(): return Fx.ball(0.13, null))
@@ -292,7 +295,7 @@ class Tower extends UltProp:
 	static func _neck(kit: LevelKit) -> void:
 		kit.lathe([[0.3, 1.6, TIN], [0.22, 2.1, TIN], [0.62, 2.16, Color("fff27a")], [0.62, 2.28, NAVY], [0.0, 2.3, NAVY]], 14)
 	static func _globe(kit: LevelKit) -> void:
-		kit.ball(0.5, Vector3.ZERO, Color("fffbd0"), 14)
+		kit.ball(0.5, Vector3.ZERO, Color("fff27a"), 14)
 		kit.at(Vector3.ZERO, Basis(Vector3.RIGHT, 0.5)).lathe([[0.66, -0.05, TIN], [0.72, 0.0, TIN], [0.66, 0.05, TIN], [0.6, 0.0, TIN], [0.66, -0.05, TIN]], 16)
 	func act(delta: float) -> void:
 		var sag := part(LASTS, LASTS + 0.35)

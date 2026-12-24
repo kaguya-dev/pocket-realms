@@ -152,7 +152,7 @@ func _icons() -> void:
 	page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(page)
 	var kind: Dictionary = GameData.classes().archer
-	var all := [["class", "archer"]] + kind.ultimates.keys().map(func(i): return ["ultimate", i]) + kind.perks.keys().slice(0, 6).map(func(i): return ["perk", i])
+	var all: Array = [["class", "archer"]] + kind.ultimates.keys().map(func(i): return ["ultimate", i]) + kind.perks.keys().slice(0, 6).map(func(i): return ["perk", i])
 	for step in kind.specs.values(): all += step.keys().map(func(i): return ["path", i])
 	all += [["item", "band_ball"], ["item", "rubber_bow"], ["item", "hanger_bow"], ["item", "crayon_staff"], ["item", "crate_cleaver"]]
 	for i in all.size():

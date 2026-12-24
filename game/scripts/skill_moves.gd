@@ -17,6 +17,7 @@ func host_charge(id: int, on: bool) -> void:
 	if on == is_finite(s.charge_since):
 		return
 	s.charge_since = maxf(world.now(), s.next_attack) if on else INF
+	s.erase("charge_shots")
 	Net.world_event.rpc("charge", [id, on])
 
 func forget(id: int) -> void:
@@ -31,8 +32,10 @@ func host_move(id: int, step: int) -> Array:
 	var held: float = world.now() - s.charge_since if is_finite(s.charge_since) else 0.0
 	if step == Charge.SKILL or Charge.is_bow(kind):      # others may go on winding up between two blows
 		s.charge_since = INF
+	elif is_finite(s.charge_since):
+		s.charge_shots = true
 	if step == Charge.SKILL:
-		if held >= Charge.full(kind, haste) - SLACK:
+		if held >= Charge.full(kind, haste) * (2.0 if s.has("charge_shots") else 1.0) - SLACK:
 			return [step, Charge.skill(kind)]
 		step = 0
 	step = clampi(step, 0, moves.size() - 1)

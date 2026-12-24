@@ -13,7 +13,7 @@ const PARADE := 13.0         ## how far the soldiers march
 const TRACK := 26.0          ## how long the train's way is
 ## Seconds in which hits of an ultimate leave only small stars, so they don't bury what it looks like.
 const CALM := {"guard": 0.4, "guard_parade": 2.4, "guard_magnet": 1.4, "brawler": 3.0, "brawler_top": 6.2, "brawler_punch": 0.8, "tinker": 3.6,
-	"tinker_train": 2.2, "tinker_coil": 9.3, "puppet_curtain": 1.8, "puppet_strings": 0.5}
+	"tinker_train": 2.2, "tinker_coil": 9.3, "puppet_curtain": 1.8, "puppet_strings": 0.5, "archer": 2.0, "archer_pegs": 6.0}
 
 var world: Node
 var archer := ArcherUlts.new()
@@ -41,7 +41,7 @@ func host_use(id: int, pos: Vector3, aim: Vector3) -> void:
 		"brawler_top": _top(id, 17.0 * might)
 		"brawler_punch": _punch(id, pos, ahead, 170.0 * might)
 		"tinker": _fireworks(id, pos + aim, 42.0 * might)
-		"tinker_train": _sweep(id, pos + aim - ahead * TRACK * 0.5, ahead, TRACK, 1.3, 2.4, 115.0 * might, 18.0, 0.55)
+		"tinker_train": _sweep(id, track(pos, ahead) - ahead * TRACK * 0.5, ahead, TRACK, 1.3, 2.4, 115.0 * might, 18.0, 0.55)
 		"tinker_coil": _coil(id, pos + aim.limit_length(8.0), 27.0 * might)
 		"puppet": s.puppets_until = world.now() + 8.0
 		"puppet_curtain": _curtain(id, 120.0 * might)
@@ -53,6 +53,9 @@ func host_use(id: int, pos: Vector3, aim: Vector3) -> void:
 		"maker_lullaby": _lullaby(id, pos)
 		"archer", "archer_target", "archer_pegs": archer.use(id, s.ult_id, pos, aim, ahead, might)
 	world.combos.host_note(id, "guard" if s.ult_id == "guard" else world.own_type(id), pos, s.ult_id != "brawler_top", true)
+
+## The middle of the train's way. It begins just ahead of you, so it never runs over your own toy.
+static func track(pos: Vector3, ahead: Vector3) -> Vector3: return pos + ahead * (TRACK * 0.5 + 1.6)
 
 ## How strong this player's ultimates are.
 func might_of(id: int) -> float:

@@ -7,7 +7,7 @@ extends Control
 const LONG := 0.95
 const HUSH := 0.12           ## how slow the world gets meanwhile
 const SHOT := Vector2i(720, 300)
-const PLACE := 0.27          ## of the screen's height
+const PLACE := 0.24          ## of the screen's height
 const STALE := 3.5           ## seconds; a name that waited longer says nothing any more
 
 static var _faces := {}      ## loadout hash -> its photo, or null while it is being taken
@@ -160,7 +160,7 @@ func _draw() -> void:
 	var come := ease(clampf(_time / 0.16, 0.0, 1.0), 0.3)
 	var go := ease(clampf((_time - _long + 0.16) / 0.16, 0.0, 1.0), 3.0)
 	var ci := get_canvas_item()
-	var tall := size.y * (0.165 if _yours else 0.1)
+	var tall := size.y * (0.125 if _yours else 0.085)
 	var face_wide := tall * float(SHOT.x) / SHOT.y
 	var each := minf(face_wide * 0.5, size.x * 0.5 / _who.size())
 	var letters := int(tall * (0.42 if _yours else 0.46))
