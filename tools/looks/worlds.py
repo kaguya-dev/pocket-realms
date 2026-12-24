@@ -740,7 +740,7 @@ def page_cape(m):
     """Loose pages, laid like tiles on a roof. All from different stories."""
     v, t = hanging(lambda s: wide_cape(s) * 0.96, lambda u: 0 * u + 0.24, cols=30, rows=10)
     q, n, i = cloth(v, t)
-    m.add((q, n, i), "8a5a4a", bone=cape_weights, shade=np.interp(q[:, 1], [0.1, 1.2], [0.8, 1.0]), sway=in_wind)
+    m.add((q, n, i), "8a5a4a", "cape", cape_weights, shade=np.interp(q[:, 1], [0.1, 1.2], [0.62, 0.78]), sway=in_wind)
     dice = np.random.default_rng(7)
     rows = 5
     for r in range(rows - 1, -1, -1):
@@ -764,7 +764,7 @@ def page_cape(m):
                 for x in range(3):
                     c = y * 4 + x
                     tri += [(c, c + 1, c + 4), (c + 1, c + 5, c + 4)]
-            m.add(cloth(np.array(v), np.array(tri)), color, "cape" if color == PAPER else "fixed", cape_weights, line=0.6, shade=(0.90 * tone, 1.03 * tone), sway=in_wind)
+            m.add(cloth(np.array(v), np.array(tri)), color, "cape", cape_weights, line=0.6, shade=(0.90 * tone, 1.03 * tone), sway=in_wind)
             if dice.random() < 0.25:
                 continue                                       # nobody wrote anything here yet
             v, tri = [], []
