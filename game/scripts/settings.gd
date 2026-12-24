@@ -90,7 +90,7 @@ func _defaults() -> Dictionary:
 	var out := {"v": 1, "preset": _fitting_preset() if _keep else "high", "fps_limit": 60 if Handheld.is_phone() else 0, "vsync": true, "fullscreen": false, "show_fps": false, "pointer_size": "normal",
 		"music": 0.7, "sfx": 0.9, "world": GameData.WORLDS[0], "scenes": "full", "menu_sounds": 0.9, "surroundings": 0.9,
 		"shake": 1.0, "cam_sway": true, "cam_lead": 1.0, "cam_far": "normal", "cam_follow": "soft", "flashes": true, "numbers": "all", "name_tags": "calm", "subtitles": "normal", "patterns": false, "brightness": 1.0,
-		"attack_mode": "hold", "aim_help": "pad", "moves_by": "mouse", "crate_sell": "off", "crate_show": "on", "vibration": 0.7, "keys": KeyMap.clean({}), "learned": [], "news_seen": "", "language": "pt_BR" if _keep and OS.get_locale().begins_with("pt") else "en"}
+		"attack_mode": "hold", "aim_help": "pad", "moves_by": "mouse", "crate_sell": "off", "crate_show": "on", "vibration": 0.7, "keys": KeyMap.clean({}), "learned": [], "news_seen": "", "diary": bool(ProjectSettings.get_setting("application/config/playtest", false)), "language": "pt_BR" if _keep and OS.get_locale().begins_with("pt") else "en"}
 	out.merge(_preset(out.preset))
 	out.ui_size = "large" if Handheld.is_phone() else "normal"
 	return out
