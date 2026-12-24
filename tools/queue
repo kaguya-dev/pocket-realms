@@ -36,8 +36,11 @@ def write(t):
     os.rename(path + ".new", path)
 
 class Lock:
-    def __enter__(self): self.f = open(HOME + "/lock", "w"); fcntl.flock(self.f, fcntl.LOCK_EX)
-    def __exit__(self, *_): self.f.close()
+    f = None
+    def __enter__(self):
+        if Lock.f: Lock.f.close()       # stopped in the middle of taking it: it would wait for itself, and everybody for it
+        Lock.f = open(HOME + "/lock", "w"); fcntl.flock(Lock.f, fcntl.LOCK_EX)
+    def __exit__(self, *_): Lock.f.close(); Lock.f = None
 
 def show():
     with Lock(): all_ = tickets()

@@ -27,9 +27,9 @@ void vertex() {
 void fragment() {
 	if (see_through && !IN_SHADOW_PASS) {
 		vec3 hero = (VIEW_MATRIX * vec4(hero_pos + vec3(0.0, 1.0, 0.0), 1.0)).xyz;
-		if (VERTEX.z > hero.z + 1.2) {
+		if (VERTEX.z > hero.z + 0.6) {
 			float gap = length(VERTEX.xy * (hero.z / VERTEX.z) - hero.xy);
-			float keep = smoothstep(1.6, 3.4, gap);
+			float keep = smoothstep(2.3, 3.8, gap);
 			float dither = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
 			if (keep < dither) discard;
 		}

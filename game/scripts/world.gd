@@ -682,7 +682,8 @@ func _player_event(kind: String, player: Player, d: Array) -> void:
 				hud.hurt_flash()
 		"down":
 			Sound.play("down", player.global_position)
-			hud.toast(tr("%s needs winding up!") % Net.players[player.id].name)
+			if Net.players.size() > 1:
+				hud.toast(tr("%s needs winding up!") % Net.players[player.id].name)
 		"revive":
 			Sound.play("revive", player.global_position)
 			Fx.sparkle(self, player.global_position, Color("ffc53d"))
@@ -719,6 +720,8 @@ func _show_loot(pos: Vector3, drop: Dictionary) -> void:
 	for id in drop.consumables:
 		Pickup.launch(self, pos, "consumable", id, 0)
 	Profile.collect(drop)
+	for id in drop.consumables:
+		hud.explain(id)
 
 ## Ultra Gems fly to you like items do.
 func show_gems(many: int) -> void:

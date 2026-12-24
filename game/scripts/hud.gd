@@ -456,7 +456,7 @@ func _show_card(item: Dictionary) -> void:
 	UiKit.pop_in(card)
 	_leave(card, 4.0)
 
-func toast(text: String) -> void:
+func toast(text: String, stays := 3.5) -> void:
 	var tag := HudArt.panel(HudPlate.Kind.TAG, UiKit.GOLD, Vector2(12, 4))
 	tag.size_flags_horizontal = Control.SIZE_SHRINK_END
 	tag.add_child(UiKit.label(text, 18))
@@ -464,7 +464,17 @@ func toast(text: String) -> void:
 	if _toasts.get_child_count() > 4:
 		_toasts.get_child(0).queue_free()
 	UiKit.pop_in(tag)
-	_leave(tag, 3.5)
+	_leave(tag, stays)
+
+## What a thing on the belt is for, the first time you find one.
+func explain(id: String) -> void:
+	var known: Array = Settings.get_value("learned")
+	if "found_" + id in known:
+		return
+	Settings.set_value("learned", known + ["found_" + id])
+	var kind: Dictionary = GameData.consumables()[id]
+	var action := "belt_%d" % (GameData.BELT.find(id) + 1)
+	toast("%s%s: %s" % [tr(kind.name), "" if InputMode.is_touch() else " (%s)" % HudKeycap.label(action), tr(kind.text)], 7.0)
 
 func show_last_words(words: String, who: String) -> void:
 	if not _results:

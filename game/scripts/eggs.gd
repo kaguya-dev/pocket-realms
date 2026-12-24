@@ -267,7 +267,7 @@ func _walk_box(i: int, delta: float) -> void:
 		return
 	var island: Dictionary = mission.plan.islands[all[i].island]
 	var way: Vector3 = ((friend.pos - here) * Vector3(1, 0, 1)).normalized()
-	for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0]:
+	for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]:
 		var to := here + way.rotated(Vector3.UP, turn) * 1.8
 		var free := func(p: Vector3): return LevelPlan.depth(island, p - island.center) > 1.2 and LevelPlan.is_clear(island, p - island.center, 0.7)
 		if free.call(to) and free.call((to + here) / 2.0):

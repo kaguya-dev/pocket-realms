@@ -11,14 +11,12 @@ func on_show(what: String, d: Array) -> void:
 			visual.once("2H_Melee_Attack_Spin", d[2] + 0.1)
 			var thrown := BossAnchor.new(d[1], d[2], d[3], self)
 			FoeFx.add(world, id, thrown, global_position * Vector3(1, 0, 1), d[0])
-			var held := _parts.mallet
-			get_tree().create_timer(maxf(d[2] - BossAnchor.FLIGHT, 0.0)).timeout.connect(func():
-				if is_instance_valid(thrown) and is_instance_valid(held):
-					held.visible = false)
-			thrown.tree_exiting.connect(func():
-				if is_instance_valid(held):
-					held.visible = true)
+			get_tree().create_timer(maxf(d[2] - BossAnchor.FLIGHT, 0.0)).timeout.connect(_hold.bind(false))
+			thrown.tree_exiting.connect(_hold.bind(true))
 		_: super(what, d)
+
+## He may be gone before his anchor is; then nobody calls this any more.
+func _hold(on: bool) -> void: _parts.mallet.visible = on
 
 func _do_anchor() -> void:
 	_charges = 1 + int(phase > 0)

@@ -14,6 +14,7 @@ const POCKETS := 10                ## room one pocket adds
 const POCKET_PRICES := [250, 600, 1200, 2000]
 const GADGET_PRICES := [150, 400, 900]      ## per step; each makes the gadget 15% stronger
 const FUSE_PRICES := [60, 180, 500]         ## by the rarity of the two items
+const RAISE_PRICES := [14, 26, 45, 80]     ## per level, by rarity; higher levels cost more, see raise_price
 const PATH_PRICE := 300            ## times 1, 2 or 3: choosing another class path later
 const TRADES := 2                  ## per completed mission
 const SLOTS := ["weapon", "hat", "armor", "charm"]
@@ -477,7 +478,8 @@ func loadout() -> Dictionary:
 
 # --- Gold, items, experience ---------------------------------------------------------
 
-func xp_needed(level: int = data.level) -> int: return 120 + 110 * (level - 1)
+## Slow at the top: every level up there brings a gift, a path or a perk point worth waiting for.
+func xp_needed(level: int = data.level) -> int: return 120 + 110 * (level - 1) + 3 * (level - 1) * (level - 1)
 
 func begin_run() -> void:
 	run = {"gold": 0, "xp": 0, "gems": 0, "items": [], "consumables": {}, "level_before": data.level, "sold": [], "seen": false, "spent": 0, "opened": [], "feats": []}
@@ -597,6 +599,21 @@ func fuse(uid_a: String, uid_b: String) -> Dictionary:
 	data.bag.append(made)
 	save()
 	return made
+
+## What it costs to wind something up to your own level, or 0 if it is there already.
+func raise_price(item: Dictionary) -> int:
+	if item.is_empty() or int(item.level) >= data.level or is_promised(item.uid):
+		return 0
+	return roundi(RAISE_PRICES[item.rarity] * (data.level - int(item.level)) * (1.0 + 0.05 * data.level) / 5.0) * 5
+
+func raise(uid: String) -> bool:
+	var item := find(uid)
+	var price := raise_price(item)
+	if price == 0 or not _pay(price):
+		return false
+	Loot.raise(item, data.level)
+	save()
+	return true
 
 ## Something a friend may get: not worn, not kept, and never traded before.
 func can_trade(item: Dictionary) -> bool:

@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.6.0: a story, a new class, two new worlds and a map
+
+**New**
+- **The story begins.** Somebody took the Great Key apart, and Tic knows more than she says. An opening, a short scene before and after each world's boss, and a story book in the lobby to watch them again. Every scene can be skipped.
+- **A new class: the Elastic Archer.** Keeps a distance and shoots in rhythm, with bows, three ultimates and a perk tree of its own.
+- **Two new snow globes to unlock:**
+  - **Dicey Heights:** the biggest game table there is. Boss: Baron Boardom. Opens when you have beaten the bosses of the Frozen Music Box and the Sandbox Desert.
+  - **The Whispering Stacks:** a library where somebody keeps saying shhh. Opens when you have beaten Baron Boardom.
+- **A map of the worlds.** The party's toys walk from globe to globe across the workbench.
+- **A masked rival.** Snatchet is after the same things as you, and wants a duel.
+- **Every ultimate staged anew,** each with its own look, pose and camera. When everybody's is ready, press together for the Big Wind-Up.
+- **Hold attack for one big move,** a different one for each kind of weapon.
+- **Levels up to 50,** with class paths at 40 and 50 that change a rule, and gifts on the way.
+- **Boss films and a results stage.** Bosses get an entrance and a proper defeat, and the party gets a stage. Full, short or off in the settings.
+- **Toy pets** that follow you, fetch coins and have feelings.
+- **Small jokes hidden in every world,** at least three each, with a sticker album to fill.
+- **A collector's book** of the enemies, bosses and things you have met, and a trophy cabinet for every boss you beat.
+- **Photo mode** from the pause menu.
+- **World events:** a big breeze, a full moon, a power cut, a snowstorm, a sandstorm and more.
+- **Luck:** a perk and an item bonus. You find better things, more often for your class.
+- **Open five or ten mystery crates at once.** Ten cost as much as nine.
+- **Raise old gear to your level** for gold.
+- **New cosmetics,** some for every world.
+
+**Changed**
+- **Many more settings:** keys, camera, shaking, flashes, damage numbers, name tags, subtitles, brightness, volumes, aim help, patterns on warnings and vibration.
+- **Rarer items.** Enemies and small chests drop about half as many, and bosses leave one for sure.
+- **Gear above your level is weaker** until you grow into it, and more than three levels above you can't wear it yet.
+- **Enemies far above you teach less.** Experience counts up to five levels ahead of you.
+- **Leaps and dashes** can follow the keyboard instead of the mouse. It is in the settings.
+- **Emotes fit every toy.** No more hands inside heads.
+- **A new icon, an opening logo and a credits page.**
+
+**Fixed**
+- Clicks no longer stop working in missions after you find an item.
+- The shop's mirror page fits on low windows.
+
+**Good to know**
+- Everyone in a party needs 0.6.0. It can't play together with older versions.
+- Characters, items and coins from 0.5.0 carry over. A copy of the old save is kept beside it.
+- This is act one. The story goes on in later updates.
+
 ## 0.5.0: two worlds to unlock, Tic's shop and a lot more to do
 
 **New**
