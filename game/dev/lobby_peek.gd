@@ -162,10 +162,15 @@ func _actions(lobby: Node) -> void:
 	lobby.open_page("play")
 	await _wait(0.5)          # the page slides in
 	lobby._pages.play.first_focus().grab_focus()
-	for code in [KEY_UP, KEY_UP, KEY_UP, KEY_RIGHT]:
+	for code in [KEY_UP, KEY_UP, KEY_UP]:
 		await _key(code)
-	await _shot("focus_globe")
+	await _shot("focus_map")
 	await _key(KEY_ENTER)
+	await _wait(0.5)
+	await _key(KEY_RIGHT)
+	await _shot("map")
+	await _wait(1.6)
+	await _key(KEY_ESCAPE)
 	await _wait(0.12)
 	await _shot("twirl_1")
 	await _wait(0.2)
@@ -174,7 +179,7 @@ func _actions(lobby: Node) -> void:
 	await _shot("picked")
 	var focus := get_viewport().gui_get_focus_owner()
 	print("focus on ", focus, " world ", lobby.world_id)
-	_expect(lobby.world_id != "forest" and focus is LobbyGlobeButton and Net.mission.world == lobby.world_id, "arrow keys and enter pick a globe")
+	_expect(lobby.world_id != "forest" and not lobby.map.is_open and Net.mission.world == lobby.world_id, "arrow keys and enter pick a globe on the map")
 	var hard: int = lobby.difficulty
 	lobby._pages.play._harder.pressed.emit()
 	_expect(lobby.difficulty == mini(hard + 1, 4), "one step harder")
