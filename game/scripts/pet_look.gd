@@ -11,7 +11,7 @@ const LINE := 0.022
 const KINDS := {"beetle": "walk", "pincushion": "walk", "bobbin": "fly", "radio": "roll", "seal": "slide", "teapot": "walk",
 	"checker": "hop", "bookworm": "inch"}
 const KEYS := {"beetle": Vector3(0, 0.50, -0.06), "pincushion": Vector3(0, 0.30, -0.36), "bobbin": Vector3(0, 0.30, -0.24), "radio": Vector3(0, 0.62, -0.08),
-	"seal": Vector3(0, 0.36, -0.14), "teapot": Vector3(0, 0.36, -0.40), "checker": Vector3(0, 0.26, -0.37), "bookworm": Vector3(0, 0.66, -0.13)}
+	"seal": Vector3(0, 0.36, -0.14), "teapot": Vector3(0, 0.36, -0.40), "checker": Vector3(0, 0.26, -0.37), "bookworm": Vector3(0, 0.55, -0.13)}
 const UPRIGHT := ["beetle", "radio", "seal", "bookworm"]      ## the key stands on top instead of sticking out behind
 
 var kind := ""
@@ -364,15 +364,17 @@ func _checker_body(kit: LevelKit) -> void:
 	var rim := []
 	for i in 28:
 		rim.append(COUNTER.darkened(0.12) if i % 2 else COUNTER)      # milled edges, as on a real one
-	kit.lathe([[0.0, 0.05, COUNTER.darkened(0.2)], [0.27, 0.05, COUNTER.darkened(0.2)], [0.32, 0.075, rim], [0.32, 0.155, COUNTER], [0.29, 0.18, Color("d8546a")], [0.0, 0.18, Color("d8546a")]], 28)
-	kit.ball(0.21, Vector3(0, 0.12, 0.13), CREAM, 14, Vector3(1.05, 0.52, 1.0))
+	var belly := rim.duplicate()
+	for i: int in [-4, -3, -2, -1, 0, 1, 2, 3]:
+		belly[i] = CREAM
+	kit.lathe([[0.0, 0.05, COUNTER.darkened(0.2)], [0.27, 0.05, COUNTER.darkened(0.2)], [0.32, 0.075, belly], [0.32, 0.155, COUNTER], [0.29, 0.18, Color("d8546a")], [0.0, 0.18, Color("d8546a")]], 28)
 	# The upper one is tilted back a little: it is always about to say something.
 	kit.at(Vector3(0, 0.215, -0.02), Basis(Vector3.RIGHT, -0.13))
 	kit.lathe([[0.0, 0.0, Color("8f2f48")], [0.29, 0.0, COUNTER], [0.32, 0.025, rim], [0.32, 0.105, COUNTER.lightened(0.12)], [0.29, 0.13, COUNTER.lightened(0.12)], [0.235, 0.13, COUNTER.darkened(0.1)], [0.225, 0.112, COUNTER], [0.135, 0.112, COUNTER.darkened(0.1)], [0.125, 0.130, COUNTER.lightened(0.12)], [0.0, 0.132, COUNTER]], 28)
 	kit.at(Vector3.ZERO)
 	for side: float in [-1.0, 1.0]:
 		kit.ball(0.105, Vector3(side * 0.155, 0.405, 0.125), COUNTER, 14, Vector3(1.0, 1.0, 0.95))
-		kit.ball(0.036, Vector3(side * 0.215, 0.265, 0.245), Color("ff9ea8"), 8, Vector3(0.9, 0.7, 0.6))
+		kit.at(Vector3(sin(side * 0.72) * 0.312, 0.302, cos(0.72) * 0.312 - 0.02), Basis(Vector3.UP, side * 0.72)).ball(0.036, Vector3.ZERO, Color("ff9ea8"), 10, Vector3(1.2, 0.8, 0.35)).at(Vector3.ZERO)
 		kit.lathe([[0.0, 0.0, COUNTER], [0.085, 0.0, COUNTER], [0.075, 0.035, COUNTER], [0.05, 0.10, COUNTER], [0.0, 0.11, COUNTER]], 10, Vector3(side * 0.19, 0, 0.23))
 	_eyes(kit, 0.155, 0.42, 0.195, 0.082)
 
@@ -405,9 +407,7 @@ func _bookworm_body(kit: LevelKit) -> void:
 		kit.at(Vector3(x * 0.098, 0.415, 0.422), Basis(Vector3.UP, x * 0.26) * Basis(Vector3.RIGHT, PI / 2.0))
 		kit.lathe([[0.080, -0.013, BRASS], [0.100, -0.013, BRASS], [0.100, 0.013, BRASS.lightened(0.2)], [0.080, 0.013, BRASS], [0.080, -0.013, BRASS]], 16)
 	kit.at(Vector3.ZERO)
-	for i in 5:          # a small smile
-		var a := (i - 2) * 0.33
-		kit.ball(0.010, Vector3(sin(a) * 0.085, 0.300 - cos(a) * 0.02, 0.408 + cos(a) * 0.012), INKY, 5)
+	kit.ball(0.030, Vector3(0, 0.298, 0.412), Color("8f2f48"), 10, Vector3(1.3, 0.55, 0.5))      # a small open smile
 	# The open book: two covers like a roof, pages under them.
 	for x: float in [-1.0, 1.0]:
 		kit.at(Vector3(0, 0.455, -0.13), Basis(Vector3.BACK, -x * 0.62))

@@ -684,12 +684,10 @@ def book_hat(m):
     ridge, eave = np.array([0.0, 0.600]), np.array([0.660, 0.150])
     along = (eave - ridge) / np.linalg.norm(eave - ridge)
     out = np.array([-along[1], along[0]])
-    deep, slope_ = 0.475, np.degrees(np.arctan2(along[1], along[0]))
+    deep, slope_ = 0.520, np.degrees(np.arctan2(along[1], along[0]))
     # The pages follow the covers; seen from the front they are a gable full of fine lines.
-    gable = np.array([(0.0, 0.525), (0.615, 0.125), (0.555, -0.035), (-0.555, -0.035), (-0.615, 0.125)])[::-1]
-    pages = lambda p: np.maximum(polygon(gable, p[:, :2]), np.abs(p[:, 2]) - deep) - 0.012
-    v, n, i = mesh(carve(pages, grow(dome, 0.012)), (-0.66, -0.06, -0.52), (0.66, 0.58, 0.52), 0.050, 0.42)
-    on_head(m, (v, n, i), PAPER, shade=np.interp(v[:, 1], [0, 0.5], [0.90, 1.04]))
+    gable = np.array([(0.0, 0.525), (0.615, 0.125), (0.555, -0.060), (-0.555, -0.060), (-0.615, 0.125)])[::-1]
+    on_head(m, placed(slab(gable - [0, 0.2], deep + 0.010, 0.012), (0, 0.2, 0)), PAPER, shade=(0.90, 1.04))
     for z in (-1, 1):
         for s in (-1, 1):
             for k in range(1, 5):            # where the sheets lie on each other
@@ -802,7 +800,7 @@ def reading_glasses(m):
         m.add(tube([front(s * X - 0.060, low - 0.030, 0.056), front(s * X - 0.020, low + 0.020, 0.056)], [0.008, 0.008], 5), "ffffff", line=0, shine=1.2, shade=1.0)
         hinge = front(s * (X + 0.124), low + 0.040, 0.052)
         m.add(tube([hinge, (s * 0.440, low + 0.055, 0.27), (s * 0.488, Y - 0.005, 0.06), (s * 0.485, Y - 0.05, -0.03)], [0.016, 0.016], 6, 9), WINE, "worn", line=0.4)
-        chain = curve([(s * 0.462, low + 0.030, 0.21), (s * 0.505, 1.455, 0.235), (s * 0.500, 1.330, 0.180), (s * 0.440, 1.265, 0.055), (s * 0.375, 1.270, -0.11)], 15)
+        chain = curve([(s * 0.462, low + 0.030, 0.21), (s * 0.492, 1.455, 0.235), (s * 0.485, 1.330, 0.180), (s * 0.440, 1.265, 0.055), (s * 0.375, 1.270, -0.11)], 15)
         for k, p in enumerate(chain):
             big = k % 4 == 2
             m.add(lump(ball(p, 0.027 if big else 0.0165), p, 0.030 if big else 0.02, 0.018 if big else 0.014, 0.9), "4fc0b8" if big else GOLD, line=0.4, shine=0.8)
