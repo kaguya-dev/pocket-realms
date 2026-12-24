@@ -36,7 +36,10 @@ def write(t):
     os.rename(path + ".new", path)
 
 class Lock:
-    def __enter__(self): self.f = open(HOME + "/lock", "w"); fcntl.flock(self.f, fcntl.LOCK_EX)
+    def __enter__(self):
+        self.f = open(HOME + "/lock", "w")
+        try: fcntl.flock(self.f, fcntl.LOCK_EX)
+        except BaseException: self.f.close(); raise       # stopped right here: never keep the lock, everybody waits for it
     def __exit__(self, *_): self.f.close()
 
 def show():
@@ -79,6 +82,7 @@ try:
     child = subprocess.Popen((["timeout", "-k", "3", str(limit)] if limit else []) + args, env=env)
     code = child.wait()
 finally:
+    for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP): signal.signal(s, signal.SIG_IGN)
     with Lock():
         try: os.unlink(os.path.join(HOME, "%d.json" % me["pid"]))
         except OSError: pass
