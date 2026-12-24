@@ -18,6 +18,7 @@ var _edges := PackedFloat32Array()
 var _panels := false       ## ground.style "panels": smooth plates with seams and lit circuit lines
 var _ripples := false      ## ground.style "sand": the wind has drawn waves in it
 var _board := false        ## ground.style "board": squares in two tones inside a painted frame
+var _books := false        ## ground.style "books": the cover of the topmost of a stack of giant books
 
 func _init(the_island: Dictionary, the_seed: int) -> void:
 	island = the_island
@@ -27,6 +28,7 @@ func _init(the_island: Dictionary, the_seed: int) -> void:
 	_panels = island.ground.get("style", "") == "panels"
 	_ripples = island.ground.get("style", "") == "sand"
 	_board = island.ground.get("style", "") == "board"
+	_books = island.ground.get("style", "") == "books"
 
 func compute() -> void:
 	for i in 361:
@@ -86,6 +88,19 @@ func _build_mesh() -> void:
 			var a1 := TAU * (s + 1) / seg
 			_quad(_rim(a0, float(r) / rings), _rim(a1, float(r) / rings), _rim(a0, float(r + 1) / rings), _rim(a1, float(r + 1) / rings),
 				Vector3.UP, grass, 0.0 if _panels else 0.03, true)
+	if _books:
+		_build_stack(seg)
+	else:
+		_build_sides(seg)
+	# Walking only needs the flat top and a short wall below it.
+	for s in seg:
+		var a := _rim(TAU * s / seg, 1.0)
+		var b := _rim(TAU * (s + 1) / seg, 1.0)
+		var down := Vector3.DOWN * 3.0
+		_solid.append_array([Vector3.ZERO, b, a, a, b, a * 0.94 + down, b, b * 0.94 + down, a * 0.94 + down])
+
+func _build_sides(seg: int) -> void:
+	var colors: Dictionary = island.colors
 	# Sides: a grass lip that drips like icing, soil, then rock narrowing to a point.
 	var lip := Color(colors.lip)
 	var layers := [[0.0, 1.0, lip], [-0.28, 1.03, lip], [-0.6, 1.035, lip.darkened(0.16)], [-0.7, 0.975, Color(colors.soil[0])],
@@ -108,12 +123,43 @@ func _build_mesh() -> void:
 			var out: Vector3 = points[l][s] + points[l][n]
 			out.y = 0
 			_quad(points[l][s], points[l][n], points[l + 1][s], points[l + 1][n], out, layers[l + 1][2], 0.04, false)
-	# Walking only needs the flat top and a short wall below it.
-	for s in seg:
-		var a := _rim(TAU * s / seg, 1.0)
-		var b := _rim(TAU * (s + 1) / seg, 1.0)
-		var down := Vector3.DOWN * 3.0
-		_solid.append_array([Vector3.ZERO, b, a, a, b, a * 0.94 + down, b, b * 0.94 + down, a * 0.94 + down])
+
+## Four books on top of each other, every one a little smaller and turned a little more. Between its two
+## covers each shows its pages, except where the spine is.
+func _build_stack(seg: int) -> void:
+	var paper := Color("f0e2c0")
+	var covers := [Color(island.colors.lip), Color(island.colors.soil[0]), Color(island.colors.soil[1]), Color(island.ground.rock[2])]
+	var y := 0.0
+	for b in 4:
+		var wide: float = [1.0, 0.9, 0.74, 0.55][b]
+		var thick: float = [2.3, 2.8, 2.4, 2.0][b]
+		var turn: float = [0.0, 0.16, -0.12, 0.3][b]
+		var spine := _rng.randf() * TAU
+		var cover: Color = covers[b]
+		var rows := [[0.0, 1.0 if b == 0 else 0.0, cover], [0.0, 1.0, cover], [-0.32, 1.012, cover], [-0.4, 1.0, cover.darkened(0.1)], [-0.42, 0.955, cover.darkened(0.3)]]
+		var lines := 6
+		for i in lines:
+			var at := -0.42 - (thick - 0.84) * (i + 1.0) / lines
+			rows.append([at, 0.955, paper.darkened([0.02, 0.13, 0.05][i % 3])])
+		rows.append_array([[0.42 - thick, 1.0, cover.darkened(0.2)], [0.34 - thick, 1.012, cover.darkened(0.08)], [0.04 - thick, 1.0, cover.darkened(0.08)], [-thick, 0.985, cover.darkened(0.15)], [-thick, 0.02, cover.darkened(0.4)]])
+		for l in range(1 if b == 0 else 0, rows.size() - 1):
+			for s in seg:
+				var a0 := TAU * s / seg
+				var a1 := TAU * (s + 1) / seg
+				var back := absf(angle_difference((a0 + a1) * 0.5, spine)) < 0.5
+				var color: Color = rows[l + 1][2]
+				var over: float = rows[l][1]
+				var under: float = rows[l + 1][1]
+				if back and l > 1 and l < rows.size() - 2:
+					over = 1.012
+					under = 1.012
+					color = cover.darkened(0.06) if l % 4 else Color("c9973f")
+				_quad(_lower(a0, over * wide, y + rows[l][0], turn), _lower(a1, over * wide, y + rows[l][0], turn), _lower(a0, under * wide, y + rows[l + 1][0], turn), _lower(a1, under * wide, y + rows[l + 1][0], turn),
+					Vector3.UP if rows[l + 1][0] == rows[l][0] and l == 0 else Vector3.DOWN if l == rows.size() - 2 else LevelPlan.toward((a0 + a1) * 0.5), color, 0.0, false)
+		y -= thick
+
+func _lower(angle: float, scale_by: float, y: float, turn: float) -> Vector3:
+	return _rim(angle, scale_by).rotated(Vector3.UP, turn) + Vector3.UP * y
 
 func _rim(angle: float, scale_by: float) -> Vector3:
 	return LevelPlan.rim(island, angle, scale_by)
@@ -169,7 +215,8 @@ func _paint() -> void:
 	data.fill(128)
 	var neon := Color(colors.get("neon", "ffffff")).srgb_to_linear()
 	var trail := Color(colors.path).srgb_to_linear()
-	var rough := 0.0 if _panels else 0.1 if _board else 0.12 if island.kind == "arena" else 0.55      # the stage was painted with care
+	var gold := Color("e0b458").srgb_to_linear()
+	var rough := 0.0 if _panels else 0.1 if _board or _books else 0.12 if island.kind == "arena" else 0.55      # the stage was painted with care
 	for y in size:
 		for x in size:
 			var i := y * size + x
@@ -192,7 +239,15 @@ func _paint() -> void:
 				light = light * (1.0 - 0.17 * _seam(px, pz) * (1.0 - worn * 0.45))
 			if _board:
 				dab = dab * 0.2 + _square_tone(px, pz, r - (1.0 - out) * r) * (1.0 - worn)
+			if _books:
+				dab = _land(px, pz) if colors.has("map") else dab * 0.5
+				dab *= 1.0 - worn
 			light = light * Color.WHITE.lerp(patch, dab)
+			if _books:
+				var line := _tooling(px, pz, out, r) * (1.0 - worn)
+				light = light.lerp(Color(gold.r / grass.r, gold.g / grass.g, gold.b / grass.b), line * 0.75)
+				if colors.has("map"):
+					light = light * (1.0 + 0.35 * _chart(px, pz) * (1.0 - worn))
 			if _ripples:
 				light = light * (1.0 + _ripple(px, pz, wobble) * (1.0 - worn))
 			light = light.lerp(bright, smoothstep(0.9, 1.0, out) * 0.7)
@@ -218,6 +273,23 @@ func _ripple(x: float, z: float, wobble: float) -> float:
 	var here := smoothstep(-0.1, 0.25, _noise.get_noise_2d(x * 0.7 + 200.0, z * 0.7 - 70.0))
 	var wave := sin((x * 0.55 + z * 0.84) * 7.0 + _noise.get_noise_2d(x * 1.2, z * 1.2) * 9.0 + wobble * 1.5)
 	return here * (0.07 * smoothstep(0.2, 0.9, wave) - 0.1 * smoothstep(-0.3, -0.95, wave))
+
+## Gold lines pressed into the cover: a thick and a thin one along the rim, and a knot in each corner.
+func _tooling(x: float, z: float, out: float, r: float) -> float:
+	var inward := (1.0 - out) * r
+	var line := maxf(smoothstep(0.13, 0.06, absf(inward - 0.95)), smoothstep(0.09, 0.03, absf(inward - 1.3)))
+	var a := fposmod(atan2(x, z) - island.turn, PI / 2.0) - PI / 4.0
+	var corner := Vector2(a * out * r, inward - 2.3)
+	return maxf(line, maxf(smoothstep(0.1, 0.04, absf(corner.length() - 0.62)), smoothstep(0.3, 0.22, absf(corner.x) + absf(corner.y))))
+
+## An atlas has land on it: 1 = land, 0 = sea.
+func _land(x: float, z: float) -> float: return smoothstep(0.03, 0.07, _noise.get_noise_2d(x * 1.1 + 70.0, z * 1.1 - 30.0))
+
+## The bright line along its coast, and a fainter net of degrees.
+func _chart(x: float, z: float) -> float:
+	var coast := smoothstep(0.035, 0.015, absf(_noise.get_noise_2d(x * 1.1 + 70.0, z * 1.1 - 30.0) - 0.05))
+	var net := minf(absf(x - roundf(x / 3.2) * 3.2), absf(z - roundf(z / 3.2) * 3.2))
+	return maxf(coast, 0.5 * smoothstep(0.09, 0.03, net))
 
 const SQUARE := 2.6        ## one square of the "board" style; the middle of the island is a corner
 

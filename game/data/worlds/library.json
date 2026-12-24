@@ -110,6 +110,7 @@
 			]
 		},
 		"atlas": {
+			"map": true,
 			"grass": "4a93a0",
 			"lip": "8cc8c8",
 			"patch": "84ab74",
@@ -268,15 +269,15 @@
 			"xp": 7,
 			"item_chance": 0.03,
 			"consumable_chance": 0.04,
-			"script": "res://scripts/table_pawn.gd",
+			"script": "res://scripts/library_worm.gd",
 			"look": {
 				"size": 0.95,
 				"key": "ffd23f",
 				"cloth": "2f7a62"
 			},
-			"dress": "res://scripts/table_pawn_look.gd",
+			"dress": "res://scripts/library_worm_look.gd",
 			"resist": "",
-			"weak": ""
+			"weak": "magic"
 		},
 		"l_plane": {
 			"name": "Paper Squadron",
@@ -284,7 +285,7 @@
 			"hp": 30,
 			"damage": 13,
 			"speed": 5.0,
-			"knockback": 1.1,
+			"knockback": 1.4,
 			"gold": [
 				2,
 				6
@@ -292,13 +293,13 @@
 			"xp": 9,
 			"item_chance": 0.05,
 			"consumable_chance": 0.05,
-			"script": "res://scripts/table_card.gd",
+			"script": "res://scripts/library_plane.gd",
 			"look": {
 				"size": 0.95,
 				"key": "ffd23f",
 				"cloth": "2f7a62"
 			},
-			"dress": "res://scripts/table_card_look.gd",
+			"dress": "res://scripts/library_plane_look.gd",
 			"resist": "magic",
 			"weak": "phys"
 		},
@@ -316,13 +317,13 @@
 			"xp": 11,
 			"item_chance": 0.06,
 			"consumable_chance": 0.08,
-			"script": "res://scripts/table_cup.gd",
+			"script": "res://scripts/library_ink.gd",
 			"look": {
 				"size": 1.0,
 				"key": "ffd23f",
 				"cloth": "2f7a62"
 			},
-			"dress": "res://scripts/table_cup_look.gd",
+			"dress": "res://scripts/library_ink_look.gd",
 			"resist": "phys",
 			"weak": "magic"
 		},
@@ -340,15 +341,15 @@
 			"xp": 11,
 			"item_chance": 0.06,
 			"consumable_chance": 0.08,
-			"script": "res://scripts/table_glass.gd",
+			"script": "res://scripts/library_ribbon.gd",
 			"look": {
 				"size": 1.0,
 				"key": "ffd23f",
 				"cloth": "2f7a62"
 			},
-			"dress": "res://scripts/table_glass_look.gd",
-			"resist": "",
-			"weak": "phys"
+			"dress": "res://scripts/library_ribbon_look.gd",
+			"resist": "phys",
+			"weak": ""
 		},
 		"l_tome": {
 			"name": "Sir Volume",
@@ -364,15 +365,15 @@
 			"xp": 26,
 			"item_chance": 0.22,
 			"consumable_chance": 0.15,
-			"script": "res://scripts/table_book.gd",
+			"script": "res://scripts/library_tome.gd",
 			"look": {
 				"size": 1.35,
 				"key": "ffd23f",
 				"cloth": "2f7a62"
 			},
-			"dress": "res://scripts/table_book_look.gd",
-			"resist": "magic",
-			"weak": "phys"
+			"dress": "res://scripts/library_tome_look.gd",
+			"resist": "",
+			"weak": "magic"
 		},
 		"l_keeper": {
 			"name": "Keeper Shushworth",
