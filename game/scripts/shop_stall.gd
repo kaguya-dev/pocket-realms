@@ -303,7 +303,7 @@ func _build_stall() -> void:
 		ShopKit.put(self, ShopKit.box(Vector3(0.74, 1.5, 0.05)), strip, Vector3(x, 6.95, 0.75), Vector3(-0.9, 0, 0))
 		ShopKit.put(self, ShopKit.box(Vector3(0.74, 0.26, 0.05)), strip, Vector3(x, 6.38, 1.34))
 		ShopKit.put(self, ShopKit.rod(0.37, 0.37, 0.05), strip, Vector3(x, 6.26, 1.34), Vector3(PI / 2.0, 0, 0))
-	_clock(Vector3(-4.62, 5.12, -0.9))
+	_clock(Vector3(-4.62, 5.5, -0.9))      # above what Tic says
 	_sign(Vector3(-1.86, 3.58, 0.1))
 	_things_on_the_counter()
 	for i in 3:                         # cushions for the offers

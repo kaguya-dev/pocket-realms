@@ -71,7 +71,7 @@ func _process(_delta: float) -> void:
 	var mode := Input.MOUSE_MODE_HIDDEN if ours else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != mode:
 		Input.mouse_mode = mode
-	art.visible = ours and InputMode.is_mouse()
+	art.visible = ours and InputMode.is_mouse() and not OpeningLogo.showing
 	_note()
 	if art.visible:
 		art.show_kind(_kind(), _tint())

@@ -72,7 +72,7 @@ func _fit() -> void:
 
 ## Above her head, inside `room`.
 func place(head: Vector2, room: Rect2) -> void:
-	var at := Vector2(head.x - size.x * 0.42, head.y - size.y - 24.0)
+	var at := Vector2(head.x - size.x * 0.42, head.y - size.y - 14.0)
 	position = at.clamp(room.position, (room.end - size).max(room.position))
 	_tip = head - position
 	queue_redraw()
