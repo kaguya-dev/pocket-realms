@@ -35,9 +35,7 @@ static func paper(player: Player, parent: Node3D) -> CharacterVisual:
 	var dark: ShaderMaterial = Toy.solid(DUSK, 0.0).duplicate()
 	dark.set_shader_parameter("glow", 0.25)
 	var edge := ShaderMaterial.new()
-	edge.shader = Toy.OUTLINE
-	edge.set_shader_parameter("color", LIGHT)
-	edge.set_shader_parameter("width", 0.05)
+	edge.shader = preload("res://shaders/paper_edge.gdshader")
 	dark.next_pass = edge
 	for mesh: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
 		mesh.material_override = dark
@@ -98,7 +96,7 @@ class Curtain extends UltProp:
 			kit.ball(0.15, LevelPlan.toward(GameCamera.YAW + PI / 4 + i * PI / 2) * 1.44 + Vector3.UP * 3.12, GOLD, 8)
 	static func _fold(kit: LevelKit, odd: int) -> void:
 		var paint := UltPuppet.VELVET if odd else UltPuppet.VELVET.darkened(0.22)
-		kit.lathe([[0.21, 0.02, GOLD], [0.21, 0.2, paint], [0.15, 1.4, paint], [0.19, 3.0, paint], [0.0, 3.0, paint]], 8)
+		kit.lathe([[0.34, 0.02, GOLD], [0.34, 0.2, paint], [0.29, 1.4, paint], [0.31, 3.0, paint], [0.0, 3.0, paint]], 8)
 	func act(delta: float) -> void:
 		position = player.global_position
 		var shut := smoothstep(0.0, 1.0, part(0.04, SHUT)) * (1.0 - smoothstep(0.0, 1.0, part(OPEN, OPEN + 0.25)))
@@ -116,7 +114,7 @@ class Curtain extends UltProp:
 			_let_go()
 			kick(12.0)
 		var bow := sin(part(OPEN + 0.2, 2.2) * PI)
-		player.visual.rotation.x = bow * 0.75
+		player.visual.rotation.x = bow * 0.42
 		if past(OPEN + 0.1, delta) and yours:
 			player.visual.rotation.y = GameCamera.YAW
 	func cut(from: Vector3, at: Vector3) -> void:
@@ -192,7 +190,7 @@ class Handle extends UltProp:
 	func act(delta: float) -> void:
 		var pull := snap(0.42, 0.55) * (1.0 - part(LASTS, LASTS + 0.1))
 		var away := part(LASTS + 0.05, LASTS + 0.45)
-		_cross.position = AWAY * 1.4 + Vector3.UP * (lerpf(8.0, 4.3, ease(part(0.0, 0.3), 0.4)) + pull * 0.8 + sin(time * 2.6) * 0.1 - away * away * 2.5)
+		_cross.position = AWAY * 1.4 + Vector3.UP * (lerpf(8.0, 3.5, ease(part(0.0, 0.3), 0.4)) + pull * 0.8 + sin(time * 2.6) * 0.1 - away * away * 2.5)
 		_cross.rotation = Vector3(sin(time * 2.1) * 0.12 - 0.35 * pull + away * 1.2, GameCamera.YAW, cos(time * 1.7) * 0.14)
 		_cross.scale = size_of(big() * (1.0 - away * away))
 		if past(0.5, delta):
@@ -215,7 +213,7 @@ class Handle extends UltProp:
 			for k in 2:
 				var top: Vector3 = _cross.global_transform * ends[(i + k * 2) % 4]
 				var low := foe.global_position + Vector3.UP * tall + RIGHT * (k * 2 - 1) * foe.body_radius * 0.9
-				_ribbon(top, top.lerp(low, reach), 0.05, Fx.INK)
+				_ribbon(top, top.lerp(low, reach), 0.042, Fx.INK)
 				_ribbon(top, top.lerp(low, reach), 0.026, UltPuppet.LIGHT)
 		_mesh.surface_end()
 	func _ribbon(a: Vector3, b: Vector3, half: float, color: Color) -> void:

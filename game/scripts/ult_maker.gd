@@ -75,7 +75,7 @@ class Concert extends UltProp:
 				var a := TAU * i / 80.0
 				var b := TAU * (i + 1) / 80.0
 				for layer in 2:
-					var half := 0.034 if layer == 0 else 0.016
+					var half := 0.05 if layer == 0 else 0.026
 					var r := 2.5 + 0.004 * layer
 					st.set_color(Color(Fx.INK, 0.7) if layer == 0 else CREAM)
 					var one := Concert.on_staff(a, line, r)
@@ -214,10 +214,21 @@ class Cradle extends UltProp:
 			kit.ball(one[1], Vector3(one[0], -0.95 + one[1] * 0.3, 0), Color("dfe6ff"), 9, Vector3(1, 0.85, 0.7))
 	static func _moon(kit: LevelKit) -> void:
 		kit.box(Vector3(0.03, 0.6, 0.03), Vector3(0, -0.3, 0), CREAM, 0.005)
-		for i in 17:
-			var a := 0.75 + (TAU - 1.5) * i / 16.0
-			kit.ball(0.12 + 0.42 * sin(PI * i / 16.0), Vector3(cos(a), sin(a), 0) * 0.85 + Vector3.DOWN * 1.5, Color("ffe08a"), 10)
-		kit.ball(0.1, Vector3(-0.72, -1.35, 0.5), NAVY, 7, Vector3(1.5, 0.4, 0.5))
+		# Cut from thick card: between a big circle and a smaller one beside it, with a ridge in the middle.
+		var steps := 22
+		for i in steps:
+			var ring := []
+			for k: float in [float(i) / steps, float(i + 1) / steps]:
+				var a := lerpf(0.72, TAU - 0.72, k)
+				var b := lerpf(1.25, TAU - 1.25, k)
+				var out := Vector3(cos(a) * 1.25, sin(a) * 1.25 - 1.5, 0)
+				var hollow := Vector3(cos(b) * 0.9 + 0.66, sin(b) * 0.88 - 1.5, 0)
+				ring.append([out, hollow, out.lerp(hollow, 0.5)])
+			for face: Vector3 in [Vector3.BACK, Vector3.FORWARD]:
+				var ridge := face * 0.3
+				kit.quad(ring[0][0], ring[1][0], ring[1][2] + ridge, ring[0][2] + ridge, Color("ffe08a"), face)
+				kit.quad(ring[0][2] + ridge, ring[1][2] + ridge, ring[1][1], ring[0][1], Color("ffd36b"), face)
+		kit.ball(0.1, Vector3(-0.72, -1.3, 0.3), NAVY, 8, Vector3(1.6, 0.4, 0.5))
 	func act(delta: float) -> void:
 		position = player.global_position + AWAY * 0.8
 		var come := smoothstep(0.0, 1.0, part(0.0, 0.7))
