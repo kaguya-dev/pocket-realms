@@ -1,7 +1,7 @@
 {
   "all": [
     {"id": "grown", "text": "Reach level 20", "how": "level", "goal": 20},
-    {"id": "worlds", "text": "Beat all five worlds on the hardest difficulty", "how": "worlds", "goal": 5},
+    {"id": "worlds", "text": "Beat five worlds on the hardest difficulty", "how": "worlds", "goal": 5},
     {"id": "spotless", "text": "Win on the hardest difficulty without falling", "how": "win", "hard": true, "never": "downs", "goal": 1}
   ],
   "guard": [

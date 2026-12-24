@@ -126,7 +126,7 @@ func _tell_locked(id: String) -> void:
 	box.body.add_child(why)
 	var list := LobbyKit.column(6)
 	box.body.add_child(LobbyKit.centered(list))
-	for need: String in Profile.OPENERS:
+	for need: String in Profile.openers(id):
 		var done: bool = need in Profile.account.secrets if by == "secrets" else int(Profile.account.beaten.get(need, 0)) > 0
 		var line := LobbyKit.row(10)
 		line.add_child(LobbyKit.centered(HudGoals.Box.new("check" if done else "", LobbyKit.GOOD, 26)))

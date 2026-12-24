@@ -15,7 +15,7 @@ func _boss() -> void:
 	for move in moves if moves else ["spade", "clods", "burrow"]:
 		if move == "die":
 			break
-		boss.phase = PHASES[move]
+		boss.phase = PHASES.get(move, 1)
 		boss._drop_plan()
 		boss._rest = 1e6
 		boss._choose_target()
@@ -82,7 +82,7 @@ func _globe() -> void:
 	layer.layer = 90
 	add_child(layer)
 	for i in 2:
-		var button := LobbyGlobeButton.new("desert")
+		var button := LobbyGlobeButton.new(Autopilot.world_id if Autopilot.world_id else "desert")
 		button.chosen = i == 1
 		button.size = Vector2(110, 140)
 		button.position = Vector2(250 + i * 400, 140)
