@@ -263,6 +263,16 @@ def folds(v):
     return low ** 1.2 * (0.034 * np.sin(v[:, 0] * 21 + 1.6) + 0.010 * np.sin(v[:, 0] * 47 + 1.3) - 0.036)
 
 
+def cloth(v, t):
+    """Two layers and a rim, so the ink line goes all the way around."""
+    _, up, order = soften(v, t, 180)
+    flat = np.zeros_like(v); flat[t.ravel()] = up[order.ravel()]
+    sides = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+    seen = set(map(tuple, sides.tolist()))
+    rim = [x for a_, b_ in sides.tolist() if (b_, a_) not in seen for x in ((b_, a_, a_ + len(v)), (b_, a_ + len(v), b_ + len(v)))]
+    return soften(np.concatenate([v + flat * 0.011, v - flat * 0.011]), np.concatenate([t, t[:, ::-1] + len(v), np.array(rim)]), 60)
+
+
 def kit_cape(m, kit):
     """The kit's cape, cut finer, with folds pressed in and a darker hem."""
     name, slots = CAPES[kit]
@@ -279,13 +289,7 @@ def kit_cape(m, kit):
         for _ in range(2):
             v, t = finer(v, t)
         v = v + np.column_stack([0 * v[:, 0], 0 * v[:, 0], folds(v)])
-        # Two layers and a rim, so the ink line goes all the way around.
-        _, up, order = soften(v, t, 180)
-        flat = np.zeros_like(v); flat[t.ravel()] = up[order.ravel()]
-        sides = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
-        seen = set(map(tuple, sides.tolist()))
-        rim = [x for a_, b_ in sides.tolist() if (b_, a_) not in seen for x in ((b_, a_, a_ + len(v)), (b_, a_ + len(v), b_ + len(v)))]
-        q, n, i = soften(np.concatenate([v + flat * 0.011, v - flat * 0.011]), np.concatenate([t, t[:, ::-1] + len(v), np.array(rim)]), 60)
+        q, n, i = cloth(v, t)
         hem = np.clip((0.33 - q[:, 1]) / 0.05, 0, 1)
         tone = np.interp(q[:, 1], [0.1, 1.2], [0.86, 1.04]) + (folds(q) + 0.03) * -2.6 - 0.10 * hem
         m.add((q, n, i), color, slot, cape_weights, shade=tone, sway=lambda p: np.clip((1.05 - p[:, 1]) / 0.95, 0, 1) ** 1.4)

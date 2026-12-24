@@ -9,7 +9,7 @@ uniform vec4 mouth = vec4(0.0, 1.386, 0.085, 0.012);             // middle x, y,
 uniform vec4 lips = vec4(0.0);                                   // open up, open down, slant, tongue out
 uniform float blush = 0.25;
 uniform float stubble = 0.0;
-uniform vec4 glass : source_color = vec4(0.0);                   // the tint of glasses; a = 1 round, 2 square, 3 one round glass
+uniform vec4 glass : source_color = vec4(0.0);                   // the tint of glasses; a = 1 round, 2 square, 3 one round glass, 4 small and round, 5 a diving mask
 
 const vec3 INK = vec3(0.023, 0.010, 0.036);
 const vec3 WHITE = vec3(1.0, 0.955, 0.87);
@@ -147,11 +147,12 @@ float paint_face(inout vec3 c, vec3 hair, vec2 p, float aa) {
 	}
 	float eye = paint_eye(c, skin, p - vec2(EYE.x * side, EYE.y), side, side < 0.0 ? lids.x : lids.y, aa);
 	c = mix(c, hair, paint_brow(p, side < 0.0 ? brow_l : brow_r, aa));
-	if (glass.a > 0.5 && (glass.a < 2.5 || side > 0.0)) {
+	int shape = int(glass.a + 0.5);
+	if (shape > 0 && (shape != 3 || side > 0.0)) {
 		// Tinted glass, lighter toward the bottom.
-		vec2 q = p - vec2(EYE.x * side, EYE.y);
-		vec2 box = pow(abs(q) / vec2(0.132, 0.108), vec2(5.0));
-		float pane = glass.a > 1.5 && glass.a < 2.5 ? (pow(box.x + box.y, 0.2) - 1.0) * 0.11 : egg(q, vec2(0.128, 0.132));
+		vec2 q = p - (shape == 5 ? vec2(0.0, EYE.y) : vec2(EYE.x * side, EYE.y));
+		vec2 box = pow(abs(q) / (shape == 5 ? vec2(0.345, 0.150) : vec2(0.132, 0.108)), vec2(5.0));
+		float pane = shape == 2 || shape == 5 ? (pow(box.x + box.y, 0.2) - 1.0) * 0.11 : egg(q, shape == 4 ? vec2(0.098) : vec2(0.128, 0.132));
 		c = mix(c, glass.rgb, cover(pane, aa) * mix(0.34, 0.56, smoothstep(-0.12, 0.12, q.y)));
 	}
 	return eye;
