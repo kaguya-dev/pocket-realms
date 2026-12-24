@@ -39,8 +39,10 @@ func _marks() -> void:
 
 func _twist() -> void:
 	var twist: Node = world.twist
-	for kind in ["l_worm", "l_worm", "l_ribbon", "l_tome"]:
-		world.spawn_enemy(kind, home + Vector3(randf_range(-4, 4), 0.1, randf_range(-4, 1)))
+	for i in 3:                         # they only stand there, so that nothing covers the book
+		var foe: Enemy = world.spawn_enemy("l_worm", home + Vector3(i * 2 - 2, 0.1, -3.5))
+		foe.set_physics_process(false)
+		foe.state = Enemy.State.WALK
 	await wait(1.5)
 	twist._wait = 0.0
 	await wait(0.1)
@@ -51,6 +53,8 @@ func _twist() -> void:
 	for i in 6:
 		await wait(0.3)
 		await shot("open_%d" % i)
+	world.local_player().global_position = twist._spot - twist._way() * 5.0 + Vector3.UP * 0.1
+	await wait(0.5)
 	world.local_player().global_position = twist._spot - twist._way() * LibraryPopup.TAB + Vector3.UP * 0.1
 	for i in 9:
 		await wait(0.3)
