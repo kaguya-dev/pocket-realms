@@ -110,6 +110,8 @@ func _one_mission() -> void:
 			break
 		_live(get_physics_process_delta_time())
 	_let_go_of_everything()
+	var did := func(what: String) -> float: return _world.tally.of(1, what)
+	print("ROLLS %.1f a minute, %.2f m/s on the way, %d blows rolled through, %d close calls" % [did.call("rolls") * 60.0 / (_world.now() - began), did.call("walked") / (_world.now() - began), did.call("dodged"), did.call("close_calls")])
 	print("SPEED loading %d ms, then %.2f ms a frame, %.1f times real time" % [ready - loading, (Lean.busy() - ready) / maxi(Engine.get_physics_frames() - frame, 1), (Engine.get_physics_frames() - frame) * 1000.0 / 60.0 / maxf(Lean.busy() - ready, 1.0)])
 	print("SIM %s %s | %s %s | %s in %d s, %d health lost of %d, level %d" % [_who, Profile.data["class"], where[0], GameData.DIFFICULTIES[where[1]], "won" if won[0] else "lost", _world.now() - began, hurt, _me.max_hp, Profile.data.level])
 	_streak = maxi(_streak, 0) + 1 if won[0] else mini(_streak, 0) - 1

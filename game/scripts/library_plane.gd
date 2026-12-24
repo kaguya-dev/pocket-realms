@@ -23,11 +23,16 @@ func _host_move(delta: float) -> Vector3:
 	_face(to, delta, 8.0)
 	if to.length() > FAR:
 		return _walk(to, data.speed, delta)
-	if _ask_turn():
+	if _sky_is_free() and _ask_turn():
 		_send()
 		return Vector3.ZERO
 	var around := to.cross(Vector3.UP).normalized() * _side
 	return _walk(around + to.normalized() * clampf(to.length() - NEAR - 1.0, -1.5, 1.0), data.speed * 0.7, delta)
+
+## One squadron at a time, two in a big party. Three of them drew a dozen lanes over each other.
+func _sky_is_free() -> bool:
+	var flying: int = world.enemies.values().filter(func(e): return e != self and e.kind == kind and not e.is_dead() and not e._plan.is_empty()).size()
+	return flying < (2 if world.sheets.size() >= 4 else 1)
 
 func _send() -> void:
 	_show_state(State.WINDUP)
