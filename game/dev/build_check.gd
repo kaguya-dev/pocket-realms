@@ -20,6 +20,8 @@ func _ready() -> void:
 	_sums()
 	BuildPeek.dress("guard", 12)
 	Net.host()
+	while get_tree().current_scene == null:
+		await get_tree().process_frame
 	await wait(1.0)
 	lobby = get_tree().current_scene
 	await _presses()

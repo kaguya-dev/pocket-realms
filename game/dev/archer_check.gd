@@ -230,7 +230,7 @@ func _keeps_on(kind: String) -> void:
 	var hp: float = foe.hp
 	while me.charge.time < me.charge.ready_at() + 0.15:
 		await get_tree().physics_frame
-		hits += int(foe.hp < hp)
+		hits += int(foe.hp < hp - 1.0)
 		hp = foe.hp
 	ok(hits >= 3, "%s: held, it keeps shooting (%d hits)" % [kind, hits])
 	Autopilot.hold("attack", false)
@@ -273,7 +273,7 @@ func _perks() -> void:
 	var hp: float = row[0].hp
 	for i in 54:
 		await get_tree().physics_frame
-		hits += int(row[0].hp < hp)
+		hits += int(row[0].hp < hp - 1.0)      # not what rounding on the way to other PCs does
 		hp = row[0].hp
 	ok(_lost(row[2]) > 0.0 and _lost(row[3]) == 0.0, "a skewer goes through two into the third")
 	ok(hits == 2, "a second dart follows (%d hits)" % hits)

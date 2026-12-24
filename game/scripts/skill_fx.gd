@@ -30,7 +30,7 @@ static func warm(stage: Node3D) -> void:
 	dial.multimesh.mesh = ChargeTell.dash()
 	dial.multimesh.instance_count = 1
 	stage.add_child(dial)
-	for shape: Mesh in [ArcherFx.peg_mesh(0.62), ArcherFx.peg_mesh(1.7), ArcherFx.peg_mesh(2.3), ArcherFx.Plunger.shape()]:
+	for shape: Mesh in [ArcherFx.peg_mesh(0.62), ArcherFx.peg_mesh(1.7), ArcherFx.peg_mesh(ArcherFx.Plunger.OVER + 0.4), ArcherFx.Plunger.shape()]:
 		LevelKit.place(stage, shape, Vector3.ZERO)
 	ArcherFx.band(stage, ArcherFx.BAND)
 
