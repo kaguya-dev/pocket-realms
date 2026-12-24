@@ -98,7 +98,7 @@ func show_player(me: Player, world: Node) -> void:
 	elif Modifiers.current() == "no_revive":
 		help = "No reviving this time. That was the rule!"
 	else:
-		help = "Nobody is left standing, and you have no Spare Key."
+		help = "Alone, only a Spare Key winds you up again, and you have none. Tic sells them in the shop."
 	_say(keys, help)
 	if _revive != _drawn:
 		_drawn = _revive

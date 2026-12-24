@@ -206,7 +206,7 @@ func _play(boss: Enemy, move: String, phase: int) -> void:
 	boss.call("_do_" + move)
 
 func _hurts(boss: Enemy, move: String) -> void:
-	for i in 4:
+	for i in 8:      # some moves leave corridors, and he may stand in one
 		await _play(boss, move, 0)
 		if await until(func(): return sheet().hp < sheet().stats.max_hp or boss._plan.is_empty(), 25.0) and sheet().hp < sheet().stats.max_hp:
 			check(true, "%s: %s hurts a player who stands still" % [boss.kind, move])

@@ -161,6 +161,8 @@ func _next() -> void:
 			_show_step(false)
 	elif _name.text.strip_edges() == "":
 		LobbyKit.wiggle(_plate)
+		_name.placeholder_text = "Give it a name first"
+		_name.add_theme_color_override("font_placeholder_color", UiKit.CORAL.darkened(0.15))
 		_name.grab_focus()
 		Sound.play("ui_error")
 	else:

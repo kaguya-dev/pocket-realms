@@ -41,8 +41,8 @@ const PAGES := {
 	"camera": [
 		["How lively it is", [
 			["shake", "Camera shake", "How much big hits rattle the picture.", "slider"],
-			["cam_sway", "Leaning and zooming", "It tilts a little when you run, and moves closer on big blows and when you rest.", OFF_ON],
-			["cam_lead", "Looking ahead", "How far it drifts toward your pointer and the way you run.", "slider"]]],
+			["cam_sway", "Leaning and zooming", "Tilts when you run, moves closer on big blows.", OFF_ON],
+			["cam_lead", "Looking ahead", "How far it drifts toward your pointer.", "slider"]]],
 		["Where it is", [
 			["cam_follow", "Following you", "Tight stays right with you, gliding is softer.", [["soft", "Gliding"], ["tight", "Tight"]]],
 			["cam_far", "Distance", "Far shows more of the island, near more of your toy.", [["near", "Near"], ["normal", "Normal"], ["far", "Far"]]]]]],

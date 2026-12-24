@@ -141,8 +141,10 @@ func host_beaten() -> void:
 	var amount := foe.damage * 1.1
 	var w := foe.world
 	Net.world_event.rpc("foe_mark", [0, "circle", spot, 0.0, POP_REACH, 0.0, POP_AFTER])
-	w.get_tree().create_timer(POP_AFTER, false).timeout.connect(func():
-		if is_instance_valid(w) and not w.over:
+	var tw: Tween = w.create_tween()      # goes with the world, if everybody leaves before the bang
+	tw.tween_interval(POP_AFTER)
+	tw.tween_callback(func():
+		if not w.over:
 			Net.world_event.rpc("boom", [spot, POP_REACH, "explode"])
 			w.host_hurt_area(spot, POP_REACH, amount, 9.0))
 

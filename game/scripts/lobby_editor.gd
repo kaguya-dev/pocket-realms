@@ -91,7 +91,7 @@ func _init() -> void:
 		_body.add_child(_tile_row(entry))
 
 func _ready() -> void:
-	_short = get_viewport_rect().size.y < 640.0
+	_short = get_viewport_rect().size.y < (800.0 if LobbyKit.large() else 640.0)      # large tiles need four rows
 	_tight = _short or LobbyKit.large()
 	if _tight:
 		_body.add_theme_constant_override("separation", 2 if _short else 5)

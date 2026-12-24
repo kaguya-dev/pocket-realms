@@ -92,7 +92,7 @@ func _build() -> Array:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_patch(st, 0.0, 1.0, 0.0, 1.0, Color("ff4460", 0.62))
 	if _shape == "lane":
-		_chevrons(st)
+		_teeth(st)
 	_border(st, 0.0, 0.2, Color("fff0d2"))
 	_border(st, -0.13, 0.13, Fx.INK)
 	var frame := st.commit()
@@ -171,15 +171,19 @@ func _border(st: SurfaceTool, from: float, width: float, color: Color) -> void:
 		var k := (i + 1) % n
 		quad(st, line[i] + inward[i] * from, line[k] + inward[k] * from, line[i] + inward[i] * (from + width), line[k] + inward[k] * (from + width), color)
 
-func _chevrons(st: SurfaceTool) -> void:
-	var half := _b * 0.28
-	var z := 1.0
-	while z < _a - 0.6:
+## Teeth that bite in from both sides. Arrows down the middle looked like something that speeds you up.
+func _teeth(st: SurfaceTool) -> void:
+	var many := maxi(roundi((_a - 0.4) / 0.95), 1)
+	var step := (_a - 0.4) / many
+	var deep := minf(_b * 0.24, 0.75)
+	for i in many:
+		var z := 0.2 + step * i
 		for side: float in [-1.0, 1.0]:
-			var tip := Vector3(0, 0, z + half * 0.8)
-			var wing := Vector3(side * half, 0, z)
-			quad(st, tip, wing, tip + Vector3.FORWARD * 0.35, wing + Vector3.FORWARD * 0.35, Color("fff0d2", 0.8))
-		z += maxf(_b * 0.7, 1.2)
+			var edge := side * (_b * 0.5 - 0.2)
+			var tip := Vector3(edge - side * deep, 0, z + step * 0.5)
+			var from := Vector3(edge, 0, z + step * (0.06 if side > 0.0 else 0.94))
+			var to := Vector3(edge, 0, z + step * (0.94 if side > 0.0 else 0.06))
+			quad(st, from, tip, to, to, Color("fff0d2", 0.85))
 
 static func quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
 	st.set_color(color.srgb_to_linear())

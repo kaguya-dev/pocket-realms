@@ -9,6 +9,8 @@ const NARROW := 56.0       ## how much of the shelf one takes: six worlds have t
 const WIDE := 100.0        ## the picked one
 
 var world_id := ""
+var narrow := NARROW
+var wide := WIDE
 var chosen := false:
 	set(value):
 		if chosen != value:
@@ -39,7 +41,7 @@ func _grow_to(goal: float) -> void:
 
 func _set_grown(value: float) -> void:
 	_grown = value
-	custom_minimum_size.x = lerpf(NARROW, WIDE, clampf(_grown, 0.0, 1.0))
+	custom_minimum_size.x = lerpf(narrow, wide, clampf(_grown, 0.0, 1.0))
 	queue_redraw()
 
 func _draw() -> void:
