@@ -3,6 +3,8 @@
 #   [BOTS=4] tools/test [--world=forest|haunted|future] [--port=N] [--out=/abs/dir for the screenshots]
 # Plays lobby, mission, boss, lobby and a second mission. Runs for about a minute on a hidden screen and saves screenshots to build/test/.
 cd "$(dirname "$0")/.." || exit 1
+. tools/limits; if playing && [ -z "$ANYWAY" ]; then echo "Somebody is playing Pocket Realms, so this test waits for another time. ANYWAY=1 runs it."; exit 3; fi
+[ "$POCKET_TICKET" ] || exec tools/queue -w 3 -t 260 tools/test "$@"      # wait for a turn
 LOG=$(mktemp -d); OUT=$PWD/build/test; X=:77
 for a in "$@"; do case "$a" in --out=*) OUT=${a#--out=}; shift;; *) shift; set -- "$@" "$a";; esac; done
 mkdir -p "$OUT"
