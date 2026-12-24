@@ -101,7 +101,10 @@ func _march(to: Vector3) -> bool:
 			_motion = Vector3.ZERO
 			_show_state(State.ATTACK)
 			Net.world_event.rpc("boom", [spot, STAMP, "land"])
-			world.host_hurt_area(spot, STAMP, damage * 0.75, 8.0)])
+			world.host_hurt_area(spot, STAMP, damage * 0.75, 8.0)
+			for t in world.host_targets():      # it throws you along his way: the next stamp lets you go
+				if world.sheets.has(t.id) and ((t.pos - spot) * Vector3(1, 0, 1)).length() <= STAMP:
+					world.sheets[t.id].safe_until = maxf(world.sheets[t.id].safe_until, world.now() + FrozenBeat.BEAT + 0.15)])
 	steps.append([steps[-1][0] + 1.0, _stand_up])
 	_start_plan(steps)
 	return true
