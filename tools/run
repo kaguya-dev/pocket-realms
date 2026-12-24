@@ -15,6 +15,7 @@ case "$*" in *--export-*|*--import*) . tools/limits; SLICE=prtests.slice; NICE="
   case "$*" in *--port=*) ;; *" -- "*) set -- "$@" --port=$((40000 + $$ % 9000));; *) set -- "$@" -- --port=$((40000 + $$ % 9000));; esac
   [ "$POLITE" = 0 ] || NICE="nice -n 19"
   # Never on the real desktop: tools/peek, test and smooth bring a hidden screen (:76 to :80) along.
+  unset WAYLAND_DISPLAY; export XDG_SESSION_TYPE=x11      # without its hidden screen a test must fail, not fall back to the real one
   case "$DISPLAY $*" in *--headless*|:7[6-9]\ *|:80\ *) ;; *) echo "This would open a window. Use tools/peek, or --headless."; exit 1;; esac;; esac
 exec systemd-run --user --scope --quiet --collect --slice=$SLICE -p MemoryMax=3G -p MemorySwapMax=0 \
   $NICE .tools/godot/Godot_v4.8-stable_linux.x86_64 --path game "$@"
