@@ -5,11 +5,13 @@ extends RefCounted
 
 const KEPT := ["hp", "down", "revived", "bleed", "shield", "ult", "ult_rest", "ready_at", "next_item", "overwind_until", "candy_until", "perk"]
 
+const LOADS := 10000       ## ms
+
 var _tokens := {}          ## peer id -> token
 var _roster := {}          ## tokens of everybody who started this mission
 var _away := {}            ## token -> what is kept of somebody who left
 var _back := {}            ## peer id -> the same, until the world has given it back
-var _loading := {}         ## peer id -> true, from the welcome until their world is there
+var _loading := {}         ## peer id -> since when (ms), from the welcome until their world is there
 var _missed := {}          ## tokens of those who were away when the mission ended
 
 static func token_of(loadout: Dictionary) -> String:
@@ -31,6 +33,9 @@ func peer_with(token: String) -> int:
 	return 0
 
 func is_loading(id: int) -> bool: return _loading.has(id)
+
+## Busy loading, and not for suspiciously long yet.
+func just_came(id: int) -> bool: return Time.get_ticks_msec() - _loading.get(id, -LOADS) < LOADS
 
 func loaded(id: int) -> void: _loading.erase(id)
 
@@ -70,7 +75,7 @@ func welcome(id: int, token: String) -> Dictionary:
 	var one: Dictionary = _away[token]
 	_away.erase(token)
 	_back[id] = one
-	_loading[id] = true
+	_loading[id] = Time.get_ticks_msec()
 	return {"name": one.name, "slot": one.slot, "ready": false, "loadout": one.loadout}
 
 ## Gives a new sheet back what its player had: no free health, no fresh revives. Only the checkpoint

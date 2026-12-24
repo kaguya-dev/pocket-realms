@@ -259,12 +259,12 @@ func _settle_token(id: int, token: String) -> String:
 			_reject.rpc_id(id, "You are already playing in this party. If your game just crashed, try again in a few seconds.")
 			return "refused"
 		if comeback.peer_with(token) == twin and players.has(twin):
-			multiplayer.multiplayer_peer.disconnect_peer(twin, true)
+			(multiplayer as SceneMultiplayer).disconnect_peer(twin)      # tells nobody, so:
 			_on_peer_left(twin)
 	return "refused"
 
 func _answers(id: int) -> bool:
-	if id == 1 or comeback.is_loading(id):
+	if id == 1 or comeback.just_came(id):      # loading may keep it from answering for a while
 		return true
 	_waved.erase(id)
 	wave.rpc_id(id)
