@@ -58,6 +58,15 @@
     "ruby_gear": {"name": "Ruby Gear", "slot": "charm", "base": {"lifesteal": 0.04}, "text": "Turns hits into health."},
     "tiny_top": {"name": "Tiny Top", "slot": "charm", "base": {"cooldown": 0.12}, "text": "Gadgets recharge sooner."},
     "loaded_die": {"name": "Loaded Die", "slot": "charm", "base": {"crit": 0.1}, "text": "It keeps rolling sixes."},
-    "marble_heart": {"name": "Marble Heart", "slot": "charm", "base": {"max_hp": 25}, "text": "Smooth, cool, reassuring."}
+    "marble_heart": {"name": "Marble Heart", "slot": "charm", "base": {"max_hp": 25}, "text": "Smooth, cool, reassuring."},
+    "star_hat": {"name": "Stargazer Hat", "slot": "hat", "wears": "mage", "base": {"magic": 0.12}, "text": "Makes magic stronger. Smells of night sky."},
+    "bear_hood": {"name": "Brave Bear Hood", "slot": "hat", "wears": "barbarian", "base": {"phys": 0.12}, "text": "Makes blows stronger. It growls a little."},
+    "tin_helmet": {"name": "Tin Helmet", "slot": "hat", "wears": "knight", "base": {"armor": 0.06, "max_hp": 10}, "text": "Goes clonk instead of ouch."},
+    "royal_crown": {"name": "Paper Crown", "slot": "hat", "wears": "crown", "base": {"power": 0.08}, "text": "All damage up, by royal order."},
+    "propeller_cap": {"name": "Propeller Cap", "slot": "hat", "wears": "cap", "base": {"speed": 0.06, "haste": 0.05}, "text": "Almost lifts you off the ground."},
+    "magician_hat": {"name": "Magician's Top Hat", "slot": "hat", "wears": "top_hat", "base": {"focus": 0.1, "cooldown": 0.05}, "text": "Gadgets hit harder and return sooner."},
+    "cozy_beanie": {"name": "Cosy Beanie", "slot": "hat", "wears": "beanie", "base": {"max_hp": 18, "ward": 0.04}, "text": "Knitted by somebody who worries about you."},
+    "sun_hat": {"name": "Sharp Straw Hat", "slot": "hat", "wears": "straw", "base": {"crit": 0.08}, "text": "Keeps the sun out of your aim."},
+    "chef_hat": {"name": "Chef's Hat", "slot": "hat", "wears": "chef", "base": {"healing": 0.15, "max_hp": 8}, "text": "Everything heals better with a pinch of salt."}
   }
 }

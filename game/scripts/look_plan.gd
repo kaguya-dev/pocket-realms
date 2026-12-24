@@ -9,6 +9,15 @@ const GEAR := {
 	"acorn_plate": ["c07b3c", "a3a848", "b0562f", "a33a3c"],
 	"ribbon_cloak": ["df8f8b", "55bd8c", "479fec", "a35fe6"],
 	"patchwork_robe": ["8d7ba6", "2f9c8c", "4468d8", "8142c9"],
+	"star_hat": ["6a5fa8", "3f9a86", "3f6fd8", "7a3fc8"],
+	"bear_hood": ["9a6a42", "8a8a4a", "5f7fb0", "b8553f"],
+	"tin_helmet": ["95a2ae", "9cc0b0", "8fb4e8", "f0b85a"],
+	"royal_crown": ["f0cf7a", "a8d86a", "7fc0ff", "ffb03a"],
+	"propeller_cap": ["e8604f", "4fb86a", "4f8fe8", "f08a2f"],
+	"magician_hat": ["4a3f5c", "2f6f5c", "34509a", "7a2f6a"],
+	"cozy_beanie": ["d98a6a", "6fae5f", "5f9fd8", "e8604f"],
+	"sun_hat": ["e8c878", "b8d070", "8fc8e8", "ffb84f"],
+	"chef_hat": ["fff4e4", "d8f0c8", "cfe4ff", "ffe0a8"],
 	"tin_sword": ["8d99a5", "9eabb8", "a9bfd8", "c3d9f2"],
 	"squire_blade": ["7fa6cf", "86b8e8", "8fc4ff", "aee0ff"],
 	"toy_hatchet": ["e0705a", "ea7a54", "f0645e", "ff6d6d"],
@@ -42,15 +51,21 @@ func _init(loadout: Dictionary) -> void:
 	var look: Dictionary = loadout.look
 	var hide: Dictionary = look.get("hide", {})
 	var armor: Dictionary = {} if hide.get("armor", false) else loadout.equip.get("armor", {})
+	var hat: Dictionary = {} if hide.get("hat", false) else loadout.equip.get("hat", {})
+	if not hat.is_empty():       # a hat with powers goes over the one you chose for looks
+		look = look.duplicate()
+		look.hat = GameData.items()[hat.id].wears
 	var charm: Dictionary = {} if hide.get("charm", false) else loadout.equip.get("charm", {})
 	_color(look, armor)
+	if not hat.is_empty():
+		dyes[6] = Color(GEAR[hat.id][hat.rarity])
 	_face(look)
 	_clothes(look, armor)
 	_back(look, armor)
 	if not charm.is_empty():
 		_charm(charm, armor)
 	key_shape = look.key
-	sparkles = armor.get("rarity", 0) == 3 or charm.get("rarity", 0) == 3 or loadout.equip.get("weapon", {}).get("rarity", 0) == 3
+	sparkles = hat.get("rarity", 0) == 3 or armor.get("rarity", 0) == 3 or charm.get("rarity", 0) == 3 or loadout.equip.get("weapon", {}).get("rarity", 0) == 3
 
 ## A palette for LookParts slots: fixed, skin, hair, top, legs, boots, hat, cape, extra, trim, gear.
 static func palette() -> PackedColorArray:

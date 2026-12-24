@@ -29,7 +29,7 @@ func _init(info: Dictionary) -> void:
 	top.add_theme_constant_override("separation", 6)
 	top.add_child(HudArt.name_sign(info.name, 25, color.lightened(0.5)))
 	for buff in [[Player.OVERWIND, "ability", "overwind"], [Player.CANDY, "consumable", "candy"],
-			[Player.MOMENTUM, "perk", "momentum"], [Player.PUPPETS, "ultimate", "puppet"], [Player.CONCERT, "ultimate", "maker"]]:
+			[Player.MOMENTUM, "perk", "momentum"], [Player.PUPPETS, "ultimate", "puppet"], [Player.CONCERT, "ultimate", "maker"], [Player.MARCH, "ultimate", "maker_march"]]:
 		var icon := IconView.new(buff[1], buff[2], 34)
 		icon.visible = false
 		_buffs[buff[0]] = icon
