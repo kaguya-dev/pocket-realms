@@ -79,7 +79,7 @@ func _do(move: String) -> void:
 		"go": if words.size() > 1: await _walk(func(): return WAYS.get(words[1].to_lower(), Vector2.ZERO), _long(words, 2, 0.6))
 		"goal": await _walk(func():
 			var goal: Variant = Net.world.mission.state.get("goal") if Net.world else null
-			return _toward(goal) if goal is Vector3 else Vector2.ZERO, _long(words, 1, 1.0))
+			return _toward(_next_step(goal)) if goal is Vector3 else Vector2.ZERO, _long(words, 1, 1.0))
 		"fight": await _fight(_long(words, 1, 0.8))
 		"flee": await _walk(_flee_way, _long(words, 1, 0.6))
 		"press": await _press_button(move.strip_edges().substr(6).strip_edges())
@@ -158,6 +158,58 @@ func _long(words: PackedStringArray, at: int, usual: float) -> float:
 	return minf(float(words[at]) if words.size() > at else usual, LONGEST)
 
 func _me() -> Player: return Net.world.local_player() if Net.world and Net.world.realm else null
+
+# A person sees bridges and edges, so this player is told, and keeps to the path when walking to the goal.
+
+func _island_at(spot: Vector3) -> int:
+	var plan: LevelPlan = Net.world.realm.plan
+	for i in plan.islands.size():
+		if plan.inside(i, spot, -0.3):
+			return i
+	return -1
+
+func _edges() -> Array:
+	var me := _me().global_position
+	if _island_at(me) < 0:
+		return ["on both sides of this bridge"]
+	var out := []
+	for way in WAYS:
+		var to: Vector3 = Vector3(WAYS[way].x, 0, WAYS[way].y).normalized().rotated(Vector3.UP, GameCamera.YAW)
+		for far in [1.0, 2.0, 3.0]:
+			var spot: Vector3 = me + to * far
+			if _island_at(spot) < 0 and not _on_bridge(spot):
+				out.append("%d m %s" % [far, way])
+				break
+	return out
+
+func _on_bridge(spot: Vector3) -> bool:
+	return Net.world.realm.plan.bridges.any(func(b): return Geometry3D.get_closest_point_to_segment(spot * Vector3(1, 0, 1), b.from * Vector3(1, 0, 1), b.to * Vector3(1, 0, 1)).distance_to(spot * Vector3(1, 0, 1)) < LevelPlan.BRIDGE_HALF)
+
+## The next place on the way: this island's bridge toward the goal, its far end, or the goal itself.
+func _next_step(goal: Vector3) -> Vector3:
+	var plan: LevelPlan = Net.world.realm.plan
+	var me := _me().global_position
+	var here := _island_at(me)
+	var there := _island_at(goal)
+	if there < 0:      # the goal lies on a bridge or a gate
+		there = range(plan.islands.size()).reduce(func(a, b): return a if plan.islands[a].center.distance_to(goal) < plan.islands[b].center.distance_to(goal) else b)
+	if here == there:
+		return goal
+	var away := {there: 0}      # how many bridges from each island to the goal
+	for round_ in plan.islands.size():
+		for b in plan.bridges:
+			for pair in [[b.a, b.b], [b.b, b.a]]:
+				if away.has(pair[0]) and not away.has(pair[1]):
+					away[pair[1]] = away[pair[0]] + 1
+	for b in plan.bridges:
+		var onward: bool = away.get(b.a, 99) > away.get(b.b, 99)
+		var near: Vector3 = b.from if onward else b.to
+		var far: Vector3 = b.to if onward else b.from
+		if here < 0 and _on_bridge(me) and Geometry3D.get_closest_point_to_segment(me * Vector3(1, 0, 1), near * Vector3(1, 0, 1), far * Vector3(1, 0, 1)).distance_to(me * Vector3(1, 0, 1)) < LevelPlan.BRIDGE_HALF:
+			return far + (far - near).normalized() * 1.5
+		if here == (b.a if onward else b.b) and away.get(b.b if onward else b.a, 99) == away.get(here, 99) - 1:
+			return near if Vector2(me.x - near.x, me.z - near.z).length() > 0.9 else far
+	return goal
 
 ## On the screen: x to the right, y down. North is up the screen.
 func _toward(spot: Vector3) -> Vector2:
@@ -250,6 +302,13 @@ func _tell() -> String:
 			var on := Diary.covers(mark, me.global_position)
 			if on or mark.global_position.distance_to(me.global_position) < 9.0:
 				out.append("%s a red %s on the ground %s." % ["DANGER, YOU STAND ON" if on else "Near you,", {"circle": "circle", "fan": "fan", "lane": "strip with arrows"}.get(mark._shape, "shape"), "" if on else _where(mark.global_position)])
+		var ends := _edges()
+		if ends:
+			out.append("The ground ends: %s. Beyond it you fall and get hurt." % ", ".join(ends))
+		var fell := int(Net.world.tally.of(Net.my_id(), "cliff"))
+		if fell > int(_before.get("falls", fell)):
+			out.append("YOU FELL OFF THE EDGE and were put back, hurt.")
+		now.falls = fell
 		var foes := _foes()
 		for foe: Enemy in foes.slice(0, 8):
 			out.append("Foe: %s, %s, health %d%%." % [_kind_name(foe), _where(foe.global_position), 100.0 * foe.hp / foe.max_hp])
