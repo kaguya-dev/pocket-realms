@@ -119,6 +119,11 @@ func _mission() -> void:
 			m.state.goals[1].gems = 2
 			await wait(3.0)
 			await shot("goals")
+			w.hud.big.open()
+			await wait(1.2)
+			await shot("goals_map")
+			w.hud.big.close()
+			await wait(0.5)
 		quiet()
 		m.state.next = 3
 		m.state.closed = []

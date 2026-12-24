@@ -49,7 +49,7 @@ func _medal(id: int, awards: Dictionary) -> Control:
 	var words := Awards.title(awards[int(info.slot)])
 	var plate := PanelContainer.new()
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate.add_theme_stylebox_override("panel", UiKit.block(GameData.SLOT_COLORS[int(info.slot)].lerp(UiKit.CREAM, 0.5), 14, 8, 4))
+	plate.add_theme_stylebox_override("panel", UiKit.block(GameData.SLOT_COLORS[int(info.slot)].lerp(UiKit.CREAM, 0.5), 14, 10, 4))
 	var line := LobbyKit.row(10)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	plate.add_child(line)

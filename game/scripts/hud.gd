@@ -25,6 +25,7 @@ var _boss := HudBoss.new()
 var _down := HudDown.new()
 var goals := HudGoals.new()
 var _spot: HudSpot
+var _thumb_note: Control        # what thumbs can do, until it leaves
 var _pointers: HudPointers
 var _items_shown := 0
 var _bag_told := false
@@ -228,6 +229,18 @@ func fit_touch(ult_at: Vector2, ult_radius: float) -> void:
 		part.reparent(_feed, false)
 	_feed.position = Vector2((ult_at.x - ult_radius - 14.0 if beside else _frame.size.x - EDGE) - _feed.size.x, 212.0)
 
+## Under the purse. With thumbs in the way it moves over to the toasts, and onto the big map.
+func _place_goals() -> void:
+	var home: Control = _right if not _touch else _frame if big.unrolled else _feed
+	if goals.get_parent() != home:
+		goals.reparent(home, false)
+		home.move_child(goals, {_feed: 0, _right: 1, _frame: -1}[home])
+		goals.z_index = 21 if home == _frame else 0      # the big map is at 20 there
+	if home == _frame:
+		goals.position = Vector2(36.0, _frame.size.y - goals.size.y - 36.0)
+	if _spot.visible and is_instance_valid(_thumb_note):
+		_thumb_note.visible = false
+
 func _shift_signs(by: float) -> void:
 	for part: Control in [_waiting, _goal, _boss]:
 		part.offset_left = by
@@ -281,6 +294,7 @@ func _build_touch_hints() -> void:
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(line)
 	_frame.add_child(note)
+	_thumb_note = note
 	note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	note.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	note.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -350,6 +364,7 @@ func _process(delta: float) -> void:
 	_waiting.show_state(null if big.unrolled else state.get("waiting"), str(state.get("text", "")), mini.map, _goal.bottom() + 16.0)
 	goals.full = _touch == null and _frame.size.y > 600.0 or big.unrolled
 	goals.show_goals(state.get("goals", []))
+	_place_goals()
 	_spot.show_spot(big.unrolled or pause_menu.visible or state.get("waiting") != null)
 	_count_gold(delta)
 	_refresh_map(delta)
