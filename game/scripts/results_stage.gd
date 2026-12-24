@@ -496,7 +496,7 @@ func _place_plates() -> void:
 			continue
 		var metre := on_screen(Vector3(1, 0, 1)).x - on_screen(Vector3(0, 0, 1)).x
 		var star: bool = plate.get_meta("star")
-		var wide := clampf(metre * (2.3 if star and _spots.size() < 5 else GAP - 0.1), 104.0, 260.0 if star else 210.0)
+		var wide := clampf(metre * (2.05 if star and _spots.size() < 5 else GAP - 0.1), 104.0, 260.0 if star else 210.0)
 		if plate.custom_minimum_size.x != roundf(wide):
 			plate.custom_minimum_size.x = roundf(wide)
 			plate.reset_size()

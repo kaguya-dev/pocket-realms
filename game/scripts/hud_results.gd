@@ -232,7 +232,7 @@ func _icon_spot(icon: IconView, stronger: bool) -> Control:
 	if stronger:
 		var up := Up.new()
 		icon.add_child(up)
-		up.position = Vector2(-10, -4)
+		up.position = Vector2(-10, 0)
 	return spot
 
 func _large_prize(icon: IconView, words: String, grade: String, tint: Color, stronger: bool) -> Control:
