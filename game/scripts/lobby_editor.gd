@@ -12,12 +12,12 @@ const GROUPS := [["face", "Face"], ["clothes", "Clothes"], ["extras", "Extras"],
 const PARTS := {
 	"face": [["hair", "Hair", "hair_color"], ["beard", "Beard", "hair_color"], ["eyes", "Eyes", ""], ["mood", "Mood", ""], ["skin", "Skin", "skin"]],
 	"clothes": [["hat", "Hat", "hat_color"], ["top", "Top", "top_color"], ["legs", "Legs", "legs_color"], ["boots_color", "Boots", "boots_color"], ["cape", "Cape", "cape_color"]],
-	"extras": [["face", "Face", "extra_color"], ["neck", "Neck", "extra_color"], ["back", "Behind", "extra_color"], ["horns", "Ears", "extra_color"], ["key", "Key", "key_color"]],
+	"extras": [["face", "Face", "face_color"], ["neck", "Neck", "neck_color"], ["back", "Behind", "back_color"], ["horns", "Ears", "extra_color"], ["key", "Key", "key_color"]],
 	"body": [["height", "Height", ""], ["shape", "Shape", ""], ["head_size", "Head", ""]],
 }
 const FRAMES := {"hair": "head", "beard": "head", "eyes": "head", "mood": "head", "skin": "head", "hair_color": "head", "hat": "hat", "hat_color": "hat",
-	"face": "head", "horns": "hat", "neck": "head", "top": "body", "top_color": "body", "legs": "legs", "legs_color": "legs", "boots_color": "legs", "extra_color": "whole"}
-const BACKS := ["cape", "cape_color", "back", "key", "key_color"]
+	"face": "head", "horns": "hat", "neck": "head", "top": "body", "top_color": "body", "legs": "legs", "legs_color": "legs", "boots_color": "legs", "face_color": "head", "neck_color": "head", "extra_color": "hat"}
+const BACKS := ["cape", "cape_color", "back", "back_color", "key", "key_color"]
 const GROUP_FRAMES := {"face": "head", "clothes": "whole", "extras": "whole", "body": "whole"}
 
 var group := "face"
@@ -139,6 +139,9 @@ static func choices(part: String) -> Array:
 	var looks := GameData.looks()
 	return looks.parts[part] if looks.parts.has(part) else looks.colors[looks.color_slots[part]]
 
+## Without the ones that still have to be bought.
+static func _open(part: String) -> Array: return choices(part).filter(func(c): return Profile.owns(part, c[0]))
+
 func _choice_name(part: String) -> String:
 	for c in choices(part):
 		if c[0] == _look[part]:
@@ -153,7 +156,7 @@ func _pick(part: String, id: String) -> void:
 	picked.emit(part, id)
 
 func _step(part: String, by: int) -> void:
-	var list := choices(part)
+	var list := _open(part)
 	var at := list.find_custom(func(c): return c[0] == _look[part])
 	_pick(part, list[posmod(at + by, list.size())][0])
 
@@ -162,7 +165,7 @@ func _shuffle() -> void:
 	for entry in PARTS[group]:
 		for slot in [entry[0], entry[2]]:
 			if slot != "" and not out.has(slot):
-				out[slot] = choices(slot).pick_random()[0]
+				out[slot] = _open(slot).pick_random()[0]
 	if group == "extras":      # one or two extras look better than all four at once
 		for part in ["face", "neck", "back", "horns"]:
 			if randf() < 0.55:
@@ -175,11 +178,11 @@ static func random_look() -> Dictionary:
 	var out := Loadout.default_look()
 	for part in out:
 		if part != "hide":
-			out[part] = choices(part).pick_random()[0]
+			out[part] = _open(part).pick_random()[0]
 	for part in ["face", "neck", "back", "horns", "beard", "hat", "cape"]:
 		if randf() < 0.55:
 			out[part] = "none"
-	for slot in ["top_color", "legs_color", "boots_color", "hat_color", "cape_color", "extra_color"]:
+	for slot in ["top_color", "legs_color", "boots_color", "hat_color", "cape_color", "face_color", "neck_color", "back_color", "extra_color"]:
 		if randf() < 0.5:
 			out[slot] = "own"
 	return out

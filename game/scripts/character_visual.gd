@@ -76,6 +76,7 @@ func setup_hero(loadout: Dictionary, bend := 1.0) -> void:
 	_tall = LookBody.tall(look)
 	_bend = bend
 	var paint := Toy.look(plan.dyes, bend)
+	paint.set_shader_parameter("glass", plan.glass)
 	_keep(paint)
 	var toy := MeshInstance3D.new()
 	toy.mesh = LookParts.mesh(plan.parts, plan.moved)

@@ -27,6 +27,8 @@ const HAIR_BACK := {"curly": 0.09, "bob": 0.05, "spiky": 0.05}
 const ARMOR_BACK := {"felt_vest": 0.05, "button_mail": 0.05, "acorn_plate": 0.10, "ribbon_cloak": 0.13, "patchwork_robe": 0.06}
 ## How much a cape is widened to fall over bulky armour: across, and away from the back.
 const CAPE_ROOM := {"felt_vest": Vector2(1.08, 1.22), "button_mail": Vector2(1.12, 1.36), "acorn_plate": Vector2(1.16, 1.42), "patchwork_robe": Vector2(1.22, 1.62)}
+## The shape of the glass in front of the eyes.
+const GLASS := {"round_glasses": 1.0, "square_glasses": 2.0, "monocle": 3.0}
 const CHARM_SPOT := {"": Vector3(0.40, 0.56, 0.15), "button_mail": Vector3(0.46, 0.60, 0.17), "acorn_plate": Vector3(0.50, 0.60, 0.18), "patchwork_robe": Vector3(0.55, 0.62, 0.27)}
 
 var parts: Array[String] = ["head"]
@@ -37,6 +39,7 @@ var key_size := 1.0
 var key_back := 0.0             ## how far the key moves out to clear what is under it
 var spins := false              ## wears the propeller
 var sparkles := false
+var glass := Color(0, 0, 0, 0)   ## the tint of glasses, see look_face.gdshaderinc
 
 func _init(loadout: Dictionary) -> void:
 	var look: Dictionary = loadout.look
@@ -52,10 +55,10 @@ func _init(loadout: Dictionary) -> void:
 	key_shape = look.key
 	sparkles = armor.get("rarity", 0) == 3 or charm.get("rarity", 0) == 3 or loadout.equip.get("weapon", {}).get("rarity", 0) == 3
 
-## A palette for LookParts slots: fixed, skin, hair, top, legs, boots, hat, cape, extra, trim, gear.
+## A palette for LookParts slots: fixed, skin, hair, top, legs, boots, hat, cape, extra (ears and ribbons), trim, gear, (face), worn on the face, neck, back.
 static func palette() -> PackedColorArray:
 	var out := PackedColorArray()
-	out.resize(11)
+	out.resize(15)
 	out.fill(Color(1, 1, 1, 0))
 	return out
 
@@ -63,7 +66,7 @@ func _color(look: Dictionary, armor: Dictionary) -> void:
 	dyes = palette()
 	dyes[1] = GameData.look_color("skin", look.skin)
 	dyes[2] = GameData.look_color("hair", look.hair_color)
-	var slots := {3: "top_color", 4: "legs_color", 5: "boots_color", 6: "hat_color", 7: "cape_color", 8: "extra_color"}
+	var slots := {3: "top_color", 4: "legs_color", 5: "boots_color", 6: "hat_color", 7: "cape_color", 8: "extra_color", 12: "face_color", 13: "neck_color", 14: "back_color"}
 	for slot: int in slots:
 		if look[slots[slot]] != "own":
 			dyes[slot] = GameData.look_color("cloth", look[slots[slot]])
@@ -81,6 +84,8 @@ func _face(look: Dictionary) -> void:
 		spins = look.hat == "cap"
 	if look.face != "none":
 		parts.append("face_" + look.face)
+		if GLASS.has(look.face) and look.face_color != "own":
+			glass = Color(dyes[12], GLASS[look.face])
 	if look.horns != "none":
 		var horns: String = "horns_" + look.horns
 		parts.append(horns)
