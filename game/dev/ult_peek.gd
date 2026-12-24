@@ -36,7 +36,7 @@ func _ready() -> void:
 			s.ult_rest = 0.0
 			w.ults.host_use(1, s.pos, Vector3(2, 0, 1))
 			await shoot(id + "_1", 0.3)
-			await shoot(id + "_2", LATE[id] - 0.3)
+			await shoot(id + "_2", LATE[id] + 0.3)
 		else:
 			var of: Array = Combos.recipes()[id].of
 			w.sheets[7] = s.duplicate(true)      # a friend who stands beside you
