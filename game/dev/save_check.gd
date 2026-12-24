@@ -85,7 +85,12 @@ func _killed() -> void:
 		var from: int = Profile.data.gold
 		var pid := OS.create_process(OS.get_executable_path(), ["--headless", "--audio-driver", "Dummy", "--path", ProjectSettings.globalize_path("res://"),
 			"res://dev/save_check.tscn", "--", "--autopilot=", "--port=25351", "--role=saver"])
-		await get_tree().create_timer(1.1 + randf() * 0.4).timeout
+		var old := FileAccess.get_file_as_string("user://save_check.told")
+		for n in 600:      # however long the game takes to start, it has to be in the middle of saving
+			await get_tree().create_timer(0.02).timeout
+			if FileAccess.get_file_as_string("user://save_check.told") != old:
+				break
+		await get_tree().create_timer(randf() * 0.4).timeout
 		OS.kill(pid)
 		await get_tree().create_timer(0.05).timeout
 		_start_again()
