@@ -126,11 +126,15 @@ func _mission() -> void:
 		await wait(0.3)
 		if _wants("spots"): await _spots()
 		if _wants("helper"): await _helper()
-		if _wants("champs"): await _champs()
+		if _wants("champs"):
+			await _champs()
+			await _champs(true)
 		if _wants("piggy"):
 			m._spawn(["piggy", 0], 1)
 			var pig: Enemy = w.enemies.values()[-1]
-			_look(pig.global_position + Vector3(2.5, 0.1, 1.5))
+			pig.set_physics_process(false)
+			pig.visual.rotation.y = -0.5
+			_look(pig.global_position + Vector3(2.0, 0.1, 1.0))
 			await wait(0.8)
 			await shot("piggy")
 			pig.gone = true
@@ -143,6 +147,8 @@ func _mission() -> void:
 			var arena: Dictionary = m.plan.islands[m.plan.arena]
 			_look(arena.center + Vector3(3, 0.1, 5))
 			await wait(0.5)
+			w.sheets[1].safe_until = 1e9
+			m._running = true      # so it can wait for its next beat
 			m.hands.strike(1.0)
 			await wait(1.2)
 			await shot("hands_warn")
@@ -222,18 +228,18 @@ func _helper() -> void:
 			await shot("helper_patch")
 			m.helper.queue_free()
 
-func _champs() -> void:
+func _champs(other := false) -> void:
 	var c: Vector3 = m.plan.islands[1].center
 	_look(c + Vector3(0, 0.1, 4.0))
 	var i := 0
 	for mark in [Champion.QUICK, Champion.BUBBLE, Champion.POPPER, Champion.MENDER, Champion.GOLDEN]:
-		var foe: Enemy = w.spawn_enemy(["rogue", "minion", "minion", "mage", "minion"][i], c + Vector3(i * 2.4 - 4.8, 0.1, 0.0), {"mark": mark})
+		var foe: Enemy = w.spawn_enemy((["rogue", "minion", "warrior", "mage", "minion"] if not other else ["h_ghost", "f_bot", "h_jack", "f_drone", "f_scoot"])[i], c + Vector3(i * 2.0 - 3.0, 0.1, 1.5 - i * 0.5), {"mark": mark})
 		foe.set_physics_process(false)
 		i += 1
 	await wait(1.4)
-	await shot("champs")
+	await shot("champs_other" if other else "champs")
 	for foe: Enemy in w.enemies.values(): foe.gone = true
-	await wait(0.2)
+	await wait(0.4)
 
 func _down() -> void:
 	var c: Vector3 = m.plan.islands[1].center

@@ -18,6 +18,8 @@ const MEND_REACH := 5.5
 const POP_REACH := 2.9
 const POP_AFTER := 1.25
 
+const HEADS := {"minion": 0.92, "rogue": 0.94, "warrior": 1.05, "mage": 1.62}      ## how high things sit on these heads
+
 var foe: Enemy
 var bubble_up := true          ## shown
 var _prop := Node3D.new()      ## the thing on its head or back
@@ -35,11 +37,16 @@ func _init(the_foe: Enemy) -> void:
 
 func _ready() -> void:
 	var size: float = float(foe.look.size)
-	_prop.position.y = 2.2 * size
-	_prop.scale = Vector3.ONE * (0.85 + 0.15 * size)
-	foe.visual.add_child(_prop)
-	_prop.position.y /= foe.visual.scale.y
-	_prop.scale /= foe.visual.scale
+	if HEADS.has(foe.kind):
+		FoeLook.on_bone(foe.visual, "head").add_child(_prop)
+		_prop.position.y = HEADS[foe.kind]
+	else:      # toys without such a head carry it above them, gently bobbing
+		foe.visual.add_child(_prop)
+		_prop.position.y = 2.2 * size / foe.visual.scale.y
+		_prop.scale = Vector3.ONE * (0.85 + 0.15 * size) / foe.visual.scale
+		var tw := _prop.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+		tw.tween_property(_prop, "position:y", 0.14, 0.8).as_relative()
+		tw.tween_property(_prop, "position:y", -0.14, 0.8).as_relative()
 	match foe.mark:
 		QUICK:
 			_put("cap", _cap)

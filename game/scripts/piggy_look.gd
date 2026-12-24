@@ -36,7 +36,7 @@ func _build() -> void:
 		for i in 9:
 			var a := i * 0.9
 			china.ball(0.06, Vector3(cos(a) * 0.09, sin(a) * 0.09, -i * 0.035), DEEP, 6))
-	visual.key.position = Vector3(0, -0.2, -0.85)
+	visual.key.position = Vector3(0, -0.2, -1.2)
 
 func move(delta: float, speed: float) -> void:
 	_time += delta * (4.0 + speed * 2.6)
