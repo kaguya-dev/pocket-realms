@@ -4,12 +4,12 @@
 cd "$(dirname "$0")/.." || exit 1
 . tools/limits; if playing && [ -z "$ANYWAY" ]; then echo "Somebody is playing Pocket Realms, so this test waits for another time. ANYWAY=1 runs it."; exit 3; fi
 [ "$POCKET_TICKET" ] || exec tools/queue -t $((${LIMIT:-50} + 25)) tools/peek "$@"      # wait for a turn
-# One at a time, to stay light; others wait. MANY=1 allows three at once.
+# Three hidden screens, so three at once; others wait.
 SIZE=${SIZE:-1280x720}
 N=
 until [ "$N" ]; do
-  for n in 78 ${MANY:+79 80}; do exec 9>/tmp/pocketrealms-peek-$n.lock; flock -n 9 && { N=$n; break; }; done
+  for n in 78 79 80; do exec 9>/tmp/pocketrealms-peek-$n.lock; flock -n 9 && { N=$n; break; }; done
   [ "$N" ] || { T=$((${T:-0} + 1)); [ $T -gt 600 ] && exit 1; sleep 1; }
 done
-. tools/hidden; hidden_screen $N $SIZE
+. tools/hidden || exit 1; hidden_screen $N $SIZE
 DISPLAY=:$N timeout ${LIMIT:-50} tools/run --display-driver x11 --resolution $SIZE --position 0,0 "$@"

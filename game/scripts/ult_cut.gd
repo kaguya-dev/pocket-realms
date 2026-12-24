@@ -54,7 +54,8 @@ static func _photo(host: Node, loadout: Dictionary) -> void:
 	var visual := CharacterVisual.new()
 	view.add_child(visual)
 	visual.setup_hero(loadout, 0.0)
-	visual.loop("Idle_Combat")
+	visual.life.keep_face("effort")
+	visual.loop("Idle")
 	visual.rotation.y = 0.28
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-25, 40, 0)
@@ -75,7 +76,7 @@ static func _photo(host: Node, loadout: Dictionary) -> void:
 			_faces.erase(hash(loadout))
 			return
 	var middle := Vector3(0, 1.55, 0)
-	cam.position = middle + Vector3(0, -0.06, 3.1)
+	cam.position = middle + Vector3(0.0, 0.0, 2.15)
 	await RenderingServer.frame_post_draw
 	if is_instance_valid(view):
 		_faces[hash(loadout)] = ImageTexture.create_from_image(view.get_texture().get_image())
@@ -90,7 +91,7 @@ func _ready() -> void:
 	if _slow:
 		Engine.time_scale = 0.12
 	else:
-		_long *= 0.85
+		_long *= 0.62
 
 func _exit_tree() -> void:
 	if _slow:
@@ -112,6 +113,9 @@ func _draw() -> void:
 	var wide := size.x * 1.2
 	var tall := size.y * 0.34
 	var at := Vector2(size.x / 2.0, size.y * 0.42)
+	if not _small and _long < LONG:      # the fight goes on behind it, so it stays out of the way
+		tall = size.y * 0.21
+		at.y = size.y * 0.24
 	if _small:
 		wide = size.x * 0.34
 		tall = size.y * 0.13
