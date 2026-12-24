@@ -17,16 +17,20 @@ func _stand(at: Vector3) -> void:
 ## All landmarks side by side, wherever the level has put them or not.
 func _marks() -> void:
 	world.hud.visible = false
-	world.local_player().visible = false
+	var me: Player = world.local_player()
+	me.visible = false
+	me.set_physics_process(false)
+	world.set_physics_process(false)
 	var stage := Vector3(400, 0, 0)
 	var cam := Camera3D.new()
 	cam.fov = 34.0
 	world.add_child(cam)
 	cam.make_current()
-	var dressing: LevelDressing = world.realm._dressing if "_dressing" in world.realm else world.realm.find_children("*", "TableDressing", true, false)[0]
+	var dressing: LevelDressing = load(world.realm.plan.world.scripts.dressing).new(world.realm, 5)
 	for id: String in world.realm.plan.world.landmarks:
 		LevelKit.new().lathe([[7.0, -0.4, TableKit.FELT], [7.0, 0.0, TableKit.FELT], [0.0, 0.0, TableKit.FELT]], 24).node(world, stage)
 		dressing.call("_mark_" + id, stage)
+		me.global_position = stage        # the world curves away from it
 		cam.global_position = stage + LevelPlan.toward(GameCamera.YAW) * 14.0 + Vector3.UP * 9.0
 		cam.look_at(stage + Vector3.UP * 2.0)
 		await wait(0.4)
