@@ -345,7 +345,7 @@
 			"weak": "magic"
 		},
 		"f_boss": {
-			"name": "Rebootron",
+			"name": "Rebootron", "text": "Have you tried turning him off?",
 			"scene": "res://assets/enemies/Skeleton_Minion.glb",
 			"hp": 2200,
 			"damage": 28,

@@ -173,9 +173,9 @@ func host_nearest_target(from: Vector3, among := host_targets()) -> Dictionary:
 
 ## Hurts one player. Dodging, bubbles and protection against this type count. `push` throws them away from `from`.
 func host_hurt_player(id: int, amount: float, from := Vector3.INF, push := 0.0, type := "phys") -> void:
-	if id < 0 and not over:
+	if id < 0 and not over and not mission.films.holding():
 		mission.hurt_helper(amount, from)
-	if not sheets.has(id) or over:
+	if not sheets.has(id) or over or mission.films.holding():
 		return
 	var s: Dictionary = sheets[id]
 	if s.state == Player.State.DODGE and not s.down and now() - s.get("rolled_at", -9.0) > 0.4:
@@ -296,7 +296,7 @@ func own_type(id: int) -> String:
 ## Damage from a player to an enemy, with critical hits and life on hit. `type` is "phys", "magic",
 ## or "" for whatever the owner's class deals.
 func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heavy := false, spark := false, echo := false, type := "") -> void:
-	if enemy.is_dead() or over:
+	if enemy.is_dead() or over or mission.films.holding():
 		return
 	var crit := false
 	if type == "":
@@ -413,7 +413,7 @@ func host_heal(id: int, amount: float, show := true, healer := 0) -> void:
 		Net.world_event.rpc("heal", [id, roundi(amount)])
 
 func host_fell(id: int) -> void:
-	if sheets.has(id) and not sheets[id].down and not over:
+	if sheets.has(id) and not sheets[id].down and not over and not mission.films.holding():
 		tally.add(id, "cliff")
 		_host_lose_hp(id, GameData.combat().fall_damage)
 

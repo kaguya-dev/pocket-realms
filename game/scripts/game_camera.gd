@@ -63,6 +63,8 @@ func forget_boss() -> void:
 	pull_back = 0.0
 
 func shake(amount: float) -> void:
+	if Cinema.is_on():
+		Cinema.running.shake(amount)
 	_shake = maxf(_shake, amount)
 
 func punch(amount: float) -> void:
