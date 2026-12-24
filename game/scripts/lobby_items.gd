@@ -1,7 +1,7 @@
 class_name LobbyItems
 ## Small pieces for showing items: bag squares and stat lines.
 
-const SLOT_NAMES := {"weapon": "Weapon", "armor": "Armour", "charm": "Charm"}
+const SLOT_NAMES := {"weapon": "Weapon", "hat": "Hat", "armor": "Armour", "charm": "Charm"}
 
 static func icon(item: Dictionary, size: float) -> Control:
 	if item.is_empty():

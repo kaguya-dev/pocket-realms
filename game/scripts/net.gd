@@ -375,12 +375,16 @@ func finish_mission(victory: bool) -> void:
 	if is_host() and phase == "mission":
 		comeback.ended()
 		_victory = victory
-		_mission_over.rpc(victory)
+		for id in players:      # everybody hears what they did, for their own feats
+			_mission_over.rpc_id(id, victory, false, world.tally.all(id) if world else {})
 
+## `again`: this PC has heard it before, but had to load the world once more.
 @rpc("authority", "call_local", "reliable")
-func _mission_over(victory: bool, again := false) -> void:
+func _mission_over(victory: bool, again := false, counts := {}) -> void:
 	if victory and not again:
 		Profile.won(mission.world, int(mission.difficulty))
+	if not again:
+		Profile.note_feats(Tally.clean(counts), victory, mission.world, int(mission.difficulty))
 	Profile.save(true)
 	mission_over.emit(victory)
 
@@ -486,7 +490,7 @@ func world_ready() -> void:
 		if world.twist and world.twist.has_method("host_greet"):
 			world.twist.host_greet(id)       # shows a latecomer what is going on
 		if world.over:
-			_mission_over.rpc_id(id, _victory, not comeback.missed_end(id))
+			_mission_over.rpc_id(id, _victory, not comeback.missed_end(id), world.tally.all(id))
 
 # --- Finding games on the network ----------------------------------------------------
 

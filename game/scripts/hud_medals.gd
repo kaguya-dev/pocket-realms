@@ -7,6 +7,8 @@ func _init(state: Dictionary) -> void:
 	add_theme_constant_override("separation", 10)
 	for id in Profile.run.opened:
 		add_child(_opened(id))
+	for feat in Profile.run.feats:
+		add_child(_feat(feat[0], feat[1]))
 	var awards: Dictionary = state.get("awards", {})
 	var list := Net.players.keys().filter(func(id): return awards.has(int(Net.players[id].slot)))
 	list.sort_custom(func(a, b): return Net.players[a].slot < Net.players[b].slot)
@@ -67,6 +69,21 @@ func _goals(goals: Array) -> Control:
 	for goal in goals:
 		col.add_child(HudGoals.goal_row(goal, UiKit.BODY, 420.0))
 	return col
+
+## A feat of the Golden Toys (see Mastery) that this mission finished.
+static func _feat(text: String, golden: bool) -> Control:
+	var line := LobbyKit.row(10)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_child(LobbyKit.centered(LobbyGlyph.new("crown", 30, Color("e0921a"))))
+	var words := LobbyKit.t("Feat done: %s") % LobbyKit.t(text)
+	if golden:
+		words += "\n" + LobbyKit.t("That was the last one. Your toy turns gold!")
+	var label := LobbyKit.as_is(LobbyKit.title(words, 20))
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = minf(UiKit.title_font().get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 4.0, 560.0)
+	line.add_child(label)
+	LobbyKit.ignore_mouse(line)
+	return line
 
 ## A globe you can visit from now on.
 static func _opened(id: String) -> Control:

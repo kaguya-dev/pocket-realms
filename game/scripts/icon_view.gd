@@ -1,10 +1,10 @@
 class_name IconView
 extends Control
-## A toy token showing an item, gadget, consumable, gold, class emblem, ultimate or perk.
+## A toy token showing an item, gadget, consumable, gold, class emblem, ultimate, perk, class path or number.
 ## Better items sit on fancier tokens: square, eight-sided, flower, then a sunburst. The studs
 ## along the bottom count the same thing, so rarity never depends on colour alone.
 
-var kind := "item"       ## "item" | "ability" | "consumable" | "gold" | "gem" | "class" | "ultimate" | "perk"
+var kind := "item"       ## "item" | "ability" | "consumable" | "gold" | "gem" | "class" | "ultimate" | "perk" | "path" | "stat"
 var id := ""
 var rarity := 0
 
@@ -39,15 +39,16 @@ func _draw() -> void:
 		"ability": _token(ci, HudArt.ellipse(c, s * 0.435, s * 0.435, 40), Color(GameData.abilities().get(id, {}).get("color", "c9b79a")).darkened(0.12), s)
 		"consumable": _token(ci, HudArt.rounded(Rect2(c - Vector2.ONE * s * 0.4, Vector2.ONE * s * 0.8), s * 0.22), Color(GameData.consumables().get(id, {}).get("color", "c9b79a")).lerp(UiKit.CREAM, 0.6), s)
 		"class": _token(ci, _crest(c, s), _class_color(id).lightened(0.12), s)
-		"ultimate": _token(ci, HudArt.wavy(c, s * 0.45, 14, 0.92, false), _class_color(id).darkened(0.08), s)
+		"ultimate": _token(ci, HudArt.wavy(c, s * 0.45, 14, 0.92, false), _ult_color(), s)
 		"perk": _token(ci, _patch(c, s), _perk_color().lerp(UiKit.CREAM, 0.3), s)
+		"path": _token(ci, HudArt.wavy(c, s * 0.45, 8, 0.88, false), _path_color(), s)
 		"item": _token(ci, _rarity_shape(c, s), Color(GameData.rarity(rarity).color), s)
 	if _is_weapon() and HudIconStudio.photo(id):
 		var side := s * 0.86
 		draw_texture_rect(HudIconStudio.photo(id), Rect2(c - Vector2.ONE * side / 2.0, Vector2.ONE * side), false)
 	else:
-		var art := kind if kind in ["gold", "gem"] else "weapon" if _is_weapon() else kind + "_" + id if kind in ["class", "ultimate", "perk"] else id
-		var reach: float = s * {"gold": 0.5, "gem": 0.46, "ability": 0.315, "class": 0.31, "ultimate": 0.34}.get(kind, 0.33)
+		var art := kind if kind in ["gold", "gem"] else "weapon" if _is_weapon() else HudPathArt.of_stat(id) if kind == "stat" else kind + "_" + id if kind in ["class", "ultimate", "perk", "path"] else id
+		var reach: float = s * {"gold": 0.5, "gem": 0.46, "stat": 0.44, "ability": 0.315, "class": 0.31, "ultimate": 0.34}.get(kind, 0.33)
 		for part in HudIconArt.parts(art):
 			HudArt.fill(ci, HudArt.moved(part[0], c, reach), part[1])
 	if kind == "item":
@@ -61,6 +62,24 @@ func _token(ci: RID, shape: PackedVector2Array, color: Color, s: float) -> void:
 
 func _class_color(cls: String) -> Color:
 	return Color(GameData.classes().get(cls, {}).get("color", "c9b79a"))
+
+## The three ultimates of a class share its colour in three shades, so they never look the same.
+func _ult_color() -> Color:
+	var cls := GameData.ult_class(id)
+	var color := _class_color(cls).darkened(0.08)
+	if cls == "":
+		return color
+	match GameData.classes()[cls].ultimates.keys().find(id):
+		1: return color.lerp(Color("4a2f7a"), 0.5)
+		2: return color.lerp(UiKit.CREAM, 0.62)
+	return color
+
+func _path_color() -> Color:
+	for cls in GameData.classes():
+		for step in GameData.classes()[cls].specs.values():
+			if step.has(id):
+				return _class_color(cls).lerp(UiKit.CREAM, 0.25)
+	return Color("d9b98a")
 
 ## A class's own perks wear its colour; the ones everybody shares are sand.
 func _perk_color() -> Color:

@@ -18,6 +18,7 @@ const CANDY := 2
 const MOMENTUM := 4
 const PUPPETS := 8
 const CONCERT := 16
+const MARCH := 32
 
 var id := 0
 var slot := 0
@@ -28,6 +29,7 @@ var shield := 0.0
 var buffs := 0
 var ult := 0.0               ## 0..1, the ultimate is ready at 1
 var cls := ""
+var ult_id := ""             ## which of the class's ultimates
 var revive := 0.0            ## 0..1 while a friend winds you back up
 var stats := {}              ## see Stats.compute
 var moves: Array = []        ## the weapon's combo
@@ -78,6 +80,7 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	add_child(shape)
 
 	cls = info.loadout["class"]
+	ult_id = info.loadout.get("ult", cls)
 	stats = Stats.compute(info.loadout)
 	max_hp = stats.max_hp
 	hp = max_hp
@@ -160,8 +163,11 @@ func bounce_to(spot: Vector3, time: float) -> void:
 		_leap = (spot - global_position) * Vector3(1, 0, 1) / time
 		velocity.y = GRAVITY * time / 2.0
 
+## Holds a weapon that shoots.
+func _shoots() -> bool: return moves[0].has("bolt")
+
 func haste() -> float:
-	return 1.0 + stats.haste + (0.5 if buffs & OVERWIND else 0.0) + (0.2 if buffs & CONCERT else 0.0)
+	return 1.0 + stats.haste + (0.5 if buffs & OVERWIND else 0.0) + (0.2 if buffs & CONCERT else 0.0) + (0.2 if buffs & MARCH else 0.0)
 
 func top_speed() -> float:
 	return SPEED * (1.0 + stats.speed + (0.35 if buffs & OVERWIND else 0.0) + (0.3 if buffs & CANDY else 0.0) + (0.25 if buffs & CONCERT else 0.0))
@@ -297,8 +303,8 @@ func _physics_process(delta: float) -> void:
 	if can_act:
 		stick = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var wish := Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW)
-	if can_act and InputMode.is_touch() and Input.is_action_pressed("attack"):
-		_attack_buffered = true      # a thumb rests on the button, it doesn't hammer
+	if can_act and (InputMode.is_touch() or _shoots()) and Input.is_action_pressed("attack"):
+		_attack_buffered = true      # held down, a ranged weapon keeps shooting. So does any weapon under a thumb
 	dodge_cooldown = maxf(dodge_cooldown - delta, 0.0)
 	for i in 2:
 		ability_wait[i] = maxf(ability_wait[i] - delta, 0.0)

@@ -15,6 +15,16 @@ func add(id: int, what: String, by := 1.0) -> void:
 
 func of(id: int, what: String) -> float: return _counts.get(id, {}).get(what, 0.0)
 
+func all(id: int) -> Dictionary: return _counts.get(id, {})
+
+## As a guest gets it from the host: only sensible numbers.
+static func clean(raw: Dictionary) -> Dictionary:
+	var out := {}
+	for what in raw:
+		if what is String and (raw[what] is float or raw[what] is int) and is_finite(raw[what]):
+			out[what] = float(raw[what])
+	return out
+
 ## For somebody who leaves and may come back under another id.
 func take(id: int) -> Dictionary:
 	var mine: Dictionary = _counts.get(id, {})

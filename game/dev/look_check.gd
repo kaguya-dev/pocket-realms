@@ -40,7 +40,7 @@ func _ready() -> void:
 			elif slot == "charm":
 				for armor: String in LookPlan.CHARM_SPOT:
 					_try("%s on %s" % [id, armor], {}, equip.merged({"armor": _item(armor, rarity) if armor else {}}))
-			_ok(_parts({}, equip) == _parts({"hide": {"armor": true, "charm": true}}, equip) if slot == "weapon" else _parts({}, equip) != _parts({"hide": {"armor": true, "charm": true}}, equip), "hiding %s" % id)
+			_ok(_parts({}, equip) == _parts({"hide": {"hat": true, "armor": true, "charm": true}}, equip) if slot == "weapon" else _parts({}, equip) != _parts({"hide": {"hat": true, "armor": true, "charm": true}}, equip), "hiding %s" % id)
 	for size in 27:
 		_try("body %d" % size, {"shape": looks.parts.shape[size % 3][0], "height": looks.parts.height[size / 3 % 3][0], "head_size": looks.parts.head_size[size / 9][0]})
 	var spare: Array = LookParts.all().models.keys().filter(func(p): return not _used.has(p) and not p.begins_with("weapon_staff") )
