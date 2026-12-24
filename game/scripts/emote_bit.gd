@@ -28,7 +28,7 @@ static func add(visual: CharacterVisual, shape: String, at: Vector3, way: Vector
 	bit._size = size
 	bit._long = seconds
 	bit._spin = randf_range(-7.0, 7.0) if shape == "confetti" else 0.0
-	bit._tilt = randf() * TAU if shape == "confetti" else atan2(-way.x, way.y) if shape == "ray" else randf_range(-0.25, 0.25)
+	bit._tilt = randf() * TAU if shape == "confetti" else atan2(-way.x, way.y) if shape in ["ray", "swish"] else randf_range(-0.25, 0.25)
 	visual.add_child(bit)
 	bit.global_position = at
 	bit._show()
@@ -67,7 +67,7 @@ static func _mesh(shape: String, color: Color) -> ArrayMesh:
 			for layer: Array in [[HudArt.grown(part, 0.07), Fx.INK], [part, color]]:
 				for corner in Geometry2D.triangulate_polygon(layer[0]):
 					points.append(Vector3(layer[0][corner].x, -layer[0][corner].y, 0))
-					paints.append(layer[1])
+					paints.append(Color(layer[1]).srgb_to_linear())
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = points

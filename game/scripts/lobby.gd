@@ -472,7 +472,7 @@ func _build_plates() -> void:
 	_emote.custom_minimum_size = Vector2(maxf(LobbyKit.tap(), 48.0), LobbyKit.tap())
 	var picture := Control.new()
 	LobbyKit.fill(_emote, picture, Vector4.ZERO)
-	picture.draw.connect(func(): EmoteArt.face(picture, "wave", picture.size / 2.0 - Vector2(0, 3), picture.size.y * 0.27))
+	picture.draw.connect(func(): EmoteArt.face(picture, "wave", picture.size / 2.0 - Vector2(0, 2), picture.size.y * 0.36))
 	_emote.pressed.connect(func(): _wheel.show_wheel(_emote.position + _emote.size / 2.0))
 	_main.add_child(_emote)
 	_refresh_plates()

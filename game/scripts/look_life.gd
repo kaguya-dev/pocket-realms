@@ -27,7 +27,7 @@ const FACES := {
 	"laugh": [1.835, 1.805, 0.055, 0.020, 1.835, 1.805, 0.055, 0.020, 0.0, 1.412, 0.132, 0.026, 0, 0.138, 0, 0.4, 0.62, 0.62, 0.95, 0, 0.95, 1.1, 0, 0],
 	"cry": [1.850, 1.750, 0.008, 0.022, 1.850, 1.750, 0.008, 0.022, 0.0, 1.366, 0.092, -0.032, 0.006, 0.070, 0, 0, 0.96, 0.96, 0.25, 0, 0.80, 0.8, 0, 0],
 	"angry": [1.690, 1.830, 0.0, 0.031, 1.690, 1.830, 0.0, 0.031, 0.0, 1.384, 0.098, -0.034, 0.008, 0.026, 0, 0, 0.20, 0.20, 0.14, 0.22, 0.95, 0.8, 0, 0],
-	"proud": [1.740, 1.790, 0.018, 0.023, 1.835, 1.835, 0.045, 0.022, 0.014, 1.392, 0.104, 0.026, 0, 0, 0.020, 0, 0.36, 0.22, 0.22, 0, 0.65, 1.0, 0, 0],
+	"proud": [1.725, 1.795, 0.014, 0.026, 1.840, 1.845, 0.050, 0.024, 0.014, 1.396, 0.120, 0.034, 0, 0, 0.020, 0, 0.36, 0.22, 0.22, 0, 0.65, 1.0, 0, 0],
 	"curious": [1.835, 1.815, 0.034, 0.020, 1.785, 1.775, 0.030, 0.020, 0.0, 1.380, 0.050, 0.010, 0.004, 0.010, 0, 0, 0, 0, 0, 0, 0.30, 1.12, 0, 0]}
 const GROUPS: Array[StringName] = [&"brow_l", &"brow_r", &"mouth", &"lips", &"lids"]
 const EYES := ["dots", "round", "sleepy", "sharp", "sparkle", "button"]
@@ -312,7 +312,8 @@ func point(bone: String, child: String, way: Vector3, weight: float) -> void:
 	var skeleton := get_skeleton()
 	var here := skeleton.get_bone_global_pose(_bones[bone]).origin
 	var arc := Quaternion((skeleton.get_bone_global_pose(_bones[child]).origin - here).normalized(), way.normalized())
-	_turn(bone, arc.get_axis(), arc.get_angle() * weight)
+	if arc.get_angle() > 0.01:
+		_turn(bone, arc.get_axis().normalized(), arc.get_angle() * weight)
 
 func near(bone: String, off: Vector3) -> Vector3:
 	return get_skeleton().global_transform * (get_skeleton().get_bone_global_pose(_bones[bone]).origin + off)

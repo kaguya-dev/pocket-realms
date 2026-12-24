@@ -4,7 +4,6 @@ from extras import cape_weights, cloth, cookie, CREAM, GOLD, INK, key, RED
 from face import front, oval, reach, skull, X, Y
 from hats import dome, on_head
 from model import recipe
-from outfits import LEAF
 from shapes import *
 
 
@@ -37,7 +36,7 @@ def spot_on(f, deg, y, off=0.0, far=1.2):
 
 def under_hair(yaw, off):
     """A strap dives under the hair behind the ears; on a bald head it is still there."""
-    return np.interp(abs(yaw - 180), [62, 92], [0.012, off])
+    return np.interp(abs(yaw - 180), [84, 96], [0.012, off])
 
 
 # --- Forest ---------------------------------------------------------------------------------------------
@@ -45,28 +44,29 @@ def under_hair(yaw, off):
 @recipe("hat_mushroom")
 def mushroom(m):
     roof = lambda p: ball((0, 0.05, 0), (0.82, 0.60, 0.82))(p)
-    cap = both(roof, lambda p: 0.045 + 0.10 * np.clip(0.8 - np.hypot(p[:, 0], p[:, 2]), 0, 1) - p[:, 1], k=0.07)
-    on_head(m, mesh(cap, (-0.9, 0.0, -0.9), (0.9, 0.7, 0.9), 0.062, 0.6), "e2483f", "hat", shade=(0.80, 1.08), shine=0.25)
+    cap = both(roof, lambda p: -0.055 + 0.20 * np.clip(0.8 - np.hypot(p[:, 0], p[:, 2]), 0, 1) - p[:, 1], k=0.06)
+    on_head(m, mesh(cap, (-0.95, -0.1, -0.95), (0.95, 0.7, 0.95), 0.060, 0.6), "e2483f", "hat", shade=(0.80, 1.08), shine=0.25)
     # Gills and the ring of the stem, seen from below.
-    v, n, i = lathe([(0.46, -0.03), (0.50, -0.025), (0.515, 0.05), (0.62, 0.075), (0.74, 0.085), (0.76, 0.10)], 48, 60)
+    v, n, i = lathe([(0.46, -0.045), (0.50, -0.04), (0.515, 0.005), (0.62, -0.005), (0.72, -0.025), (0.76, -0.02)], 48, 60)
     on_head(m, (v, n, i), CREAM, line=0.7, shade=0.90 + 0.10 * np.cos(np.arctan2(v[:, 0], v[:, 2]) * 24))
     for deg, y, r in ((8, 0.38, 0.155), (68, 0.24, 0.115), (118, 0.42, 0.14), (178, 0.27, 0.15), (232, 0.45, 0.115), (292, 0.26, 0.135), (335, 0.17, 0.085), (40, 0.55, 0.075)):
         p, _ = spot_on(cap, deg, y)
-        on_head(m, lump(both(grow(cap, 0.022), ball(p, r), k=0.03), p, r + 0.04, 0.042, 0.7), "fff6e2", line=0.45, shade=(0.94, 1.05))
+        on_head(m, lump(both(grow(cap, 0.022), ball(p, r), k=0.03), p, r + 0.03, 0.027, 0.6), "fff6e2", line=0.45, shade=(0.94, 1.05))
 
 
 @recipe("neck_leaves")
 def leaf_collar(m):
-    for row, (count, r, y, size, tilt) in enumerate(((13, 0.425, 1.115, 1.25, 0.75), (11, 0.355, 1.195, 1.05, 1.5))):
+    side = [(np.sin(q * np.pi) ** 0.8 * 0.082 * (1 + 0.10 * np.cos(q * 31)), 0.135 - 0.27 * q) for q in np.linspace(0, 1, 13)]
+    leaf_ = np.array(side + [(-x, y) for x, y in side[-2:0:-1]])[::-1]
+    for row, (count, r, y, size, tilt) in enumerate(((12, 0.468, 1.080, 1.12, 0.62), (10, 0.365, 1.185, 1.0, 1.25))):
         for k in range(count):
             a = 2 * np.pi * (k + 0.5 * row) / count
             d = np.array([np.sin(a), 0, np.cos(a)])
-            blade = slab(LEAF * size, 0.012, 0.012, 0.010)
-            blade = (blade[0] * [1, -1, 1], blade[1] * [1, -1, 1], blade[2][:, ::-1])       # tips down
-            tone = [0.82, 1.0, 1.18][(k * 2 + row) % 3]
-            at = d * r * [1, 1, 0.92] + [0, y, 0]
-            m.add(facing(blade, at, d + [0, tilt, 0], 14 * (-1) ** k), "e08a35", "neck", "chest", shade=(tone * 0.9, tone * 1.06), line=0.6, sway=0.03)
-            m.add(facing(slab(np.array([(-0.007, -0.11), (0.007, -0.11), (0.004, 0.13), (-0.004, 0.13)]) * size, 0.026, 0.002), at, d + [0, tilt, 0], 14 * (-1) ** k), "e08a35", "neck", "chest", line=0, shade=tone * 0.68, sway=0.03)
+            tone = [0.80, 1.0, 1.20][(k * 2 + row) % 3]
+            at = d * r * [1, 1, 0.98] + [0, y, 0.01]
+            lean = 9 * (-1) ** k
+            m.add(facing(slab(leaf_ * size, 0.014, 0.012, 0.022), at, d + [0, tilt, 0], lean), "e08a35", "neck", "chest", shade=(tone * 0.88, tone * 1.06), line=0.7, sway=0.03)
+            m.add(facing(slab(np.array([(-0.006, -0.12), (0.006, -0.12), (0.009, 0.10), (-0.009, 0.10)]) * size, 0.036, 0.002), at, d + [0, tilt, 0], lean), "e08a35", "neck", "chest", line=0, shade=tone * 0.66, sway=0.03)
     # A pair of acorns where it closes.
     for s in (-1, 1):
         c = np.array([s * 0.07, 1.035, 0.455])
@@ -79,22 +79,30 @@ def leaf_collar(m):
 @recipe("back_snail")
 def snail(m):
     """The shell coils beside the spine, so both sides show a spiral."""
-    c = np.array([0, 0.98, -0.58])
-    t = np.linspace(0, 1, 34)
-    a = np.radians(118 - 830 * t)
-    r = 0.235 * (1 - t) ** 0.85
-    path = np.stack([0.035 * t, c[1] + np.sin(a) * r, c[2] + np.cos(a) * r], 1)
-    fat = 0.155 * (1 - t) ** 0.62 + 0.045
-    coil = join(*[pill(path[k], path[k + 1], fat[k], fat[k + 1]) for k in range(len(path) - 1)], k=0.012)
-    v, n, i = mesh(coil, (-0.32, 0.45, -1.2), (0.32, 1.5, -0.2), 0.046, 0.62)
-    near = np.argmin(((v[:, None] - path[None]) ** 2).sum(-1), 1)
-    band = np.where(np.sin(near * 1.5) > 0.2, 1.16, 0.92)
-    m.add((v, n, i), "d98a4a", "back", "chest", shade=band * np.interp(v[:, 1], [0.5, 1.4], [0.88, 1.05]), shine=0.35)
-    # A flat swirl on both sides keeps the spiral readable from far away.
+    c, big, thick = np.array([0, 0.97, -0.64]), 0.33, 0.215
+    turns = 2.35
+    def coil(p):
+        """0..1 across each turn of the spiral, from one groove to the next."""
+        r, a = np.hypot(p[:, 1] - c[1], p[:, 2] - c[2]) / big, np.arctan2(p[:, 1] - c[1], p[:, 2] - c[2]) / (2 * np.pi)
+        return (r ** 0.85 * turns - a) % 1
+    round_ = ball(c, (thick, big, big))
+    shell_ = bumpy(round_, lambda p: 0.052 * (np.sqrt(np.clip(4 * coil(p) * (1 - coil(p)), 0, 1)) - 0.6) * np.clip(np.abs(p[:, 0]) / 0.09, 0, 1))
+    v, n, i = mesh(shell_, c - [0.3, 0.42, 0.42], c + [0.3, 0.42, 0.42], 0.032, 0.6)
+    q = coil(v)
+    flat = np.clip(np.abs(v[:, 0]) / 0.08, 0, 1)
+    band = np.interp(np.minimum(q, 1 - q), [0, 0.12, 0.5], [0.78, 0.96, 1.16])
+    m.add((v, n, i), "d98a4a", "back", "chest", shade=(band * flat + 1.05 * (1 - flat)) * np.interp(v[:, 1], [0.65, 1.3], [0.90, 1.05]), shine=0.4)
+    u = np.linspace(0.16, turns * 0.93, 46)
+    far = (u / turns) ** (1 / 0.85)
     for s in (-1, 1):
-        swirl = [(s * (0.050 + 0.155 * (1 - q) ** 0.62), c[1] + np.sin(b) * w, c[2] + np.cos(b) * w) for q, b, w in zip(t[2:], a[2:], r[2:] * 0.99 + 0.012)]
-        m.add(tube(swirl, [0.020, 0.012], 5, 60), "fbe3b4", bone="chest", line=0.0, shade=1.0)
-    m.add(mesh(ring((0, 0.98 + 0.235, -0.44), 0.115, 0.034, (0, 0.75, 0.66)), (-0.2, 1.0, -0.65), (0.2, 1.4, -0.25), 0.036, 0.7), "fbe3b4", bone="chest", line=0.7)
+        line = np.stack([s * (thick * np.sqrt(1 - far ** 2) - 0.018), c[1] + np.sin(2 * np.pi * u) * far * big, c[2] + np.cos(2 * np.pi * u) * far * big], 1)
+        m.add(tube(line, [0.012, 0.021, 0.016], 6), "7a4526", bone="chest", line=0.0, shade=1.0)
+    # Cream stripes over the outer edge.
+    for deg in range(-150, 100, 25):
+        a = np.radians(deg); d = np.array([0, np.sin(a), -np.cos(a)])
+        stripe = [c + d * big * np.cos(b) * 1.035 + [np.sin(b) * thick * 1.035, 0, 0] for b in np.radians(np.linspace(-34, 34, 7))]
+        m.add(tube(stripe, [0.008, 0.017, 0.008], 5), "fbe3b4", bone="chest", line=0.0, shade=1.0)
+    m.add(mesh(ring((0, 1.165, -0.42), 0.115, 0.036, (0, 0.55, 0.85)), (-0.2, 1.0, -0.65), (0.2, 1.4, -0.25), 0.036, 0.7), "fbe3b4", bone="chest", line=0.7)
 
 
 @recipe("horns_sprout")
@@ -125,9 +133,9 @@ def pumpkin(m):
     around_ = lambda p: np.arctan2(p[:, 0], p[:, 2])
     ribs = lambda p: 0.042 * (np.abs(np.cos(around_(p) * 5)) ** 0.7 - 0.75) * np.clip(np.hypot(p[:, 0], p[:, 2]) * 3, 0, 1)
     body = bumpy(ball((0, 0.13, 0), (0.655, 0.45, 0.655)), ribs)
-    zigzag = lambda p: 0.045 + 0.075 * (2 / np.pi) * np.arcsin(np.sin(around_(p) * 10)) - p[:, 1]
+    zigzag = lambda p: -0.030 + 0.060 * (2 / np.pi) * np.arcsin(np.sin(around_(p) * 10)) - p[:, 1]
     lid = both(body, zigzag, k=0.015)
-    v, n, i = mesh(lid, (-0.75, -0.1, -0.75), (0.75, 0.62, 0.75), 0.050, 0.6)
+    v, n, i = mesh(lid, (-0.75, -0.1, -0.75), (0.75, 0.62, 0.75), 0.044, 0.5)
     groove = np.abs(np.cos(np.arctan2(v[:, 0], v[:, 2]) * 5)) ** 0.5
     on_head(m, (v, n, i), "f08a2c", "hat", shade=np.interp(v[:, 1], [0, 0.5], [0.90, 1.06]) * (0.80 + 0.22 * groove))
     stem = lock([(0, 0.50, 0), (0.01, 0.64, 0.0), (0.07, 0.76, -0.02), (0.17, 0.80, -0.03)], [0.095, 0.058, 0.052, 0.060], steps=10)
@@ -152,8 +160,12 @@ def bat_glasses(m):
     outside = lambda p: polygon(wing, np.stack([np.abs(p[:, 0]), p[:, 1] - Y], 1))
     hole = lambda p: np.hypot((np.abs(p[:, 0]) - X) / 1.0, (p[:, 1] - Y) / 1.02) - 0.094
     f = both(grow(skull, 0.046), outside, lambda p: 0.05 - p[:, 2], lambda p: -hole(p), k=0.008)
-    m.add(mesh(f, (-0.52, 1.42, 0.05), (0.52, 1.90, 0.62), 0.027, 0.5), "6a4a9c", "worn", line=0.5, shade=(0.86, 1.12), shine=0.45)
+    m.add(mesh(f, (-0.52, 1.42, 0.05), (0.52, 1.92, 0.62), 0.022, 0.5), "6a4a9c", "worn", line=0.5, shade=(0.86, 1.12), shine=0.45)
     for s in (-1, 1):
+        # A bead along the edge keeps the points of the wings crisp.
+        ends = np.array(list(wing) + [wing[0]])
+        edge = [front(s * x, Y + y, 0.040) for a, b in zip(ends[:-2], ends[1:-1]) for x, y in (a + (b - a) * q for q in (0, 0.34, 0.67))]
+        m.add(tube(edge, [0.011, 0.011], 5, up=(0, 0, 1)), "6a4a9c", "worn", line=0.5, shade=1.12, shine=0.5)
         ring_ = np.array([front(s * X + x, Y + y, 0.050) for x, y in oval(0.097, 0.099, 22)])
         m.add(tube(np.vstack([ring_, ring_[:2]]), [0.013, 0.013], 6, up=(0, 0, 1)), "6a4a9c", "worn", line=0, shade=1.35, shine=0.6)
         m.add(tube([(s * X - 0.045, Y + 0.02, 0.492), (s * X - 0.010, Y + 0.06, 0.492)], [0.008, 0.008], 5), "ffffff", line=0, shine=1.2, shade=1.0)
@@ -274,7 +286,7 @@ def visor(m):
     screen = both(grow(skull, 0.050), band(0.105, 66), lambda p: 0.02 - p[:, 2], k=0.02)
     m.add(mesh(screen, (-0.56, 1.45, 0.0), (0.56, 1.8, 0.6), 0.034, 0.62), "241b3a", line=0.5, shade=(0.85, 1.25), shine=0.95)
     for s in (-1, 1):
-        rail = [reach(yaw, np.degrees(np.arctan2(Y + s * 0.108 - 1.74, 0.47)) * (1 - max(yaw - 40, 0) * 0.004 if yaw > 0 else 1 - max(-yaw - 40, 0) * 0.004), 0.050) for yaw in range(-70, 71, 7)]
+        rail = [reach(yaw, np.degrees(np.arctan2(Y + s * 0.108 - 1.74, 0.47)) * (1 - max(yaw - 40, 0) * 0.004 if yaw > 0 else 1 - max(-yaw - 40, 0) * 0.004), 0.050 + (0.030 * np.exp(-(yaw / 9) ** 2) if s < 0 else 0)) for yaw in range(-70, 71, 5)]
         m.add(tube(rail, [0.021, 0.021], 6), "39d5f0", "worn", line=0.45, shade=1.0, shine=0.7)
         cap = reach(s * 80, -8, 0.045)
         m.add(facing(slab(oval(0.105, 0.125, 18, power=4), 0.040, 0.020), cap, (s, 0, 0.12)), "39d5f0", "worn", line=0.7, shade=(0.8, 1.0), shine=0.6)
@@ -348,7 +360,9 @@ def igloo(m):
     hollow = can((0, 0.12, 0.70), 0.135, 0.17, 0.0, (0, 0, 1))
     base = lambda p: -0.03 - p[:, 1]
     house = carve(both(join(bumpy(round_, seams), porch, k=0.02), base, k=0.02), hollow, k=0.015)
-    on_head(m, mesh(house, (-0.75, -0.08, -0.75), (0.75, 0.70, 0.82), 0.038, 0.55), "dcedfb", "hat", shade=(0.86, 1.05), shine=0.15)
+    v, n, i = mesh(house, (-0.75, -0.08, -0.75), (0.75, 0.70, 0.82), 0.036, 0.55)
+    deep = np.where((v[:, 2] > 0.5) & (np.abs(v[:, 0]) < 0.24), 0, seams(v) / -0.026)       # blue shade between the blocks
+    on_head(m, (v, n, i), "c3dcf3", "hat", shade=np.interp(v[:, 1], [0, 0.6], [0.92, 1.06]) * (1 - 0.30 * deep), shine=0.1)
     on_head(m, placed(slab(oval(0.132, 0.132, 18), 0.006, 0.002), (0, 0.12, 0.555)), "2b3560", line=0, shade=1.0)
     # Somebody lives here.
     for s in (-1, 1):
@@ -423,7 +437,7 @@ def earmuffs(m):
     for s in (-1, 1):
         c = np.array([s * 0.555, 1.535, 0.0])
         fluff = bumpy(ball(c, (0.120, 0.185, 0.185)), lambda p: 0.016 * np.sin(p[:, 0] * 44) * np.sin(p[:, 1] * 44) * np.sin(p[:, 2] * 44 + 1))
-        m.add(lump(fluff, c, (0.16, 0.22, 0.22), 0.042, 0.65), "ff8fb4", "extra", shade=(0.84, 1.08))
+        m.add(lump(fluff, c, (0.16, 0.22, 0.22), 0.034, 0.6), "ff8fb4", "extra", shade=(0.84, 1.08))
         m.add(facing(slab(outline("circle", 0.082, steps=16), 0.024, 0.014, 0.010), c + [s * 0.112, 0, 0], (s, 0, 0)), "ffffff", line=0.5, shine=0.5)
         m.add(facing(slab(outline("star", 0.052, 6, 0.5), 0.010, 0.004), c + [s * 0.140, 0, 0], (s, 0, 0)), "7fc4ee", line=0, shine=0.6, shade=1.0)
 
@@ -494,11 +508,11 @@ def snorkel(m):
     """A diving mask; the glass is tinted by the shader."""
     rim = np.array([front(x, Y + 0.004 + y, 0.040) for x, y in oval(0.345, 0.150, 40, power=4.2)])
     m.add(tube(np.vstack([rim, rim[:2]]), [0.034, 0.034], 8, up=(0, 0, 1)), "ff7a3c", "worn", line=0.7, shade=(0.88, 1.06), shine=0.45)
-    nose = both(grow(ball((0, 1.505, 0.468), (0.092, 0.080, 0.080)), 0.012), lambda p: 0.40 - p[:, 2])
-    m.add(mesh(nose, (-0.13, 1.40, 0.35), (0.13, 1.62, 0.60), 0.032, 0.8), "ff7a3c", "worn", line=0.6, shade=(0.8, 1.0), shine=0.45)
+    nose = both(ball((0, 1.535, 0.470), (0.086, 0.108, 0.082)), lambda p: 0.40 - p[:, 2])
+    m.add(mesh(nose, (-0.18, 1.40, 0.35), (0.18, 1.66, 0.60), 0.026, 1.0), "ff7a3c", "worn", line=0.6, shade=(0.82, 1.0), shine=0.2)
     for x in (-0.24, 0.10):
         m.add(tube([front(x, Y + 0.035, 0.052), front(x + 0.05, Y + 0.095, 0.052)], [0.009, 0.009], 5), "ffffff", line=0, shine=1.3, shade=1.0)
-    m.add(tube([reach(yaw, -6 + 3 * np.cos(np.radians(yaw)), under_hair(yaw, 0.060) if 65 < yaw < 295 else 0.040) for yaw in range(50, 311, 13)], [0.028, 0.028], 6, flat=0.55), "3b3350", line=0.45)
+    m.add(tube([reach(yaw, -6 + 3 * np.cos(np.radians(yaw)), 0.012) for yaw in range(46, 315, 12)], [0.028, 0.028], 6, flat=0.55), "3b3350", line=0.45)
 
 
 @recipe("face_snorkel_tube")

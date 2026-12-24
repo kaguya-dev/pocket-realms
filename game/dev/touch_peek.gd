@@ -44,10 +44,31 @@ func _mission() -> void:
 	await shot("start")
 	_overlaps(hud, "at the start")
 	var touch: TouchControls = hud._touch
+	await _emotes(hud, me, touch)
 	await _three_fingers(world, me, touch)
 	await _aiming(world, me, touch)
 	await _gadgets(world, me, touch)
 	await _rest(world, me, hud, touch)
+
+## The button in the corner opens the wheel, a tap on a face shows it, and walking ends it.
+func _emotes(hud: Hud, me: Player, touch: TouchControls) -> void:
+	press(0, touch.spot("emote"))
+	await wait(0.1)
+	lift(0)
+	await wait(0.4)
+	check(hud.emotes.open, "a tap opens the emotes")
+	await shot("emotes")
+	press(0, hud.emotes.get_global_transform() * hud.emotes.place(8))
+	await wait(0.1)
+	lift(0)
+	await wait(0.6)
+	check(not hud.emotes.open and me.visual.emote != null and me.visual.emote.id == "sleep", "a tap on a face shows it")
+	press(0, Vector2(200, touch.size.y - 200))
+	drag(0, Vector2(200, touch.size.y - 280))
+	await wait(0.6)
+	check(me.visual.emote == null, "walking off ends it")
+	lift(0)
+	await wait(0.4)
 
 ## Joystick, attack held and dodge, all down at once.
 func _three_fingers(world: Node, me: Player, touch: TouchControls) -> void:

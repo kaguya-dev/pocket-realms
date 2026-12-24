@@ -49,6 +49,9 @@ func _on_emoted(id: int, which: int) -> void:
 	var toy: CharacterVisual = _toys.call(id)
 	if toy and (id != Net.my_id() or _still.call()):
 		toy.show_emote(Emotes.ids()[which])
+		if id == Net.my_id() and not _lobby:       # friends should see its face; the others hear of the turn as of any other
+			var to := toy.rotation.y + angle_difference(toy.rotation.y, GameCamera.YAW)
+			toy.create_tween().tween_property(toy, "rotation:y", to, 0.18)
 
 func show_wheel(at := size / 2.0) -> void:
 	if open or not _can.call():
@@ -201,4 +204,4 @@ func _draw() -> void:
 
 func _draw_badge(id: String, at: Vector2, r: float, lit: bool) -> void:
 	HudArt.enamel(get_canvas_item(), HudArt.ellipse(at, r, r, 36), UiKit.GOLD if lit else UiKit.CREAM, 3.5, 3.5)
-	EmoteArt.face(self, id, at, r * 0.60)
+	EmoteArt.face(self, id, at, r * 0.70)

@@ -16,6 +16,16 @@ static func shape(what: String) -> Array[PackedVector2Array]:
 		"zzz": return [PackedVector2Array([Vector2(-0.38, -0.42), Vector2(0.38, -0.42), Vector2(0.38, -0.22), Vector2(-0.06, 0.20), Vector2(0.38, 0.20), Vector2(0.38, 0.42), Vector2(-0.40, 0.42), Vector2(-0.40, 0.22), Vector2(0.04, -0.20), Vector2(-0.38, -0.20)])]
 		"confetti": return [PackedVector2Array([Vector2(-0.45, -0.28), Vector2(0.45, -0.28), Vector2(0.45, 0.28), Vector2(-0.45, 0.28)])]
 		"ray": return [PackedVector2Array([Vector2(-0.10, -0.5), Vector2(0.10, -0.5), Vector2(0.16, 0.4), Vector2(-0.16, 0.4)])]
+		"swish":       # two bent lines beside something that moves
+			var out: Array[PackedVector2Array] = []
+			for row in 2:
+				var line := PackedVector2Array()
+				for i in 9:
+					line.append(Vector2(0, 0.75) + Vector2.from_angle(-PI / 2 + lerpf(-0.42, 0.42, i / 8.0)) * (1.12 - row * 0.32))
+				for i in 9:
+					line.append(Vector2(0, 0.75) + Vector2.from_angle(-PI / 2 + lerpf(0.36, -0.36, i / 8.0)) * (1.0 - row * 0.32))
+				out.append(line)
+			return out
 		"star": return [HudArt.wavy(Vector2.ZERO, 0.5, 4, 0.36, true)]
 		"puff": return [HudArt.wavy(Vector2.ZERO, 0.5, 6, 0.84, false)]
 	return []

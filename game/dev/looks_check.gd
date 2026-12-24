@@ -5,9 +5,9 @@ extends Node
 const SLOTS := ["fixed", "skin", "hair", "top", "legs", "boots", "hat", "cape", "extra", "trim", "gear", "face", "worn", "neck", "back"]     # as in tools/looks/model.py
 ## colour choice -> [the slot it dyes, the parts it is for, the least of their surface it must reach]
 const DYES := {"skin": ["face", ["head"], 0.95], "hair_color": ["hair", ["hair", "beard"], 0.9], "top_color": ["top", ["top"], 0.4], "legs_color": ["legs", ["leg_left"], 0.2],
-	"boots_color": ["boots", ["leg_left"], 0.4], "hat_color": ["hat", ["hat"], 0.35], "cape_color": ["cape", ["cape"], 0.6], "face_color": ["worn", ["face"], 0.5],
+	"boots_color": ["boots", ["leg_left"], 0.4], "hat_color": ["hat", ["hat"], 0.35], "cape_color": ["cape", ["cape"], 0.6], "face_color": ["worn", ["face"], 0.3],
 	"neck_color": ["neck", ["neck"], 0.4], "back_color": ["back", ["back"], 0.35], "extra_color": ["extra", ["horns"], 0.35], "key_color": ["trim", ["key"], 0.6]}
-const MOVES := {"Idle": [0.4], "Walking_A": [0.1, 0.3, 0.5, 0.8], "Running_A": [0.05, 0.12, 0.25, 0.44], "Dodge_Forward": [0.05, 0.15, 0.3], "Sit_Floor_Idle": [0.3], "Sit_Chair_Idle": [0.3], "Jump_Idle": [0.2], "Lie_Idle": [0.3]}
+const MOVES := {"Idle": [0.4], "Walking_A": [0.1, 0.3, 0.5, 0.8], "Running_A": [0.05, 0.12, 0.25, 0.44], "Dodge_Forward": [0.05, 0.15, 0.3], "Sit_Floor_Idle": [0.3], "Jump_Idle": [0.2], "Lie_Idle": [0.3]}
 
 var _tried := 0
 var _failed := 0
@@ -58,7 +58,7 @@ func _colors() -> void:
 		var rule: Array = DYES[color]
 		for kind: String in rule[1]:
 			for part: String in LookParts.all().models:
-				if not part.begins_with(kind + "_") and part != kind:
+				if part == "horns_earmuffs_band" or not part.begins_with(kind + "_") and part != kind:      # that band stays white
 					continue
 				var found := painted(LookParts.join([part]))
 				var sum := 0.0
