@@ -356,7 +356,7 @@ func _walk(dir: Vector3, speed: float, delta: float) -> Vector3:
 	if _way == Vector3.ZERO:
 		return _stay()
 	_show_state(State.WALK)
-	return _way * speed * Champion.of(mark, "pace") * Weather.value("foes") * Weather.push(_way)
+	return _way * speed * Champion.of(mark, "pace") * Weather.value("foes") * Weather.push(_way) * LibraryBlot.pace(global_position)
 
 ## Away from other toys, so a group spreads out instead of stacking.
 func _crowd_push() -> Vector3:

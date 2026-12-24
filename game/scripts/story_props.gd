@@ -208,8 +208,8 @@ static func crank(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 
 # --- Small snow globes -------------------------------------------------------------------------------------
 
-const GROUND := {"forest": "8fce5a", "haunted": "7a5a94", "future": "d8e0ff", "frozen": "f4f9ff", "desert": "f2c877", "table": "3f9c7c"}
-const AIR := {"forest": "bfe6ea", "haunted": "5b4a86", "future": "27365f", "frozen": "7fb4e6", "desert": "8fdcd2", "table": "3f6b57"}
+const GROUND := {"forest": "8fce5a", "haunted": "7a5a94", "future": "d8e0ff", "frozen": "f4f9ff", "desert": "f2c877", "table": "3f9c7c", "library": "3a7059"}
+const AIR := {"forest": "bfe6ea", "haunted": "5b4a86", "future": "27365f", "frozen": "7fb4e6", "desert": "8fdcd2", "table": "3f6b57", "library": "1f4a52"}
 
 ## One of the worlds on a red foot, 2.4 tall. Only a sketch of it: the real ones take long to build.
 static func globe(parent: Node3D, world_id: String, pos: Vector3) -> Node3D:
@@ -280,6 +280,13 @@ static func _sketch(kit: HauntedKit, world_id: String) -> void:
 				kit.tube(0.2, 0.0, 0.2, RED, Vector3(tower, y + 0.55, 0))
 			kit.box(Vector3(0.5, 0.3, 0.2), Color("e8a04e"), Vector3(0, y + 0.15, 0))
 			kit.tube(0.09, 0.09, 0.42, Color("4fa06a"), Vector3(0.48, y + 0.2, 0.22))
+		"library":
+			for i in 3:
+				var cover: Color = LibraryKit.COVERS[[1, 0, 3][i]]
+				var at := Vector3(-0.17 + 0.03 * i, y + 0.07 + 0.13 * i, 0.02)
+				kit.box(Vector3(0.6 - 0.07 * i, 0.12, 0.44), cover, at, Vector3(0, 0.3 - 0.4 * i, 0)).box(Vector3(0.61 - 0.07 * i, 0.07, 0.42), LibraryKit.PAPER, at + Vector3(0.02, 0, 0.02), Vector3(0, 0.3 - 0.4 * i, 0))
+			kit.tube(0.12, 0.1, 0.05, BRASS, Vector3(0.36, y + 0.03, 0.06)).tube(0.022, 0.022, 0.6, BRASS, Vector3(0.36, y + 0.32, 0.06))
+			kit.tube(0.2, 0.09, 0.17, Color("56b48a"), Vector3(0.36, y + 0.66, 0.06)).ball(0.08, LibraryKit.GLOW, Vector3(0.36, y + 0.57, 0.06))
 		_:
 			kit.box(Vector3.ONE * 0.42, CREAM, Vector3(-0.2, y + 0.22, 0), Vector3(0, 0.5, 0))
 			kit.ball(0.05, RED, Vector3(-0.1, y + 0.24, 0.22))
