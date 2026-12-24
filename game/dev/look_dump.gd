@@ -23,6 +23,10 @@ func _write_thing(out: FileAccess, row: Dictionary) -> void:
 		thing = PetLook.new(row.pet)
 		thing.pace = row.get("pace", 0.0)
 		thing.sleepy = row.get("sleepy", 0.0)
+	elif row.has("trophy"):
+		var began := Time.get_ticks_msec()
+		thing = TrophyFigure.node(row.trophy, row.get("gold", false))
+		print("%s: %d ms, %d corners" % [row.trophy, Time.get_ticks_msec() - began, thing.mesh.surface_get_array_len(0)])
 	else:
 		thing = load(row.scene).new.callv(row.get("args", []))
 	add_child(thing)
@@ -30,7 +34,7 @@ func _write_thing(out: FileAccess, row: Dictionary) -> void:
 		thing._time = row.get("at", 0.4)
 		thing.animate(0.001)
 	var pieces := []
-	for node: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false):
+	for node: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false) + ([thing] if thing is MeshInstance3D else []):
 		var paint := node.material_override as ShaderMaterial
 		if not node.is_visible_in_tree() or paint and paint.shader == Toy.OUTLINE:
 			continue
@@ -63,7 +67,7 @@ func _store(out: FileAccess, row: Dictionary, pieces: Array, face: Array) -> voi
 			out.store_buffer(p[key].to_byte_array())
 
 func _write(out: FileAccess, row: Dictionary) -> void:
-	if row.has("pet") or row.has("scene"):
+	if row.has("pet") or row.has("scene") or row.has("trophy"):
 		_write_thing(out, row)
 		return
 	var equip := {}
