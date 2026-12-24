@@ -7,6 +7,7 @@ var lobby: Node
 var cards := {}               ## "10/paladin" -> Choice
 var _stops := {}              # level -> Stop
 var _class := ""
+var _level := 0
 var _short := false
 var _far := false             # the second half: level 40, 50 and the gifts
 var _gifts := LobbyKit.column(5)
@@ -101,11 +102,14 @@ func _draw_road() -> void:
 
 func refresh() -> void:
 	var cls: String = Profile.data["class"]
-	if cls != _class:
+	var other := cls != _class
+	if other:
 		_class = cls
 		cards.clear()
 		for at in _stops:
 			_fill(at, cls)
+	if other or Profile.data.level != _level:
+		_level = Profile.data.level
 		var waiting := Profile.paths_waiting()
 		_show_half(waiting[0] > 30 if waiting else Profile.data.level > 30)
 	_list_gifts()

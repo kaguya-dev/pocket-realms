@@ -21,6 +21,8 @@ const CASTS := {
 	"new_heads": [{"face": "bat_glasses", "horns": "candles"}, {"face": "visor", "hair": "swept"}, {"face": "snorkel", "hair": "ponytail"}, {"horns": "sprout", "hair": "none"}, {"horns": "earmuffs", "hair": "bob"}, {"horns": "cactus", "hair": "curly"}],
 	"new_bodies": [{"neck": "leaves"}, {"neck": "headphones", "top": "rogue"}, {"neck": "float", "top": "mage"}, {"cape": "bat", "hair": "bob"}, {"cape": "frost", "hair": "swept"}],
 	"new_backs": [{"back": "snail", "hair": "bob"}, {"back": "ghost"}, {"back": "jetpack", "cape": "knight"}, {"back": "music_box", "hair": "long"}, {"back": "spade", "top": "rogue"}],
+	"closet_heads": [{"horns": "cat", "hair": "bob"}, {"horns": "party", "hair": "curly"}, {"hair": "puffs", "neck": "medal"}, {"horns": "halo", "hair": "spiky"}, {"horns": "crab", "hat": "straw"}, {"face": "carrot", "hat": "penguin"}, {"hat": "acorn", "hair": "puffs"}, {"hat": "cauldron", "hair": "long"}],
+	"closet_backs": [{"back": "ladybug", "key": "moon"}, {"back": "battery", "cape": "knight", "key": "ghost"}, {"back": "surfboard", "hair": "long"}],
 	"new_keys": [{"key": "acorn"}, {"key": "bolt"}, {"key": "snowflake"}],
 	"eyes": [{"eyes": "dots"}, {"eyes": "round"}, {"eyes": "sleepy"}, {"eyes": "sharp"}, {"eyes": "sparkle"}, {"eyes": "button"}],
 	"face": [{"face": "round_glasses", "eyes": "round"}, {"face": "square_glasses"}, {"face": "monocle", "eyes": "sparkle"}, {"face": "eye_patch"}, {"face": "mask", "eyes": "sharp"}, {"beard": "long", "neck": "scarf"}, {"beard": "moustache"}, {"beard": "stubble"}]}
