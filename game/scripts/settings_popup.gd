@@ -3,7 +3,7 @@ extends LobbyPopup
 ## The settings sign, the same one in the menu, the lobby and the pause menu. Everything applies at once.
 
 const OFF_ON := [[false, "Off"], [true, "On"]]
-const TABS := [["game", "Game"], ["picture", "Picture"], ["sound", "Sound"], ["controls", "Controls"], ["comfort", "Comfort"]]
+const TABS := [["game", "Game"], ["picture", "Picture"], ["sound", "Sound"], ["controls", "Controls"], ["camera", "Camera"], ["comfort", "Comfort"]]
 ## Page -> groups of [heading, options]. An option is [key, name, explanation, and either the choices or "slider"].
 const PAGES := {
 	"game": [
@@ -38,9 +38,16 @@ const PAGES := {
 			["sfx", "Fights", "Hits, coins and gadgets.", "slider"],
 			["surroundings", "Surroundings", "Gates, sand and other things the world does.", "slider"],
 			["menu_sounds", "Menus", "Buttons, the map and Tic.", "slider"]]]],
+	"camera": [
+		["How lively it is", [
+			["shake", "Camera shake", "How much big hits rattle the picture.", "slider"],
+			["cam_sway", "Leaning and zooming", "It tilts a little when you run, and moves closer on big blows and when you rest.", OFF_ON],
+			["cam_lead", "Looking ahead", "How far it drifts toward your pointer and the way you run.", "slider"]]],
+		["Where it is", [
+			["cam_follow", "Following you", "Tight stays right with you, gliding is softer.", [["soft", "Gliding"], ["tight", "Tight"]]],
+			["cam_far", "Distance", "Far shows more of the island, near more of your toy.", [["near", "Near"], ["normal", "Normal"], ["far", "Far"]]]]]],
 	"comfort": [
 		["Easier on the eyes", [
-			["shake", "Camera shake", "How much big hits rattle the picture.", "slider"],
 			["flashes", "Flashes", "Off: toys only glow a little when hit, and there are no big bursts of light.", OFF_ON],
 			["patterns", "Warnings with patterns", "Stripes and a \"!\" on the floor, for eyes that mix up red and green.", OFF_ON]]],
 		["Easier on the hands", [

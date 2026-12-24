@@ -93,9 +93,10 @@ func _init() -> void:
 func _ready() -> void:
 	_short = get_viewport_rect().size.y < 640.0
 	_tight = _short or LobbyKit.large()
+	if _tight:
+		_body.add_theme_constant_override("separation", 2 if _short else 5)
 	if _short:
 		add_theme_constant_override("separation", 6)
-		_body.add_theme_constant_override("separation", 5)
 		_paint_in_a_row()
 	_shelf = LobbyKit.row(6) if _short else GridContainer.new()
 	if _short:
