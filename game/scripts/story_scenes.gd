@@ -1,0 +1,190 @@
+class_name StoryScenes
+extends Node
+## Shows the story. In a mission it is a part of Mission: the host decides that a scene plays, everybody
+## films it on their own PC, and the host's end or skip ends it for all. Nobody can be hurt meanwhile.
+##   mission.scenes.before(then)    the first time this world's main boss waits, else `then` comes at once
+##   mission.scenes.after(then)     the same once it is beaten; then the results
+## Outside of missions the static functions show one film on this PC alone: the opening, the cliffhanger,
+## and any page of the story book.
+
+const HOLD := 0.35             ## seconds a press must last: people still hammer the attack button
+const SLOW := 30.0             ## nothing may wait longer than this for a film
+
+var mission: Mission
+var world: Node
+var on := ""                   ## the page that is playing, for everybody
+
+var _then := Callable()        ## host: what comes after the film
+var _left := 0.0               ## host: patience
+var _film: Cinema
+var _others := {}              ## host: peer id -> pages that player has seen
+var _told := false
+
+func _ready() -> void: Net.mission_over.connect(_note_won)
+
+# --- Host ------------------------------------------------------------------------------------------------
+
+func before(then: Callable) -> void: host_play("before_" + Net.mission.world, then)
+
+func after(then: Callable) -> void: host_play("after_" + Net.mission.world, then)
+
+## Only in front of the boss the story knows, and only if somebody here hasn't seen it.
+func _wanted(page: String) -> bool:
+	if not Story.is_told() or Story.page(page).is_empty():
+		return false
+	if not page.begins_with("duel") and Net.mission.get("boss", "") != GameData.world(Net.mission.world).boss:
+		return false
+	return not Story.seen(page) or world.sheets.keys().any(func(id): return _others.has(id) and not page in _others[id])
+
+func host_play(page: String, then: Callable) -> void:
+	if not _wanted(page) or on != "":
+		then.call()
+		return
+	var count := Story.pieces() + (1 if page == "after_" + Net.mission.world and not Story.seen(page) and Story.of(Net.mission.world).get("key", false) else 0)
+	if Story.mode() == "off":      # the book keeps it for later
+		Net.world_event.rpc("mission_scene", ["skip", page, count])
+		then.call()
+		return
+	_then = then
+	_left = SLOW
+	Net.world_event.rpc("mission_scene", ["play", page, count])
+
+func _process(delta: float) -> void:
+	if on != "" and Net.is_host():
+		_left -= delta / Engine.time_scale
+		if _left <= 0.0:
+			_host_end()
+
+func _host_end() -> void:
+	if on == "" or not Net.is_host():
+		return
+	Net.world_event.rpc("mission_scene", ["end", on, 0])
+	var then := _then
+	_then = Callable()
+	if then.is_valid():
+		then.call()
+
+## What a guest has seen, told by the guest.
+func host_heard(id: int, pages: Array) -> void:
+	_others[id] = pages.filter(func(p): return p is String and p in Story.pages())
+
+# --- Everyone ----------------------------------------------------------------------------------------------
+
+## A guest's world is ready, and so is the host's.
+func greet() -> void:
+	if not _told and not Net.is_host():
+		_told = true
+		if Story.is_told():
+			Net.story_seen.rpc_id(1, Profile.account.scenes)
+
+func on_event(d: Array) -> void:
+	match d[0]:
+		"play": _show(d[1], int(d[2]))
+		"skip": Profile.saw_scene(d[1])
+		"end": _finish()
+
+func _show(page: String, count: int) -> void:
+	on = page
+	Profile.saw_scene(page)
+	var me: Player = world.local_player()
+	if Story.mode() == "off" or me == null:
+		world.hud.toast(tr("The others are watching a scene. The boss waits."))
+		return
+	var spot: Vector3 = mission.plan.boss_spot if not page.begins_with("duel") else mission.plan.islands[maxi(mission.state.fight, 0)].center
+	me.controls_enabled = false
+	_turn_toy(me, spot)
+	_show_tags(false)
+	var film := StoryFilm.new(page, Net.mission.world, spot, world.players.values(), count)
+	world.add_child(film)
+	_film = film.play(world, Story.mode())
+	_film.set("hold", HOLD)
+	if Net.is_host():
+		_film.done.connect(func(_skipped): _host_end())
+	else:
+		_film.can_skip = false
+		_film._hint.text = ""
+		_film.done.connect(func(_skipped): _give_back())
+
+## Everybody looks at what is going on.
+func _turn_toy(me: Player, spot: Vector3) -> void:
+	me.velocity = Vector3.ZERO
+	var to := spot - me.global_position
+	me.visual.rotation.y = atan2(to.x, to.z)
+
+func _show_tags(shown: bool) -> void:
+	for player: Player in world.players.values():
+		var tag: Variant = player.get("_tag")
+		if tag is Node3D and is_instance_valid(tag):
+			tag.visible = shown
+
+func _finish() -> void:
+	on = ""
+	if is_instance_valid(_film) and not _film._ending:
+		_film.finish(false)
+	_give_back()
+
+func _give_back() -> void:
+	_show_tags(true)
+	var me: Player = world.local_player()
+	if me and not world.over and not world.hud.pause_menu.visible:
+		me.controls_enabled = true
+
+## Somebody who was away for the scene still owns the piece, and finds the scene in the book.
+func _note_won(victory: bool) -> void:
+	if victory and Story.is_told() and not Story.of(Net.mission.world).is_empty() and Net.mission.get("boss", "") == GameData.world(Net.mission.world).boss:
+		Profile.saw_scene("before_" + Net.mission.world)
+		Profile.saw_scene("after_" + Net.mission.world)
+
+# --- On this PC alone ------------------------------------------------------------------------------------------
+
+## A page of the book, over a menu or the lobby. `hide` vanishes meanwhile and comes back.
+static func show_page(on_what: Node, page: String, hide: Array, how := "full") -> void:
+	var was := hide.map(func(node): return [node, node.visible, node.process_mode])
+	for node in hide:
+		node.visible = false
+		node.process_mode = Node.PROCESS_MODE_DISABLED
+	var set_: Node3D
+	var film: Cinema
+	if page in ["opening", "cliffhanger"]:
+		set_ = StoryShop.new(page)
+		on_what.add_child(set_)
+		film = set_.play(on_what, how)
+	else:
+		set_ = Node3D.new()
+		on_what.add_child(set_)
+		film = _on_island(on_what, set_, page, how)
+	film.set("hold", HOLD if page != "opening" else 0.0)
+	await film.done
+	if is_instance_valid(set_):
+		set_.queue_free()
+	if is_instance_valid(on_what) and on_what.is_inside_tree():
+		Profile.saw_scene(page)      # not if the screen went away in the middle of it
+	for one in was:
+		if is_instance_valid(one[0]):
+			one[0].visible = one[1]
+			one[0].process_mode = one[2]
+
+## Without an arena, on the little world of the snow globes at full size, with your own toy watching.
+static func _on_island(on_what: Node, set_: Node3D, page: String, how: String) -> Cinema:
+	var world_id := page.get_slice("_", 1) if not page.begins_with("duel") else "forest"
+	var sky := Realm.new()
+	sky.world_id = world_id
+	set_.add_child(sky)
+	sky.add_atmosphere(false)
+	var globe := WorldGlobe.new(1.0)
+	set_.add_child(globe)
+	globe.show_now(world_id)
+	var toy := CharacterVisual.new()
+	set_.add_child(toy)
+	toy.setup_hero(Loadout.clean(Profile.loadout()))
+	toy.loop("Idle")
+	toy.position = Vector3(0.8, 0, 6.5).rotated(Vector3.UP, GameCamera.YAW)
+	toy.rotation.y = GameCamera.YAW + PI
+	var count: int = Story.key_worlds().find(world_id) + 1
+	var film := StoryFilm.new(page, world_id, Vector3.ZERO, [toy], count)
+	set_.add_child(film)
+	var shown := film.play(on_what, how)
+	for air: WorldEnvironment in sky.find_children("*", "WorldEnvironment", true, false):
+		shown._camera.environment = air.environment      # the menu has one of its own
+		air.queue_free()
+	return shown
