@@ -28,11 +28,14 @@ func _init(the_island: Dictionary, the_seed: int) -> void:
 	_ripples = island.ground.get("style", "") == "sand"
 	_board = island.ground.get("style", "") == "board"
 
+static var painted := true  ## off only in tests without a screen: painting takes seconds and nobody would see it
+
 func compute() -> void:
 	for i in 361:
 		_edges.append(LevelPlan.edge(island, TAU * i / 360.0))
 	_build_mesh()
-	_paint()
+	if painted: _paint()
+	else: _image = Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)
 
 ## Puts the finished ground in the scene. Main thread only.
 func add_to(parent: Node3D) -> void:
