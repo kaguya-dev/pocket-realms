@@ -246,6 +246,7 @@ func _golden() -> void:
 	for n in 14: world.mission.surprises._drop(n, spots[n], n * 0.07)
 	for n in 26: _later(n * 0.05, func(): Pickup.launch(world, ground(c + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3))) + Vector3.UP * 5.0, "gold", "", 0, 0.0))
 	for id in 6: _later(0.2 + id * 0.1, func(): world.players[id + 1].visual.once("Cheer", 1.1))
+	await wait(0.85)
 	await film("n_rain", 1.8, func(k: float, _t: float):
 		return [around(c, 0.2 - k * 0.3, 0.3, 11.0 - k), c + Vector3.UP * 1.3, 42.0, 0.0, 6.0])
 
