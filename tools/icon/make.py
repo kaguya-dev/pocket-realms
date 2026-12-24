@@ -49,16 +49,16 @@ def globe():
 <path d="M60 312 Q150 268 248 300 Q350 266 440 312 V400 H60Z" fill="#8bdc6c" {s} stroke-width="10"/>
 {toy}
 <path d="M60 372 Q160 346 248 366 Q340 344 440 372 V400 H60Z" fill="#fff"/>
-{"".join(flake(*f) for f in [(120, 150, 9), (168, 92, 8), (98, 214, 7), (384, 178, 9), (300, 70, 7), (392, 226, 6), (226, 60, 6)])}</g>"""
+{"".join(flake(*f) for f in [(138, 196, 8), (196, 76, 7), (384, 178, 9), (300, 70, 7), (392, 226, 6), (226, 60, 6)])}</g>"""
     glass = f"""<circle cx="248" cy="214" r="172" fill="none" stroke="{INK}" stroke-width="14"/>
 <path d="M112 178 A142 142 0 0 1 176 92" stroke="#fff" stroke-width="17" fill="none" stroke-linecap="round" opacity=".92"/>
 <circle cx="105" cy="214" r="9" fill="#fff" opacity=".92"/>"""
-    return key + inside + base + glass + star(248, 410, 30, "url(#brass)", 8)
+    return key + inside + glass + base + star(248, 410, 30, "url(#brass)", 8)
 
 def svg(body, size=512): return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" width="{size}" height="{size}">{DEFS}{body}</svg>'
 
 out = sys.argv[1]
 frame = f'<clipPath id="card"><rect x="6" y="6" width="500" height="500" rx="112"/></clipPath>'
-open(out + "/icon.svg", "w").write(svg(frame + f'<g clip-path="url(#card)">{back()}</g><rect x="12" y="12" width="488" height="488" rx="106" fill="none" stroke="{INK}" stroke-width="13"/><g transform="translate(256 256) scale(.9) translate(-262 -252)">{globe()}</g>'))
-open(out + "/front.svg", "w").write(svg(f'<g transform="translate(256 256) scale(.6) translate(-262 -252)">{globe()}</g>'))
+open(out + "/icon.svg", "w").write(svg(frame + f'<g clip-path="url(#card)">{back()}</g><rect x="12" y="12" width="488" height="488" rx="106" fill="none" stroke="{INK}" stroke-width="13"/><g transform="translate(256 256) scale(.95) translate(-266 -252)">{globe()}</g>'))
+open(out + "/front.svg", "w").write(svg(f'<g transform="translate(256 256) scale(.55) translate(-272 -262)">{globe()}</g>'))
 open(out + "/back.svg", "w").write(svg(back()))
