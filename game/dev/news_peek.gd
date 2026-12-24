@@ -14,7 +14,11 @@ func _ready() -> void:
 	get_tree().current_scene = null
 	if "--portuguese" in args:
 		Settings.set_value("language", "pt_BR")
-	Settings.set_value("news_seen", "")
+	var last := ""      # --last=0.6.0: somebody who saw that version
+	for arg in args:
+		if arg.begins_with("--last="): last = arg.get_slice("=", 1)
+	Settings.set_value("news_seen", last)
+	print("shots: %s" % [UpdateFilm.shots().map(func(s): return s.card[0])])
 	Story.forced = true
 	Profile.data = Profile.fresh("tinker", "Pip")
 	Profile.data.level = 30

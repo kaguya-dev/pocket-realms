@@ -17,6 +17,7 @@ const VIEWS := {
 	"foes": [[Vector3(-3.6, 1.6, 9.6), Vector3(-0.5, 0.6, 0), 42.0], [Vector3(3.0, 1.9, 10.2), Vector3(0.4, 0.6, 0), 42.0]],
 	"boss": [[Vector3(-3.2, 0.9, 12.6), Vector3(0, 2.4, 0), 47.0], [Vector3(1.6, 1.5, 14.6), Vector3(0, 2.4, 0), 45.0]],
 	"class": [[Vector3(-3.4, 1.5, 5.4), Vector3(0.0, 0.7, 0.9), 40.0], [Vector3(-1.6, 1.6, 7.0), Vector3(-0.9, 0.65, 0.9), 42.0]],
+	"roll": [[Vector3(-2.6, 2.8, 10.6), Vector3(-0.5, 0.9, 0.6), 42.0], [Vector3(-1.6, 3.0, 9.0), Vector3(0.9, 0.6, 0.6), 42.0]],
 	"looks": [[Vector3(4.4, 1.7, 8.8), Vector3(0.7, 0.7, 0.4), 40.0], [Vector3(-2.8, 1.9, 9.6), Vector3(-0.2, 0.7, 0.4), 40.0]],
 	"story": [[Vector3(-2.6, 1.9, 8.8), Vector3(0.4, 1.0, 0), 40.0], [Vector3(1.8, 2.3, 7.6), Vector3(0.8, 1.0, 0), 40.0]]}
 
@@ -36,6 +37,28 @@ var _time := 0.0
 static func version() -> String: return ProjectSettings.get_setting("application/config/version")
 
 static func news(of := version()) -> Dictionary: return GameData._load("news.json").get(of, {})
+
+static func _newer(a: String, b: String) -> bool:
+	var x := a.split_floats(".")
+	var y := b.split_floats(".")
+	for i in maxi(x.size(), y.size()):
+		var one := x[i] if i < x.size() else 0.0
+		var two := y[i] if i < y.size() else 0.0
+		if one != two:
+			return one > two
+	return false
+
+## This version's shots, and behind them those of every version somebody skipped.
+static func shots() -> Array:
+	var out: Array = news().shots.duplicate()
+	var last: String = Settings.get_value("news_seen")
+	if last == version():
+		return out
+	var skipped: Array = GameData._load("news.json").keys().filter(func(v): return _newer(version(), v) and _newer(v, last))
+	skipped.sort_custom(_newer)
+	for old: String in skipped:
+		out += news(old).shots.filter(func(shot): return shot.show != "title")
+	return out
 
 ## Somebody who played before this version, and has not been told what is new.
 static func due() -> bool:
@@ -61,7 +84,7 @@ static func show_on(screen: Node, hide: Array) -> void:
 func play(on: Node, how: String) -> Cinema:
 	Toy.set_world_bend(false)
 	Sound.music(news().get("music", "menu"))
-	_shots = usable(news().shots).filter(func(shot): return how != "short" or shot.get("short", false))
+	_shots = usable(shots()).filter(func(shot): return how != "short" or shot.get("short", false))
 	add_child(_globe)
 	_globe.position = _place(BEHIND)
 	_make_sky(_world_of(_shots[0]))
@@ -263,6 +286,32 @@ func _dart(group: Node3D, from: Vector3) -> void:
 	tw.tween_callback(func():
 		Fx.star(group, dart.global_position, 2.6, UiKit.CORAL)
 		dart.queue_free())
+
+# --- Away in the last moment ----------------------------------------------------------------------------------
+
+func _build_roll(group: Node3D, shot: Dictionary) -> void:
+	var toy := _toy(group, Profile.loadout(), Vector3(-0.6, 0, 0.9), PI / 2)
+	toy.set_meta("roller", true)
+	_foe(group, shot.get("foe", "warrior"), Vector3(-3.4, 0, -0.2), PI / 2)
+
+func _act_roll(group: Node3D, _shot: Dictionary) -> void:
+	var toy: CharacterVisual = _all(group).filter(func(v): return v.has_meta("roller"))[0]
+	var foe: CharacterVisual = _all(group).filter(func(v): return not v.has_meta("roller"))[0]
+	_later(0.7, func():
+		var mark := FoeMark.new("circle", 1.7, 0.0, 1.3)
+		group.add_child(mark)
+		mark.position = Vector3(-0.6, 0.03, 0.9)
+		foe.once("Cheer", 1.2))
+	_later(1.85, func():
+		toy.once("Dodge_Forward", Player.DODGE_TIME + 0.05)
+		toy.squash(-1.0)
+		toy.create_tween().tween_property(toy, "position:x", 3.1, Player.DODGE_TIME + 0.05))
+	_later(2.02, func():
+		Fx.dust(group, group.to_global(Vector3(-0.6, 0.1, 0.9)), UiKit.CREAM, 16, 0.6)
+		_film.shake(0.12)
+		Fx.star(group, toy.global_position + Vector3.UP * 1.2, 1.5, Color("ffe9a8"))
+		Sound.play("frost_note_3", null, 0.35))
+	_later(2.6, func(): toy.show_emote("cheer"))
 
 # --- New things to wear, emotes, pets --------------------------------------------------------------------------------
 

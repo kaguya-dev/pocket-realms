@@ -1,4 +1,11 @@
 {
+	"0.6.1": {
+		"music": "menu",
+		"shots": [
+			{"show": "title", "time": 3.0, "short": true, "card": ["Pocket Realms %s", "Here is what's new"]},
+			{"show": "roll", "world": "forest", "time": 4.6, "short": true, "card": ["Close calls", "Roll away in the last moment and hit 20% harder"]}
+		]
+	},
 	"0.6.0": {
 		"music": "table",
 		"shots": [

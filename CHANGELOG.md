@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.1: close calls
+
+**New**
+- **Close calls.** Roll away in the very last moment, or right through a blow, and you hit 20% harder for two seconds.
+- **The Archer sees when the next rubber band is ready:** a small sign beside the hearts.
+
+**Changed**
+- **Rolls in a row get shorter.** Three go as far as ever. From the fourth on they carry you no further than walking would. They protect as before and are never refused. A short breather or a close call makes them long again.
+- **Paper Squadrons take turns,** so the floor of the library is no longer full of lanes.
+
+**Fixed**
+- If the host's PC crashes, guests are back at the menu after about 12 seconds. It took up to 48.
+- Keeper Shushworth says one word at a time.
+- The sticker album and the collector's book fit on phones without a second scroll bar.
+- If you skip a version, the film after the update also shows what the skipped one brought.
+
 ## 0.6.0: a story, a new class, two new worlds and a map
 
 **New**
