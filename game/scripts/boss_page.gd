@@ -35,7 +35,7 @@ func _ready() -> void:
 			for k in OUT:
 				var a := first + i * (OUT + 1) + k
 				var b := a + OUT + 1
-				_index.append_array([a, a + 1, b, b, a + 1, b + 1] if back else [a, b, a + 1, b, b + 1, a + 1])
+				_index.append_array([a, b, a + 1, b, b + 1, a + 1] if back else [a, a + 1, b, b, a + 1, b + 1])
 	_bend(0.0)
 
 func _process(delta: float) -> void:

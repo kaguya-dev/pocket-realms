@@ -25,6 +25,7 @@ func _ready() -> void:
 	cam.position = Vector3(0, 0.95, 5.0)
 	add_child(cam)
 	cam.look_at(Vector3(0, 0.82, 0))
+	await get_tree().process_frame
 	var bosses := GameData.bosses(where)
 	for i in bosses.size():
 		for gold in 2:
