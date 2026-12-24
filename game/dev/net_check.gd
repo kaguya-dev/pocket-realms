@@ -170,6 +170,7 @@ func _send_nonsense() -> void:
 		Net.submit_ultimate.rpc_id(1, bad, bad)
 		Net.submit_consumable.rpc_id(1, "firecracker", bad, bad)
 		Net.submit_consumable.rpc_id(1, "nonsense".repeat(50000), bad, bad)
+	Net.story_seen.rpc_id(1, [null, {}, 7, "after_nowhere", "x".repeat(50000)])
 	for which in [-1, 99, 0, 0, 0, 0]:
 		Net.submit_emote.rpc_id(1, which)
 	# Only the host may say these.
