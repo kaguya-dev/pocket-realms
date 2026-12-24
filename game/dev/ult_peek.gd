@@ -6,10 +6,12 @@ extends Node
 ##     --together=guard,puppet,maker         the shared move of these classes, with its call
 ##     --atonce=guard,tinker,puppet,maker    four ultimates in the same second
 ##     --world=desert                        another ground
-const CLASSES := ["guard", "brawler", "tinker", "puppet", "maker"]
+## Who is who: id 1 is the player at this PC. With --together those classes come first.
+var cast := ["guard", "brawler", "tinker", "puppet", "maker"]
+const LOOKS := {"guard": ["knight", "knight", "short"], "brawler": ["barbarian", "none", "spiky"], "tinker": ["mage", "mage", "bob"], "puppet": ["rogue", "none", "long"], "maker": ["mage", "top_hat", "pigtails"], "archer": ["rogue", "straw", "short"]}
 ## Game seconds after the start.
 const MOMENTS := {"guard": [0.25, 0.7, 3.0, 7.85], "guard_parade": [0.3, 0.9, 1.9, 2.6], "guard_magnet": [0.35, 0.8, 1.0, 1.4], "brawler": [0.2, 0.5, 1.0, 2.6],
-	"brawler_top": [0.4, 2.0, 5.7, 6.25], "brawler_punch": [0.4, 0.6, 0.8, 1.15], "tinker": [0.6, 1.4, 2.4, 3.55], "tinker_train": [0.3, 0.9, 1.4, 2.6],
+	"brawler_top": [0.4, 2.0, 5.7, 6.25], "brawler_punch": [0.4, 0.6, 0.8, 1.15], "tinker": [0.6, 1.4, 2.4, 3.55], "tinker_train": [0.3, 0.9, 1.4, 2.3],
 	"tinker_coil": [0.25, 0.95, 5.0, 9.25], "puppet": [0.3, 1.0, 1.6, 8.0], "puppet_curtain": [0.2, 0.7, 1.0, 1.75], "puppet_strings": [0.3, 0.7, 2.5, 4.2],
 	"maker": [0.5, 2.0, 5.0, 8.25], "maker_march": [0.4, 1.55, 5.0, 10.2], "maker_lullaby": [0.5, 1.5, 3.5, 5.1]}
 var dir := ""
@@ -25,10 +27,14 @@ func _ready() -> void:
 	await get_tree().process_frame
 	get_tree().current_scene = null
 	Profile.data.wins = 3
+	if _args.has("together"):
+		var asked: Array = Array(_args.together.split(","))
+		cast = asked + cast.filter(func(cls): return not cls in asked)
 	Net.host()
+	Net.players[1].loadout = loadout(cast[0])
 	await wait(0.4)
 	if not _args.has("alone"):
-		for i in 4: _friend(i + 2, CLASSES[(i + 1) % 5])
+		for i in 4: _friend(i + 2, cast[i + 1])
 	Net.start_mission(0, _args.get("world", "forest"))
 	while Net.world == null: await get_tree().process_frame
 	w = Net.world
@@ -45,8 +51,8 @@ func loadout(cls: String) -> Dictionary:
 	var out: Dictionary = Net.players[1].loadout.duplicate(true)
 	out["class"] = cls
 	out.ult = cls
-	var i := CLASSES.find(cls)
-	out.look = Loadout.default_look().merged({"top": ["knight", "barbarian", "mage", "rogue", "mage"][i], "hat": ["knight", "none", "mage", "none", "top_hat"][i], "hair": ["short", "spiky", "bob", "long", "pigtails"][i]}, true)
+	var look: Array = LOOKS[cls]
+	out.look = Loadout.default_look().merged({"top": look[0], "hat": look[1], "hair": look[2]}, true)
 	out.equip.weapon.id = GameData.classes()[cls].weapons[0]
 	return Loadout.clean(out)
 
@@ -54,12 +60,12 @@ func loadout(cls: String) -> Dictionary:
 func _friend(id: int, cls: String) -> void:
 	Net.players[id] = {"name": "Friend%d" % id, "slot": id - 1, "ready": true, "loadout": loadout(cls)}
 
-## The player at this PC becomes another class.
-func _become(cls: String) -> void:
-	w.players[1].free()
-	w.players.erase(1)
-	w.sheets.erase(1)
-	Net.players[1].loadout = loadout(cls)
+## A player becomes another class.
+func _become(id: int, cls: String) -> void:
+	w.players[id].free()
+	w.players.erase(id)
+	w.sheets.erase(id)
+	Net.players[id].loadout = loadout(cls)
 	w._match_players()
 	w.camera._intro = 0.0
 
@@ -89,9 +95,8 @@ func _one_by_one(ids: Array) -> void:
 	for id: String in ids:
 		var combo := Combos.recipes().has(id)
 		var cls := "guard" if combo else GameData.ult_class(id)
-		var by := 1
-		if _args.has("friend"): by = CLASSES.find(cls) + 1 if cls != "guard" else 5
-		if by == 1: await _become(cls)
+		var by := 2 if _args.has("friend") else 1
+		_become(by, cls)
 		for one in w.sheets: _place(one, home + Vector3.UP * 0.1 if one == by else home + LevelPlan.toward(one * TAU / 5) * 3.2)
 		if _args.has("friend"): w.camera.target = w.players[by]
 		await _foes(6, 4.4)
@@ -141,7 +146,7 @@ func _at_once(ids: Array) -> void:
 	await _foes(10, 5.5)
 	var watch := _watch("atonce", [0.35, 0.8, 1.2, 1.8, 2.4, 3.0])
 	for i in ids.size():
-		var by: int = CLASSES.find(GameData.ult_class(ids[i])) + 1
+		var by: int = cast.find(GameData.ult_class(ids[i])) + 1
 		_ready_up(by, ids[i])
 		w.ults.host_use(by, w.sheets[by].pos, LevelPlan.toward(by * TAU / 5) * 5.0)
 		await wait(0.12)
@@ -150,14 +155,14 @@ func _at_once(ids: Array) -> void:
 func _together(classes: Array) -> void:
 	for id in w.sheets: _place(id, home + LevelPlan.toward(id * TAU / 5 + 0.4) * 2.0)
 	await _foes(10, 5.5)
-	for cls: String in classes: _ready_up(CLASSES.find(cls) + 1, cls)
-	if classes.size() == 2: _ready_up(5, "maker") if not "maker" in classes else _ready_up(1, "guard")      # one who doesn't join
+	for cls: String in classes: _ready_up(cast.find(cls) + 1, cls)
+	if classes.size() == 2: _ready_up(5, cast[4])      # one who doesn't join
 	await wait(0.6)
 	await _snap("together_offer")
-	w.finisher.host_press(CLASSES.find(classes[-1]) + 1)
+	w.finisher.host_press(classes.size())
 	await wait(0.5)
 	await _snap("together_call")
-	for cls: String in classes: w.finisher.host_press(CLASSES.find(cls) + 1)
+	for cls: String in classes: w.finisher.host_press(cast.find(cls) + 1)
 	while not w.finisher.call_now.is_empty(): await get_tree().process_frame
 	var slam := FinisherFx.slam_time(classes.size())
 	await _watch("together_" + "_".join(classes), [0.5, FinisherFx.RISE + 0.25, slam - 1.0, slam - 0.25, slam + 0.08, slam + 1.05])

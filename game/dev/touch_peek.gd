@@ -350,6 +350,18 @@ func _round() -> void:
 	await wait(2.5)
 	for go_home in [false, true]:
 		var lobby: Node = get_tree().current_scene
+		if not go_home:
+			await tap(lobby._pages.play.map_button().get_global_rect().get_center())
+			await wait(0.8)
+			await shot("map")
+			check(lobby.map.is_open, "a tap opens the map")
+			await tap(lobby.map.on_screen("haunted"))
+			await wait(1.8)
+			check(lobby.world_id == "haunted", "a tap on a globe goes there")
+			MenuAudit.report(lobby._main, "map")
+			await tap(lobby.map.on_screen("forest"))
+			await wait(1.8)
+			check(lobby.world_id == "forest", "and back")
 		await tap(lobby._pages.play._big.get_global_rect().get_center())
 		await wait(5.0)
 		check(Net.phase == "mission" and Net.world != null, "a tap starts the mission")
@@ -418,7 +430,7 @@ func _overlaps(hud: Hud, when: String) -> void:
 				bad.append(a + " on " + b)
 		for button: String in hud._touch._buttons:
 			var r := hud._touch.radius(button)
-			if button != "map" and parts[a].grow(r - 4.0).has_point(hud._touch.spot(button)):
+			if button != "map" and (button != "together" or hud.together.visible) and parts[a].grow(r - 4.0).has_point(hud._touch.spot(button)):
 				bad.append(a + " on the button " + button)
 	check(bad.is_empty(), "nothing overlaps %s %s" % [when, bad])
 

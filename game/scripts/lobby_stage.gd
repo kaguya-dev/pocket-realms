@@ -23,6 +23,7 @@ var _toys := {}           ## slot -> {visual, key: what it was built from}
 var _stands: Array[Node3D] = []
 var _ghosts: Array[Node3D] = []
 var _rings: Array[MeshInstance3D] = []     ## the painted ring of every stand
+var _lent := false        ## the toys are out on the map (WorldMap)
 var _gazing := false      ## in front of the trophies
 var _globe := Node3D.new()
 var _little := WorldGlobe.new(0.115)
@@ -180,6 +181,28 @@ func look_back(on: bool) -> void:
 
 func looks_back() -> bool: return _look_back
 
+# --- Out on the map ------------------------------------------------------------------
+
+## While the toys are away nothing here moves them, and the little world is free for its place on the map.
+func lend(on: bool) -> void:
+	_lent = on
+	_little.show_now(_wanted)
+	_little.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+	if not on:
+		view(_close, _free)
+
+## A toy and its pet come back to their stand.
+func take_back(slot: int) -> void:
+	var visual: CharacterVisual = _toys[slot].visual
+	visual.reparent(_stands[slot], false)
+	visual.position = Vector3(0, STAND, 0)
+	visual.rotation = Vector3(0, cam.facing(spot(slot)), 0)
+	var its: Pet = _toys[slot].pet
+	if its:
+		its.reparent(_stands[slot], false)
+		its.transform = Transform3D(Basis.IDENTITY, PET_SPOT)
+		its.look.pace = 0.0
+
 # --- Camera --------------------------------------------------------------------------
 
 ## free: the share of the screen, from the left, that panels leave open.
@@ -188,7 +211,7 @@ func view(close: bool, free: float) -> void:
 	_look_back = false
 	_free = free
 	_close = close
-	if _gazing:
+	if _gazing or _lent:
 		return
 	if close:
 		frame("whole")
@@ -208,6 +231,8 @@ func view_between(top: float, bottom: float) -> void:
 	cam.view({"focus": feet + Vector3.UP * (1.2 + ((top + bottom) / 2.0 - 0.5) * tall), "height": tall, "lift": 0.15 * tall, "free": 1.0})
 
 func _process(delta: float) -> void:
+	if _lent:
+		return
 	_little.rotation.y += delta * 0.12
 	for slot: int in _toys:
 		var visual: CharacterVisual = _toys[slot].visual
@@ -377,6 +402,8 @@ func show_world(id: String, twirl := true) -> void:
 	if _wanted == id:
 		return
 	_wanted = id
+	if _lent:
+		return
 	if not twirl or DisplayServer.get_name() == "headless":
 		_little.show_now(id)
 		return

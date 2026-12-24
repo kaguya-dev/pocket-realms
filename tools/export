@@ -5,6 +5,8 @@ set -e
 cd "$(dirname "$0")/.."
 V=$(sed -n 's/^config\/version="\(.*\)"/\1/p' game/project.godot)
 OUT=$PWD/build/$V; mkdir -p "$OUT"
+python3 -c 'import json,sys; sys.exit(not json.load(open("game/data/news.json")).get(sys.argv[1], {}).get("shots"))' "$V" ||
+  { echo "Version $V has no trailer yet. Add its shots to game/data/news.json (and data/pt/news.json), see game/scripts/update_film.gd."; exit 1; }
 # Godot reads the SDK location from its editor settings. Use our own, not the user's.
 export XDG_CONFIG_HOME="$PWD/.tools/android/config"
 mkdir -p "$XDG_CONFIG_HOME/godot"

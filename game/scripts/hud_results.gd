@@ -69,8 +69,7 @@ func _run() -> void:
 	for plate in stage.make_plates():
 		_show.tween_callback(func():
 			plate.visible = true
-			UiKit.pop_in(plate)
-			Sound.play("ui_open"))
+			UiKit.pop_in(plate))
 		_show.tween_interval(0.16)
 	_show.tween_interval(STAGE_FIRST - ResultsStage.OPENS)
 	_show.tween_callback(_come_in)
@@ -182,6 +181,8 @@ func _add_news() -> void:
 		_inside.add_child(HudMedals._opened(id))
 	for feat in Profile.run.feats:
 		_inside.add_child(HudMedals._feat(feat[0], feat[1]))
+	if not Profile.paths_waiting().is_empty():
+		_inside.add_child(HudMedals.path_waits())
 
 func _sold(item: Dictionary) -> bool: return Profile.run.sold.any(func(s): return s.uid == item.uid)
 

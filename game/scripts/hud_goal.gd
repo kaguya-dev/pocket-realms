@@ -63,7 +63,7 @@ func _announce(quiet: bool) -> void:
 	_hidden = true
 	if _text == "":
 		return
-	_move.tween_callback(_fill.bind(true))
+	_move.tween_callback(_fill.bind(not quiet))
 	_drop()
 	_move.tween_interval(1.8 if quiet else 3.6)      # a boss needs the space
 	_move.tween_property(_sign, "position:y", -140.0, 0.25).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BACK)

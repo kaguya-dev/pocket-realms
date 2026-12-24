@@ -67,7 +67,7 @@ func arrange() -> void:
 	_place("pause", Vector2(size.x - 14 - 37, 14 + 37), 40.0, null)
 	_place("emote", Vector2(52, size.y - 50), 34.0, null)
 	_buttons.map = {"at": hud.mini.position + hud.mini.size / 2.0, "r": hud.mini.size.x / 2.0, "node": hud.mini, "throw": 0.0}
-	hud.fit_touch(_buttons.ultimate.at, _buttons.ultimate.r)
+	hud.fit_touch(_buttons.ultimate.at, _buttons.ultimate.r, _buttons.together.at.x - _buttons.together.r)
 	queue_redraw()
 
 func _place(what: String, at: Vector2, r: float, node: Control, drawn := 0.0, throws := "") -> void:

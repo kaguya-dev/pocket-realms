@@ -108,6 +108,8 @@ func mushroom(height: float, width: float, pos: Vector3, cap: Color) -> LevelKit
 	return self
 
 func mesh(material: Material = null) -> ArrayMesh:
+	if _verts.is_empty():
+		return ArrayMesh.new()
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _verts

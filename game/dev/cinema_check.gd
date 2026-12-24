@@ -296,8 +296,8 @@ func _party() -> void:
 	for id in Net.world.sheets:
 		Net.world.sheets[id].safe_until = 1e9
 	_strike_down()
+	await until("in slow motion", func(): return views[at(RUI)].pace < 0.5, 3.0)
 	await until("everybody sees the defeat", func(): return Cinema.is_on() and sees("filming"), 3.0)
-	await until("in slow motion", func(): return views[at(RUI)].pace < 0.5, 1.5)
 	await wait(1.0)
 	films().host_skip()
 	await until("the host skips, and all see the results", func(): return Net.world.over and sees("results"), 3.0)
