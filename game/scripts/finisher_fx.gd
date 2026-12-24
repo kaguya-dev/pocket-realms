@@ -9,7 +9,7 @@ const WIND := 0.8            ## from the last piece to the blow
 const REST := 1.7            ## it sits up, waves and sinks
 const BEHIND := 5.2          ## how far behind the middle of the party it stands,
 const FURTHEST := 7.5        ## and at most, or its head would leave the picture
-const TALL := 6.9            ## up to the crest of its helmet
+const TALL := 6.2            ## up to its brow; more would push the party down among the buttons
 const PEERS := 8             ## as many as the toy shader knows
 const SOME_WOOD := Color("d9a566")
 

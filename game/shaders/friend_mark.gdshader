@@ -16,5 +16,5 @@ void fragment() {
 	if (UV.x > sewn || UV.x < cut) discard;
 	vec4 c = mix(edge, thread, UV.y);
 	ALBEDO = c.rgb;
-	ALPHA = c.a * strength;
+	ALPHA = c.a * strength * mix(strength * strength, 1.0, UV.y);      // a friend's edge fades first, or only the dark would be left
 }

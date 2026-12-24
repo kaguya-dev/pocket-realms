@@ -132,7 +132,7 @@ func _place() -> void:
 	var distance := DISTANCE - _kick - idle_zoom + _intro * 48.0 + _pulled + _room
 	fov = FOV
 	rotation = Vector3(PITCH - _intro * 0.35, YAW + _intro * 0.9, _roll)
-	position = _focus + Vector3.UP * 1.1 + basis.z * distance + basis.y * (_slide + _room * 0.22)
+	position = _focus + Vector3.UP * 1.1 + basis.z * distance + basis.y * maxf(_slide, _room * 0.22)
 	_lens.dof_blur_far_distance = distance + 6.5
 	_lens.dof_blur_near_distance = maxf(distance - 6.0, 0.5)
 	if _shake > 0.0:
