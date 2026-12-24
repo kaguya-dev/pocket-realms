@@ -1,5 +1,5 @@
 #!/bin/sh
-# Looks for freezes: plays a mission in a window twice, first with no shader cache at all (like a
+# Looks for freezes: plays a mission on a hidden screen twice, first with no shader cache at all (like a
 # fresh install), then with the cache the first run left. Takes about four minutes.
 #   [WORLD=haunted] tools/smooth [folder for the logs]        SIZE=1920x1080 for a full-size window
 #   RUNS=cold only plays the first of the two
@@ -7,9 +7,8 @@
 cd "$(dirname "$0")/.." || exit 1
 SIZE=${SIZE:-640x360}; OUT=${1:-$(mktemp -d)}; HOME_DIR=$(mktemp -d); mkdir -p "$OUT"
 exec 9>/tmp/pocketrealms-smooth.lock; flock -w 300 9 || exit 1
-Xwayland :76 -geometry $SIZE -noreset >/dev/null 2>&1 9>&- & X=$!
-trap 'kill $X 2>/dev/null; rm -rf "$HOME_DIR"' EXIT
-for _ in 1 2 3 4 5 6 7 8 9 10; do [ -S /tmp/.X11-unix/X76 ] && break; sleep 0.2; done
+. tools/hidden; hidden_screen 76 $SIZE 'rm -rf "$HOME_DIR"'
+export POLITE=0      # full priority: this one measures speed, so don't use the PC meanwhile
 export XDG_DATA_HOME="$HOME_DIR/data" XDG_CONFIG_HOME="$HOME_DIR/config" XDG_CACHE_HOME="$HOME_DIR/cache"
 export __GL_SHADER_DISK_CACHE_PATH="$HOME_DIR/driver" MESA_SHADER_CACHE_DIR="$HOME_DIR/driver"
 mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$HOME_DIR/driver"

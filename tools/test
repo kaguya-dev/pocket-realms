@@ -1,18 +1,15 @@
 #!/bin/sh
 # Four real game processes on one PC: a host, a guest and two bots, playing over the network.
 #   [BOTS=4] tools/test [--world=forest|haunted|future] [--port=N] [--out=/abs/dir for the screenshots]
-# Plays lobby, mission, boss, lobby and a second mission. Opens one nested window for about a minute and saves screenshots to build/test/.
+# Plays lobby, mission, boss, lobby and a second mission. Runs for about a minute on a hidden screen and saves screenshots to build/test/.
 cd "$(dirname "$0")/.." || exit 1
 LOG=$(mktemp -d); OUT=$PWD/build/test; X=:77
 for a in "$@"; do case "$a" in --out=*) OUT=${a#--out=}; shift;; *) shift; set -- "$@" "$a";; esac; done
 mkdir -p "$OUT"
 echo "logs: $LOG"
-systemctl --user set-property --runtime pocketrealms.slice MemoryMax=6G
 # Broken scripts should fail in seconds, not after a full run.
 if timeout 20 tools/run --headless --quit-after 5 -- --autopilot=none 2>&1 | grep -A1 'Parse Error'; then exit 1; fi
-Xwayland $X -geometry 1280x1440 -noreset >"$LOG/x" 2>&1 & XPID=$!
-trap 'kill $XPID 2>/dev/null' EXIT
-for _ in 1 2 3 4 5 6 7 8 9 10; do [ -S /tmp/.X11-unix/X77 ] && break; sleep 0.2; done
+. tools/hidden; hidden_screen 77 1280x1440
 EXTRA="$* --party=$((${BOTS:-2} + 2))"
 game() { log=$1; shift; timeout 150 tools/run "$@" $EXTRA >"$LOG/$log" 2>&1; }
 game bot1 --headless -- --autopilot=bot --name=Bia --hero=1 & A=$!

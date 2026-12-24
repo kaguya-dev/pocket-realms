@@ -1,0 +1,14 @@
+# Sourced by the tools: how much of this PC tests and builds may use together. Going over 4 GB stops the
+# program that did it, never the PC. They get a quarter of the processor at most, and only what others leave.
+# Everything lives in its own group, prtests.slice. The installed game and a plain `tools/run` are not in it.
+CORES=$(nproc); CORES=$((CORES > 4 ? CORES * 25 : 100))
+systemctl --user set-property --runtime prtests.slice MemoryMax=4G MemorySwapMax=0 CPUQuota=$CORES% CPUWeight=1
+
+# Somebody is playing: the game runs outside our group. Matches the program itself, not words in a command.
+playing() {
+  for exe in /proc/[0-9]*/exe; do
+    case "$(readlink "$exe" 2>/dev/null)" in */PocketRealms.x86_64*|*/Godot_v4*) ;; *) continue;; esac
+    grep -q prtests.slice "${exe%exe}cgroup" 2>/dev/null || return 0
+  done
+  return 1
+}

@@ -1,7 +1,14 @@
 #!/bin/sh
-# Run the game with a 3 GB memory cap. Extra arguments go to Godot.
+# Run the game with a 3 GB memory cap (tests have tighter limits, see tools/limits). Extra arguments go to Godot.
 cd "$(dirname "$0")/.." || exit 1
-# Test runs are always silent.
-case "$*" in *--autopilot*|*res://dev/*) set -- --audio-driver Dummy "$@";; esac
-exec systemd-run --user --scope --quiet --collect --slice=pocketrealms.slice -p MemoryMax=3G -p MemorySwapMax=0 \
-  .tools/godot/Godot_v4.8-stable_linux.x86_64 --path game "$@"
+# Test runs are always silent, and give way to whatever else the PC is doing.
+NICE=; SLICE=pocketrealms.slice
+case "$*" in *--export-*|*--import*) . tools/limits; SLICE=prtests.slice; NICE="nice -n 19";;
+  *--autopilot*|*res://dev/*) set -- --audio-driver Dummy "$@"; . tools/limits; SLICE=prtests.slice
+  # Never on the port of a real game, or a friend could see the test in their list.
+  case "$*" in *--port=*) ;; *" -- "*) set -- "$@" --port=$((40000 + $$ % 9000));; *) set -- "$@" -- --port=$((40000 + $$ % 9000));; esac
+  [ "$POLITE" = 0 ] || NICE="nice -n 19"
+  # Never on the real desktop: tools/peek, test and smooth bring a hidden screen (:76 to :80) along.
+  case "$DISPLAY $*" in *--headless*|:7[6-9]\ *|:80\ *) ;; *) echo "This would open a window. Use tools/peek, or --headless."; exit 1;; esac;; esac
+exec systemd-run --user --scope --quiet --collect --slice=$SLICE -p MemoryMax=3G -p MemorySwapMax=0 \
+  $NICE .tools/godot/Godot_v4.8-stable_linux.x86_64 --path game "$@"
