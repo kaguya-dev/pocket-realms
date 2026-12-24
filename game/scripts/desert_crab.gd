@@ -40,7 +40,7 @@ func _dart(to: Vector3) -> void:
 		[DART + WINDUP + 0.25, func():
 			_show_state(State.STAGGER)
 			_tell("hide", [HIDE])],
-		[DART + WINDUP + 0.25 + HIDE, func(): _end_turn(randf_range(0.8, 1.7))],
+		[DART + WINDUP + 0.25 + HIDE, func(): _end_turn(randf_range(0.4, 1.0))],
 	])
 
 func _threaten() -> void:

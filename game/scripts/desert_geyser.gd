@@ -64,7 +64,7 @@ static func _build() -> Mesh:
 	for i in 5:
 		var way := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 5.0)
 		var high := 0.75 + 0.3 * (i % 2)
-		for k in 4:
-			var out := 0.28 + k * 0.32
-			kit.ball(0.27 - k * 0.045, DesertKit.SAND.lightened(0.08 * k), way * out + Vector3.UP * (2.2 + high * (1.0 - pow(out - 0.6, 2.0) * 2.6)))
+		for k in 7:         # close together, so they read as one stream; only the last ones come loose
+			var out := 0.1 + k * 0.16 + maxf(k - 4, 0.0) * 0.1
+			kit.ball(0.33 - k * 0.036, DesertKit.SAND.lightened(0.045 * k), way * out + Vector3.UP * (2.2 + high * (1.0 - pow(out - 0.6, 2.0) * 2.6)))
 	return kit.mesh()

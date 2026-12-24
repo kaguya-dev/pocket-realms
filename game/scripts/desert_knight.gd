@@ -310,7 +310,7 @@ func _finish_move(rest: float) -> void:
 	_target = {}
 	_choose_target()
 	_show_state(State.IDLE)
-	_rest = rest * (1.0 - 0.15 * phase)
+	_rest = rest * (0.95 - 0.15 * phase)
 
 func _clamped(pos: Vector3, margin: float) -> Vector3:
 	return home + ((pos - home) * Vector3(1, 0, 1)).limit_length(ARENA - margin)

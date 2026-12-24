@@ -249,7 +249,7 @@
 			"name": "Bucket Crab",
 			"scene": "res://assets/enemies/Skeleton_Minion.glb",
 			"hp": 34,
-			"damage": 8,
+			"damage": 10,
 			"speed": 4.4,
 			"knockback": 1.0,
 			"gold": [
@@ -273,7 +273,7 @@
 			"name": "Wigglesnake",
 			"scene": "res://assets/enemies/Skeleton_Rogue.glb",
 			"hp": 28,
-			"damage": 9,
+			"damage": 11,
 			"speed": 5.2,
 			"knockback": 1.1,
 			"gold": [
@@ -297,7 +297,7 @@
 			"name": "Pricklepot",
 			"scene": "res://assets/enemies/Skeleton_Mage.glb",
 			"hp": 30,
-			"damage": 10,
+			"damage": 12,
 			"speed": 3.2,
 			"knockback": 1.2,
 			"gold": [
@@ -321,7 +321,7 @@
 			"name": "Rocking Camel",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 130,
-			"damage": 18,
+			"damage": 20,
 			"speed": 2.9,
 			"knockback": 0.35,
 			"gold": [
@@ -345,7 +345,7 @@
 			"name": "Sir Sandalot",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 2200,
-			"damage": 20,
+			"damage": 21,
 			"speed": 3.0,
 			"knockback": 0.0,
 			"gold": [
@@ -370,7 +370,7 @@
 			"name": "Sand Turret",
 			"scene": "res://assets/enemies/Skeleton_Minion.glb",
 			"hp": 60,
-			"damage": 9,
+			"damage": 11,
 			"speed": 0.0,
 			"knockback": 0.0,
 			"gold": [

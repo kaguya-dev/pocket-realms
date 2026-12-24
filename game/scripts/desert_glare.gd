@@ -31,7 +31,7 @@ func _ready() -> void:
 	add_child(_light)
 	# Yellow light alone would vanish on yellow sand, so it has the dark and red rim of every other warning.
 	for ring in [[RADIUS + 0.08, DesertKit.INK], [RADIUS, DesertKit.CREAM], [RADIUS * 0.92, Color("ff5a3c")], [RADIUS * 0.68, Color("ffc23a")], [RADIUS * 0.34, Color("fffbe6")]]:
-		var disc := HauntedKit.put(_light, Fx._once(["d_glare", ring[0]], FoeMark.disc_mesh.bind(ring[0], Color.WHITE)), Toy.shared_flat(ring[1]), Vector3.UP * (0.12 - ring[0] * 0.02), false)
+		var disc := HauntedKit.put(_light, Fx._once(["d_glare", ring[0]], _disc.bind(ring[0])), Toy.shared_flat(ring[1]), Vector3.UP * (0.12 - ring[0] * 0.02), false)
 		disc.name = "Disc%d" % int(ring[0] * 10)
 	_lens = HauntedKit.put(self, HauntedKit.once("d_lens", _glass), DesertKit.clay(0.05), LENS, false)
 	HauntedKit.put(_lens, Fx._once(["d_lens_glass"], FoeMark.disc_mesh.bind(1.05, Color("bff4ff", 0.45))), Toy.shared_flat(Color.WHITE), Vector3.ZERO, false)
@@ -80,6 +80,15 @@ func clear() -> void:
 	var tw := create_tween()
 	tw.tween_property(self, "scale", Vector3.ONE * 0.02, 0.2)
 	tw.tween_callback(queue_free)
+
+## Rounder than a mark's disc: this one is looked at for seconds.
+static func _disc(radius: float) -> Mesh:
+	var disc := CylinderMesh.new()
+	disc.top_radius = radius
+	disc.bottom_radius = radius
+	disc.height = 0.01
+	disc.radial_segments = 48
+	return disc
 
 static func _glass() -> Mesh:
 	var kit := HauntedKit.new().ring(1.12, 0.13, DesertKit.CORAL)
