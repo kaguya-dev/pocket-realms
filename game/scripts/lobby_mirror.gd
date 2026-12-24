@@ -40,22 +40,22 @@ func _init() -> void:
 	_none.visible = worlds.is_empty()
 	if worlds.is_empty():
 		return
+	var low := (Engine.get_main_loop() as SceneTree).root.get_visible_rect().size.y < 640.0
 	var line := LobbyKit.row(4)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(line)
 	for id: String in worlds:
 		var globe := LobbyGlobeButton.new(id)
-		globe.custom_minimum_size = Vector2(74, 88)
+		globe.custom_minimum_size = Vector2(62, 72) if low else Vector2(74, 88)
 		globe.pressed.connect(_show_world.bind(id))
 		line.add_child(globe)
 		_globes[id] = globe
-	if (Engine.get_main_loop() as SceneTree).root.get_visible_rect().size.y < 640.0:
-		_place.size_flags_vertical = Control.SIZE_SHRINK_CENTER       # beside the globes, there is no room below
-		line.add_child(LobbyKit.wrapped(_place))
-		_short = true
-	else:
-		_place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		add_child(_place)
+	_short = low
+	if low:
+		_place.add_theme_font_size_override("font_size", UiKit.SMALL)
+		add_theme_constant_override("separation", 5)
+	_place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_place)
 	var window := ScrollContainer.new()
 	window.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	window.size_flags_vertical = Control.SIZE_EXPAND_FILL

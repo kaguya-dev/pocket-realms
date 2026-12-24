@@ -149,6 +149,6 @@ func _host_open(index: int, spot: Dictionary) -> void:
 		"chest":
 			world.tally.add(1, "chests")
 			for n in 2:
-				mission._in(0.5 + n * 0.5, func(): world.host_give_loot(spot.pos + Vector3.UP * 0.5, func(stats): return Loot.from_chest(world.level, stats.gold_find, 0.45)))
+				mission._in(0.5 + n * 0.5, func(): world.host_give_loot(spot.pos + Vector3.UP * 0.5, func(stats): return Loot.from_chest(world.level, stats, 0.45, true)))
 		"pad": mission._in(0.9, mission.host_skip_room)
 		"helper": mission._in(0.8, func(): mission.host_wake_helper(index))

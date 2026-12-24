@@ -10,7 +10,7 @@ const VIOLET := Color("a77bff")
 
 ## Which drawing stands for a number, when it isn't one of its own.
 const STATS := {"power": "perk_might", "max_hp": "perk_vigor", "speed": "perk_light_feet", "crit": "perk_finisher", "haste": "perk_tempo", "lifesteal": "perk_mending",
-	"focus": "perk_handy", "cooldown": "whirl", "gold_find": "gold", "dodge": "perk_quick_roll", "range": "perk_long_springs", "healing": "perk_soothing", "ult": "perk_warm_up"}
+	"focus": "perk_handy", "cooldown": "whirl", "gold_find": "gold", "luck": "perk_lucky_star", "dodge": "perk_quick_roll", "range": "perk_long_springs", "healing": "perk_soothing", "ult": "perk_warm_up"}
 
 static func of_stat(stat: String) -> String: return STATS.get(stat, "stat_" + stat)
 

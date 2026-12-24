@@ -9,6 +9,7 @@ const GAME := [
 	["language", "Language", "For every menu and every word in the game.", [["en", "English"], ["pt_BR", "Português (Brasil)"]]],
 	["ui_size", "Interface size", "Large has bigger letters and buttons.", [["normal", "Normal"], ["large", "Large"]]],
 	["pointer_size", "Pointer size", "The arrow in menus and the ring you aim with.", [["small", "Small"], ["normal", "Normal"], ["large", "Large"]]],
+	["moves_by", "Leaps go", "Where gadgets and moves that carry you take you.", [["mouse", "To the mouse"], ["keys", "Where you walk"]]],
 	["show_fps", "Frame counter", "Shows how many frames you get each second.", OFF_ON],
 ]
 const GRAPHICS := [
@@ -24,7 +25,7 @@ const GRAPHICS := [
 	["vsync", "V-Sync", "Stops the picture from tearing in two.", OFF_ON],
 ]
 ## Phones have no window, no arrow and no choice about V-Sync, but they do have a battery.
-const PHONE_SKIPS := ["vsync", "fullscreen", "fps_limit", "pointer_size"]
+const PHONE_SKIPS := ["vsync", "fullscreen", "fps_limit", "pointer_size", "moves_by"]
 const PHONE_PACE := ["fps_limit", "Frame limit", "30 makes the battery last longer.", [[30, "30"], [60, "60"], [0, "Like the screen"]]]
 const SOUND := [
 	["music", "Music", "The tunes in the workshop and on missions.", "slider"],

@@ -3,6 +3,8 @@ extends Node
 ## locked worlds, without a window. Coming back has its own real processes: comeback_check.
 ##   tools/run --headless res://dev/missions_check.tscn -- --autopilot=none --port=42000
 
+const NO_LUCK := {"gold_find": 0.0, "luck": 0.0, "cls": "guard"}
+
 var failures := 0
 var w: Node
 var m: Mission
@@ -119,10 +121,10 @@ func _average(roll: Callable) -> float:
 
 func _rules() -> void:
 	var foe: Dictionary = GameData.enemies().minion
-	var gold := func(): return Loot.from_enemy(foe, 5, 0.0).gold
-	var xp := func(): return Loot.from_enemy(foe, 5, 0.0).xp
-	var items := func(): return Loot.from_enemy(foe, 5, 0.0).items.size()
-	var chest := func(): return Loot.from_chest(5, 0.0).items.reduce(func(a, i): return a + 1.0 + i.rarity, 0.0)
+	var gold := func(): return Loot.from_enemy(foe, 5, NO_LUCK).gold
+	var xp := func(): return Loot.from_enemy(foe, 5, NO_LUCK).xp
+	var items := func(): return Loot.from_enemy(foe, 5, NO_LUCK).items.size()
+	var chest := func(): return Loot.from_chest(5, NO_LUCK).items.reduce(func(a, i): return a + 1.0 + i.rarity, 0.0)
 	var normal := [_average(gold), _average(xp), _average(items), _average(chest)]
 	var plain: Enemy = w.spawn_enemy("minion", Vector3(0, 0, -4))
 	for test in [["no_revive", 0, 1.2], ["no_revive", 1, 1.2], ["giant", 2, 2.0], ["turbo", 1, 1.4], ["glass", 0, 1.4], ["dark", 3, 1.6]]:

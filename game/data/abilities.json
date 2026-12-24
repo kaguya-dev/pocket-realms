@@ -1,6 +1,6 @@
 {
   "whirl": {"name": "Whirl", "cooldown": 7.0, "level": 1, "color": "ffc53d", "text": "Spin and hit everything around you."},
-  "leap": {"name": "Spring Leap", "cooldown": 9.0, "level": 1, "color": "7fd65a", "text": "Bounce forward and land with a shockwave."},
+  "leap": {"name": "Spring Leap", "moves": true, "cooldown": 9.0, "level": 1, "color": "7fd65a", "text": "Bounce forward and land with a shockwave."},
   "bomb": {"name": "Wind-up Bomb", "cooldown": 8.0, "level": 2, "color": "ff6b52", "text": "Throw a ticking bomb."},
   "music_box": {"name": "Music Box", "cooldown": 18.0, "level": 3, "color": "ff7eb0", "text": "Heals you and friends standing near it."},
   "overwind": {"name": "Overwind", "cooldown": 20.0, "level": 4, "color": "4fb8ff", "text": "Attack and move much faster for a while."},
