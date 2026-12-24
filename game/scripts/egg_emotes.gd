@@ -64,6 +64,7 @@ static func move(e: Emotes, visual: CharacterVisual, delta: float) -> void:
 				_power(e.extras)
 			else:
 				_ribbons(e.extras)
+				e.extras.scale = Vector3(1, 0, 1) * _room(e._space) + Vector3.UP
 	var t := e._time
 	match e.id:
 		"power":
@@ -100,6 +101,15 @@ static func _power(on: Node3D) -> void:
 		on.add_child(pebble)
 		var size: float = [0.10, 0.07, 0.13][i % 3]
 		Inked.put(pebble, "emote_pebble_%d" % (i % 3), func(kit: LevelKit): kit.ball(size, Vector3.ZERO, [Color("b8a9c9"), Color("cbbfd6"), Color("a79ab8")][i % 3], 6, Vector3(1.2, 0.8, 1.0)), Vector3.ZERO, 0.02)
+
+## Around the widest hat, too.
+static func _room(space: LookSpace) -> float:
+	var wide := 0.85
+	for y: float in [1.4, 1.6, 1.8, 2.0]:
+		for s: float in [-1.0, 1.0]:
+			while wide < 1.0 and space.head.at(Vector3(s * wide, y, 0.0)) < 0.05:
+				wide += 0.03
+	return wide / 0.85
 
 static func _ribbons(on: Node3D) -> void:
 	for i in 2:

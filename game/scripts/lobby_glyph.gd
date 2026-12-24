@@ -141,9 +141,10 @@ static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void
 				points.append([13.0 + sin(TAU * i / 10.0) * r, 12.4 - cos(TAU * i / 10.0) * r])
 			shape.call(points, hole)
 			line.call([[6, 5], [6, 19]], 1.6)
-		"book":
-			shape.call([[11, 6], [7, 3.5], [2, 4.5], [2, 19.5], [7, 18.5], [11, 21]])
-			shape.call([[13, 6], [17, 3.5], [22, 4.5], [22, 19.5], [17, 18.5], [13, 21]])
+		"lens":
+			on.draw_arc(at.call(10, 10), 6.4 * unit, 0, TAU, 28, tint, 3.2 * unit, true)
+			line.call([[15, 15], [21, 21]], 4.4)
+			dot.call(8.2, 8.4, 1.4)
 		"info":
 			dot.call(12, 12, 11.0)
 			var inside := UiKit.SAND if tint.v < 0.5 else UiKit.INK

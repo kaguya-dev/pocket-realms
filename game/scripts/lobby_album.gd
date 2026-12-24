@@ -64,11 +64,11 @@ func show_page(page: String) -> void:
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 8)
 	inside.add_child(grid)
-	var side := 196.0 if ids.size() <= 3 else 128.0
+	var side := 196.0 if ids.size() <= 3 else 112.0
 	for id: String in ids:
 		grid.add_child(_place(id, side))
 	var strip := LobbyKit.column(0)
-	strip.custom_minimum_size.y = 74
+	strip.custom_minimum_size.y = 66
 	inside.add_child(strip)
 	_name = LobbyKit.title("", 21)
 	_said = LobbyKit.wrapped(UiKit.label("", 18))

@@ -152,7 +152,7 @@ func _show(id: String, thing: bool) -> void:
 		_text.text = item.text
 		return
 	var foe: Dictionary = GameData.enemies()[id]
-	_view.show_toy(func(on): return FoeModel.make(id, on), 2.7 * float(foe.look.size))
+	_view.show_toy(func(on): return FoeModel.make(id, on))
 	_name.text = foe.name
 	_count.text = "Seen, but never beaten" if many == 0 else LobbyKit.t("Beaten %d times") % many if many != 1 else "Beaten once"
 	_text.text = GameData.book().foes.get(id, "")

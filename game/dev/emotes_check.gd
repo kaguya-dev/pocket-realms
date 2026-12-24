@@ -17,6 +17,8 @@ func _ready() -> void:
 	_prices()
 	Net.emoted.connect(func(id, which): shown.append([id, which]))
 	Net.host()
+	while get_tree().current_scene == null or not "stage" in get_tree().current_scene:
+		await get_tree().process_frame
 	await wait(1.0)
 	var lobby := get_tree().current_scene
 	var toy: CharacterVisual = lobby.stage.toy(0)

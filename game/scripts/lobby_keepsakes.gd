@@ -21,7 +21,7 @@ func _ready() -> void:
 	var album := LobbyKit.sign_button("album", UiKit.GOLD, 52, "Sticker album")
 	album.pressed.connect(func(): _lobby.popup(LobbyAlbum.new()))
 	_badge = LobbyKit.badge(album)
-	var book := LobbyKit.sign_button("book", UiKit.SAND, 52, "Collector's book")
+	var book := LobbyKit.sign_button("lens", UiKit.SAND, 52, "Collector's book")
 	book.pressed.connect(func(): _lobby.popup(LobbyBook.new()))
 	for b in [album, book]:
 		_signs.add_child(b)
@@ -30,7 +30,7 @@ func _ready() -> void:
 	_cat.looks = _may_look
 	_press_on(_cat, "The workshop cat", _cat.pet)
 	_press_on(_duck, "The rubber duck", func(): _duck.talk(self))
-	add_child(StickerNote.new(func(): return _lobby._popup == null and _lobby._shelf == null))
+	add_child(StickerNote.new(_may_look))
 	Profile.changed.connect(_refresh)
 	_refresh()
 

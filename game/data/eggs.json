@@ -6,7 +6,7 @@
 		"frozen": {"short": "Frozen", "gems": 3},
 		"desert": {"short": "Desert", "gems": 3},
 		"table": {"short": "Tabletop", "gems": 3},
-		"rest": {"short": "Everywhere", "name": "Found all over the place", "gems": 6}
+		"rest": {"short": "More", "name": "Found all over the place", "gems": 6}
 	},
 	"stickers": {
 		"f_poster": {"page": "forest", "name": "Round One of Many", "text": "The Great Bonk Tournament. 847 fighters, one small ring.", "hint": "Somebody nailed news to a board near the start."},

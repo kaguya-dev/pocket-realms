@@ -30,16 +30,32 @@ func _init(size_px: Vector2) -> void:
 	_cam.environment = env
 	_view.add_child(_cam)
 
-## `make` gets the node to build on and returns the toy; `tall` is how high it reaches.
-func show_toy(make: Callable, tall: float) -> void:
+## `make` gets the node to build on and returns the toy.
+func show_toy(make: Callable) -> void:
 	if is_instance_valid(_toy):
 		_toy.queue_free()
 	_toy = make.call(_table)
+	_table.rotation.y = 0.0
+	var tall := _height()
 	_table.rotation.y = 0.35
-	var far := tall * 3.1
+	var far := tall * 2.75
 	_cam.position = Vector3(0, tall * 0.72, far)
 	_cam.rotation = Vector3(-0.09, 0, 0)
 	_cam.position.y = tall * 0.5 + tan(0.09) * far
+
+## How much room it needs, whatever hat, key or crane it carries.
+func _height() -> float:
+	var box := AABB()
+	for node: MeshInstance3D in _toy.find_children("*", "MeshInstance3D", true, false):
+		if node.is_visible_in_tree() and node.mesh:
+			var to := Transform3D.IDENTITY
+			var up: Node = node
+			while up != _table:
+				if up is Node3D:
+					to = up.transform * to
+				up = up.get_parent()
+			box = box.merge(to * node.get_aabb())
+	return clampf(maxf(box.end.y, maxf(box.size.x, box.size.z) * 0.8), 0.8, 6.0)
 
 func empty() -> void:
 	if is_instance_valid(_toy):

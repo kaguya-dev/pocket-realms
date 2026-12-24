@@ -18,6 +18,8 @@ func _init(may: Callable) -> void:
 
 func _process(delta: float) -> void:
 	_wait -= delta
+	if is_instance_valid(_slip):
+		_slip.visible = _may.call()      # never over a window that just opened
 	if _wait > 0.0 or Stickers.news.is_empty() or is_instance_valid(_slip) or not _may.call():
 		return
 	_wait = 0.4
