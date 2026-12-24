@@ -123,6 +123,7 @@ func _mission() -> void:
 	await wait(6.0)
 	await _lit("results")
 	await _sweep("results", 4)
+	await _go_to(func(c): return c == world.hud._results._first)
 	for i in 6:
 		if Net.phase != "mission": break
 		await press(JOY_BUTTON_A)

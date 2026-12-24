@@ -395,7 +395,7 @@ func _say(words: String, stay := 5.0) -> void:
 static func place() -> String:
 	if folder != "":
 		return folder
-	var pictures := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
+	var pictures := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES) if Settings._keep else ""      # test players leave nothing behind
 	return pictures.path_join("Pocket Realms") if pictures != "" else ProjectSettings.globalize_path("user://photos")
 
 func snap() -> void:

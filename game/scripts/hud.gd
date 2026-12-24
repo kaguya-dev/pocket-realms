@@ -33,6 +33,7 @@ var _results: HudResults
 var stage := ResultsStage.new()        # hidden until the mission ends
 var _frame := Control.new()            # the part of the screen no notch covers
 var _right := VBoxContainer.new()      # gold and toasts
+var _feed_ends := [0.0, 0.0]          # how far right it reaches: usually, and beside the button for the shared move
 var _feed := VBoxContainer.new()       # toasts and item cards, while fingers are used
 var _narrow := false                   # no room for the goal sign between the hearts and the compass
 var _touch: TouchControls              # only while fingers are used
@@ -228,7 +229,7 @@ func input_mode_changed() -> void:
 		me.touch_aim = _touch.aim if _touch else Callable()
 
 ## Fits everything else around the touch buttons, which come in different sizes.
-func fit_touch(ult_at: Vector2, ult_radius: float) -> void:
+func fit_touch(ult_at: Vector2, ult_radius: float, together_left: float) -> void:
 	# The boss bar (with its key, 50 wide) and the goal sign hang between the hearts and the compass.
 	var left := 372.0
 	var right := _frame.size.x - 312.0
@@ -240,7 +241,13 @@ func fit_touch(ult_at: Vector2, ult_radius: float) -> void:
 	var beside := ult_at.y - ult_radius < 395.0
 	for part: Control in [_toasts, _news]:
 		part.reparent(_feed, false)
-	_feed.position = Vector2((ult_at.x - ult_radius - 14.0 if beside else _frame.size.x - EDGE) - _feed.size.x, 212.0)
+	_feed_ends = [ult_at.x - ult_radius - 14.0 if beside else _frame.size.x - EDGE, together_left - 14.0]
+	_feed.position.y = 212.0
+	_place_feed()
+
+## The button for the shared move only comes now and then; the cards make room for it.
+func _place_feed() -> void:
+	_feed.position.x = (minf(_feed_ends[0], _feed_ends[1]) if together.visible else _feed_ends[0]) - _feed.size.x
 
 ## Under the purse. With thumbs in the way it moves over to the toasts, and onto the big map.
 func _place_goals() -> void:
@@ -251,6 +258,8 @@ func _place_goals() -> void:
 		goals.z_index = 21 if home == _frame else 0      # the big map is at 20 there
 	if home == _frame:
 		goals.position = Vector2(36.0, _frame.size.y - goals.size.y - 36.0)
+	if _touch:
+		_place_feed()
 	if _spot.visible and is_instance_valid(_thumb_note):
 		_thumb_note.visible = false
 

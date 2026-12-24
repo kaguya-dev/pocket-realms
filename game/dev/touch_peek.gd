@@ -430,7 +430,7 @@ func _overlaps(hud: Hud, when: String) -> void:
 				bad.append(a + " on " + b)
 		for button: String in hud._touch._buttons:
 			var r := hud._touch.radius(button)
-			if button != "map" and parts[a].grow(r - 4.0).has_point(hud._touch.spot(button)):
+			if button != "map" and (button != "together" or hud.together.visible) and parts[a].grow(r - 4.0).has_point(hud._touch.spot(button)):
 				bad.append(a + " on the button " + button)
 	check(bad.is_empty(), "nothing overlaps %s %s" % [when, bad])
 
