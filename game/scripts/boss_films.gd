@@ -45,7 +45,7 @@ static func blank() -> Dictionary: return {}
 # --- Host ------------------------------------------------------------------------------------
 
 ## Nobody hurts anybody now.
-func holding() -> bool: return not mission.state.film.is_empty()
+func holding() -> bool: return mission != null and not mission.state.film.is_empty()
 
 ## The party stands in the arena.
 func host_entrance() -> void:
