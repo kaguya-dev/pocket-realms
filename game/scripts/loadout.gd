@@ -3,7 +3,7 @@ class_name Loadout
 
 static func clean(raw: Dictionary) -> Dictionary:
 	var cls: String = raw["class"] if raw.get("class") is String and GameData.classes().has(raw["class"]) else "guard"
-	var out := {"class": cls, "look": look(raw.get("look")), "equip": {}, "abilities": ["whirl", "leap"], "talents": {}, "level": _int(raw.get("level"), 1, 30), "specs": {}, "ult": cls, "gadgets": {}}
+	var out := {"class": cls, "look": look(raw.get("look")), "equip": {}, "abilities": ["whirl", "leap"], "talents": {}, "level": _int(raw.get("level"), 1, Stats.MAX_LEVEL), "specs": {}, "ult": cls, "gadgets": {}}
 	var equip: Dictionary = raw.equip if raw.get("equip") is Dictionary else {}
 	for slot in Profile.SLOTS:
 		out.equip[slot] = _item(equip.get(slot), slot)
@@ -18,7 +18,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 	var wanted: Dictionary = raw.specs if raw.get("specs") is Dictionary else {}
 	for at in Stats.SPEC_LEVELS:
 		var spec: Variant = wanted.get(str(at))
-		if out.level >= at and spec is String and GameData.classes()[cls].specs[str(at)].has(spec):
+		if out.level >= at and spec is String and GameData.classes()[cls].specs.get(str(at), {}).has(spec):
 			out.specs[str(at)] = spec
 	if raw.get("ult") is String and out.talents.has(raw.ult) and GameData.classes()[cls].ultimates.has(raw.ult):
 		out.ult = raw.ult
@@ -68,7 +68,7 @@ static func any_item(raw: Variant) -> Dictionary:
 static func _item(raw: Variant, slot: String) -> Dictionary:
 	if not raw is Dictionary or not raw.get("id") is String or not GameData.items().has(raw.id) or GameData.items()[raw.id].slot != slot:
 		return {}
-	var out := {"id": raw.id, "rarity": _int(raw.get("rarity"), 0, 3), "level": _int(raw.get("level"), 1, 30), "affixes": [], "uid": str(raw.get("uid", "")).left(40)}
+	var out := {"id": raw.id, "rarity": _int(raw.get("rarity"), 0, 3), "level": _int(raw.get("level"), 1, Stats.MAX_LEVEL), "affixes": [], "uid": str(raw.get("uid", "")).left(40)}
 	if raw.get("affixes") is Array:
 		for affix in raw.affixes.slice(0, 3):
 			if affix is Dictionary and affix.get("stat") is String and affix.stat in Stats.NAMES and (affix.get("value") is float or affix.get("value") is int) and is_finite(affix.value):

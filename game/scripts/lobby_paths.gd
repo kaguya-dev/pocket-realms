@@ -1,12 +1,17 @@
 class_name LobbyPaths
 extends HBoxContainer
-## Three stops on the road: at level 10, 20 and 30 a toy chooses one of two class paths.
+## The road to level 50: every ten levels a toy chooses one of two class paths, and on the way it finds
+## gifts (LatePerks.GIFTS). Shown in two halves, or the words would get too small.
 
 var lobby: Node
 var cards := {}               ## "10/paladin" -> Choice
 var _stops := {}              # level -> Stop
 var _class := ""
 var _short := false
+var _far := false             # the second half: level 40, 50 and the gifts
+var _gifts := LobbyKit.column(5)
+var _back: Button
+var _on: Button
 
 func setup(the_lobby: Node, short: bool) -> void:
 	lobby = the_lobby
@@ -14,6 +19,7 @@ func setup(the_lobby: Node, short: bool) -> void:
 	add_theme_constant_override("separation", 14)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	LobbyKit.grow(self)
+	_back = _turn("left", "Back to level 10", false)
 	for at in Stats.SPEC_LEVELS:
 		var column := LobbyKit.column(6)
 		LobbyKit.grow(column)
@@ -22,22 +28,72 @@ func setup(the_lobby: Node, short: bool) -> void:
 		var stop := Stop.new(at, 58.0 if short else 78.0)
 		column.add_child(stop)
 		_stops[at] = {"stop": stop, "column": column}
+	LobbyKit.grow(_gifts)
+	_gifts.custom_minimum_size.x = 100
+	_gifts.size_flags_stretch_ratio = 1.15      # five of them, so wider and lower
+	add_child(_gifts)
+	_on = _turn("right", "On to level 50", true)
+	_show_half(false)
 	draw.connect(_draw_road)
 	resized.connect(queue_redraw)
+
+func _turn(glyph: String, hint: String, far: bool) -> Button:
+	var b := LobbyKit.sign_button(glyph, UiKit.GOLD, LobbyKit.tap(46), hint, "ui_hover")
+	b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	b.pressed.connect(func():
+		_show_half(far)
+		(_back if far else _on).grab_focus())
+	add_child(b)
+	return b
+
+func _show_half(far: bool) -> void:
+	_far = far
+	_back.visible = far
+	_on.visible = not far
+	_gifts.visible = far
+	for at in _stops:
+		_stops[at].column.visible = (at > 30) == far
+	queue_redraw()
+
+func _list_gifts() -> void:
+	LobbyKit.clear(_gifts)
+	_gifts.add_child(LobbyKit.title("Gifts on the way", 20))
+	for level: int in LatePerks.GIFTS:
+		var there: bool = Profile.data.level >= level
+		var sheet := LobbyKit.paper(LobbyKit.PAPER if there else Color("cbbdc6"), 4)
+		sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_gifts.add_child(sheet)
+		var words := LobbyKit.column(-3)
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		sheet.add_child(words)
+		var top := LobbyKit.row(6)
+		words.add_child(top)
+		top.add_child(LobbyGlyph.new("check" if there else "lock", 16, LobbyKit.GOOD if there else UiKit.INK))
+		top.add_child(LobbyKit.wrapped(LobbyKit.title("%d  %s" % [level, LobbyKit.t(LatePerks.GIFTS[level].name)], 17)))
+		var text := LobbyKit.wrapped(UiKit.label(LatePerks.GIFTS[level].text, UiKit.SMALL))
+		text.add_theme_constant_override("line_spacing", -4)
+		words.add_child(text)
 
 func _draw_road() -> void:
 	var y: float = _stops[10].stop.size.y / 2.0
 	var level := float(Profile.data.level)
-	var xs := [0.0]
-	for at in _stops:
+	var shown := _stops.keys().filter(func(at): return (at > 30) == _far)
+	var xs := [_back.size.x if _far else 0.0]
+	for at in shown:
 		xs.append(_stops[at].column.position.x + _stops[at].column.size.x / 2.0)
-	for i in 3:
+	for i in shown.size():
+		var start: float = shown[i] - 10.0
 		var from := Vector2(xs[i], y)
 		var to := Vector2(xs[i + 1], y)
-		var part := clampf((level - i * 10.0) / 10.0, 0.0, 1.0)
+		var part := clampf((level - start) / 10.0, 0.0, 1.0)
 		LobbySketch.thread(self, [from, to], Color("9c8fb0"), 5.0, 14.0, 9.0)
 		if part > 0.0:
 			LobbySketch.thread(self, [from, from.lerp(to, part)], UiKit.GOLD, 5.0, 14.0, 9.0)
+		if LatePerks.GIFTS.has(int(start) + 5):      # a parcel halfway
+			var parcel := Rect2(from.lerp(to, 0.5) - Vector2(9, 9), Vector2(18, 18))
+			draw_rect(parcel.grow(3.0), UiKit.INK)
+			draw_rect(parcel, UiKit.TEAL if part >= 0.5 else Color("9c8fb0"))
+			draw_rect(Rect2(parcel.position + Vector2(7, 0), Vector2(4, 18)), UiKit.GOLD if part >= 0.5 else UiKit.CREAM)
 		if part > 0.0 and part < 1.0:      # where you are now
 			var here := from.lerp(to, part)
 			draw_circle(here, 11.0, UiKit.INK, true, -1, true)
@@ -50,6 +106,9 @@ func refresh() -> void:
 		cards.clear()
 		for at in _stops:
 			_fill(at, cls)
+		var waiting := Profile.paths_waiting()
+		_show_half(waiting[0] > 30 if waiting else Profile.data.level > 30)
+	_list_gifts()
 	for at in _stops:
 		_stops[at].stop.refresh()
 	for key in cards:
@@ -71,16 +130,20 @@ func first_focus() -> Control:
 	var waiting := Profile.paths_waiting()
 	for key in cards:
 		if waiting and key.begins_with("%d/" % waiting[0]):
+			_show_half(waiting[0] > 30)
 			return cards[key]
-	return cards.values()[0] if cards else null
+	var seen := cards.values().filter(func(card): return card.at > 30) if _far else cards.values()
+	return seen[0] if seen else null
 
 ## What the next level brings, for the line above the page.
 static func coming_up() -> String:
 	var next: int = Profile.data.level + 1
-	if next > 30:
+	if next > Stats.MAX_LEVEL:
 		return LobbyKit.t("You reached the top level!")
 	if next in Stats.SPEC_LEVELS:
 		return LobbyKit.t("Level %d brings %s") % [next, LobbyKit.t("a class path")]
+	if LatePerks.GIFTS.has(next):
+		return LobbyKit.t("Level %d brings %s") % [next, LobbyKit.t(LatePerks.GIFTS[next].name)]
 	for id in GameData.abilities():      # every level brings a point, so the rarer gift is the news
 		if GameData.abilities()[id].level == next:
 			return LobbyKit.t("Level %d brings %s") % [next, LobbyKit.t(GameData.abilities()[id].name)]

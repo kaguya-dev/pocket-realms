@@ -143,7 +143,10 @@ func _bag_rules() -> void:
 	Profile.collect({"gold": 0, "xp": 0, "items": [prize], "consumables": []})
 	ok(not Profile.find(prize.uid).is_empty() and Profile.find(weakest.uid).is_empty() and d.bag.size() == Profile.BAG_SIZE, "a full bag keeps a better new item and gives up the weakest")
 	ok(d.gold == gold + Stats.sell_value(weakest) and Profile.run.sold.map(func(i): return i.uid) == [weakest.uid], "you get its gold and are told about it")
-	ok(Profile.better(prize) and Profile.stronger().has(prize) and Profile.is_new(prize), "the new item is marked stronger and new")
+	ok(not Profile.better(prize) and Profile.later(prize) and Profile.is_new(prize), "the new item is above your level, but worth keeping, and new")
+	d.level = 9
+	ok(Profile.better(prize) and Profile.stronger().has(prize), "at its level it is stronger")
+	d.level = 1
 	var cheap := Loot.make("tin_sword", 0, 1)
 	d.bag[-2] = cheap
 	Profile.set_keep(cheap.uid, true)
@@ -198,7 +201,7 @@ func _growing() -> void:
 	ok(Profile.build().ult == "guard_parade" and Loadout.clean(Profile.loadout()).ult == "guard_parade", "then it can be chosen, and friends hear of it")
 	ok(Loadout.clean({"class": "guard", "level": 30, "ult": "guard_parade"}).ult == "guard", "but not made up")
 	ok(Profile.choose_path(10, "paladin") and d.gold == 9850 and Stats.own_types(Profile.loadout()) == ["phys", "magic"], "the first class path is free, and a paladin deals magic too")
-	ok(Profile.choose_path(10, "bulwark") and d.gold == 9550 and Profile.paths_waiting() == [20, 30], "changing it costs gold")
+	ok(Profile.choose_path(10, "bulwark") and d.gold == 9550 and Profile.paths_waiting() == [20, 30].filter(func(at): return d.level >= at), "changing it costs gold")
 	ok(Profile.upgrade_gadget("leap") and Profile.loadout().gadgets.leap == 1 and Profile.buy_pocket() and Profile.bag_size() == 70, "gold also buys better gadgets and pockets")
 	d.bag = d.bag.filter(func(i): return Profile.is_equipped_anywhere(i.uid))
 	var one := Loot.make("tiny_top", 1, 4)
@@ -347,11 +350,11 @@ func _combat() -> void:
 		ok(ability in ["whirl", "music_box"] or foe.hp == left, "%s has to recharge" % ability)
 		w._remove_enemy(foe.id)
 	s.shield = 10.0
-	s.hp = 50.0
+	s.hp = 90.0
 	s.safe_until = 0.0
 	s.state = 0
 	w.host_hurt_player(1, 30.0)
-	ok(s.shield == 0.0 and s.hp > 25.0 and s.hp < 50.0, "shield soaks first")
+	ok(s.shield == 0.0 and s.hp > 65.0 and s.hp < 90.0, "shield soaks first")
 	s.safe_until = 0.0
 	s.state = Player.State.DODGE
 	var before: float = s.hp

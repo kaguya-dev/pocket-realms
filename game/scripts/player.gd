@@ -278,6 +278,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("belt_%d" % (i + 1)):
 			_use_consumable(GameData.BELT[i], "belt_%d" % (i + 1))
 
+## Gadgets are ready sooner; slot -1 means both.
+func wind_gadgets(slot: int, seconds: float) -> void:
+	for i in ability_wait.size():
+		if slot in [-1, i]:
+			ability_wait[i] = maxf(ability_wait[i] - seconds, 0.0)
+
 func _use_ability(slot: int) -> void:
 	var kind: Dictionary = GameData.abilities()[abilities[slot]]
 	if ability_wait[slot] > 0.0 or is_down() or _leap_time > 0.0 or not is_on_floor():

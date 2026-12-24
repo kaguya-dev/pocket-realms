@@ -31,7 +31,7 @@ static func _round(gold: float) -> int: return roundi(gold / 5.0) * 5
 static func _weapon() -> Dictionary:
 	var all: Array = GameData.items().keys().filter(func(id): return GameData.items()[id].slot == "weapon")
 	var loved := all.filter(func(id): return Stats.likes(Profile.data["class"], {"id": id}))
-	var level := mini(Profile.data.level + 1, 30)
+	var level: int = Profile.data.level
 	var item := Loot.make((loved if loved and randf() < 0.6 else all).pick_random(), 3 if randf() < 0.25 else 2, level)
 	return {"kind": "item", "item": item, "price": worth(item.rarity, level), "was": 0, "sold": false}
 

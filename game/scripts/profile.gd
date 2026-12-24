@@ -245,7 +245,7 @@ func _complete(hero: Dictionary) -> Dictionary:
 	out.branches = out.branches.filter(func(b): return Stats.BRANCHES.has(b))
 	for key in WHOLE:
 		out[key] = int(out[key])
-	out.level = clampi(out.level, 1, 30)
+	out.level = clampi(out.level, 1, Stats.MAX_LEVEL)
 	out.build = clampi(out.build, 0, out.builds.size() - 1)
 	out.feats = Mastery.clean(hero.get("feats"))
 	out.gold_toy = out.gold_toy if out.gold_toy is bool else true
@@ -261,7 +261,7 @@ func _complete(hero: Dictionary) -> Dictionary:
 
 func _fill_item(item: Dictionary) -> void:
 	item.rarity = Loadout._int(item.get("rarity"), 0, 3)
-	item.level = Loadout._int(item.get("level"), 1, 30)
+	item.level = Loadout._int(item.get("level"), 1, Stats.MAX_LEVEL)
 	if not item.get("uid") is String:
 		item.uid = "%x%x" % [Time.get_ticks_usec(), randi()]
 	if not item.get("affixes") is Array:
@@ -343,7 +343,7 @@ func equipped(slot: String) -> Dictionary: return find(build().equip.get(slot, "
 
 func equip(uid: String) -> void:
 	var item := find(uid)
-	if not item.is_empty() and not is_promised(uid):
+	if not item.is_empty() and not is_promised(uid) and not Stats.too_high(item, data.level):
 		build().equip[GameData.items()[item.id].slot] = uid
 		save()
 
@@ -425,7 +425,7 @@ func choose_ult(id: String) -> void:
 		build().ult = id
 		save()
 
-## The class path at level 10, 20 or 30. The first choice is free.
+## The class path at one of Stats.SPEC_LEVELS. The first choice is free.
 func path_price(at: int) -> int:
 	@warning_ignore("integer_division")
 	return PATH_PRICE * at / 10 if data.specs.has(str(at)) else 0
@@ -503,7 +503,7 @@ func collect(drop: Dictionary) -> void:
 		run.consumables[id] = run.consumables.get(id, 0) + 1
 		add_consumable(id, 1)
 	data.xp += drop.xp
-	while data.xp >= xp_needed() and data.level < 30:
+	while data.xp >= xp_needed() and data.level < Stats.MAX_LEVEL:
 		data.xp -= xp_needed()
 		data.level += 1
 		levelled_up.emit(data.level)
@@ -525,6 +525,28 @@ func buy_consumable(id: String) -> bool:
 	return true
 
 func mystery_price() -> int: return 40 + 15 * data.level
+
+## Ten at once cost as much as nine.
+func crates_price(many: int) -> int: return mystery_price() * (many if many < 10 else many - 1)
+
+## Opens some mystery crates. Finds up to the rarity `sell_to` that aren't better than yours are sold right away.
+## Returns {items, sold: how many, gold}, or {} without the gold or the room.
+func buy_crates(many: int, sell_to := -1) -> Dictionary:
+	if data.bag.size() + many > bag_size() or not _pay(crates_price(many)):
+		return {}
+	var out := {"items": [], "sold": 0, "gold": 0}
+	for i in many:
+		var item := Loot.item(data.level, 0.1)
+		if item.rarity <= sell_to and not better(item) and not later(item):
+			out.sold += 1
+			out.gold += Stats.sell_value(item)
+			continue
+		item["new"] = true
+		data.bag.append(item)
+		out.items.append(item)
+	data.gold += out.gold
+	save(true)
+	return out
 
 func buy_mystery_item() -> Dictionary:
 	if data.gold < mystery_price() or data.bag.size() >= bag_size():
@@ -794,9 +816,10 @@ func _mark(uid: String, mark: String, on: bool) -> void:
 		item.erase(mark)
 	save()
 
-## How much stronger the chosen build gets with this item: 1.1 is a tenth stronger.
-func gain(item: Dictionary) -> float:
+## How much stronger the chosen build gets with this item: 1.1 is a tenth stronger. `level` asks about later.
+func gain(item: Dictionary, level: int = data.level) -> float:
 	var now := loadout()
+	now.level = level
 	var then := now.duplicate(true)
 	then.equip[GameData.items()[item.id].slot] = item
 	return Stats.score(then) / Stats.score(now)
@@ -804,7 +827,11 @@ func gain(item: Dictionary) -> float:
 ## Clearly better than what the chosen build wears, or useful in an empty place.
 func better(item: Dictionary) -> bool:
 	var worn := equipped(GameData.items()[item.id].slot)
-	return worn.get("uid", "") != item.uid and gain(item) > (1.001 if worn.is_empty() else 1.05)
+	return worn.get("uid", "") != item.uid and not Stats.too_high(item, data.level) and gain(item) > (1.001 if worn.is_empty() else 1.05)
+
+## Too strong for you today, but better than what you wear once you reach its level.
+func later(item: Dictionary) -> bool:
+	return int(item.level) > data.level and not better(item) and gain(item, int(item.level)) > 1.05
 
 ## Everything in the bag that is better than what you wear.
 func stronger() -> Array: return data.bag.filter(better)
@@ -813,7 +840,7 @@ func _is_free(item: Dictionary) -> bool: return not is_kept(item) and not is_equ
 
 ## What can go in one sweep, up to a rarity: nothing kept, nothing any build wears, nothing better.
 func sellable(max_rarity := 1) -> Array:
-	return data.bag.filter(func(item): return item.rarity <= max_rarity and _is_free(item) and not better(item))
+	return data.bag.filter(func(item): return item.rarity <= max_rarity and _is_free(item) and not better(item) and not later(item))
 
 ## Sells those of these items that sellable() allows. Returns the gold.
 func sell_many(uids: Array) -> int:
@@ -836,7 +863,7 @@ func _least(fresh_one: Dictionary) -> Dictionary:
 	var free: Array = data.bag.filter(_is_free)
 	free.sort_custom(func(a, b): return Stats.sell_value(a) < Stats.sell_value(b))
 	for item in free:
-		if not better(item):
+		if not better(item) and not later(item):
 			return item
 	return free[0] if free else fresh_one
 
