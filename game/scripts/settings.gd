@@ -19,8 +19,12 @@ const ON_PHONE := {"low": {"scale": 0.6}, "medium": {"scale": 0.75}, "high": {"s
 ## Allowed values: a list to pick from, or [lowest, highest] for the RANGES.
 const CHOICES := {"preset": ["low", "medium", "high", "custom"], "shadows": [0, 1, 2], "smoothing": [0, 1, 2, 3],
 	"fps_limit": [0, 30, 60, 120, 144, -1], "language": ["en", "pt_BR"], "world": GameData.WORLDS,
-	"pointer_size": ["small", "normal", "large"], "scenes": ["full", "short", "off"]}      ## fps_limit: 0 = like the screen, -1 = none
-const RANGES := {"scale": [0.5, 1.0], "scenery": [0.0, 1.0], "effects": [0.25, 1.0], "music": [0.0, 1.0], "sfx": [0.0, 1.0]}
+	"pointer_size": ["small", "normal", "large"], "scenes": ["full", "short", "off"], "numbers": ["all", "mine", "off"], "name_tags": ["always", "calm", "off"],
+	"subtitles": ["small", "normal", "large"], "attack_mode": ["hold", "tap"], "aim_help": ["off", "pad", "always"]}      ## fps_limit: 0 = like the screen, -1 = none
+const RANGES := {"scale": [0.5, 1.0], "scenery": [0.0, 1.0], "effects": [0.25, 1.0], "music": [0.0, 1.0], "sfx": [0.0, 1.0], "menu_sounds": [0.0, 1.0], "surroundings": [0.0, 1.0],
+	"shake": [0.0, 1.0], "brightness": [0.7, 1.4], "vibration": [0.0, 1.0]}
+const VOLUMES := ["music", "sfx", "menu_sounds", "surroundings"]
+const LETTERS := {"small": 0.8, "normal": 1.0, "large": 1.4}      ## "subtitles"
 const BACKGROUND_FPS := 60
 const RESTING_FPS := 30      ## a phone lying in the menus, to save its battery
 const RESTS_AFTER := 5.0     ## seconds without a touch
@@ -65,7 +69,9 @@ func set_value(key: String, value: Variant) -> void:
 	_dirty = 0.5             # a dragged slider changes many times a second
 	if key == "world":
 		return               # only remembered: the globe the host picked last
-	if key in ["music", "sfx"]:
+	if key == "learned":
+		return
+	if key in VOLUMES:
 		changed.emit()       # nothing to redraw
 		return
 	_apply(key)
@@ -79,7 +85,9 @@ func set_value(key: String, value: Variant) -> void:
 
 func _defaults() -> Dictionary:
 	var out := {"v": 1, "preset": _fitting_preset() if _keep else "high", "fps_limit": 60 if Handheld.is_phone() else 0, "vsync": true, "fullscreen": false, "show_fps": false, "pointer_size": "normal",
-		"music": 0.7, "sfx": 0.9, "world": GameData.WORLDS[0], "scenes": "full", "language": "pt_BR" if _keep and OS.get_locale().begins_with("pt") else "en"}
+		"music": 0.7, "sfx": 0.9, "world": GameData.WORLDS[0], "scenes": "full", "menu_sounds": 0.9, "surroundings": 0.9,
+		"shake": 1.0, "flashes": true, "numbers": "all", "name_tags": "calm", "subtitles": "normal", "patterns": false, "brightness": 1.0,
+		"attack_mode": "hold", "aim_help": "pad", "vibration": 0.7, "keys": KeyMap.clean({}), "learned": [], "language": "pt_BR" if _keep and OS.get_locale().begins_with("pt") else "en"}
 	out.merge(_preset(out.preset))
 	out.ui_size = "large" if Handheld.is_phone() else "normal"
 	return out
@@ -110,12 +118,19 @@ func _load() -> bool:
 			var value: Variant = _clean(key, saved[key])
 			if value != null:
 				_data[key] = value
+	for key in ["menu_sounds", "surroundings"]:      # until 0.6 one volume was for all sounds: whoever turned it down wants quiet
+		if not saved.has(key):
+			_data[key] = _data.sfx
 	return true
 
 ## The value if it is allowed (JSON turns whole numbers into floats), or null.
 func _clean(key: String, value: Variant) -> Variant:
 	if key == "ui_size":
 		return value if value is String and UI_SIZES.has(value) else null
+	if key == "keys":
+		return KeyMap.clean(value)
+	if key == "learned":
+		return value.filter(func(action): return action is String) if value is Array else null
 	if RANGES.has(key):
 		return clampf(value, RANGES[key][0], RANGES[key][1]) if value is float or value is int else null
 	if CHOICES.has(key):
@@ -174,7 +189,7 @@ func _process(delta: float) -> void:
 
 func _apply_all() -> void:
 	_apply("preset")
-	for key in ["fps_limit", "fullscreen", "show_fps", "language", "ui_size"]:
+	for key in ["fps_limit", "fullscreen", "show_fps", "language", "ui_size", "keys", "patterns"]:
 		_apply(key)
 
 func _apply(key: String) -> void:
@@ -182,6 +197,10 @@ func _apply(key: String) -> void:
 		"preset", "scale", "smoothing", "shadows": _apply_picture()
 		"fps_limit", "vsync": _apply_pace()
 		"language": TranslationServer.set_locale(_data.language)
+		"keys":
+			KeyMap.apply(_data.keys)
+			get_tree().call_group("input_mode", "input_mode_changed")      # every drawn key shows the new one
+		"patterns": FoeMark.show_patterns(_data.patterns)
 		"ui_size": get_tree().root.content_scale_factor = UI_SIZES[_data.ui_size]
 		"show_fps": _show_counter(_data.show_fps)
 		"fullscreen":
@@ -247,6 +266,14 @@ func dress_light(env: Environment, sun: DirectionalLight3D) -> void:
 	sun.shadow_enabled = _data.shadows > 0
 	env.ssao_enabled = _data.shadows == 2 and full_renderer()
 	env.glow_enabled = _data.effects >= 0.75
+	env.adjustment_enabled = true
+	env.adjustment_brightness = _data.brightness
+
+## How strongly something may blink: 1, or a hint of it for eyes that flashes hurt.
+func flash() -> float: return 1.0 if _data.flashes else 0.25
+
+## The size of spoken lines, from the size they have normally.
+func subtitle_size(normal: int) -> int: return roundi(normal * LETTERS[_data.subtitles])
 
 ## Hides part of the grass or flowers, now and whenever the setting changes.
 func thin_out(plants: MultiMesh) -> void:

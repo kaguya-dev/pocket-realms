@@ -231,19 +231,9 @@ func aim(what: String) -> Vector3:
 		return Vector3.ZERO      # jumping is mostly for getting away
 	return _nearest(me, throws)
 
-## The closest enemy; one in front counts as a little closer than one behind.
 func _nearest(me: Player, reach: float) -> Vector3:
-	var best := Vector3.ZERO
-	var least := INF
-	for foe: Enemy in hud.world.enemies.values():
-		var to := (foe.global_position - me.global_position) * Vector3(1, 0, 1)
-		if foe.is_dead() or to.length() > reach or to.length() < 0.1:
-			continue
-		var cost := to.length() * (1.0 + 0.4 * me.visual.basis.z.angle_to(to) / PI)
-		if cost < least:
-			least = cost
-			best = to
-	return best
+	var foe := AimHelp.nearest(me.global_position, reach, me.visual.basis.z)
+	return (foe - me.global_position) * Vector3(1, 0, 1) if foe.is_finite() else Vector3.ZERO
 
 # --- Drawing -------------------------------------------------------------------------
 

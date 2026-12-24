@@ -466,7 +466,7 @@ func show_last_words(words: String, who: String) -> void:
 		_frame.add_child(HudWords.new(words, who))
 
 func hurt_flash() -> void:
-	_hurt.modulate.a = 1.0
+	_hurt.modulate.a = Settings.flash()
 	create_tween().tween_property(_hurt, "modulate:a", 0.0, 0.6)
 
 func toggle_pause() -> void:

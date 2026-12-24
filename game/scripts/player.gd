@@ -48,6 +48,7 @@ var _dodge_time := 0.0
 var _dodge_dir := Vector3.FORWARD
 var _attack_time := 0.0
 var _attack_buffered := false
+var _goes_on := false        ## with the setting "attack_mode" on "tap": attacking until the next press
 var _combo_step := 0
 var _combo_window := 0.0
 var _lunge := Vector3.ZERO
@@ -268,7 +269,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_local or not controls_enabled or (event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION):
 		return
 	if event.is_action_pressed("attack") and not EmoteWheel.takes_clicks():
-		_attack_buffered = true
+		_attack_buffered = not _goes_on
+		_goes_on = not _goes_on
 	for i in 2:
 		if event.is_action_pressed("ability_%d" % (i + 1)):
 			_use_ability(i)
@@ -304,8 +306,9 @@ func _physics_process(delta: float) -> void:
 	if can_act:
 		stick = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var wish := Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW)
-	if can_act and (InputMode.is_touch() or _shoots()) and Input.is_action_pressed("attack") and not EmoteWheel.takes_clicks():
-		_attack_buffered = true      # held down, a ranged weapon keeps shooting. So does any weapon under a thumb
+	_goes_on = _goes_on and can_act and Settings.get_value("attack_mode") == "tap"
+	if can_act and _keeps_attacking() and not EmoteWheel.takes_clicks():
+		_attack_buffered = true
 	dodge_cooldown = maxf(dodge_cooldown - delta, 0.0)
 	for i in 2:
 		ability_wait[i] = maxf(ability_wait[i] - delta, 0.0)
@@ -374,6 +377,13 @@ func _physics_process(delta: float) -> void:
 		_send_timer = fmod(_send_timer, SEND_RATE)
 		Net.submit_state.rpc_id(1, global_position, visual.rotation.y, state)
 
+## Held down, a ranged weapon keeps shooting. So does any weapon under a thumb. For hands that can't hold
+## a button, one press starts and the next one stops, with every weapon.
+func _keeps_attacking() -> bool:
+	if Settings.get_value("attack_mode") == "tap":
+		return _goes_on
+	return (InputMode.is_touch() or _shoots()) and Input.is_action_pressed("attack")
+
 func _start_attack() -> void:
 	_attack_buffered = false
 	var combo := moves
@@ -394,14 +404,16 @@ func _swing_direction() -> Vector3:
 		return aim_override.normalized()
 	var stick := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if stick.length() > 0.1:
-		return Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW).normalized()
-	return visual.basis.z
+		return AimHelp.improve(self, "swing", Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW)).normalized()
+	return AimHelp.improve(self, "swing", visual.basis.z).normalized()
 
 func _aim_direction() -> Vector3:
 	return _aim_offset("attack").normalized()
 
 ## From the player to where they point: the mouse, a finger, or a few steps ahead on a gamepad.
-func _aim_offset(action: String) -> Vector3:
+func _aim_offset(action: String) -> Vector3: return AimHelp.improve(self, action, _pointed_at(action))
+
+func _pointed_at(action: String) -> Vector3:
 	if aim_override != Vector3.ZERO:
 		return aim_override
 	if InputMode.is_touch() and touch_aim.is_valid():

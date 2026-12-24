@@ -33,6 +33,10 @@ const SOUNDS := {
 }
 ## Things that happen all the time are silent on purpose; what you see is enough.
 const SILENT := ["swing", "swing_heavy", "step", "dodge", "land", "bolt", "bomb_tick", "foe_spawn", "foe_windup", "foe_shoot", "ui_hover"]
+## What the menus say, and what the world does by itself: each with a volume of its own.
+const MENU := ["ui_click", "ui_back", "ui_equip", "ui_buy", "ui_sell", "ui_ready", "ui_error", "ui_start", "map_open", "map_close", "tic_hoot", "perk", "class_pick"]
+const SURROUNDINGS := ["sand_spout", "sand_fall", "gate_open", "gate_close", "frost_pipe", "room_wait"]
+const BUSES := {"music": "Music", "sfx": "SFX", "menu_sounds": "Menu", "surroundings": "Surroundings"}      ## setting -> bus
 ## These always come through; everything else in the world gets softer, then drops out, as a fight gets busy.
 const CLEAR := ["hurt", "down", "revive", "boss_roar", "boss_slam", "boss_phase", "boss_die"]
 const BUSY_LIMIT := 5.0
@@ -102,19 +106,20 @@ func _load_versions(sound: String, count: int) -> Array:
 # --- Volume --------------------------------------------------------------------------
 
 func _make_buses() -> void:
-	for bus in ["Music", "SFX"]:
+	for setting: String in BUSES:
 		AudioServer.add_bus()
-		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, BUSES[setting])
 		AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
-		_apply_volume(bus.to_lower())
+		_apply_volume(setting)
 	# Overlapping effects get squeezed together instead of piling up; the limiters are the safety net.
 	var squeeze := AudioEffectCompressor.new()
 	squeeze.threshold = -28.0
 	squeeze.ratio = 3.0
 	squeeze.attack_us = 1000.0
 	squeeze.release_ms = 200.0
-	AudioServer.add_bus_effect(AudioServer.get_bus_index("SFX"), squeeze)
-	_add_limiter("SFX", -14.0)
+	for bus in ["SFX", "Menu", "Surroundings"]:
+		AudioServer.add_bus_effect(AudioServer.get_bus_index(bus), squeeze)
+		_add_limiter(bus, -14.0)
 	_add_limiter("Master", -8.0)
 
 func _add_limiter(bus: String, ceiling: float) -> void:
@@ -128,7 +133,7 @@ func set_volume(bus: String, value: float) -> void:
 
 func _apply_volume(bus: String) -> void:
 	var value := float(Settings.get_value(bus))
-	var index := AudioServer.get_bus_index("Music" if bus == "music" else "SFX")
+	var index := AudioServer.get_bus_index(BUSES[bus])
 	AudioServer.set_bus_volume_db(index, linear_to_db(maxf(value, 0.0001)) + (_duck if bus == "music" else 0.0))
 	AudioServer.set_bus_mute(index, value <= 0.0)
 
@@ -181,6 +186,7 @@ func play(sound: String, at: Variant = null, volume := 1.0) -> void:
 	_started[player] = sound
 	if at is Vector3:
 		player.global_position = at
+	player.bus = "Menu" if sound in MENU else "Surroundings" if sound in SURROUNDINGS else "SFX"
 	player.stream = _streams[sound].pick_random()
 	player.volume_db = linear_to_db(volume)
 	if in_crowd:

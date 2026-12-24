@@ -10,6 +10,8 @@ const DANGER := Color("ff4b4b")
 const HOT := Color("ffd23f")
 
 static var _made := {}
+static var _paint: ShaderMaterial       ## of every frame; see paint()
+static var _striped := false            ## the setting "patterns": stripes and a "!", for whoever can't tell red from green
 
 var _shape := ""
 var _a := 1.0
@@ -17,7 +19,7 @@ var _b := 1.0
 var _time := 1.0
 var _age := 0.0
 var _fill := MeshInstance3D.new()
-var _fill_mat := Toy.flat(Color(DANGER, 0.8))
+var _fill_mat := filling(Color(DANGER, 0.8))
 var _done := false
 
 func _init(shape: String, a: float, b: float, seconds: float) -> void:
@@ -37,14 +39,52 @@ func _ready() -> void:
 		if _shape != "lane" or _a == _b:
 			_made[key] = made
 	frame.mesh = made[0]
-	frame.material_override = Toy.shared_flat(Color.WHITE)
+	frame.material_override = paint()
 	add_child(frame)
 	_fill.mesh = made[1]
 	_fill.material_override = _fill_mat
 	add_child(_fill)
+	if _striped:
+		add_child(_call_out())
 	_grow(0.0)
 	scale = Vector3(0.7, 1, 0.7)
 	create_tween().tween_property(self, "scale", Vector3.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## What every warning on the floor is painted with: the colours of its mesh, striped if the player wants.
+static func paint() -> ShaderMaterial:
+	if _paint == null:
+		_paint = filling(Color.WHITE)
+		_paint.set_shader_parameter("stripe", Color(1.0, 0.94, 0.82, 0.85))
+	return _paint
+
+## The same for the part that fills up. Its colour may be changed: it belongs to one mark.
+static func filling(color: Color) -> ShaderMaterial:
+	var out := ShaderMaterial.new()
+	out.shader = preload("res://shaders/warning.gdshader")
+	out.set_shader_parameter("tint", color)
+	out.set_shader_parameter("stripe", Color(Fx.INK, 0.85))
+	out.set_shader_parameter("stripes", float(_striped))
+	return out
+
+static func show_patterns(on: bool) -> void:
+	_striped = on
+	if _paint:
+		_paint.set_shader_parameter("stripes", float(on))
+
+static func patterns() -> bool: return _striped
+
+func _call_out() -> Label3D:
+	var sign := Label3D.new()
+	sign.text = "!"
+	sign.font = UiKit.title_font()
+	sign.font_size = 96
+	sign.outline_size = 30
+	sign.outline_modulate = Fx.INK
+	sign.pixel_size = 0.011
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign.no_depth_test = true
+	sign.position = Vector3(0, 0.7, {"lane": _a * 0.5, "fan": _a * 0.6}.get(_shape, 0.0))
+	return sign
 
 ## The frame and the part that fills up.
 func _build() -> Array:
