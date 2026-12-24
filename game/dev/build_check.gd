@@ -166,7 +166,16 @@ func _fits(size: String) -> void:
 				await get_tree().process_frame
 				await get_tree().process_frame
 				_look_over("%s %s look %s" % [size, locale, part[0]], lobby._pages.look)
+				_no_scroll(lobby._pages.look.get_child(0), "%s %s look %s" % [size, locale, part[0]])
 	ok(true, "looked over " + size + " " + str(get_viewport().get_visible_rect().size))
+
+## The Look page never scrolls down, whatever the screen.
+func _no_scroll(frame: Control, where: String) -> void:
+	for window: ScrollContainer in frame.find_children("*", "ScrollContainer", true, false):
+		if window.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED and window.is_visible_in_tree():
+			var over: float = window.get_child(0).get_combined_minimum_size().y - window.size.y
+			if over > 1.0:
+				ok(false, "%s: scrolls down by %d" % [where, over])
 
 func _look_over(where: String, page: LobbyPage) -> void:
 	failures += MenuAudit.report(page, where, true)
@@ -184,6 +193,14 @@ func _look_over(where: String, page: LobbyPage) -> void:
 			var parent := node.get_parent_control()
 			if node.max_lines_visible < 0 and parent.get_global_rect().grow(3.0).end.y < box.position.y + minf(need, box.size.y):
 				ok(false, "%s: text runs out of its box: %s" % [where, node.text.left(40)])
+	# What stands on a button has to fit on it.
+	for button: Button in page.find_children("*", "Button", true, false):
+		if button.is_visible_in_tree() and button.get_child_count() > 0:
+			var need: Vector2 = Vector2.ZERO
+			for inside: Control in button.find_children("*", "BoxContainer", true, false):
+				need = need.max(inside.get_combined_minimum_size())
+			if need.x > button.size.x or need.y > button.size.y:
+				ok(false, "%s: %s holds more than fits: %s in %s" % [where, button.tooltip_text, need, button.size])
 	var frame: Control = page.get_child(0)
 	if frame.size.y > page.size.y + 0.5:
 		ok(false, "%s: too tall by %d" % [where, frame.size.y - page.size.y])

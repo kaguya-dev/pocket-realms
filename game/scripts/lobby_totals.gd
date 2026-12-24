@@ -225,8 +225,8 @@ class Number extends Button:
 		words = LobbyKit.trimmed(UiKit.label(name, UiKit.SMALL))
 		if large > 0:
 			custom_minimum_size.y = LobbyKit.tap((74.0 if short else 92.0) if large == 2 else 74.0)
-			_icon_size = 62.0 if large == 2 else 40.0
-			_value = LobbyKit.title("", 46 if large == 2 else 30)
+			_icon_size = (50.0 if short else 62.0) if large == 2 else 40.0
+			_value = LobbyKit.title("", (34 if short else 46) if large == 2 else 30)
 			_value.add_theme_constant_override("line_spacing", 0)
 			var line := LobbyKit.row(12 if large == 2 else 6)
 			line.add_child(_holder)

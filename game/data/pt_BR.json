@@ -161,7 +161,7 @@
  "+6 health and +1% protection per point.": "+6 de vida e +1% de proteção por ponto.",
  "Tempo": "Ritmo",
  "+2% attack speed, +1% move speed and +2% gadget recharge per point.": "+2% de velocidade de ataque, +1% de velocidade e +2% de recarga das engenhocas por ponto.",
- "Quick Roll": "Rolamento Rápido",
+ "Quick Roll": "Giro Rápido",
  "Dodge recharges 6% faster per point.": "A esquiva recarrega 6% mais rápido por ponto.",
  "Warm-up": "Aquecimento",
  "Your ultimate charges 6% faster per point.": "Sua suprema carrega 6% mais rápido por ponto.",
@@ -642,5 +642,5 @@
  "It happens to every toy. New gear and perks will help next time!": "Acontece com todo brinquedo. Itens e vantagens novas ajudam na próxima!",
  "It happens to every toy. Try again, or pick an easier mission!": "Acontece com todo brinquedo. Tente de novo ou escolha uma missão mais fácil!",
  "Back to the title screen?": "Voltar à tela inicial?",
- "Next point at level %d": "Próximo ponto no nível %d"
+ "Next point at level %d": "Próximo: nível %d"
 }

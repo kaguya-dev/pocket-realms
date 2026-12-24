@@ -106,15 +106,27 @@ func _fill_upgrade(c: Dictionary, id: String) -> void:
 	c.up.disabled = done
 	c.up.focus_mode = Control.FOCUS_NONE if done else Control.FOCUS_ALL
 	if done:
-		line.add_child(LobbyGlyph.new("star", 18, Color("b87a00")))
+		if not LobbyKit.large():
+			line.add_child(LobbyGlyph.new("star", 18, Color("b87a00")))
 		line.add_child(LobbyKit.title("Best", 18))
 		c.up.tooltip_text = "Upgraded all the way"
 	else:
 		var price: int = Profile.GADGET_PRICES[step]
 		var can: bool = Profile.data.gold >= price
-		line.add_child(LobbyGlyph.new("up", 15, LobbyKit.GOOD))
-		line.add_child(LobbyKit.title("+15%", 17, LobbyKit.GOOD))
-		line.add_child(LobbyKit.price(price, 17))
+		var gain := LobbyKit.row(4)
+		gain.alignment = BoxContainer.ALIGNMENT_CENTER
+		gain.add_child(LobbyGlyph.new("up", 15, LobbyKit.GOOD))
+		gain.add_child(LobbyKit.title("+15%", 17, LobbyKit.GOOD))
+		var cost := LobbyKit.centered(LobbyKit.price(price, 17))
+		if LobbyKit.large():      # tall and narrow: one above the other
+			var both := LobbyKit.column(-2)
+			both.alignment = BoxContainer.ALIGNMENT_CENTER
+			both.add_child(gain)
+			both.add_child(cost)
+			line.add_child(both)
+		else:
+			line.add_child(gain)
+			line.add_child(cost)
 		line.modulate.a = 1.0 if can else 0.55
 		c.up.tooltip_text = "Upgrade: 15% stronger" if id != "overwind" else "Upgrade: lasts 15% longer"
 	LobbyKit.fill(c.up, line, Vector4(4, 3, 4, 9))

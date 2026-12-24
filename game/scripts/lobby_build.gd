@@ -188,7 +188,7 @@ func refresh() -> void:
 	match tab:
 		"perks":
 			tree.refresh()
-			_line.text = _next_point() if free <= 0 else LobbyKit.t("1 point left") if free == 1 else LobbyKit.t("%d points left") % free
+			_line.text = ("" if LobbyKit.large() else _next_point()) if free <= 0 else LobbyKit.t("1 point left") if free == 1 else LobbyKit.t("%d points left") % free
 			LobbyKit.enable(_reset, free < Profile.data.level - 1)
 		"paths":
 			paths.refresh()

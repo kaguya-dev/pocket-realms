@@ -39,6 +39,8 @@ var _choice := LobbyKit.trimmed(LobbyKit.title("", 20))
 var _to_shop: Button
 var _trying := []          # [part, id] of something that isn't yours yet
 var _short := false
+var _tight := false        # short, or everything is large
+var _paint_window: ScrollContainer      # like the pictures, on a short screen
 var _paint_sheet := LobbyKit.paper(LobbyKit.PAPER, 4)
 var _paints := {}          # colour slot -> its swatches
 var _dots := {}            # colour slot -> {id: Dot}
@@ -90,6 +92,11 @@ func _init() -> void:
 
 func _ready() -> void:
 	_short = get_viewport_rect().size.y < 640.0
+	_tight = _short or LobbyKit.large()
+	if _short:
+		add_theme_constant_override("separation", 6)
+		_body.add_theme_constant_override("separation", 5)
+		_paint_in_a_row()
 	_shelf = LobbyKit.row(6) if _short else GridContainer.new()
 	if _short:
 		_shelf_window = ScrollContainer.new()
@@ -104,8 +111,8 @@ func _ready() -> void:
 		LobbyKit.grow(_shelf)
 		add_child(_shelf)
 	move_child(_shelf_window if _short else _shelf, _plate.get_index() + 1)
-	# Turn and Shuffle stand beside the name when the screen is short.
-	if _short:
+	# Turn and Shuffle stand beside the name when there is little room below.
+	if _tight:
 		for entry in [["turn", UiKit.SAND, "Turn around", _turn], ["dice", UiKit.SAND, "Shuffle these", _shuffle]]:
 			var b := LobbyKit.sign_button(entry[0], entry[1], 52, entry[2], "ui_equip")
 			b.pressed.connect(entry[3])
@@ -159,13 +166,32 @@ func _show_part() -> void:
 			_pictures[key][id].visible = key == part
 			_pictures[key][id].chosen = [key, id] == _trying if _trying else _look[key] == id
 			_pictures[key][id].owned = Profile.owns(key, id)
-	_plate.visible = group != "body" or _short
-	_choice.text = "" if group == "body" else _name_of(part, _trying[1] if _trying else _look[part])
+	_plate.visible = group != "body" or _tight
+	_choice.text = "Body" if group == "body" else _name_of(part, _trying[1] if _trying else _look[part])
 	_note.text = "" if group != "clothes" or _trying else notes.get("hat" if part == "hat" else "armor", "")
 	if _trying:
 		_note.text = "Just trying it on"
 	_note.visible = _note.text != ""
 	_to_shop.visible = not _trying.is_empty()
+	if _short:
+		_bring_into_view.call_deferred(_shelf_window, _pictures.get(part, {}))
+		_bring_into_view.call_deferred(_paint_window, _dots.get(slot, {}))
+
+func _paint_in_a_row() -> void:
+	var pots := _paint_sheet.get_child(0)
+	_paint_window = ScrollContainer.new()
+	_paint_window.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_paint_window.follow_focus = true
+	_paint_sheet.add_child(_paint_window)
+	pots.reparent(_paint_window)
+	for grid: GridContainer in _paints.values():
+		grid.columns = maxi(1, grid.get_child_count())
+
+func _bring_into_view(window: ScrollContainer, choices_shown: Dictionary) -> void:
+	await get_tree().process_frame      # the row has to be laid out first
+	for button in choices_shown.values():
+		if is_instance_valid(button) and button.chosen and button.is_visible_in_tree():
+			window.ensure_control_visible(button)
 
 ## Pictures are taken when a part is opened for the first time.
 func _hang(part: String) -> void:

@@ -18,6 +18,7 @@ var _ult_text: Label
 var _perks: Array[Button] = []
 var _perk_text: Label
 var _perk := 0
+var _later := LobbyKit.column(6)
 var _paths := LobbyKit.row(6)       # a taste of what comes later
 
 func _init() -> void:
@@ -61,6 +62,9 @@ func _init() -> void:
 	right.add_child(_perk_sheet())
 
 ## Three pictures; the one you point at, press or focus is explained below them.
+func _ready() -> void:
+	_later.visible = get_viewport_rect().size.y >= 640.0
+
 func _ultimate() -> Control:
 	var sheet := LobbyKit.paper(Color("ffe39a"), 8)
 	var stack := LobbyKit.column(6)
@@ -122,10 +126,11 @@ func _perk_sheet() -> Control:
 	_perk_text = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL if LobbyKit.large() else UiKit.BODY))
 	_perk_text.custom_minimum_size.y = 46
 	stack.add_child(_perk_text)
-	if not LobbyKit.large():
-		stack.add_child(LobbyKit.space())
-		stack.add_child(LobbyKit.title("Class paths to choose at level 10, 20 and 30", UiKit.BODY))
-		stack.add_child(_paths)
+	_later.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_later.alignment = BoxContainer.ALIGNMENT_END
+	_later.add_child(LobbyKit.title("Class paths to choose at level 10, 20 and 30", UiKit.BODY))
+	_later.add_child(_paths)
+	stack.add_child(_later)
 	return sheet
 
 func _tell_perk(at: int) -> void:
