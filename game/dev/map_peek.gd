@@ -48,7 +48,9 @@ func _ready() -> void:
 		info.loadout.look.pet = GameData.looks().parts.pet[1 + i % 3][0]
 		Net.players[i + 2] = info
 	Net.players_changed.emit()
-	await wait(1.0)
+	while get_tree().current_scene == null or not "map" in get_tree().current_scene:      # a busy PC takes its time
+		await wait(0.5)
+	await wait(3.0)
 	var lobby := get_tree().current_scene
 	await shot("0_bench")
 	_doing = "opening"
