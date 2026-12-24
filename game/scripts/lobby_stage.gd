@@ -149,6 +149,12 @@ func view(close: bool, free: float) -> void:
 func frame(part: String) -> void:
 	cam.view(LobbyCamera.on_toy(spot(_me) + Vector3.UP * STAND, part, _free))
 
+## Your toy alone in the middle, between two heights of the screen (0 is the top, 1 the bottom).
+func view_between(top: float, bottom: float) -> void:
+	var tall := 2.95 / maxf(bottom - top, 0.2)
+	var feet := spot(_me) + Vector3.UP * STAND
+	cam.view({"focus": feet + Vector3.UP * (1.2 + ((top + bottom) / 2.0 - 0.5) * tall), "height": tall, "lift": 0.15 * tall, "free": 1.0})
+
 func _process(delta: float) -> void:
 	_time += delta
 	_little.rotation.y += delta * 0.12

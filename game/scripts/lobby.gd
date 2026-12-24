@@ -307,13 +307,13 @@ func _process(delta: float) -> void:
 	_level.text = str(Profile.data.level)
 	_xp.show_xp(Profile.data.xp, Profile.xp_needed())
 	_place_plates()
-	_footer.visible = not LobbyKit.touch() and (page == "play" or _footer.size.x < _root_width() - _pages[page].width - 24.0)
+	_footer.visible = not LobbyKit.touch() and (page == "play" or _footer.size.x < _root_width() - _pages[page].covers() - 24.0)
 	_xp.visible = not _is_narrow()
 
 ## Numbers on the tags: something waits for you there.
 func _refresh_badges() -> void:
 	_tags.gear.count = LobbyItems.slots_to_improve()
-	_tags.build.count = maxi(Profile.talent_points_free(), 0)
+	_tags.build.count = maxi(Profile.talent_points_free(), 0) + Profile.paths_waiting().size()
 
 ## Too narrow for everything: signs have to do where there were words.
 func _is_narrow() -> bool: return _root_width() < 1200.0
@@ -351,7 +351,8 @@ func _build_ui() -> void:
 	_root.resized.connect(func():
 		_check_made.call_deferred()
 		if page != "":
-			stage.view(page != "play", 1.0 - (_pages[page].width + 24.0) / _root_width()))
+			stage.view(page != "play", 1.0 - (_pages[page].width + 24.0) / _root_width())
+			_pages[page].placed())
 
 ## One page a frame, so entering the lobby stays smooth. Opening one that isn't there yet makes it at once.
 func _make_pages(trays: Control) -> void:
@@ -512,7 +513,7 @@ func _address() -> String:
 	return ips[0] if ips else LobbyKit.t("No network")
 
 func _place_plates() -> void:
-	var open: float = _root_width() - _pages[page].width - 24.0
+	var open: float = _root_width() - _pages[page].covers() - 24.0
 	var floor: float = _root.size.y - (12.0 if LobbyKit.touch() else 48.0)      # the keys stand below
 	for slot in _plates.size():
 		var plate: Control = _plates[slot].plate

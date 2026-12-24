@@ -36,6 +36,12 @@ func opened() -> void: pass
 
 func closed() -> void: pass
 
+## The window changed its size, and the camera looks beside the tray again.
+func placed() -> void: pass
+
+## How much of the screen, from the right, belongs to the page. Name plates and key hints stay out of it.
+func covers() -> float: return width
+
 ## Keys that only work here, for the line at the bottom: [[name in HudKeycap.KEYS, "What it does"], ...]
 func prompts() -> Array: return []
 
