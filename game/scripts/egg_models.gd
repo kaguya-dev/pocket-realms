@@ -451,7 +451,7 @@ static func _rules(on: Node3D, _prop: EggProp) -> Dictionary:
 			kit.box(Vector3(1.6, 0.08, 1.1), Vector3(0, -0.29, 0), color, 0.03).box(Vector3(1.6, 0.08, 1.1), Vector3(0, 0.29, 0), color, 0.03)
 			kit.box(Vector3(1.5, 0.5, 0.98), Vector3(0, 0, -0.03), CREAM, 0.02).box(Vector3(1.6, 0.62, 0.1), Vector3(0, 0, 0.51), color, 0.04)
 			kit.box(Vector3(1.6, 0.05, 0.02), Vector3(0, 0.21, 0.565), GOLD, 0.01)
-		kit.at(Vector3.ZERO).box(Vector3(0.12, 0.5, 0.03), Vector3(0.55, 1.4, 0.62), PINK, 0.01))
+		kit.at(Vector3.ZERO).box(Vector3(0.10, 0.5, 0.03), Vector3(0.69, 1.4, 0.62), PINK, 0.01))
 	for i in 3:
 		var yaw: float = [0.03, -0.08, 0.1][i]
 		_write(on, ["The short rules", "More rules", "Except when"][i], 0.26, 1.2, Vector3(0, 1.7 - i * 0.68, 0) + Vector3(0, 0, 0.59).rotated(Vector3.UP, yaw), CREAM).rotation.y = yaw

@@ -58,13 +58,16 @@ func show_page(page: String) -> void:
 	var top := LobbyKit.row(12)
 	inside.add_child(top)
 	top.add_child(LobbyKit.trimmed(LobbyKit.title(info.name if info.has("name") else GameData.world(page).name, 24)))
+	var short := get_viewport_rect().size.y < 640.0      # a phone: everything has to fit without scrolling
+	if short:
+		top.add_child(_reward(page, true))
 	top.add_child(LobbyKit.title(LobbyKit.t("%d of %d") % [Stickers.found_on(page), ids.size()], 24))
 	var grid := HFlowContainer.new()
 	grid.alignment = FlowContainer.ALIGNMENT_CENTER
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 8)
 	inside.add_child(grid)
-	var side := 196.0 if ids.size() <= 3 else 112.0
+	var side := (124.0 if short else 196.0) if ids.size() <= 3 else 76.0 if short else 112.0
 	for id: String in ids:
 		grid.add_child(_place(id, side))
 	var strip := LobbyKit.column(0)
@@ -75,7 +78,8 @@ func show_page(page: String) -> void:
 	for label: Label in [_name, _said]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		strip.add_child(label)
-	_sheet.add_child(_reward(page))
+	if not short:
+		_sheet.add_child(_reward(page))
 	var shown := ids.filter(Stickers.has)
 	_tell(shown[-1] if shown else ids[0])
 
@@ -105,12 +109,12 @@ func _tell(id: String) -> void:
 		_name.text = "Still missing"
 		_said.text = info.hint if Stickers.gives_hints(_page) else "Look around. Not everything on the way is only decoration."
 
-## The gems below the page: how many, and whether they are yours already.
-func _reward(page: String) -> Control:
+## The gems of a page: how many, and whether they are yours already. `small`: only a number.
+func _reward(page: String, small := false) -> Control:
 	var line := LobbyKit.row(10)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	line.custom_minimum_size.y = LobbyKit.tap(48)
-	line.add_child(LobbyKit.centered(IconView.new("gem", "", 38)))
+	line.custom_minimum_size.y = 0.0 if small else LobbyKit.tap(48)
+	line.add_child(LobbyKit.centered(IconView.new("gem", "", 28 if small else 38)))
 	if Stickers.can_claim(page):
 		var b := LobbyKit.button(LobbyKit.t("Full page! Take %d Ultra Gems") % Stickers.reward(page), UiKit.GOLD, 20, "ui_buy")
 		LobbyKit.as_is_button(b)
@@ -120,6 +124,8 @@ func _reward(page: String) -> Control:
 				show_page(page)
 				_refresh_badges())
 		line.add_child(b)
+	elif small:
+		line.add_child(LobbyKit.centered(LobbyKit.title("OK" if Stickers.is_full(page) else str(Stickers.reward(page)), 22)))
 	else:
 		var words := "The gems of this page are yours." if Stickers.is_full(page) else LobbyKit.t("A full page brings %d Ultra Gems.") % Stickers.reward(page)
 		line.add_child(LobbyKit.centered(UiKit.label(words, 18)))
