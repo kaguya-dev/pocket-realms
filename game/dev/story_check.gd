@@ -10,6 +10,7 @@ func _ready() -> void:
 	Profile.data.level = 10
 	_script()
 	_progress()
+	_places()
 	Net.host()
 	await wait(0.5)
 	await _quiet()
@@ -58,6 +59,23 @@ func _script() -> void:
 	ok(good, "every line has its picture, its Portuguese, and is short")
 	ok(Story.key_worlds().size() == StoryProps.PIECES.size(), "as many worlds with a piece as pieces")
 	ok(Story.data().count.size() == Story.key_worlds().size() + 1, "and as many ways to count them")
+
+## In every world there is room for his crank, and for a scene, wherever chance puts trees and rocks.
+func _places() -> void:
+	var cranks := 0
+	var stages := 0
+	var all := 0
+	for world_id in GameData.WORLDS:
+		for the_seed in 12:
+			var plan := LevelPlan.new(the_seed * 77, false, world_id)
+			for i in plan.gates.size():
+				if plan.gates[i].onward and plan.gates[i].island in [1, 2, 3]:
+					all += 1
+					cranks += 1 if Rival.crank_spot(plan, i) != Vector3.INF else 0
+			var last: Dictionary = plan.islands[LevelPlan.FIGHTS]
+			stages += 1 if StoryScenes.stage_of(last) != last.center or LevelPlan.is_clear(last, Vector3.ZERO, 1.6) else 0
+	ok(cranks == all, "the crank fits beside %d of %d gates" % [cranks, all])
+	ok(stages == GameData.WORLDS.size() * 12, "and the duel has a stage in %d of %d missions" % [stages, GameData.WORLDS.size() * 12])
 
 func _progress() -> void:
 	ok(not Story.is_told() and Story.mode() == "off" and not Story.opening_due(), "a save that is thrown away hears no stories")

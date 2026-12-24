@@ -128,7 +128,7 @@ func _onward(from: int) -> int:
 ## Only while nobody is on it or beyond, and only where the crank has room.
 func _cut_bridge(at: int) -> bool:
 	var i := _onward(at)
-	var spot := _crank_spot(at, i) if i >= 0 else Vector3.INF
+	var spot := crank_spot(mission.plan, i) if i >= 0 else Vector3.INF
 	if spot == Vector3.INF or i in mission.state.closed:
 		return false
 	var info: Dictionary = mission.plan.gates[i]
@@ -148,13 +148,14 @@ func _cut_bridge(at: int) -> bool:
 	Net.world_event.rpc("mission_rival", ["cut", Story.rival_line("bridge")])
 	return true
 
-func _crank_spot(at: int, gate: int) -> Vector3:
-	var info: Dictionary = mission.plan.islands[at]
-	var out := LevelPlan.toward(mission.plan.gates[gate].angle)
-	for back: float in [1.6, 2.6, 3.6]:
-		for side: float in [3.6, -3.6, 4.6, -4.6]:
-			var p: Vector3 = mission.plan.gates[gate].pos - out * back + out.cross(Vector3.UP) * side - info.center
-			if LevelPlan.depth(info, p) > 1.3 and LevelPlan.is_clear(info, p, 1.0):
+## A free place beside a gate, on the side people come from, or Vector3.INF.
+static func crank_spot(plan: LevelPlan, gate: int) -> Vector3:
+	var info: Dictionary = plan.islands[plan.gates[gate].island]
+	var out := LevelPlan.toward(plan.gates[gate].angle)
+	for far: float in [3.4, 4.2, 5.0, 5.8, 6.6]:
+		for turn: float in [1.2, -1.2, 0.95, -0.95, 0.7, -0.7, 0.4, -0.4]:      # 0 is straight back from the gate
+			var p: Vector3 = plan.gates[gate].pos - out.rotated(Vector3.UP, turn) * far - info.center
+			if LevelPlan.depth(info, p) > 1.3 and LevelPlan.is_clear(info, p, 0.85):
 				return info.center + p
 	return Vector3.INF
 
