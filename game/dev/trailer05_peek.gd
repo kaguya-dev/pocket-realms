@@ -255,7 +255,7 @@ func _haunted() -> void:
 	await _ult_shot("n_ult_b", fights()[1], ["h_ghost", "h_ghost", "h_jack"], [[0.15, 4, "puppet_strings"], [0.9, 1, "guard_magnet"]], 2.6)
 
 func _future() -> void:
-	await _foe_shot("n_claw", "f_claw", "claw")
+	await _foe_shot("n_claw", "f_claw", "sweep")
 	await _foe_shot("n_juke", "f_juke", "bass")
 	await _ult_shot("n_ult_c", -1, ["f_bot", "f_bot", "f_scoot"], [[0.15, 3, "tinker_coil"], [0.9, 1, "live_fortress"], [1.6, 5, "show_time"]], 2.8)
 

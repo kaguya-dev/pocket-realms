@@ -12,7 +12,7 @@ ICE, SAND = (170, 226, 255), (255, 205, 110)
 
 E.CUT = [(at, "", shot, into, speed, how) for at, shot, into, speed, how in [
     (0.0, "n_closed", 0.1, 1.0, "fade"), (2.4, "n_bell", 0.0, 1.0, "cut"),
-    (6.0, "n_stall", 0.2, 1.0, "flash"), (7.2, "n_buy", 0.0, 1.0, "cut"), (8.4, "n_crate", 0.70, 1.0, "cut"), (10.8, "n_mirror", 0.0, 1.0, "punch"),
+    (6.0, "n_stall", 0.2, 1.0, "flash"), (7.2, "n_buy", 0.0, 1.0, "cut"), (8.4, "n_crate", 0.70, 1.0, "cut"), (10.8, "n_mirror", 0.08, 1.0, "punch"),
     (13.2, "n_drum", 0.5, 1.0, "flash"), (13.8, "n_moth", 0.5, 1.0, "punch"), (14.4, "n_claw", 0.6, 1.0, "punch"), (15.0, "n_chef", 0.5, 1.0, "punch"), (15.6, "n_straw", 0.5, 1.0, "punch"), (16.2, "n_juke", 0.6, 1.0, "punch"),
     (16.8, "n_ult_a", 0.35, 1.0, "punch"), (18.0, "n_frozen_fly", 0.4, 1.6, "flash"), (19.2, "n_frozen_foes", 0.4, 1.0, "punch"), (19.8, "n_yeti", 0.5, 1.0, "punch"),
     (20.4, "n_desert_fly", 0.4, 1.6, "whip"), (21.6, "n_desert_foes", 0.4, 1.0, "punch"), (22.2, "n_genie", 0.6, 1.0, "punch"),
@@ -37,7 +37,7 @@ def titles(frame, t):
     words(frame, "Sandbox Desert", t - 20.5, 2.25, W / 2, 925, 124, (SAND,), step=.012)
     words(frame, "Team combos", t - 28.25, 1.7, W / 2, 925, 138, ((127, 232, 245),), step=.010)
     words(frame, "Surprises", t - 30.05, 1.1, W / 2, 925, 138, (GOLD,), step=.010)
-    words(frame, "Up to 6 friends", t - 31.25, 1.1, W / 2, 235, 138, (CREAM,), step=.010)
+    words(frame, "Up to 6 friends", t - 31.25, 1.1, W / 2, 800, 138, (CREAM,), step=.010)
     words(frame, "Nine emotes", t - 32.45, 1.1, W / 2, 925, 138, LOGO, step=.010)
     out = 4.75
     logo(frame, t - 36.0, out, W / 2, 205, 190)

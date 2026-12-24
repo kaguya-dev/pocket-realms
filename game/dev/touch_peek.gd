@@ -209,6 +209,9 @@ func _rest(world: Node, me: Player, hud: Hud, touch: TouchControls) -> void:
 	await wait(1.0)
 	await shot("down")
 	check(hud._down._note.get_global_rect().end.y < hud._touch.spot("belt_1").y - hud._touch.radius("belt_1"), "the note leaves the Spare Key free")
+	for id in range(2, 7): Net.players.erase(id)      # the key only works alone
+	Net.players_changed.emit()
+	await wait(0.3)
 	press(0, touch.spot("belt_%d" % (GameData.BELT.find("spare_key") + 1)))
 	lift(0)
 	await wait(0.6)

@@ -40,7 +40,7 @@ var _last_frame := 0
 ## Reports freezes, which matter most on a first launch while shaders compile.
 func _process(_delta: float) -> void:
 	# Tests leave the graphics card to whatever else the PC is doing.
-	if active and not "--keep-vsync" in OS.get_cmdline_user_args() and not "--fixed-fps" in OS.get_cmdline_args():
+	if active and not "--keep-vsync" in OS.get_cmdline_user_args() and not "--fixed-fps" in OS.get_cmdline_args() and not "--round" in OS.get_cmdline_user_args():      # that one checks the pace itself
 		Engine.max_fps = 30
 	var now := Time.get_ticks_msec()
 	if active and role != "bot" and now - _last_frame > 500:
