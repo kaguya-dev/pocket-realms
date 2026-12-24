@@ -80,6 +80,7 @@ static func letter(sign: String) -> Mesh:
 static func letter_paint(i: int) -> ShaderMaterial:
 	return HauntedKit.once_mat("l_letter%d" % (i % 4), func():
 		var mat := DesertKit.clay(0.0)
+		mat.next_pass = null
 		mat.set_shader_parameter("vertex_tint", false)
 		mat.set_shader_parameter("tint", [PAPER, BRASS, Color("9fd3c0"), Color("a9bdf0")][i % 4])
 		return mat)

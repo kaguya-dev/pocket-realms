@@ -21,6 +21,7 @@ func _init(wait: float) -> void:
 
 func _ready() -> void:
 	_paint = DesertKit.clay(0.0)
+	_paint.next_pass = null
 	_sheet.material_override = _paint
 	_sheet.custom_aabb = AABB(Vector3(-15, -4, -15), Vector3(30, 20, 30))
 	_sheet.visible = false

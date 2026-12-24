@@ -1,14 +1,16 @@
 class_name BossStamp
 extends Node3D
-## A rubber stamp as big as a table. It hangs over its mark, comes down, and leaves a print that dries.
+## A rubber stamp as big as a table. It shows up over its mark at the last moment, or it would hide the
+## fight; it comes down and leaves a print that dries.
 ## Only a picture; the host decides who gets hurt.
 
-const HIGH := 6.5
+const HIGH := 5.0
+const SEEN := 0.55             ## seconds before it lands
 
 var _wait := 1.0
 
 func _init(wait: float) -> void:
-	_wait = maxf(wait, 0.3)
+	_wait = maxf(wait, SEEN + 0.01)
 
 func _ready() -> void:
 	var stamp := HauntedKit.put(self, HauntedKit.once("l_stamp", _build), BossPaper.clay(), Vector3.UP * (HIGH + 3.0))
@@ -16,8 +18,11 @@ func _ready() -> void:
 	stamp.scale = Vector3.ONE * 0.05
 	print_.visible = false
 	var tw := create_tween()
+	stamp.visible = false
+	tw.tween_interval(_wait - SEEN)
+	tw.tween_callback(stamp.set_visible.bind(true))
 	tw.tween_property(stamp, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(stamp, "position:y", HIGH, _wait - 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(stamp, "position:y", HIGH, SEEN - 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(stamp, "position:y", 0.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(print_.set_visible.bind(true))
 	tw.tween_property(stamp, "scale", Vector3(1.12, 0.8, 1.12), 0.06)

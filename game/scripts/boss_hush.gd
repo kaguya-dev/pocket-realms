@@ -80,7 +80,7 @@ static func _floor() -> Mesh:
 		var a := i * TAU / SCREENS
 		_slice(st, a - HALF, a + HALF, 0.0, NEAR, Color("ff4460", 0.5))
 		_slice(st, a + HALF, a + TAU / SCREENS - HALF, 0.0, FAR, Color("ff4460", 0.5))
-		_slice(st, a - HALF, a + HALF, NEAR, FAR, Color("fff2a0", 0.5))
+		_slice(st, a - HALF, a + HALF, NEAR, FAR, Color("fff2a0", 0.14))
 		_slice(st, a - HALF, a + HALF, NEAR - 0.2, NEAR, Color("fff0d2"))
 		_slice(st, a - HALF, a + HALF, NEAR, NEAR + 0.13, Fx.INK)
 		for side: float in [-1.0, 1.0]:

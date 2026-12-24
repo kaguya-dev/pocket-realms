@@ -1,7 +1,7 @@
 class_name BossScenery
 extends Node3D
-## A row of paper scenery that lies flat along a marked lane (starts here, runs toward +Z), stands up,
-## and folds down again. Only a picture; the host decides who gets hurt.
+## A row of paper scenery that stands up along a marked lane (starts here, runs toward +Z) and folds
+## down again. It stays out of sight until then, or it would cover the warning. Only a picture; the host decides who gets hurt.
 
 const STAY := 0.5
 const PIECE := 2.4
@@ -61,6 +61,7 @@ func _pose() -> void:
 	var up := clampf((_age - _wait + 0.06) / 0.14, 0.0, 1.0)
 	var down := clampf((_age - _wait - STAY) / 0.25, 0.0, 1.0)
 	var turn := lerpf(-PI / 2.0, 0.0, up + 0.18 * sin(up * PI)) - PI / 2.0 * down * down
+	_many.visible = up > 0.0
 	var half := _many.multimesh.instance_count / 2
 	for i in half * 2:
 		var back := i / half

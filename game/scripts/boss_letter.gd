@@ -3,7 +3,7 @@ extends Node3D
 ## A big letter that falls out of the air, stands there for a moment and drops flat. Only a picture; the
 ## host decides who gets hurt.
 
-const HIGH := 15.0
+const HIGH := 11.0
 const FALL := 0.4
 const STAY := 1.1
 

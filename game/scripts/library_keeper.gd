@@ -9,6 +9,7 @@ const HIGH := 24.0                       ## he is let down on his own cord from 
 const HUSH := "SHHH!"
 const WORDS := ["HUSH", "QUIET", "SILENCE"]      ## as long in Portuguese, so the letters fit the marks
 const LETTER := 1.7
+const SPELL_WAIT := 1.5
 const SPELL := 0.2                       ## seconds between two letters
 const QUIET_FOR := 4.0                   ## seconds that gadgets stay jammed
 const HUSH_WAIT := 2.3
@@ -200,8 +201,8 @@ func _do_word() -> void:
 	_cry("boss_roar")
 	var steps := []
 	for i in 2 + int(phase > 0):
-		steps.append([0.2 + i * 2.1, _drop_word.bind(randf_range(-0.4, 0.4))])
-	steps.append([steps[-1][0] + 3.6, _finish_move.bind(0.6)])
+		steps.append([0.2 + i * 2.5, _drop_word.bind(randf_range(-0.4, 0.4))])
+	steps.append([steps[-1][0] + 3.9, _finish_move.bind(0.6)])
 	_start_plan(steps)
 
 func _drop_word(lean: float) -> void:
@@ -215,7 +216,7 @@ func _drop_word(lean: float) -> void:
 	# A line through that spot, moved along until the letter nearest to it lands right on it.
 	var side := BossBits.toward(yaw + PI / 2.0)
 	var line := BossBits.chord(home, ARENA - 1.5, yaw, side.dot(at - home))
-	var each: float = clampf(line[1] / many, LETTER * 1.7, LETTER * 2.2)
+	var each: float = clampf(line[1] / many, LETTER * 1.8, LETTER * 2.2)
 	var along: float = (at - line[0]).dot(right)
 	var first := clampi(roundi(along / each - many / 2.0), 0, maxi(floori(line[1] / each) - many + 1, 0)) * each
 	first += fposmod(along - first, each) if along - first < many * each else 0.0
@@ -226,12 +227,12 @@ func _drop_word(lean: float) -> void:
 			break
 		var spot: Vector3 = line[0] + right * on
 		spots.append(spot)
-		_mark("circle", spot, 0.0, LETTER, 0.0, 1.3 + i * SPELL)
-		_also(1.3 + i * SPELL, func():
+		_mark("circle", spot, 0.0, LETTER, 0.0, SPELL_WAIT + i * SPELL)
+		_also(SPELL_WAIT + i * SPELL, func():
 			_show_state(State.ATTACK)
 			Net.world_event.rpc("boom", [spot, LETTER, "land"])
 			world.host_hurt_area(spot, LETTER, damage * 0.8, 7.0))
-	_tell("word", [phase, spots, 1.3])
+	_tell("word", [phase, spots, SPELL_WAIT])
 
 ## A ladder off the tallest shelf falls across the hall. Between two rungs there is room for a toy.
 func _do_ladder() -> void:
@@ -246,6 +247,8 @@ func _do_ladder() -> void:
 	_start_plan(steps)
 
 func _drop_ladder(yaw: float) -> void:
+	if BossBits.toward(yaw).dot(BossBits.toward(GameCamera.YAW)) < 0.0:
+		yaw += PI       # stands on the far side, or it would hide the whole hall
 	_target = {}
 	_choose_target()
 	_show_state(State.WINDUP)
