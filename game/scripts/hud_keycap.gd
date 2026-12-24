@@ -4,7 +4,7 @@ extends Control
 ## while the player uses their fingers.
 
 ## The keys of the menus. Those of a mission can be changed, see KeyMap.
-const KEYS := {"back": ["Esc", "B"], "accept": ["Enter", "A"], "pages": ["Q E", "LB RB"], "prev": ["Q", "LB"], "next": ["E", "RB"], "keep": ["F", "Y"], "tidy": ["T", "X"], "lobby_emote": ["G", "L3"]}
+const KEYS := {"back": ["Esc", "B"], "accept": ["Enter", "A"], "pages": ["Q E", "LB RB"], "prev": ["Q", "LB"], "next": ["E", "RB"], "keep": ["F", "Y"], "tidy": ["T", "X"], "lobby_emote": ["G", "L3"], "walk": ["WASD", "L"]}
 
 static var pad: bool:
 	get: return InputMode.is_pad()

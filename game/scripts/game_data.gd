@@ -79,6 +79,8 @@ static func known_boss(world_id: String, id: Variant) -> String:
 
 ## One of WORLDS: names, colours, rooms, enemies and scripts.
 static func world(id: String) -> Dictionary: return _load("worlds/%s.json" % (id if id in WORLDS else WORLDS[0]))
+## The places and roads of the map in the lobby, see MapRoads.
+static func map() -> Dictionary: return _load("map.json")
 static func combat() -> Dictionary: return _load("combat.json")
 static func item_rules() -> Dictionary: return _load("items.json")
 static func items() -> Dictionary: return item_rules().items
