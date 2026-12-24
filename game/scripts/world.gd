@@ -17,6 +17,7 @@ var camera := GameCamera.new()
 var hud := Hud.new()
 var ults := Ultimates.new()      ## the ultimates
 var combos := Combos.new()       ## two friends' moves together
+var finisher := PartyFinisher.new()      ## everybody's ultimates as one
 var perks := Perks.new()         ## class perks that change the rules
 var twist: Node = null     ## the world's own trick, if it has one (data/worlds: scripts.twist)
 var level := 1             ## enemy and loot level
@@ -47,6 +48,8 @@ func _ready() -> void:
 	add_child(ults)
 	combos.world = self
 	add_child(combos)
+	finisher.world = self
+	add_child(finisher)
 	perks.world = self
 	mission.setup(self)
 	add_child(mission)
@@ -661,7 +664,8 @@ func _show_hit(enemy_id: int, damage: int, attacker: int, heavy: bool, killed: b
 	enemy.show_hit()
 	var at := bent(enemy.global_position)
 	Fx.pop_text(self, at, str(damage) + ("!" if crit else ""), Color("9aa3b8") if suits < 0.0 else Color("ff8a5c") if suits > 0.0 else Color("ffc53d") if heavy or crit else Color("fff6df"), 92 if heavy or crit else 60)
-	Fx.star(self, at + Vector3.UP * 1.1, 3.2 if heavy or crit else 1.8, Color("ff7a45") if heavy or crit else Color("ffc53d"))
+	var loud := (heavy or crit) and not ults.is_calm(attacker)
+	Fx.star(self, at + Vector3.UP * 1.1, 3.2 if loud else 1.8 if not heavy else 1.2, Color("ff7a45") if loud else Color("ffc53d"))
 	Sound.play("crit" if crit else "hit_heavy" if heavy else "hit", enemy.global_position, 1.0 if attacker == Net.my_id() else 0.4)
 	if killed:
 		Fx.pop_text(self, at + Vector3.UP * 0.9, Fx.WORDS.pick_random(), Color("ff7eb0"), 84)
