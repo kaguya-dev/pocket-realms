@@ -2,6 +2,7 @@ extends Node
 ## Development only: a headless check of the boss variants, in the real arena.
 ##   LIMIT=60 tools/run --headless res://dev/bosses_check.tscn -- --autopilot= --port=44000 [--only=b_drum,h_moth] [--case=rules]
 ## --only takes kinds, or worlds ("forest"). --case=rules checks who is chosen, and the save, and is quick.
+## --case=play lets every boss go through all moves of all phases instead, once.
 
 const RUN := 6.8
 const TRIES := 2
@@ -12,6 +13,7 @@ var failures := 0
 var only: Array = []
 var _time := 0.0
 var _walk := false
+var _play_all := false
 var _had := 0.0
 var _last: Array = []        ## what was around in the last moment, to explain a hit
 
@@ -23,6 +25,7 @@ func _ready() -> void:
 	if case == "rules":
 		_rules()
 	else:
+		_play_all = case == "play"
 		await _fights()
 	print("BOSSES CHECK %s failures=%d" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures else 0)
@@ -141,6 +144,10 @@ func _fight(kind: String, last: bool) -> void:
 	check(boss.kind == kind and is_equal_approx(boss.max_hp, boss.data.hp * (1.0 + 0.16 * (world.level - 1))), "%s arrives with a boss's health" % kind)
 	world.host_strike(boss, 500.0, 1, Vector3.ZERO)
 	check(boss.hp == boss.max_hp and await until(func(): return not boss._safe, 8.0), "%s starts to fight" % kind)
+	if _play_all:
+		await _plays(boss)
+		await _falls(boss, last)
+		return
 	for move: String in boss.data.fair:
 		await _hurts(boss, move)
 		for phase in 3:
@@ -161,6 +168,23 @@ func _every_other(boss: Enemy) -> void:
 			had[0] = sheet().hp
 			return boss._plan.is_empty(), 20.0)
 		check(hits[0] <= 3, "i_mouse: a square snaps every other time (%d of 5)" % hits[0])
+
+func _plays(boss: Enemy) -> void:
+	var farthest := [0.0]
+	for phase in 3:
+		boss._drop_plan()
+		boss._safe = false
+		boss.phase = phase
+		boss._next = 0
+		boss._rest = 0.2
+		var start := _time
+		var size: int = boss.data.moves[phase].size()
+		var done := await until(func():
+			me().global_position = home + Vector3(sin(_time * 0.5), 0.0, cos(_time * 0.5)) * 8.0 + Vector3.UP * 0.1
+			farthest[0] = maxf(farthest[0], ((boss.global_position - home) * Vector3(1, 0, 1)).length())
+			return boss._next >= size and boss._plan.is_empty(), 110.0)
+		check(done, "%s, phase %d: plays all %d moves in %d s" % [boss.kind, phase + 1, size, _time - start])
+	check(farthest[0] < 13.5, "%s stays in the arena (%.1f m out)" % [boss.kind, farthest[0]])
 
 ## Plays one move from the start.
 func _play(boss: Enemy, move: String, phase: int) -> void:
