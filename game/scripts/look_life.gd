@@ -93,7 +93,7 @@ func _init(visual: CharacterVisual, paint: ShaderMaterial, look: Dictionary) -> 
 
 func _ready() -> void:
 	var skeleton := get_skeleton()
-	for bone in ["head", "chest", "upperarm.l", "upperarm.r", "lowerarm.r", "lowerarm.l", "foot.r", "hand.l", "hand.r", "upperleg.l", "upperleg.r", "lowerleg.l", "lowerleg.r"]:
+	for bone in ["head", "chest", "upperarm.l", "upperarm.r", "lowerarm.r", "lowerarm.l", "foot.r", "hand.l", "hand.r", "upperleg.l", "upperleg.r", "lowerleg.l", "lowerleg.r", "spine", "wrist.l", "wrist.r"]:
 		_bones[bone] = skeleton.find_bone(bone)
 	_send(true)
 
@@ -305,16 +305,52 @@ func start(habit: String) -> void:
 			_visual.squash(-0.5)
 		"peer": feel("curious", 2.0)
 
-## For emotes: turns a bone, points it, or finds a place near it in the world.
+## For emotes: turns a bone.
 func bend(bone: String, axis: Vector3, angle: float) -> void: _turn(bone, axis, angle)
 
-func point(bone: String, child: String, way: Vector3, weight: float) -> void:
-	var skeleton := get_skeleton()
-	var here := skeleton.get_bone_global_pose(_bones[bone]).origin
-	var arc := Quaternion((skeleton.get_bone_global_pose(_bones[child]).origin - here).normalized(), way.normalized())
-	if arc.get_angle() > 0.01:
-		_turn(bone, arc.get_axis().normalized(), arc.get_angle() * weight)
+## Where a joint is right now, inside the toy.
+func joint(bone: String) -> Vector3: return get_skeleton().get_bone_global_pose(_bones[bone]).origin
 
+## How far a bone went from its place at rest, for things that move along with it.
+func moved(bone: String) -> Transform3D:
+	return get_skeleton().get_bone_global_pose(_bones[bone]) * get_skeleton().get_bone_global_rest(_bones[bone]).affine_inverse()
+
+## The middle of a mitt.
+func palm(side: String) -> Vector3:
+	var at := LookSpace.PALM * Vector3(1.0 if side == "l" else -1.0, 1, 1)
+	return moved("hand." + side) * (get_skeleton().get_bone_global_rest(_bones["hand." + side]).origin + at)
+
+## Shifts a joint; shoulders do that when they shrug.
+func nudge(bone: String, by: Vector3) -> void:
+	var skeleton := get_skeleton()
+	var id: int = _bones[bone]
+	var parent := skeleton.get_bone_global_pose(skeleton.get_bone_parent(id)).basis.get_rotation_quaternion()
+	skeleton.set_bone_pose_position(id, skeleton.get_bone_pose_position(id) + parent.inverse() * by)
+
+## Lines the mitt up with the arm, as if it held nothing.
+func straighten(side: String, weight: float) -> void:
+	var skeleton := get_skeleton()
+	for bone in ["wrist.", "hand."]:
+		var id: int = _bones[bone + side]
+		skeleton.set_bone_pose_rotation(id, skeleton.get_bone_pose_rotation(id).slerp(skeleton.get_bone_rest(id).basis.get_rotation_quaternion(), weight))
+
+## Bends an arm so that its elbow and the middle of its mitt are at these places.
+func reach(side: String, elbow: Vector3, hand: Vector3) -> void:
+	_swing("upperarm." + side, joint("lowerarm." + side), elbow)
+	_swing("lowerarm." + side, palm(side), hand)
+
+## Turns a bone so that something it carries comes to lie towards another place.
+func _swing(bone: String, from: Vector3, to: Vector3) -> void:
+	var here := joint(bone)
+	var a := (from - here).normalized()
+	var b := (to - here).normalized()
+	if a.dot(b) < 0.999999:
+		var axis := a.cross(b)
+		if axis.length_squared() < 0.0000001:
+			axis = Vector3.UP
+		_turn(bone, axis.normalized(), a.angle_to(b))
+
+## A place near a bone, in the world.
 func near(bone: String, off: Vector3) -> Vector3:
 	return get_skeleton().global_transform * (get_skeleton().get_bone_global_pose(_bones[bone]).origin + off)
 

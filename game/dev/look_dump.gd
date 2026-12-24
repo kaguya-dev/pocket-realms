@@ -2,7 +2,7 @@ extends Node
 ## Development only: writes posed toys as plain triangles, for tools/looks/posed.py to draw. Needs no graphics card,
 ## so clothes can be judged while somebody else is using it.
 ##   tools/run --headless res://dev/look_dump.tscn -- --autopilot=none --port=N --cases=/abs/cases.json --out=/abs/file.bin
-## A case: {"name", "look": {}, "equip": {slot: [id, rarity]}, "pose": "Idle", "at": 0.4}
+## A case: {"name", "look": {}, "equip": {slot: [id, rarity]}, "pose": "Idle", "at": 0.4}, or with "emote": "cry" that emote after so many seconds
 
 func _ready() -> void:
 	var args := {}
@@ -25,6 +25,8 @@ func _write(out: FileAccess, row: Dictionary) -> void:
 	visual.anim.play(row.get("pose", "Idle"))
 	visual.anim.seek(row.get("at", 0.4), true)
 	visual.anim.pause()
+	if row.has("emote"):
+		show_emote(visual, row.emote, row.at)
 	var pieces := []
 	for node: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
 		if node.mesh is ArrayMesh and node.material_override is ShaderMaterial:
@@ -34,6 +36,21 @@ func _write(out: FileAccess, row: Dictionary) -> void:
 		for key in ["v", "n", "c", "s", "l", "r", "i"]:
 			out.store_buffer(p[key].to_byte_array())
 	visual.free()
+
+## Plays an emote up to a moment, without a screen.
+static func show_emote(visual: CharacterVisual, id: String, until: float) -> void:
+	visual.set_process(false)
+	visual.space(true)
+	visual.show_emote(id)
+	var time := 0.0
+	while time < until and visual.emote.step(visual, 1.0 / 30.0):
+		time += 1.0 / 30.0
+		visual._skeleton.reset_bone_poses()
+		visual.anim.play(Emotes.KINDS[id][5])
+		visual.anim.seek(fmod(time, visual.anim.current_animation_length), true)
+		visual.emote.pose(visual.life)
+	visual._body.position.y = visual.emote.lift
+	visual._body.rotation = Vector3(0, visual.emote.turn.y, visual.emote.turn.z)
 
 ## What the shader would paint: the numbers of LookLife.FACES, then the kind of eyes, stubble, gaze and the hair's colour.
 func _face(visual: CharacterVisual) -> Array:

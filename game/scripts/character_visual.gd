@@ -17,6 +17,7 @@ var _materials: Array[ShaderMaterial] = []
 var _held: Array[Node] = []
 static var _rig: PackedScene               # kept, so its animations are loaded only once
 var _skeleton: Skeleton3D
+var _worn := {}                             # the parts, where they sit and the look, for LookSpace
 var _tall := 1.0
 var _bend := 1.0
 var _spinner: Node3D                        # the propeller of a cap
@@ -66,6 +67,7 @@ func setup_hero(loadout: Dictionary, bend := 1.0) -> void:
 	add_child(_body)
 	var look: Dictionary = loadout.look
 	var plan := LookPlan.new(loadout)
+	_worn = {"parts": plan.parts, "moved": plan.moved, "look": look}
 	if _rig == null:
 		_rig = load("res://assets/looks/rig.scn")
 	var model: Node3D = _rig.instantiate()
@@ -211,6 +213,9 @@ func show_emote(id: String) -> void:
 	emote = Emotes.new(id)
 	_lay_down(true)
 	_play_loop()
+
+## Where this toy is solid. Ready a moment later, or at once when `now`.
+func space(now := false) -> LookSpace: return LookSpace.of(_worn.parts, _worn.moved, _worn.look, now)
 
 func stop_emote() -> void:
 	if emote and not emote.ending():
