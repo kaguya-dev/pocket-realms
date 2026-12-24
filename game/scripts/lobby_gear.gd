@@ -30,6 +30,7 @@ var _stats := LobbyKit.column(4)
 var _keep: Button
 var _equip: Button
 var _sell: Button
+var _raise: LobbyKit.SignedButton        # up to your own level, for gold
 var _why: Label
 var _sure := false
 var _show_it: Button
@@ -135,6 +136,11 @@ func _about() -> Control:
 	window.add_child(clear)
 	_why = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL, UiKit.MUTED))
 	right.add_child(_why)
+	_raise = LobbyKit.SignedButton.new("up", "Raise", UiKit.SAND, 18, "ui_equip")
+	_raise.pressed.connect(func():
+		if Profile.raise(_picked):
+			refresh())
+	right.add_child(_raise)
 	var actions := LobbyKit.row(8)
 	right.add_child(actions)
 	_keep = LobbyKit.sign_button("lock", UiKit.SAND, 58, "Keep: it can't be sold")
@@ -321,6 +327,10 @@ func _fill_card() -> void:
 	var item := Profile.find(_picked)
 	for b in [_keep, _show_it, _sell, _equip]:
 		b.visible = not item.is_empty()
+	var price := Profile.raise_price(item)
+	_raise.visible = price > 0
+	_raise.words = LobbyKit.t("Raise to level %d: %d gold") % [Profile.data.level, price]
+	LobbyKit.enable(_raise, Profile.data.gold >= price)
 	_why.text = ""
 	if item.is_empty():
 		_card.add_child(LobbyKit.title("Nothing here yet", 24))

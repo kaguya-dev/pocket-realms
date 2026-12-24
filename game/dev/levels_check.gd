@@ -34,6 +34,17 @@ func _ready() -> void:
 	for i in 3000:
 		top = maxi(top, Loot.item(40, 0.0, {"level": 5}).level)
 	ok(top <= 10, "finds stay within five levels of you (%d)" % top)
+	var brute: Dictionary = GameData.enemies()["warrior"]
+	var taught := func(own: int) -> int: return Loot.from_enemy(brute, 40, {"level": own, "gold_find": 0.0}).xp
+	ok(taught.call(3) == Loot.from_enemy(brute, 8, {"level": 8, "gold_find": 0.0}).xp and taught.call(40) > taught.call(20), "foes far above you teach no more than five levels up")
+	d.level = 30
+	d.gold = 100000
+	var old_one := Loot.make("squire_blade", 2, 20)
+	d.bag.append(old_one)
+	var affix: float = old_one.affixes[0].value
+	var asked: int = Profile.raise_price(old_one)
+	ok(asked > 0 and Profile.raise(old_one.uid) and old_one.level == 30 and d.gold == 100000 - asked and old_one.affixes[0].value >= affix, "gold winds old gear up to your level (%d)" % asked)
+	ok(Profile.raise_price(old_one) == 0 and not Profile.raise(old_one.uid), "but no further")
 	d.level = 49
 	d.xp = Profile.xp_needed() - 1
 	Profile.begin_run()
