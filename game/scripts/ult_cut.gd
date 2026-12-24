@@ -54,7 +54,7 @@ static func _photo(host: Node, loadout: Dictionary) -> void:
 	var visual := CharacterVisual.new()
 	view.add_child(visual)
 	visual.setup_hero(loadout, 0.0)
-	visual.loop("Idle_Combat")
+	visual.loop("Idle")
 	visual.rotation.y = 0.28
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-25, 40, 0)
