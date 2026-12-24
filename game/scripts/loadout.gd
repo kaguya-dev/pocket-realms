@@ -46,7 +46,7 @@ static func default_look() -> Dictionary:
 	return {"hair": "short", "beard": "none", "eyes": "dots", "mood": "calm", "top": "knight", "legs": "knight", "hat": "none", "cape": "none",
 		"face": "none", "neck": "none", "back": "none", "horns": "none", "key": "classic", "height": "regular", "shape": "regular", "head_size": "regular",
 		"skin": "peach", "hair_color": "brown", "top_color": "own", "legs_color": "own", "boots_color": "own", "hat_color": "own", "cape_color": "own",
-		"extra_color": "own", "key_color": "brass", "hide": {"armor": false, "charm": false}}
+		"extra_color": "own", "key_color": "brass", "hide": {"hat": false, "armor": false, "charm": false}}
 
 static func _int(value: Variant, low: int, high: int) -> int:
 	return clampi(int(value), low, high) if value is int or (value is float and is_finite(value)) else clampi(0, low, high)

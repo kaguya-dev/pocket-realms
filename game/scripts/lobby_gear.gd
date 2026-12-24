@@ -3,7 +3,7 @@ extends LobbyPage
 ## What you wear, the bag, and a card that says whether something is better.
 
 const COLUMNS := 5
-const NOTHING := {"weapon": "No weapon yet", "armor": "No armour yet", "charm": "No charm yet"}
+const NOTHING := {"weapon": "No weapon yet", "hat": "No hat yet", "armor": "No armour yet", "charm": "No charm yet"}
 
 var _slots := {}              # slot -> {button, icon, name}; they also filter the bag
 var _all: Button
