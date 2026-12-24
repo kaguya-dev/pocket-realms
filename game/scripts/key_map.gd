@@ -11,14 +11,14 @@ const STANDARD := {
 	"move_down": {"desk": ["key:83", "key:4194322"]}, "move_right": {"desk": ["key:68", "key:4194321"]},
 	"attack": {"desk": ["mouse:1"], "pad": ["pad:2"]}, "dodge": {"desk": ["key:32"], "pad": ["pad:0"]},
 	"ability_1": {"desk": ["key:81", "mouse:2"], "pad": ["pad:3"]}, "ability_2": {"desk": ["key:69"], "pad": ["pad:1"]},
-	"ultimate": {"desk": ["key:82"], "pad": ["pad:10"]},
+	"ultimate": {"desk": ["key:82"], "pad": ["pad:10"]}, "together": {"desk": ["key:70"], "pad": ["axis:5"]},      # see PartyFinisher
 	"belt_1": {"desk": ["key:49"], "pad": ["pad:11"]}, "belt_2": {"desk": ["key:50"], "pad": ["pad:14"]},
 	"belt_3": {"desk": ["key:51"], "pad": ["pad:12"]}, "belt_4": {"desk": ["key:52"], "pad": ["pad:13"]},
 	"map": {"desk": ["key:77", "key:4194306"], "pad": ["pad:4"]}, "emote": {"desk": ["key:71"], "pad": ["pad:9"]},
 	"pause": {"desk": ["key:4194305"], "pad": ["pad:6"]}}
 ## What they are called, in the order of the list. "pause" can't be changed, or nobody would find back.
 const NAMES := {"move_up": "Walk up", "move_left": "Walk left", "move_down": "Walk down", "move_right": "Walk right",
-	"attack": "Attack", "dodge": "Dodge", "ability_1": "First gadget", "ability_2": "Second gadget", "ultimate": "Ultimate",
+	"attack": "Attack", "dodge": "Dodge", "ability_1": "First gadget", "ability_2": "Second gadget", "ultimate": "Ultimate", "together": "Big Wind-Up",
 	"belt_1": "Oil Can", "belt_2": "Firecracker", "belt_3": "Sour Candy", "belt_4": "Spare Key", "map": "Map", "emote": "Emotes"}
 const STICKS := {"move_left": [JOY_AXIS_LEFT_X, -1.0], "move_right": [JOY_AXIS_LEFT_X, 1.0], "move_up": [JOY_AXIS_LEFT_Y, -1.0], "move_down": [JOY_AXIS_LEFT_Y, 1.0],
 	"aim_left": [JOY_AXIS_RIGHT_X, -1.0], "aim_right": [JOY_AXIS_RIGHT_X, 1.0], "aim_up": [JOY_AXIS_RIGHT_Y, -1.0], "aim_down": [JOY_AXIS_RIGHT_Y, 1.0]}

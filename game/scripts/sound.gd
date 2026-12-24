@@ -6,7 +6,7 @@ extends Node
 ## Every button clicks by itself. Give it the meta "sfx" to use another sound, or "" for silence.
 
 const FOLDER := "res://assets/audio/"
-const TRACKS := ["menu", "forest", "haunted", "future", "desert", "boss", "frozen", "frozen_boss"]
+const TRACKS := ["menu", "forest", "haunted", "future", "desert", "boss", "frozen", "frozen_boss", "table", "table_boss"]
 ## name: [seconds before it may start again, how many may overlap, random pitch, versions]
 const SOUNDS := {
 	"hit": [0.09, 2, 0.05, 4], "hit_heavy": [0.12, 1, 0.04, 2], "crit": [0.15, 1, 0.0, 1], "foe_die": [0.12, 2, 0.05, 3],
@@ -16,6 +16,7 @@ const SOUNDS := {
 	"victory": [1.0, 1, 0.0, 1], "defeat": [1.0, 1, 0.0, 1],
 	"boss_roar": [0.5, 1, 0.03, 1], "boss_slam": [0.3, 1, 0.04, 1], "boss_phase": [0.5, 1, 0.0, 1], "boss_die": [1.0, 1, 0.0, 1],
 	"sand_spout": [0.6, 1, 0.04, 1], "sand_fall": [0.8, 1, 0.0, 1],
+	"die_roll": [0.8, 1, 0.03, 1], "tile_flip": [0.8, 1, 0.03, 1],
 	"gate_open": [0.3, 1, 0.0, 1], "gate_close": [0.3, 1, 0.0, 1], "chest_open": [0.3, 1, 0.0, 1],
 	"wave_start": [0.5, 1, 0.0, 1], "checkpoint": [0.5, 1, 0.0, 1],
 	"ability_whirl": [0.2, 1, 0.03, 1], "ability_leap": [0.2, 1, 0.03, 1], "ability_bomb": [0.2, 1, 0.03, 1],
@@ -23,6 +24,9 @@ const SOUNDS := {
 	"use_oil_can": [0.2, 1, 0.0, 1], "use_firecracker": [0.2, 1, 0.0, 1], "use_candy": [0.2, 1, 0.0, 1], "use_spare_key": [0.2, 1, 0.0, 1],
 	"ult_ready": [0.5, 1, 0.0, 1], "ult_guard": [0.3, 1, 0.0, 1], "ult_brawler": [0.3, 1, 0.0, 1],
 	"ult_tinker": [0.3, 1, 0.0, 1], "ult_puppet": [0.3, 1, 0.0, 1], "ult_music": [0.3, 1, 0.0, 1],
+	"ult_guard_parade": [0.3, 1, 0.0, 1], "ult_guard_magnet": [0.3, 1, 0.0, 1], "ult_brawler_top": [0.3, 1, 0.0, 1], "ult_brawler_punch": [0.3, 1, 0.0, 1], "ult_tinker_train": [0.3, 1, 0.0, 1], "ult_tinker_coil": [0.3, 1, 0.0, 1],
+	"ult_puppet_curtain": [0.3, 1, 0.0, 1], "ult_puppet_strings": [0.3, 1, 0.0, 1], "ult_maker_march": [0.3, 1, 0.0, 1], "ult_maker_lullaby": [0.3, 1, 0.0, 1], "ult_together": [0.3, 1, 0.0, 1],
+	"ult_archer": [0.3, 1, 0.0, 1], "ult_archer_target": [0.3, 1, 0.0, 1], "ult_archer_pegs": [0.3, 1, 0.0, 1],
 	"ui_click": [0.06, 1, 0.0, 1], "ui_back": [0.06, 1, 0.0, 1], "ui_equip": [0.08, 1, 0.0, 1],
 	"ui_buy": [0.08, 1, 0.0, 1], "ui_sell": [0.08, 1, 0.0, 1], "ui_ready": [0.1, 1, 0.0, 1], "ui_error": [0.15, 1, 0.0, 1], "ui_start": [0.3, 1, 0.0, 1],
 	"room_wait": [0.3, 1, 0.0, 1], "room_start": [0.5, 1, 0.0, 1], "map_open": [0.1, 1, 0.0, 1], "map_close": [0.1, 1, 0.0, 1],

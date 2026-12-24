@@ -51,7 +51,7 @@ const VIBRATION := ["vibration", "Vibration", "Your gamepad buzzes when somethin
 ## Phones have no window, no arrow and no choice about V-Sync, but they do have a battery.
 const PHONE_SKIPS := ["vsync", "fullscreen", "pointer_size"]
 const PHONE_PACE := ["fps_limit", "Frame limit", "30 makes the battery last longer.", [[30, "30"], [60, "60"], [0, "Like the screen"]]]
-const FINGERS := [["Move", "Walk with your left thumb, anywhere on that side."], ["Attack", "Hold the big button to keep attacking."],
+const FINGERS := [["Move", "Walk with your left thumb, anywhere on that side."], ["Attack", "Tap to attack. Hold until your weapon glows, then let go: a big move."],
 	["Aim", "Drag from a button to aim, then let go."], ["Map", "Tap the compass to open it, and the map to close it."]]
 
 var _tabs := {}              ## page name -> its button

@@ -35,6 +35,10 @@ func _build() -> void:
 	var settings := LobbyKit.SignedButton.new("cog", "Settings")
 	settings.pressed.connect(_open_settings)
 	col.add_child(settings)
+	if PhotoMode.allowed(Net.world):
+		var photo := LobbyKit.SignedButton.new("camera", "Photo mode")
+		photo.pressed.connect(_take_photo)
+		col.add_child(photo)
 	if Net.is_host():
 		var back := LobbyKit.SignedButton.new("back", "Back to the lobby")
 		back.pressed.connect(_ask_lobby)
@@ -83,6 +87,15 @@ static func _question(heading: String, why: String, yes: String, action: Callabl
 		box.body.add_child(l)
 	box.buttons([["Stay", UiKit.SAND, "ui_back", null], [yes, UiKit.CORAL, "ui_click", action]])
 	return box
+
+## Alone the game really stops for it.
+func _take_photo() -> void:
+	closed.emit()
+	var hud: Hud = Net.world.hud
+	var photo := PhotoMode.in_mission(Net.world)
+	hud.visible = false
+	photo.closed.connect(func(): hud.visible = true)
+	Net.world.add_child(photo)
 
 func _open_settings() -> void:
 	var before := [TranslationServer.get_locale(), LobbyKit.large()]

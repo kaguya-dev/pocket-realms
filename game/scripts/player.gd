@@ -19,6 +19,8 @@ const MOMENTUM := 4
 const PUPPETS := 8
 const CONCERT := 16
 const MARCH := 32
+const RHYTHM := 64          ## three bits: how many perfect shots in a row
+const RHYTHM_ALL := RHYTHM * 7
 
 var id := 0
 var slot := 0
@@ -33,6 +35,9 @@ var ult_id := ""             ## which of the class's ultimates
 var revive := 0.0            ## 0..1 while a friend winds you back up
 var stats := {}              ## see Stats.compute
 var moves: Array = []        ## the weapon's combo
+var weapon := "sword"        ## what kind it is: a key of "moves" in combat.json
+var charge := Charge.new(self)
+var rules: Array = []        ## what the class paths change, see Perks.path
 var abilities: Array = []    ## two gadget ids
 var ability_wait: Array[float] = [0.0, 0.0]    ## seconds until each gadget is ready
 var state := State.IDLE
@@ -86,12 +91,15 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	max_hp = stats.max_hp
 	hp = max_hp
 	abilities = info.loadout.abilities
-	moves = GameData.combat().moves[GameData.items()[info.loadout.equip.weapon.id].moves]
+	weapon = GameData.items()[info.loadout.equip.weapon.id].moves
+	moves = GameData.combat().moves[weapon]
+	rules = Stats.specs(info.loadout).map(func(s): return s.get("rule", ""))
 	add_child(visual)
 	visual.setup_hero(info.loadout)
 	_build_bubble()
 	visual.once("Jump_Land", 0.7)
 	visual.loop("Idle")
+	_bring_pet.call_deferred(info.loadout)
 
 	var color := GameData.SLOT_COLORS[info.slot]
 	var ring := MeshInstance3D.new()
@@ -108,6 +116,13 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 
 	if not is_local:
 		add_child(NameTag.new(self, info.name, color, visual.top()))
+
+func _bring_pet(loadout: Dictionary) -> void:
+	var pet := Pet.of(loadout)
+	if pet and is_inside_tree():
+		pet.follow(self)
+	elif pet:
+		pet.free()
 
 func _build_bubble() -> void:
 	_bubble = MeshInstance3D.new()
@@ -153,22 +168,28 @@ func bounce_to(spot: Vector3, time: float) -> void:
 		_leap = (spot - global_position) * Vector3(1, 0, 1) / time
 		velocity.y = GRAVITY * time / 2.0
 
-## Holds a weapon that shoots.
-func _shoots() -> bool: return moves[0].has("bolt")
+func has_rule(rule: String) -> bool: return rule in rules
 
 func haste() -> float:
-	return 1.0 + stats.haste + (0.5 if buffs & OVERWIND else 0.0) + (0.2 if buffs & CONCERT else 0.0) + (0.2 if buffs & MARCH else 0.0)
+	return 1.0 + stats.haste + (0.5 if buffs & OVERWIND else 0.0) + (0.2 if buffs & CONCERT else 0.0) + (0.2 if buffs & MARCH else 0.0) + ArcherRules.RHYTHM * ((buffs & RHYTHM_ALL) / RHYTHM)
 
 func top_speed() -> float:
 	return SPEED * (1.0 + stats.speed + (0.35 if buffs & OVERWIND else 0.0) + (0.3 if buffs & CANDY else 0.0) + (0.25 if buffs & CONCERT else 0.0))
 
 func play_attack(step: int) -> void:
+	if step == Charge.SKILL or not charge.keeps_on():
+		charge.show(false)
+	if step == Charge.SKILL:
+		SkillFx.show(self, weapon)
+		return
 	var move: Dictionary = moves[clampi(step, 0, moves.size() - 1)]
 	var fast := haste()
 	var heavy: bool = move.get("heavy", false)
 	visual.once(move.anim, move.time * 1.15 / fast)
 	visual.squash(-0.9 if heavy else -0.5)
 	Sound.play("swing_heavy" if heavy else "swing", global_position)
+	if weapon == "bow" and step == Charge.PERFECT:
+		ArcherBow.twang(self)
 	if not move.has("bolt"):
 		Fx.slash(self, visual.rotation.y, move.range * (1.0 + stats.range), move.arc, step % 2 == 1, move.windup / fast, heavy)
 
@@ -229,7 +250,9 @@ func _set_state(new_state: int) -> void:
 			Fx.dust(get_parent(), global_position)
 			Sound.play("dodge", global_position)
 		State.FALL, State.LEAP: visual.loop("Jump_Idle")
-		State.DOWN: visual.loop("Lie_Idle")
+		State.DOWN:
+			charge.show(false)
+			visual.loop("Lie_Idle")
 
 func _process(_delta: float) -> void:
 	if state == State.RUN:
@@ -258,11 +281,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	for i in 2:
 		if event.is_action_pressed("ability_%d" % (i + 1)):
 			_use_ability(i)
-	if event.is_action_pressed("ultimate") and ult >= 1.0 and not is_down() and is_on_floor():
+	if get_parent().finisher.wants(event):
+		Net.submit_together.rpc_id(1)
+	elif event.is_action_pressed("ultimate") and ult >= 1.0 and not is_down() and is_on_floor():
 		Net.submit_ultimate.rpc_id(1, global_position, _aim_offset("ultimate"))
 	for i in GameData.BELT.size():
 		if event.is_action_pressed("belt_%d" % (i + 1)):
 			_use_consumable(GameData.BELT[i], "belt_%d" % (i + 1))
+
+## Gadgets are ready sooner; slot -1 means both.
+func wind_gadgets(slot: int, seconds: float) -> void:
+	for i in ability_wait.size():
+		if slot in [-1, i]:
+			ability_wait[i] = maxf(ability_wait[i] - seconds, 0.0)
 
 func _use_ability(slot: int) -> void:
 	var kind: Dictionary = GameData.abilities()[abilities[slot]]
@@ -272,6 +303,7 @@ func _use_ability(slot: int) -> void:
 	var aim := _move_offset("ability_%d" % (slot + 1)) if kind.get("moves", false) else _aim_offset("ability_%d" % (slot + 1))
 	visual.rotation.y = atan2(aim.x, aim.z)
 	_attack_time = 0.0
+	charge.cancel()
 	Net.submit_ability.rpc_id(1, slot, global_position, visual.rotation.y, aim)
 	if abilities[slot] == "leap":
 		_leap_time = LEAP_TIME
@@ -293,9 +325,7 @@ func _physics_process(delta: float) -> void:
 	var pressed := can_act and Input.is_action_just_pressed("attack") and not EmoteWheel.takes_clicks()
 	var tapping: bool = Settings.get_value("attack_mode") == "tap"
 	_goes_on = tapping and can_act and _goes_on != pressed
-	if can_act and _keeps_attacking() and not EmoteWheel.takes_clicks():
-		_attack_buffered = true
-	elif pressed and InputMode.is_mouse() and not tapping:
+	if pressed and (_goes_on or InputMode.is_mouse() and not tapping):
 		_attack_buffered = true      # asked here as well, so nothing on the display can ever swallow a blow
 	dodge_cooldown = maxf(dodge_cooldown - delta, 0.0)
 	for i in 2:
@@ -313,11 +343,19 @@ func _physics_process(delta: float) -> void:
 		_dodge_dir = wish.normalized() if wish.length() > 0.1 else visual.basis.z
 		visual.rotation.y = atan2(_dodge_dir.x, _dodge_dir.z)
 		_attack_time = 0.0      # a dodge cancels an attack
+		charge.dodged()
 		_attack_buffered = false
 		_lunge = Vector3.ZERO
-	elif _dodge_time <= 0.0 and _attack_time <= 0.0 and is_on_floor():
-		if _attack_buffered and can_act and _leap_time <= 0.0:
-			_start_attack()
+	if not can_act or _dodge_time > 0.0 or _leap_time > 0.0:
+		charge.cancel()
+	elif _attack_time > 0.0:
+		charge.tick(delta)
+	elif is_on_floor():
+		var step := charge.step(delta, _attack_buffered, _holds_on())
+		if charge.active():
+			_attack_buffered = false
+		if step != Charge.NOT_YET:
+			_start_attack(step)
 
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	if _dodge_time > 0.0:
@@ -333,9 +371,12 @@ func _physics_process(delta: float) -> void:
 			flat = Vector3.ZERO
 			_lunge = Vector3.ZERO
 	else:
-		var pace := top_speed() * Weather.value("heroes") * Weather.push(wish)
+		var pace := top_speed() * Weather.value("heroes") * Weather.push(wish) * charge.slow()
 		flat = flat.limit_length(maxf(pace, top_speed())).move_toward(wish * pace, ACCEL * grip * delta)
-		if wish.length() > 0.1:
+		if charge.active() and Charge.skill(weapon).has("bolt"):
+			var aim := _aim_direction()
+			visual.rotation.y = lerp_angle(visual.rotation.y, atan2(aim.x, aim.z), 1.0 - exp(-22.0 * delta))
+		elif wish.length() > 0.1:
 			visual.rotation.y = lerp_angle(visual.rotation.y, atan2(wish.x, wish.z), 1.0 - exp(-18.0 * delta))
 	if _shove.length() > 0.5:
 		# Being thrown never carries you off an edge either.
@@ -366,23 +407,25 @@ func _physics_process(delta: float) -> void:
 		_send_timer = fmod(_send_timer, SEND_RATE)
 		Net.submit_state.rpc_id(1, global_position, visual.rotation.y, state)
 
-## Held down, a ranged weapon keeps shooting. So does any weapon under a thumb. For hands that can't hold
-## a button, one press starts and the next one stops, with every weapon.
-func _keeps_attacking() -> bool:
-	if Settings.get_value("attack_mode") == "tap":
-		return _goes_on
-	return (InputMode.is_touch() or _shoots()) and Input.is_action_pressed("attack")
+## Whether the attack button counts as held, see Charge. For hands that can't hold a button, one press
+## starts and the next one lets go.
+func _holds_on() -> bool:
+	if EmoteWheel.takes_clicks():
+		return false
+	return _goes_on if Settings.get_value("attack_mode") == "tap" else Input.is_action_pressed("attack")
 
-func _start_attack() -> void:
+func _start_attack(step := Charge.PLAIN) -> void:
 	_attack_buffered = false
-	var combo := moves
 	var fast := haste()
-	_combo_step = (_combo_step + 1) % combo.size() if _combo_window > 0.0 else 0
-	var move: Dictionary = combo[_combo_step]
+	if step == Charge.SKILL or Charge.is_bow(weapon):
+		_combo_step = step
+	else:
+		_combo_step = (_combo_step + 1) % moves.size() if _combo_window > 0.0 else 0
+	var move: Dictionary = Charge.skill(weapon) if step == Charge.SKILL else moves[_combo_step]
 	_attack_time = move.time / fast
-	_combo_window = move.time + 0.35
+	_combo_window = move.time + 0.35 if step != Charge.SKILL else 0.0
 	# Shots go to the mouse; swings follow your feet.
-	var aim := _aim_direction() if move.has("bolt") else _swing_direction()
+	var aim := _aim_direction() if move.has("bolt") else _move_offset("attack").normalized() if move.get("moves", false) else _swing_direction()
 	visual.rotation.y = atan2(aim.x, aim.z)
 	_lunge = aim * move.lunge
 	play_attack(_combo_step)

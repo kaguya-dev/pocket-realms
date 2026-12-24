@@ -4,7 +4,7 @@ extends Node
 ##   LIMIT=60 tools/peek res://dev/build_peek.tscn -- --autopilot=none --port=43020 --dir=/abs/dir
 ## Options: --only=perks,paths,gadgets,sum,look,classes,more,parts  --class=guard,maker  --level=1,12,30  --locale=pt_BR  --large
 
-const HATS := {"guard": "tin_helmet", "brawler": "bear_hood", "tinker": "star_hat", "puppet": "sun_hat", "maker": "chef_hat"}
+const HATS := {"guard": "tin_helmet", "brawler": "bear_hood", "tinker": "star_hat", "puppet": "sun_hat", "maker": "chef_hat", "archer": "explorer_hat"}
 
 var _dir := "/tmp"
 var _only: PackedStringArray
@@ -140,7 +140,7 @@ static func dress(cls: String, level: int) -> void:
 		if level >= 20:
 			hero.builds[0].ult = own[6]
 			hero.builds[0].abilities = ["whirl", "bomb"]
-			for at in ["10", "20"]:
+			for at in ["10", "20", "30"].slice(0, 3 if level >= 40 else 2):
 				hero.specs[at] = GameData.classes()[cls].specs[at].keys()[0]
 	Profile.changed.emit()
 

@@ -292,7 +292,7 @@ func _set_phase(new_phase: String, new_mission: Dictionary) -> void:
 	phase = new_phase
 	mission = {"seed": int(new_mission.get("seed", 7)), "difficulty": clampi(int(new_mission.get("difficulty", 0)), 0, GameData.DIFFICULTIES.size() - 1),
 		"world": new_mission.world if new_mission.get("world") in GameData.WORLDS else "forest",
-		"level": Loadout._int(new_mission.get("level"), 1, 40), "modifier": _rule(new_mission.get("modifier")), "run": Loadout._int(new_mission.get("run"), 0, 1 << 30)}
+		"level": Loadout._int(new_mission.get("level"), 1, 55), "modifier": _rule(new_mission.get("modifier")), "run": Loadout._int(new_mission.get("run"), 0, 1 << 30)}
 	mission.boss = GameData.known_boss(mission.world, new_mission.get("boss"))
 	if active:
 		_enter_phase()
@@ -320,7 +320,7 @@ func _enter_phase() -> void:
 		if not is_host():
 			get_tree().create_timer(LOADING_LIMIT / 1000.0).timeout.connect(_be_patient.bind(SILENT_LIMIT))
 	if phase == "mission":
-		Iris.travel(get_tree(), "res://scenes/world.tscn", GameData.world(mission.world).name, true)
+		Iris.travel(get_tree(), "res://scenes/world.tscn", "", true)
 	else:
 		Iris.travel(get_tree(), "res://scenes/lobby.tscn")
 
@@ -359,7 +359,7 @@ func start_mission(difficulty: int, world_id := "forest", modifier := "") -> voi
 	_sync_players.rpc(players)
 	mission = {"seed": randi() % 100000, "difficulty": clampi(difficulty, 0, GameData.DIFFICULTIES.size() - 1),
 		"world": Autopilot.world_id if Autopilot.world_id != "" else world_id if may_enter(world_id) else "forest", "modifier": _rule(modifier), "run": randi_range(1, 1 << 30)}
-	mission.boss = GameData.pick_boss(mission.world, mission.seed, int(Profile.account.beaten.get(mission.world, 0)) > 0)
+	mission.boss = GameData.pick_boss(mission.world, mission.seed, int(Profile.account.beaten.get(mission.world, 0)) > 0 and not Story.needs_main_boss(mission.world))
 	if Autopilot.boss_id != "":
 		mission.boss = GameData.known_boss(mission.world, Autopilot.boss_id)
 	mission.level = GameData.enemy_level(mission.world, mission.difficulty, party_level())
@@ -442,6 +442,12 @@ func submit_attack(step: int, pos: Vector3, yaw: float) -> void:
 		world.host_attack(id, step, pos, yaw)
 
 @rpc("any_peer", "call_local", "reliable")
+func submit_charge(on: bool) -> void:
+	var id := _sender()
+	if _accepts(id):
+		world.skills.host_charge(id, on)
+
+@rpc("any_peer", "call_local", "reliable")
 func submit_fell() -> void:
 	var id := _sender()
 	if _accepts(id):
@@ -459,11 +465,25 @@ func submit_ultimate(pos: Vector3, aim: Vector3) -> void:
 	if _accepts(id) and _is_spot(pos) and aim.is_finite():
 		world.ults.host_use(id, pos, aim)
 
+## Calls the others to a shared ultimate, or joins the call.
+@rpc("any_peer", "call_local", "reliable")
+func submit_together() -> void:
+	var id := _sender()
+	if _accepts(id):
+		world.finisher.host_press(id)
+
 @rpc("any_peer", "call_local", "reliable")
 func submit_consumable(item: String, pos: Vector3, aim: Vector3) -> void:
 	var id := _sender()
 	if _accepts(id) and _is_spot(pos) and aim.is_finite() and GameData.consumables().has(item):
 		world.host_consumable(id, item, pos, aim)
+
+## A guest tells which scenes it knows, so the host plays those that are new to somebody.
+@rpc("any_peer", "call_remote", "reliable")
+func story_seen(pages: Array) -> void:
+	var id := _sender()
+	if _accepts(id):
+		world.mission.scenes.host_heard(id, pages)
 
 @rpc("any_peer", "call_local", "reliable")
 func submit_emote(which: int) -> void:
@@ -512,6 +532,7 @@ func world_ready() -> void:
 		_be_patient(SILENT_LIMIT, id)
 		comeback.loaded(id)
 		mission_state.rpc_id(id, world.mission.state)
+		world.finisher.host_greet(id)
 		if world.twist and world.twist.has_method("host_greet"):
 			world.twist.host_greet(id)       # shows a latecomer what is going on
 		if world.over:

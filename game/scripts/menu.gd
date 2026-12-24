@@ -49,8 +49,8 @@ func _ready() -> void:
 	Net.start_search()
 	_show_games()
 	_refresh_hero()
-	if not Profile.has_character() or Profile.needs_class():
-		open_shelf.call_deferred()
+	if not Story.opening_due():
+		_ask_for_toy.call_deferred()
 	if Net.last_message != "":
 		_set_status(Net.last_message, true)
 		Net.last_message = ""
@@ -63,9 +63,20 @@ func _begin() -> void:
 	await OpeningLogo.show_on(self)
 	while not developed[0]:
 		await tree.process_frame
+	if Story.opening_due():      # the very first time the iris opens on the story
+		_open_story()
 
 func _exit_tree() -> void:
 	Net.stop_search()
+
+func _open_story() -> void:
+	await StoryScenes.tell(self, "opening", [_globe, _sky, _hero_spot, _page])
+	if is_inside_tree():
+		_ask_for_toy()
+
+func _ask_for_toy() -> void:
+	if not Profile.has_character() or Profile.needs_class():
+		open_shelf()
 
 func _process(delta: float) -> void:
 	_time += delta

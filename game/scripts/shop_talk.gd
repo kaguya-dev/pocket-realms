@@ -1,7 +1,8 @@
 class_name ShopTalk
 extends Control
 ## What Tic says, and the paper bubble she says it in. Awake she changes the subject when it gets
-## serious. Asleep she mumbles about the day the giant clock stopped, and never explains it.
+## serious. Asleep she mumbles about the day the giant clock stopped, and never explains it. More lines come
+## with the story, see data/story.json.
 
 const LINES := {
 	"hello": ["Oh. A customer. Wipe your feet.", "Touch nothing. Fine, touch everything.", "Back again? Good. I mean: hm.", "Everything here is older than you. Except the crates.",
@@ -40,7 +41,7 @@ func _init() -> void:
 
 static func line(kind: String) -> String:
 	if not _bags.has(kind) or _bags[kind].is_empty():
-		_bags[kind] = LINES[kind].duplicate()
+		_bags[kind] = LINES[kind] + Story.tic_lines(kind)
 		_bags[kind].shuffle()
 	return _bags[kind].pop_back()
 

@@ -30,12 +30,14 @@ var _pointers: HudPointers
 var _items_shown := 0
 var _bag_told := false
 var _results: HudResults
+var stage := ResultsStage.new()        # hidden until the mission ends
 var _frame := Control.new()            # the part of the screen no notch covers
 var _right := VBoxContainer.new()      # gold and toasts
 var _feed := VBoxContainer.new()       # toasts and item cards, while fingers are used
 var _narrow := false                   # no room for the goal sign between the hearts and the compass
 var _touch: TouchControls              # only while fingers are used
 var ultimate: HudUltimate
+var together: HudFinisher
 var mini: HudMiniMap
 var big: HudBigMap
 var emotes: EmoteWheel
@@ -53,6 +55,7 @@ func setup(the_world: Node) -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	root.add_child(stage)
 	_build_hurt()
 	_pointers = HudPointers.new(world)
 	root.add_child(_pointers)
@@ -163,13 +166,18 @@ func _build_tray(abilities: Array, ult: String) -> void:
 		gadgets.append(gadget)
 		gadget.size_flags_vertical = Control.SIZE_SHRINK_END
 		_tray.add_child(gadget)
+	together = HudFinisher.new(world)
+	together.size_flags_vertical = Control.SIZE_SHRINK_END
+	_tray.add_child(together)
+	_tray.move_child(together, 0)
+	_frame.add_child(together.sign_box)
 	ultimate = HudUltimate.new(ult)
 	_tray.add_child(ultimate)
 
 ## Fingers need the pictures big and by the right thumb, and nothing important under the left one.
 func input_mode_changed() -> void:
 	if is_instance_valid(_help):
-		_help.say(_aim_words())
+		_help.say(_attack_words())
 	if InputMode.is_touch() == (_touch != null) or belt.is_empty():
 		return
 	if InputMode.is_touch():
@@ -178,7 +186,7 @@ func input_mode_changed() -> void:
 		_frame.move_child(emotes, -1)      # hears a finger before the buttons under the wheel do
 	else:
 		_touch.queue_free()
-	var buttons: Array = belt + gadgets + [ultimate]
+	var buttons: Array = [together] + belt + gadgets + [ultimate]
 	for button: Control in buttons:
 		button.scale = Vector2.ONE
 		button.reparent(_touch if InputMode.is_touch() else _tray, false)
@@ -258,7 +266,7 @@ func _build_hints() -> void:
 	if InputMode.is_touch():
 		_build_touch_hints()
 	elif HudHelp.wanted():
-		_help = HudHelp.new(_aim_words() if Profile.data.wins == 0 else "")
+		_help = HudHelp.new(_attack_words())
 		_help.gone.connect(_help.queue_free)
 		_news.add_child(_help)
 
@@ -270,7 +278,7 @@ func _build_touch_hints() -> void:
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	note.add_child(col)
-	for words in ["Walk with your left thumb, anywhere on that side.", "Hold the big button to keep attacking.", "Drag from a button to aim, then let go."]:
+	for words in ["Walk with your left thumb, anywhere on that side.", "Tap to attack. Hold until your weapon glows, then let go: a big move.", "Drag from a button to aim, then let go."]:
 		var line := UiKit.label(words, 18)
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(line)
@@ -283,11 +291,18 @@ func _build_touch_hints() -> void:
 	UiKit.pop_in(note, 1.5)
 	_leave(note, 12.0)
 
+func _attack_words() -> String:
+	return (tr(_aim_words()) + "\n" if Profile.data.wins == 0 else "") + tr(_hold_words())
+
 ## Blades follow your feet, sparks follow your pointer. Worth saying once.
 func _aim_words() -> String:
 	if not shoots():
 		return "You swing the way you move."
 	return "Shots go where the right stick points." if HudKeycap.pad else "Shots go to your mouse pointer."
+
+## The same for every weapon, only a bow has one thing more to say.
+static func _hold_words() -> String:
+	return "Hold to draw, let go in the golden moment." if Profile.equipped("weapon") and GameData.items()[Profile.equipped("weapon").id].moves == "bow" else "Hold attack until your weapon glows, then let go: a big move."
 
 ## Whether your weapon fires at the mouse.
 static func shoots() -> bool:
@@ -338,7 +353,8 @@ func _process(delta: float) -> void:
 	if me:
 		_show_me(me)
 	var state: Dictionary = world.mission.state
-	_boss.show_boss(world.enemies.get(int(state.get("boss", -1))))
+	var foe_id := int(state.get("boss", -1)) if int(state.get("boss", -1)) != -1 else int(state.get("rival", {}).get("duel", -1))
+	_boss.show_boss(world.enemies.get(foe_id))
 	_goal.lowered = 84.0 if _boss.active or _narrow else 0.0
 	_goal.under_boss = _boss.active
 	_goal.show_state(state, int(state.get("boss", -1)) != -1)
@@ -500,6 +516,9 @@ func show_results(victory: bool) -> void:
 	pause_menu.close()
 	big.close()
 	for part: CanvasItem in root.get_children():      # nothing else matters now
-		part.create_tween().tween_property(part, "modulate:a", 0.0, 0.4)
-	_results = HudResults.new(victory)
+		if part != stage:
+			part.create_tween().tween_property(part, "modulate:a", 0.0, 0.4)
+	_results = HudResults.new(victory, stage)
 	root.add_child(_results)
+	root.move_child(stage, _results.get_index())
+	_results.z_index = 1

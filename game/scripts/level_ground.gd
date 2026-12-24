@@ -17,6 +17,7 @@ var _image: Image
 var _edges := PackedFloat32Array()
 var _panels := false       ## ground.style "panels": smooth plates with seams and lit circuit lines
 var _ripples := false      ## ground.style "sand": the wind has drawn waves in it
+var _board := false        ## ground.style "board": squares in two tones inside a painted frame
 
 func _init(the_island: Dictionary, the_seed: int) -> void:
 	island = the_island
@@ -25,6 +26,7 @@ func _init(the_island: Dictionary, the_seed: int) -> void:
 	_noise.frequency = 0.09
 	_panels = island.ground.get("style", "") == "panels"
 	_ripples = island.ground.get("style", "") == "sand"
+	_board = island.ground.get("style", "") == "board"
 
 func compute() -> void:
 	for i in 361:
@@ -167,7 +169,7 @@ func _paint() -> void:
 	data.fill(128)
 	var neon := Color(colors.get("neon", "ffffff")).srgb_to_linear()
 	var trail := Color(colors.path).srgb_to_linear()
-	var rough := 0.0 if _panels else 0.12 if island.kind == "arena" else 0.55      # the stage was painted with care
+	var rough := 0.0 if _panels else 0.1 if _board else 0.12 if island.kind == "arena" else 0.55      # the stage was painted with care
 	for y in size:
 		for x in size:
 			var i := y * size + x
@@ -188,6 +190,8 @@ func _paint() -> void:
 			if _panels:
 				dab = _plate_tone(px, pz) * (1.0 - worn)
 				light = light * (1.0 - 0.17 * _seam(px, pz) * (1.0 - worn * 0.45))
+			if _board:
+				dab = dab * 0.2 + _square_tone(px, pz, r - (1.0 - out) * r) * (1.0 - worn)
 			light = light * Color.WHITE.lerp(patch, dab)
 			if _ripples:
 				light = light * (1.0 + _ripple(px, pz, wobble) * (1.0 - worn))
@@ -214,6 +218,17 @@ func _ripple(x: float, z: float, wobble: float) -> float:
 	var here := smoothstep(-0.1, 0.25, _noise.get_noise_2d(x * 0.7 + 200.0, z * 0.7 - 70.0))
 	var wave := sin((x * 0.55 + z * 0.84) * 7.0 + _noise.get_noise_2d(x * 1.2, z * 1.2) * 9.0 + wobble * 1.5)
 	return here * (0.07 * smoothstep(0.2, 0.9, wave) - 0.1 * smoothstep(-0.3, -0.95, wave))
+
+const SQUARE := 2.6        ## one square of the "board" style; the middle of the island is a corner
+
+## Every other square is darker. Near the rim a thin line frames the board, and nothing lies outside it.
+func _square_tone(x: float, z: float, from_middle: float) -> float:
+	var r: float = island.radius
+	var edge := r * (0.93 if island.kind == "arena" else 0.86)
+	var line := smoothstep(0.16, 0.08, absf(from_middle - edge - 0.2))
+	if from_middle > edge:
+		return line
+	return maxf(0.8 if posmod(floori(x / SQUARE) + floori(z / SQUARE), 2) == 0 else 0.0, line)
 
 const PLATE := 2.8         ## width of one floor plate, for the "panels" style
 
@@ -283,6 +298,7 @@ func _stamp_motif(path: PackedFloat32Array, size: int, texel: float) -> void:
 			var d := p.length()
 			var v := 0.0
 			match island.kind:
+				"arena" when _board: v = 1.2 - d / 3.4       # the squares are the picture; only a spot for the master of the house
 				"arena":
 					# A big star inside a ring, like the lid of a music box.
 					var points := 0.5 + 0.5 * cos(p.angle() * 8.0)

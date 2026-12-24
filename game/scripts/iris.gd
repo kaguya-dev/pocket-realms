@@ -160,13 +160,17 @@ func _show_sign(text: String) -> void:
 	if _sign:
 		_sign.text = text
 		return
-	_sign = UiKit.sign_text(text, 52, UiKit.GOLD)
-	_sign.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_sign.anchor_top = 0.4      # below the toy in the middle: the signs to read stand above it
-	_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_sign.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_sign)
+	_sign = _add_sign(self, text)
+
+static func _add_sign(layer: CanvasLayer, text: String) -> Label:
+	var words := UiKit.sign_text(text, 52, UiKit.GOLD)
+	words.set_anchors_preset(Control.PRESET_FULL_RECT)
+	words.anchor_top = 0.4      # below the toy in the middle: the signs to read stand above it
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(words)
+	return words
 
 func _show_tip() -> void:
 	_tip = Tips.note(Tips.pick(Net.mission.get("world", "")), minf(_rect.size.x - 48.0, 560.0))

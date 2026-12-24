@@ -33,6 +33,24 @@ const SPARE := {
 
 static func title(id: String) -> Array: return ALL.get(id, SPARE.get(id, SPARE.well))
 
+## Who stands in front on the stage: counted fairly for every way of helping, not only for damage.
+const WORTH := {"damage": 3.0, "kills": 1.0, "healed": 2.0, "helped": 1.5, "gold": 0.4, "crates": 0.4, "chests": 0.4, "dodged": 0.5, "ults": 0.8, "gadgets": 0.5}
+
+static func star(tally: Tally, ids: Array) -> int:
+	var best := 0
+	var most := -INF
+	for id in ids:
+		var points := -0.4 * tally.of(id, "downs")
+		for key in WORTH:
+			var sum := 0.0
+			for other in ids:
+				sum += tally.of(other, key)
+			points += WORTH[key] * tally.of(id, key) / sum if sum > 0.0 else 0.0
+		if points > most:
+			most = points
+			best = id
+	return best
+
 ## {player id: award id}. Whoever stands out most from the others chooses first.
 static func hand_out(tally: Tally, ids: Array) -> Dictionary:
 	var claims := []

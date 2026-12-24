@@ -47,16 +47,26 @@ func _shoot(key: String) -> void:
 	add_child(view)
 	var look := Loadout.default_look()
 	look[part] = key.get_slice(":", 1)
-	var toy := CharacterVisual.new()
-	view.add_child(toy)
-	toy.setup_hero({"class": "guard", "look": look, "equip": {}}, 0.0)
-	toy.loop("Idle")
-	toy.rotation.y = PI * 0.86 if part in BEHIND else 0.3
+	if part == "pet":
+		var pet := PetLook.new(look.pet)
+		view.add_child(pet)
+		pet.rotation.y = 0.55
+		if pet.moves == "fly":
+			pet.position.y = -0.42
+		pet.animate(0.01)
+	else:
+		var toy := CharacterVisual.new()
+		view.add_child(toy)
+		toy.setup_hero({"class": "guard", "look": look, "equip": {}}, 0.0)
+		toy.loop("Idle")
+		toy.rotation.y = PI * 0.86 if part in BEHIND else 0.3
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-30, 30, 0)
 	sun.light_color = Color("fff0d0")
 	view.add_child(sun)
 	var frame: Array = LobbyCamera.FRAMES[FRAMES.get(part, "whole")] if not part in BEHIND else [1.2, 4.2]
+	if part == "pet":
+		frame = [0.34, 1.75]
 	var cam := Camera3D.new()
 	cam.fov = 26.0
 	cam.position = Vector3(0, frame[0], frame[1] * 0.62 / 2.0 / tan(deg_to_rad(13.0)))

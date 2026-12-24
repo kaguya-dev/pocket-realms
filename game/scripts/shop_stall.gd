@@ -31,6 +31,7 @@ var _crate: Node3D
 var _crate_golden := false
 var _toy: CharacterVisual
 var _toy_key := ""
+var _pet: Pet
 var _turn := 0.0
 var _pad := Node3D.new()         # what the toy stands on
 var _view: SubViewport
@@ -129,12 +130,17 @@ func dress(loadout: Dictionary) -> void:
 	if _toy:
 		turned = _toy.rotation.y
 		_toy.queue_free()
+	if is_instance_valid(_pet):
+		_pet.queue_free()
 	_toy = CharacterVisual.new()
 	_pad.add_child(_toy)
 	_toy.setup_hero(loadout)
 	_toy.loop("Idle")
 	_toy.rotation.y = turned
 	_toy.squash(-1.0)
+	_pet = Pet.of(loadout)
+	if _pet:
+		_pet.sit(_toy, Vector3(0.74, 0, 0.52), _pad)
 
 func turn(by: float) -> void: _turn += by
 

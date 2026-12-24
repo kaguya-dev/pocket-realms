@@ -338,7 +338,7 @@
 			"weak": "magic"
 		},
 		"h_count": {
-			"name": "Count Cobweb",
+			"name": "Count Cobweb", "text": "No strings attached. He wishes.",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 2200,
 			"damage": 20,

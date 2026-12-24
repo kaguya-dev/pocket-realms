@@ -17,6 +17,14 @@ static func once(key: String, build: Callable) -> Mesh:
 		_made[key] = build.call()
 	return _made[key]
 
+static var _paints := {}
+
+## The same for a material that never changes.
+static func once_mat(key: String, build: Callable) -> ShaderMaterial:
+	if not _paints.has(key):
+		_paints[key] = build.call()
+	return _paints[key]
+
 # --- Shapes ----------------------------------------------------------------------------------
 
 func add(mesh: PrimitiveMesh, color: Color, pos := Vector3.ZERO, turn := Vector3.ZERO, stretch := Vector3.ONE) -> HauntedKit:
