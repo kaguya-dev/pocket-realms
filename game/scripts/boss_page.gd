@@ -6,7 +6,9 @@ extends Node3D
 const LIFT := 0.7                  ## seconds from lying to lying
 const REACH := 13.2
 const ACROSS := 14
-const OUT := 7
+const OUT := 14
+const SHEET := Color("d9ccb0")      ## darker than other paper: so much white would blind
+const INK := Color("a08a78")
 
 var _wait := 1.0
 var _age := 0.0
@@ -30,7 +32,7 @@ func _ready() -> void:
 		var first := back * (ACROSS + 1) * (OUT + 1)
 		for i in ACROSS + 1:
 			for k in OUT + 1:
-				_colors.append(BossPaper.PAGE if (k in [2, 3, 5] and i > 2 and i < ACROSS - 2) else BossPaper.PAPER)
+				_colors.append(INK if (k in [4, 6, 8, 10] and i > 2 and i < ACROSS - 2) else SHEET)
 		for i in ACROSS:
 			for k in OUT:
 				var a := first + i * (OUT + 1) + k
