@@ -4,7 +4,7 @@ shader_type spatial;
 render_mode world_vertex_coords, unshaded, cull_front, shadows_disabled;
 global uniform vec3 bend_center;
 global uniform float bend_amount;
-uniform vec4 dyes[11] : source_color;
+uniform vec4 dyes[15] : source_color;
 uniform vec4 color : source_color = vec4(0.17, 0.08, 0.20, 1.0);
 uniform vec3 drag = vec3(0.0);
 uniform float width = 0.026;

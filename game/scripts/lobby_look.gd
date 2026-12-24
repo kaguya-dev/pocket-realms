@@ -30,8 +30,9 @@ func _frame(part: String, back: bool) -> void:
 		_editor.turned(back)
 
 func refresh() -> void:
-	var vest := Profile.equipped("armor")
-	var covered := ""
-	if not vest.is_empty() and not Profile.data.look.hide.armor:
-		covered = LobbyKit.t("Covered by your %s. Hide it in Gear.") % LobbyKit.t(GameData.items()[vest.id].name)
+	var covered := {}
+	for slot in ["hat", "armor"]:
+		var worn := Profile.equipped(slot)
+		if not worn.is_empty() and not Profile.data.look.hide[slot]:
+			covered[slot] = LobbyKit.t("Covered by your %s. Hide it in Gear.") % LobbyKit.t(GameData.items()[worn.id].name)
 	_editor.show_look(Profile.data.look, covered)

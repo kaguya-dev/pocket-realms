@@ -3,7 +3,7 @@ import json, struct
 import numpy as np
 from kaykit import Hero
 
-SLOTS = ["fixed", "skin", "hair", "top", "legs", "boots", "hat", "cape", "extra", "trim", "gear", "face"]     # face = skin that the shader paints eyes and a mouth on
+SLOTS = ["fixed", "skin", "hair", "top", "legs", "boots", "hat", "cape", "extra", "trim", "gear", "face", "worn", "neck", "back"]     # face = skin that the shader paints eyes and a mouth on; worn = on the face; extra = ears, horns and ribbons
 KNIGHT = Hero("Knight")
 BONES = KNIGHT.joints
 MODELS = {}          # finished models by name
@@ -185,10 +185,11 @@ class Model:
         v, n, o, c, uv, uv2, b, g, idx, at = [], [], [], [], [], [], [], [], [], 0
         for pv, pn, pi, pc, slot, shade, shine, line, sway, w in self.pieces:
             count = len(pv)
+            # The slot travels in the colour's alpha. Meshes cut that down to 8 bits, so it aims well above the whole number.
             slot = np.broadcast_to(np.array(slot), (count,))
             top = np.argsort(-w, axis=1)[:, :4]
             tw = np.take_along_axis(w, top, 1); tw = tw / tw.sum(1)[:, None]
-            v.append(pv); n.append(pn); o.append(np.concatenate([welded(pv, pn), np.ones((count, 1))], 1)); c.append(np.concatenate([np.clip(pc, 0, 1), slot[:, None] / 255.0], 1))
+            v.append(pv); n.append(pn); o.append(np.concatenate([welded(pv, pn), np.ones((count, 1))], 1)); c.append(np.concatenate([np.clip(pc, 0, 1), (slot[:, None] + 0.4) / 255.0], 1))
             uv.append(np.stack([shade, shine], 1)); uv2.append(np.stack([line, sway], 1))
             b.append(top); g.append(tw); idx.append(pi[:, ::-1] + at); at += count      # Godot winds the other way
         # Whole fractions pack far smaller than raw floats, and nobody can see the difference.

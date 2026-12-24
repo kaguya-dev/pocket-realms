@@ -23,5 +23,5 @@
     "cloth": [["own", "Original", ""], ["cream", "Cream", "f3e2bd"], ["red", "Red", "d9433f"], ["coral", "Coral", "ff8a5c"], ["honey", "Honey", "f3b13c"], ["moss", "Moss", "6fae3f"], ["forest", "Forest", "2f7d55"], ["teal", "Teal", "2bb8ae"], ["ocean", "Ocean", "3a78d6"], ["navy", "Navy", "2f3f78"], ["grape", "Grape", "8450c8"], ["rose", "Rose", "ee6fa3"], ["chocolate", "Chocolate", "7a4a30"], ["charcoal", "Charcoal", "453b52"]],
     "key": [["brass", "Brass", "ffc53d"], ["bubblegum", "Bubblegum", "ff7eb0"], ["mint", "Mint", "7fe0b8"], ["sky", "Sky", "6fc3ff"], ["ruby", "Ruby", "ff5a4d"], ["silver", "Silver", "d5dbe6"], ["violet", "Violet", "a77bff"]]
   },
-  "color_slots": {"skin": "skin", "hair_color": "hair", "top_color": "cloth", "legs_color": "cloth", "boots_color": "cloth", "hat_color": "cloth", "cape_color": "cloth", "extra_color": "cloth", "key_color": "key"}
+  "color_slots": {"skin": "skin", "hair_color": "hair", "top_color": "cloth", "legs_color": "cloth", "boots_color": "cloth", "hat_color": "cloth", "cape_color": "cloth", "face_color": "cloth", "neck_color": "cloth", "back_color": "cloth", "extra_color": "cloth", "key_color": "key"}
 }

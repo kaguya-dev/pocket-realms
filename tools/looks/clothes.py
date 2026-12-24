@@ -4,7 +4,7 @@ from kaykit import Hero
 from mitts import mitten
 from model import recipe, KNIGHT
 
-TOP = {"Knight": {"Body": [(3, 0), (7, 0)], "Arm": [(3, 0), (7, 0)]}, "Barbarian": {"Body": [(0, 1)], "Arm": [(1, 1)]},
+TOP = {"Knight": {"Body": [(3, 0), (7, 0)], "Arm": [(3, 0), (7, 0)]}, "Barbarian": {"Body": [(0, 1), (7, 0)], "Arm": [(1, 1)]},
        "Mage": {"Body": [(0, 1)], "Arm": [(0, 1)]}, "Rogue": {"Body": [(0, 1), (1, 1)], "Arm": [(0, 1), (1, 1)]}}
 BOOTS = {"Knight": [(3, 0), (7, 0)], "Barbarian": [(3, 2)], "Mage": [(3, 2)], "Rogue": [(3, 2)]}
 SKIN = {"Mage": [(7, 2)], "Rogue": [(0, 0)]}
