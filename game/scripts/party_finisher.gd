@@ -11,8 +11,8 @@ const NEAR := 9.0            ## how close to the one who calls
 const CALL := 3.0            ## seconds to press
 const AGAIN := 3.0           ## seconds after a call that came to nothing
 const REACH := 12.0          ## how far the move goes
-const PART_HIT := 65.0       ## each part of the giant, as it clicks into place
-const SLAM_HIT := 150.0      ## the blow at the end, from each who takes part
+const PART_HIT := 45.0       ## each part of the giant, as it clicks into place
+const SLAM_HIT := 105.0     ## the blow at the end, from each who takes part
 const MORE := 0.12           ## this much stronger with every player after the second
 ## Who comes first: strings hold everybody still, music comes last. Classes that aren't here come between.
 const ORDER := ["puppet", "tinker", "archer", "guard", "brawler", "maker"]

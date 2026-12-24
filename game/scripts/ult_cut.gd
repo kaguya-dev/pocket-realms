@@ -36,7 +36,7 @@ static func say(world: Node, words: String, color: Color, who: Array, yours: boo
 	cut._words = TranslationServer.translate(words).to_upper() + "!"
 	cut._yours = yours
 	cut._slow = slow
-	cut._long = LONG if slow else 0.8
+	cut._long = LONG if slow else 0.8 if yours else 0.7
 	cut._came = Time.get_ticks_msec()
 	cut.visible = false
 	world.hud.root.add_child(cut)
@@ -61,7 +61,7 @@ static func _next() -> void:
 			continue
 		_shown = cut
 		if not _line.is_empty():
-			cut._long = minf(cut._long, 0.6)
+			cut._long = minf(cut._long, 0.8 if cut._yours else 0.5)
 		cut._begin()
 
 ## How many names wait; for tests.
@@ -159,13 +159,13 @@ func _draw() -> void:
 	var ci := get_canvas_item()
 	var tall := size.y * (0.165 if _yours else 0.1)
 	var face_wide := tall * float(SHOT.x) / SHOT.y
-	var each := face_wide * 0.5
+	var each := minf(face_wide * 0.5, size.x * 0.5 / _who.size())
 	var letters := int(tall * (0.42 if _yours else 0.46))
 	var words_wide := UiKit.title_font().get_string_size(_words, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
 	# As wide as faces and words need, never wider than the screen.
 	var room := size.x * 0.94 - each * _who.size() - tall * 0.9
 	if words_wide > room:
-		letters = int(letters * room / words_wide)
+		letters = maxi(int(letters * room / words_wide), 8)
 		words_wide = room
 	var wide := each * _who.size() + words_wide + tall * 0.9
 	var slide := (1.0 - come) * -size.x + go * size.x
@@ -188,6 +188,6 @@ func _draw() -> void:
 	for i in _who.size():
 		if _who[i]:
 			var middle := -half.x + each * (i + 0.62) + tall * 0.1
-			draw_texture_rect_region(_who[i], Rect2(Vector2(middle - each / 2.0, -tall / 2.0), Vector2(each, tall)), Rect2(SHOT.x * 0.25, 0, SHOT.x * 0.5, SHOT.y))
+			draw_texture_rect_region(_who[i], Rect2(Vector2(middle - each / 2.0, -tall / 2.0), Vector2(each, tall)), Rect2(SHOT.x * 0.5 * (1.0 - each / face_wide), 0, SHOT.x * each / face_wide, SHOT.y))
 	var pop := 1.0 + 0.35 * (1.0 - ease(clampf((_time - 0.1) / 0.16, 0.0, 1.0), 0.3))
 	HudArt.text(self, _words, Vector2(half.x - words_wide / 2.0 - tall * 0.3, 0.0), int(letters * pop), UiKit.CREAM)
