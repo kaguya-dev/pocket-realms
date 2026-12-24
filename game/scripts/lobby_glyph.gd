@@ -57,6 +57,9 @@ static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void
 				points.append([12.0 + sin(TAU * i / 10.0) * r, 12.5 - cos(TAU * i / 10.0) * r])
 			shape.call(points)
 		"crown": shape.call([[2, 6], [7.5, 11], [12, 3], [16.5, 11], [22, 6], [20, 20], [4, 20]])
+		"book":
+			shape.call([[2, 5], [10.6, 7], [10.6, 21], [2, 19]])
+			shape.call([[22, 5], [13.4, 7], [13.4, 21], [22, 19]])
 		"hat":
 			shape.call([[7, 4], [17, 4], [18, 16], [6, 16]])
 			line.call([[3, 18], [21, 18]], 4.5)
@@ -113,6 +116,10 @@ static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void
 			dot.call(12, 12, 2.0)
 			if what == "eye_off":
 				line.call([[4, 20], [20, 4]], 3.2)
+		"camera":
+			shape.call([[2, 7.5], [7.5, 7.5], [9, 4], [15, 4], [16.5, 7.5], [22, 7.5], [22, 20], [2, 20]])
+			dot.call(12, 13.3, 5.0, UiKit.SAND if tint.v < 0.5 else UiKit.INK)
+			dot.call(12, 13.3, 2.8)
 		"turn":
 			on.draw_arc(at.call(12, 12), 8.0 * unit, -0.3, PI * 1.35, 28, tint, 3.8 * unit, true)
 			shape.call([[2, 9], [8, 1.5], [12, 9.5]])
@@ -125,6 +132,11 @@ static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void
 		"hammer":
 			line.call([[5, 21], [13, 10]], 4.0)
 			shape.call([[8, 5], [13, 1.5], [21.5, 8.5], [17, 13.5]])
+		"info":
+			dot.call(12, 12, 11.0)
+			var inside := UiKit.SAND if tint.v < 0.5 else UiKit.INK
+			dot.call(12, 6.8, 2.1, inside)
+			on.draw_line(at.call(12, 11), at.call(12, 18), inside, 3.6 * unit, true)
 		"key":
 			on.draw_arc(at.call(6.5, 8), 4.2 * unit, 0, TAU, 24, tint, 3.4 * unit, true)
 			on.draw_arc(at.call(17.5, 8), 4.2 * unit, 0, TAU, 24, tint, 3.4 * unit, true)

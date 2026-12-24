@@ -368,7 +368,7 @@ func _round() -> void:
 			for step in ["back to the workshop", "yes"]:
 				var signs: Array = hud.pause_menu.find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree())
 				var popup: Node = hud.pause_menu._popup if is_instance_valid(hud.pause_menu._popup) else null
-				await tap((signs[2] if step != "yes" else popup.find_children("*", "Button", true, false)[-1]).get_global_rect().get_center())
+				await tap((signs[3] if step != "yes" else popup.find_children("*", "Button", true, false)[-1]).get_global_rect().get_center())
 				await wait(0.8)
 				await shot("leave_" + step.left(3))
 			await wait(2.0)

@@ -3,6 +3,8 @@ extends RefCounted
 ## Holding the attack button. One answer for every weapon, with mouse, gamepad and finger:
 ##   a press attacks at once, holding on winds the weapon up, letting go when it glows does its big move.
 ##   Hold on for longer and it goes by itself as soon as an enemy is in reach, so holding always keeps fighting.
+## Weapons that shoot keep shooting while you hold, and wind up meanwhile; so does every weapon with the
+## setting "attack_mode" on "tap". That takes twice as long, and only letting go does the big move.
 ## A bow has no first attack: it is drawn while you hold. Let go in the golden moment for a perfect shot.
 ## The numbers are in data/combat.json ("skills" and "draw"); the host checks them, see SkillMoves.
 
@@ -30,6 +32,13 @@ static func skill(kind: String) -> Dictionary: return GameData.combat().skills[k
 
 static func is_bow(kind: String) -> bool: return kind == "bow"
 
+## Whether this toy goes on attacking while it winds up.
+func keeps_on() -> bool:
+	return not is_bow(_player.weapon) and (skill(_player.weapon).has("bolt") or _player.is_local and Settings.get_value("attack_mode") == "tap")
+
+## Seconds until yours is ready.
+func ready_at() -> float: return full(_player.weapon, _player.haste()) * (2.0 if keeps_on() else 1.0)
+
 ## Seconds until the big move is ready.
 static func full(kind: String, haste: float) -> float: return skill(kind).charge / haste
 
@@ -51,7 +60,12 @@ func active() -> bool: return time >= 0.0
 
 ## How fast the toy walks while it winds up.
 func slow() -> float:
-	return 1.0 if not active() else ROAMER if is_bow(_player.weapon) and _player.has_rule("roamer") else SLOW
+	return 1.0 if not active() or keeps_on() else ROAMER if is_bow(_player.weapon) and _player.has_rule("roamer") else SLOW
+
+## Time goes on during an attack, too.
+func tick(delta: float) -> void:
+	if active():
+		time += delta
 
 ## One physics step. Returns what to attack with, or NOT_YET.
 func step(delta: float, pressed: bool, held: bool) -> int:
@@ -65,7 +79,9 @@ func step(delta: float, pressed: bool, held: bool) -> int:
 		return NOT_YET
 	time += delta
 	var fast := _player.haste()
-	var ready := full(kind, fast)
+	var ready := ready_at()
+	if held and keeps_on():
+		return PLAIN
 	if held and (time < ready + GRACE or not _foe_near(skill(kind).range)):
 		return NOT_YET
 	if bow and time < GameData.combat().draw.least / fast:
@@ -78,10 +94,8 @@ func step(delta: float, pressed: bool, held: bool) -> int:
 		var snap := snaps()
 		_snap_until = 0.0
 		return PERFECT if snap or is_perfect(was, fast) else PLAIN
-	if was >= EARLY:
-		return PLAIN
 	Net.submit_charge.rpc_id(1, false)
-	return NOT_YET
+	return PLAIN if was >= EARLY and not keeps_on() else NOT_YET
 
 func dodged() -> void:
 	if is_bow(_player.weapon) and _player.has_rule("snap_shot"):
@@ -119,8 +133,9 @@ func show(on: bool) -> void:
 		_tell.queue_free()
 		_tell = null
 	if on and not _player.is_down():
-		var pose: Array = skill(_player.weapon).pose
-		_player.visual.pose(pose[0], pose[1])
+		if not keeps_on():
+			var pose: Array = skill(_player.weapon).pose
+			_player.visual.pose(pose[0], pose[1])
 		_tell = ChargeTell.new(_player)
 		_player.add_child(_tell)
 	_player.visual.draw_bow(0.0)

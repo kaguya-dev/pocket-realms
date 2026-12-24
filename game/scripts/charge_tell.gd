@@ -25,7 +25,7 @@ static var _bar: Mesh
 func _init(player: Player) -> void:
 	_player = player
 	_bow = Charge.is_bow(player.weapon)
-	_full = Charge.full(player.weapon, player.haste())
+	_full = player.charge.ready_at()
 	_color = FriendMark.color(player.cls)
 
 func _ready() -> void:

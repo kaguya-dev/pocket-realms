@@ -16,7 +16,7 @@ func _init(the_world: Node) -> void:
 func _process(delta: float) -> void:
 	var me: Player = world.local_player()
 	var goal: Variant = world.mission.state.get("goal")
-	var wanted: bool = me != null and goal is Vector3 and not me.is_down() and not world.over and _calm(me) and (me.global_position.distance_to(goal) > FAR_GOAL or not _on_screen(_spot(goal)))
+	var wanted: bool = me != null and goal is Vector3 and not me.is_down() and not world.over and calm(world, me) and (me.global_position.distance_to(goal) > FAR_GOAL or not _on_screen(_spot(goal)))
 	_goal_seen = move_toward(_goal_seen, 1.0 if wanted else 0.0, delta * (1.5 if wanted else 5.0))
 	var busy: bool = _goal_seen > 0.0 or world.players.values().any(func(p): return _calls(p))
 	if busy or _drawn:
@@ -26,8 +26,9 @@ func _process(delta: float) -> void:
 ## A friend who can still be wound up.
 static func _calls(player: Player) -> bool: return player.is_down() and not player.is_local and player.revive >= 0.0
 
-func _calm(me: Player) -> bool:
-	for enemy: Enemy in world.enemies.values():
+## Nobody to fight is near this player.
+static func calm(in_world: Node, me: Player) -> bool:
+	for enemy: Enemy in in_world.enemies.values():
 		if not enemy.is_dead() and enemy.global_position.distance_to(me.global_position) < NEAR_ENEMY:
 			return false
 	return true

@@ -99,7 +99,7 @@
     "weak": "magic"
   },
   "boss": {
-    "name": "The Grand Winder",
+    "name": "The Grand Winder", "text": "He never stops. Somebody should stop him.",
     "scene": "res://assets/enemies/Skeleton_Warrior.glb",
     "hp": 2200,
     "damage": 20,
@@ -143,6 +143,55 @@
       "size": 0.95,
       "key": "ffc53d",
       "cloth": "ff9ec4"
+    },
+    "resist": "",
+    "weak": ""
+  },
+  "snatchet": {
+    "name": "Snatchet",
+    "scene": "res://assets/enemies/Skeleton_Minion.glb",
+    "hp": 60,
+    "damage": 0,
+    "speed": 5.9,
+    "knockback": 0.35,
+    "gold": [
+      10,
+      16
+    ],
+    "xp": 20,
+    "item_chance": 0.0,
+    "consumable_chance": 0.3,
+    "script": "res://scripts/rival_thief.gd",
+    "own_size": true,
+    "look": {
+      "size": 1.0,
+      "key": "ffc53d",
+      "cloth": "2f3a72"
+    },
+    "resist": "",
+    "weak": ""
+  },
+  "snatchet_duel": {
+    "name": "Snatchet",
+    "scene": "res://assets/enemies/Skeleton_Minion.glb",
+    "hp": 620,
+    "damage": 12,
+    "speed": 5.4,
+    "knockback": 0.0,
+    "gold": [
+      60,
+      80
+    ],
+    "xp": 120,
+    "item_chance": 1.0,
+    "consumable_chance": 0.5,
+    "script": "res://scripts/foe_rival.gd",
+    "own_size": true,
+    "duel": true,
+    "look": {
+      "size": 1.12,
+      "key": "ffc53d",
+      "cloth": "2f3a72"
     },
     "resist": "",
     "weak": ""

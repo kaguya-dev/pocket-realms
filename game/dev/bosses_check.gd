@@ -245,6 +245,9 @@ func _falls(boss: Enemy, last: bool) -> void:
 		world.host_strike(boss, 1e6, 1, Vector3.ZERO)
 	check(boss.is_dead() and world.mission.state.stage == world.mission.state.stages, "%s falls, and the mission is won" % boss.kind)
 	world.mission._later.clear()
+	world.mission.state.film = {}      # not what is tested here
+	world.mission.films.close()
+	boss._dead_for = minf(boss._dead_for, 7.5)
 	var id := boss.id
 	var kind := boss.kind
 	if last:

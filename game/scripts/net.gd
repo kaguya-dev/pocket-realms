@@ -166,7 +166,7 @@ func leave(message := "") -> void:
 	_close()
 	last_message = message
 	get_tree().paused = false
-	get_tree().change_scene_to_file("res://scenes/menu.tscn")
+	Iris.travel(get_tree(), "res://scenes/menu.tscn")
 
 func _close() -> void:
 	active = false
@@ -319,7 +319,10 @@ func _enter_phase() -> void:
 		_be_patient(LOADING_LIMIT)          # the host goes back to normal at world_ready, guests after a while
 		if not is_host():
 			get_tree().create_timer(LOADING_LIMIT / 1000.0).timeout.connect(_be_patient.bind(SILENT_LIMIT))
-	get_tree().change_scene_to_file("res://scenes/%s.tscn" % ("world" if phase == "mission" else "lobby"))
+	if phase == "mission":
+		Iris.travel(get_tree(), "res://scenes/world.tscn", "", true)
+	else:
+		Iris.travel(get_tree(), "res://scenes/lobby.tscn")
 
 # --- Party ---------------------------------------------------------------------------
 
@@ -356,7 +359,7 @@ func start_mission(difficulty: int, world_id := "forest", modifier := "") -> voi
 	_sync_players.rpc(players)
 	mission = {"seed": randi() % 100000, "difficulty": clampi(difficulty, 0, GameData.DIFFICULTIES.size() - 1),
 		"world": Autopilot.world_id if Autopilot.world_id != "" else world_id if may_enter(world_id) else "forest", "modifier": _rule(modifier), "run": randi_range(1, 1 << 30)}
-	mission.boss = GameData.pick_boss(mission.world, mission.seed, int(Profile.account.beaten.get(mission.world, 0)) > 0)
+	mission.boss = GameData.pick_boss(mission.world, mission.seed, int(Profile.account.beaten.get(mission.world, 0)) > 0 and not Story.needs_main_boss(mission.world))
 	if Autopilot.boss_id != "":
 		mission.boss = GameData.known_boss(mission.world, Autopilot.boss_id)
 	mission.level = GameData.enemy_level(mission.world, mission.difficulty, party_level())
@@ -474,6 +477,13 @@ func submit_consumable(item: String, pos: Vector3, aim: Vector3) -> void:
 	var id := _sender()
 	if _accepts(id) and _is_spot(pos) and aim.is_finite() and GameData.consumables().has(item):
 		world.host_consumable(id, item, pos, aim)
+
+## A guest tells which scenes it knows, so the host plays those that are new to somebody.
+@rpc("any_peer", "call_remote", "reliable")
+func story_seen(pages: Array) -> void:
+	var id := _sender()
+	if _accepts(id):
+		world.mission.scenes.host_heard(id, pages)
 
 @rpc("any_peer", "call_local", "reliable")
 func submit_emote(which: int) -> void:

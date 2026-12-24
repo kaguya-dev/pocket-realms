@@ -1,4 +1,4 @@
-"""Things to wear from the five snow globes, bought with gems. Built like everything else in extras.py and hats.py."""
+"""Things to wear from the snow globes, bought with gems. Built like everything else in extras.py and hats.py."""
 import numpy as np
 from extras import cape_weights, cloth, cookie, CREAM, GOLD, INK, key, RED
 from face import front, oval, reach, skull, X, Y
@@ -592,3 +592,82 @@ def cactus(m):
         petal = lump(ball((0.056, 0, 0), (0.052, 0.016, 0.032)), (0.056, 0, 0), (0.06, 0.03, 0.045), 0.024, 0.9)
         m.add(placed(placed(petal, turn=(0, 0, 28)), top, (0, 60 * k, -14)), "ff7fb0", line=0.45, shade=(0.88, 1.1))
     m.add(bead(top + [0.004, 0.022, 0], 0.028), "ffd24d", line=0.4)
+
+
+# --- Table ------------------------------------------------------------------------------------------------------
+
+IVORY, NAVY, PLUM = "fff2d8", "3f5f94", "8a4a86"
+PIPS = {1: [(0, 0)], 2: [(-1, 1), (1, -1)], 3: [(-1, 1), (0, 0), (1, -1)], 4: [(-1, -1), (-1, 1), (1, -1), (1, 1)],
+        5: [(-1, -1), (-1, 1), (0, 0), (1, -1), (1, 1)], 6: [(-1, -1), (-1, 0), (-1, 1), (1, -1), (1, 0), (1, 1)]}
+
+
+@recipe("hat_die")
+def die_hat(m):
+    """A lucky die, worn a little askew. The six is on top, of course."""
+    half, at = 0.47, dict(by=(0.0, 0.36, -0.01), turn=(-5, 14, 7))
+    cube = box((0, 0, 0), (half, half * 0.9, half), 0.10)
+    on_head(m, placed(mesh(cube, (-0.54, -0.54, -0.54), (0.54, 0.54, 0.54), 0.062, 0.5), **at), IVORY, "hat", shade=(0.86, 1.06), shine=0.35)
+    for number, n in ((5, (0, 0, 1)), (6, (0, 1, 0.0001)), (2, (0, 0, -1)), (3, (1, 0, 0)), (4, (-1, 0, 0))):
+        n = np.array(n, float)
+        reach_ = half * (0.9 if n[1] > 0.5 else 1.0)
+        turn = facing(slab(outline("circle", 0.088, steps=16), 0.012, 0.006, 0.004), (0, 0, 0), n)
+        x = np.cross((0, 1, 0), n); x = x / np.linalg.norm(x); y = np.cross(n, x)
+        for a, b in PIPS[number]:
+            on_head(m, placed(placed(turn, n * reach_ + x * a * 0.23 + y * b * 0.22), **at), INK, line=0, shade=1.0, shine=0.4)
+
+
+@recipe("neck_cards")
+def card_ruff(m):
+    """A whole hand of cards for a collar. Nobody will know which ones are missing."""
+    count = 13
+    for k in range(count):
+        a = 2 * np.pi * (k + 0.5) / count
+        d = np.array([np.sin(a), 0, np.cos(a)])
+        low = 1.0 - 0.34 * max(np.cos(a), 0) ** 3        # lower in front, so the chin stays free
+        n = d * 0.62 * low + [0, 0.80, 0]
+        c = d * np.array([0.440, 0, 0.415]) + [0, 1.185 - 0.028 * max(np.cos(a), 0) + 0.010 * (k % 2), 0]
+        turn = lambda piece, by=0.0: facing(piece, c + n * by, n)
+        m.add(turn(brick(0.100, 0.150, 0.011, 0.007)), IVORY, "neck", "chest", line=0.7, shade=(0.92, 1.05))
+        m.add(turn(slab(outline("star", 0.050, 5, 0.5) if k % 2 else outline("circle", 0.040, steps=14), 0.005, 0.002), 0.012), PLUM if k % 2 else NAVY, bone="chest", line=0, shade=1.0)
+    m.add(tube([(np.sin(a) * 0.335, 1.185, np.cos(a) * 0.315 - 0.01) for a in np.linspace(0, 2 * np.pi, 27)], [0.044, 0.044], 7), PLUM, bone="chest", line=0.5, shade=(0.88, 1.05))
+
+
+@recipe("back_hourglass")
+def hourglass(m):
+    """There is always a little time left in it."""
+    c = np.array([0, 0.86, -0.50])
+    add = lambda piece, *look, **more: m.add(placed(piece, c, (0, 0, -8)), *look, bone="chest", **more)
+    for y in (-0.275, 0.275):
+        add(placed(lathe([(0, -0.035), (0.190, -0.035), (0.205, -0.015), (0.205, 0.015), (0.190, 0.035), (0, 0.035)], 24, 45), (0, y, 0)), "c98a56", "back", shade=(0.86, 1.05), shine=0.35)
+    for k in range(3):
+        a = np.radians(60 + 120 * k)
+        x, z = np.sin(a) * 0.165, np.cos(a) * 0.165
+        add(tube([(x, -0.26, z), (x, 0.26, z)], [0.018, 0.018], 7), GOLD, line=0.6, shine=0.8)
+    add(lathe([(0, -0.245), (0.115, -0.240), (0.138, -0.170), (0.125, -0.090), (0.030, -0.012), (0.030, 0.012), (0.125, 0.090), (0.138, 0.170), (0.115, 0.240), (0, 0.245)], 22, 60), "cdeaf2", shade=(0.94, 1.06), shine=0.7, line=0.7)
+    # The sand is a little wider than the glass: the glass is only paint.
+    add(lathe([(0.118, -0.240), (0.141, -0.185), (0.1405, -0.150), (0.130, -0.140), (0, -0.140)], 22, 60), "e58fc4", line=0, shade=1.0)
+    add(lathe([(0.033, 0.010), (0.100, 0.066), (0.1285, 0.092), (0.139, 0.125), (0, 0.125)], 22, 60), "e58fc4", line=0, shade=1.0)
+    add(tube([(0, -0.02, 0), (0, 0.02, 0)], [0.036, 0.036], 10), GOLD, line=0.5, shine=0.8)
+
+
+@recipe("horns_pencil")
+def pencil(m):
+    """Behind the ear, for keeping score."""
+    at = dict(by=(-0.585, 1.665, -0.02), turn=(77, 0, 9))
+    add = lambda piece, *look, **more: m.add(placed(piece, **at), *look, **more)
+    add(lathe([(0, -0.30), (0.040, -0.30), (0.046, 0.26), (0.017, 0.355), (0, 0.355)], 6, 20), "ffc53d", "extra", shade=(0.86, 1.08), shine=0.35)
+    add(lathe([(0.047, 0.258), (0.019, 0.350), (0, 0.352)], 6, 20), "f0d0a0", line=0, shade=1.0)
+    add(lathe([(0.020, 0.342), (0.0, 0.400)], 6, 60), INK, line=0.4, shade=1.0)
+    add(lathe([(0.042, -0.355), (0.050, -0.35), (0.050, -0.285), (0.042, -0.28)], 14, 50), "b9c4dc", line=0.5, shine=0.9)
+    add(lathe([(0, -0.425), (0.036, -0.42), (0.043, -0.395), (0.043, -0.35), (0, -0.35)], 14, 50), "f28fb0", line=0.7, shade=(0.9, 1.06))
+
+
+@recipe("key_pawn")
+def key_pawn(m):
+    """Two pawns, foot to foot."""
+    side = [(0.0, 0.03), (0.150, 0.05), (0.155, 0.095), (0.110, 0.130), (0.062, 0.215), (0.056, 0.245), (0.100, 0.262), (0.096, 0.292), (0.0, 0.30)]
+    body = np.array(side + [(-x, y) for x, y in side[-2:0:-1]])
+    half = lambda s: (lambda p: np.maximum(polygon(body[:: 1 if s > 0 else -1] * [1, s], p[:, :2]), np.abs(p[:, 2]) - 0.050) - 0.012)
+    heads = [can((0, s * 0.365, 0), 0.088, 0.060, 0.03, (0, 0, 1)) for s in (-1, 1)]
+    f = join(half(1), half(-1), *heads, can((0, 0, 0), 0.115, 0.066, 0.03, (0, 0, 1)), k=0.016)
+    key(m, placed(cookie(f, 0.48, 0.029, 0.8), turn=(0, 0, 90)))

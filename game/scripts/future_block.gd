@@ -26,7 +26,7 @@ var _damage := 0.0
 var _loud := false
 var _age := 0.0
 var _fill := MeshInstance3D.new()
-var _hot := Toy.flat(Color(FoeMark.DANGER, 0.8))
+var _hot := FoeMark.filling(Color(FoeMark.DANGER, 0.8))
 var _frame := MeshInstance3D.new()
 var _body := MeshInstance3D.new()
 var _landed := false
@@ -46,7 +46,7 @@ static func prepare() -> void:
 func _ready() -> void:
 	prepare()
 	_frame.mesh = _made[_shape][0]
-	_frame.material_override = Toy.shared_flat(Color.WHITE)
+	_frame.material_override = FoeMark.paint()
 	_fill.mesh = _made[_shape][1]
 	_fill.material_override = _hot
 	_body.mesh = _made[_shape][2]

@@ -23,6 +23,7 @@ var skills := SkillMoves.new()   ## what a blow is, and the big moves
 var archers := ArcherRules.new()
 var twist: Node = null     ## the world's own trick, if it has one (data/worlds: scripts.twist)
 var level := 1             ## enemy and loot level
+var numbers := HitNumbers.new()  ## what jumps off whoever is hit
 var tally := Tally.new()   ## host: who did what, for goals and awards
 var over := false
 
@@ -53,6 +54,7 @@ func _ready() -> void:
 	finisher.world = self
 	add_child(finisher)
 	perks.world = self
+	add_child(numbers)
 	skills.world = self
 	archers.world = self
 	ults.archer.world = self
@@ -64,7 +66,7 @@ func _ready() -> void:
 		twist = load(realm.plan.world.scripts.twist).new()
 		twist.set("world", self)
 		add_child(twist)
-	Iris.open_on(self, Warmup.mission.bind(self), realm.plan.world.name)
+	GlobeIris.open_on(self, Warmup.mission.bind(self), realm.plan.world.name)
 	Net.players_changed.connect(_match_players)
 	Net.notice.connect(hud.toast)
 	Net.mission_over.connect(_on_mission_over)
@@ -111,7 +113,7 @@ func _match_players() -> void:
 		if player.is_local:
 			camera.target = player
 			camera.snap()
-			camera.swoop()
+			camera.far_out()
 		if Net.is_host():
 			sheets[id] = _new_sheet(player)
 			Net.comeback.restore(id, self)
@@ -145,7 +147,7 @@ func spawn_enemy(kind: String, pos: Vector3, opts := {}) -> Enemy:
 	return enemy
 
 func _party_health(enemy: Enemy, party: int) -> float:
-	return GameData.for_party("boss" if enemy.kind == realm.plan.world.boss else "health", party)
+	return GameData.for_party("boss" if enemy.kind == realm.plan.world.boss or enemy.data.has("duel") else "health", party)
 
 ## Someone came or left: enemies already fighting get tougher or weaker, but keep how hurt they are.
 func _fit_enemies(before: int, party: int) -> void:
@@ -181,9 +183,11 @@ func host_nearest_target(from: Vector3, among := host_targets()) -> Dictionary:
 
 ## Hurts one player. Dodging, bubbles and protection against this type count. `push` throws them away from `from`.
 func host_hurt_player(id: int, amount: float, from := Vector3.INF, push := 0.0, type := "phys") -> void:
+	if mission.scenes.on != "" or mission.films.holding():
+		return
 	if id < 0 and not over:
 		mission.hurt_helper(amount, from)
-	if not sheets.has(id) or over:
+	if not sheets.has(id) or over or mission.films.holding():
 		return
 	var s: Dictionary = sheets[id]
 	if s.state == Player.State.DODGE and not s.down and now() - s.get("rolled_at", -9.0) > 0.4:
@@ -323,7 +327,7 @@ func own_type(id: int) -> String:
 ## Damage from a player to an enemy, with critical hits and life on hit. `type` is "phys", "magic",
 ## or "" for whatever the owner's class deals.
 func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heavy := false, spark := false, echo := false, type := "") -> void:
-	if enemy.is_dead() or over:
+	if enemy.is_dead() or over or mission.films.holding():
 		return
 	var crit := false
 	if type == "":
@@ -443,7 +447,7 @@ func host_heal(id: int, amount: float, show := true, healer := 0) -> void:
 		Net.world_event.rpc("heal", [id, roundi(amount)])
 
 func host_fell(id: int) -> void:
-	if sheets.has(id) and not sheets[id].down and not over:
+	if sheets.has(id) and not sheets[id].down and not over and mission.scenes.on == "" and not mission.films.holding():
 		tally.add(id, "cliff")
 		_host_lose_hp(id, GameData.combat().fall_damage)
 
@@ -660,7 +664,8 @@ func _player_event(kind: String, player: Player, d: Array) -> void:
 		"last_stand":
 			Fx.pop_text(self, at, "Not yet!", Color("ffc53d"), 84)
 		"heal":
-			Fx.pop_text(self, at, "+%d" % d[1], Color("8be36a"), 64)
+			if HitNumbers.wanted(player.id):
+				Fx.pop_text(self, at, "+%d" % d[1], Color("8be36a"), 64)
 			Fx.sparkle(self, player.global_position, Color("8be36a"))
 		"soak":
 			Fx.star(self, at + Vector3.UP, 1.8, Color("9fe8e0"))
@@ -668,7 +673,8 @@ func _player_event(kind: String, player: Player, d: Array) -> void:
 		"hurt":
 			player.visual.flash(Color("ff5a4d"), 0.3)
 			player.visual.squash(0.9)
-			Fx.pop_text(self, at, "-%d" % d[1], Color("ff6b5e"), 76)
+			if HitNumbers.wanted(player.id):
+				Fx.pop_text(self, at, "-%d" % d[1], Color("ff6b5e"), 76)
 			Sound.play("hurt", player.global_position)
 			if player.is_local:
 				camera.shake(0.22)
@@ -686,12 +692,13 @@ func _show_hit(enemy_id: int, damage: int, attacker: int, heavy: bool, killed: b
 	var enemy: Enemy = enemies[enemy_id]
 	enemy.show_hit()
 	var at := bent(enemy.global_position)
-	Fx.pop_text(self, at, str(damage) + ("!" if crit else ""), Color("9aa3b8") if suits < 0.0 else Color("ff8a5c") if suits > 0.0 else Color("ffc53d") if heavy or crit else Color("fff6df"), 92 if heavy or crit else 60)
+	numbers.hit(enemy, at, damage, attacker, heavy or crit, crit, suits)
 	var loud := (heavy or crit) and not ults.is_calm(attacker)
 	Fx.star(self, at + Vector3.UP * 1.1, 3.2 if loud else 1.8 if not heavy else 1.2, Color("ff7a45") if loud else Color("ffc53d"))
 	Sound.play("crit" if crit else "hit_heavy" if heavy else "hit", enemy.global_position, 1.0 if attacker == Net.my_id() else 0.4)
 	if killed:
-		Fx.pop_text(self, at + Vector3.UP * 0.9, Fx.WORDS.pick_random(), Color("ff7eb0"), 84)
+		if HitNumbers.wanted(attacker):
+			Fx.pop_text(self, at + Vector3.UP * 0.9, Fx.WORDS.pick_random(), Color("ff7eb0"), 84)
 		Fx.dust(self, enemy.global_position, Color("fff0d2"), 18, 0.6)
 		Sound.play("foe_die", enemy.global_position)
 	if attacker == Net.my_id() and players.has(attacker):
@@ -722,6 +729,7 @@ func show_gems(many: int) -> void:
 func _on_mission_over(victory: bool) -> void:
 	_normal_pace()
 	over = true
+	mission.films.close()
 	Sound.music("")
 	Sound.play("victory" if victory else "defeat")
 	for player: Player in players.values():

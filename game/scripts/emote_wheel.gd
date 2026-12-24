@@ -23,6 +23,7 @@ var _grow := 0.0
 var _want := -1                # chosen while walking
 var _want_left := 0.0
 var _ready_at := 0             # ms
+var _down := false             # the key is held
 
 func _init(toys: Callable, can: Callable, still: Callable, lobby := false) -> void:
 	_toys = toys
@@ -42,7 +43,7 @@ func _exit_tree() -> void:
 
 ## Clicks belong to the wheel, not to your weapon.
 static func takes_clicks() -> bool:
-	_clicked = _clicked and Input.is_action_pressed("attack")
+	_clicked = _clicked and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	return _showing != null or _clicked
 
 func _on_emoted(id: int, which: int) -> void:
@@ -114,11 +115,13 @@ func _process(delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
+		_down = false
 		return
-	if event.is_action("emote") and not event.is_echo():
-		if _is_key(event):
-			_press(event.is_pressed())
-			get_viewport().set_input_as_handled()
+	if _is_key(event):
+		if not event.is_echo() and event.is_pressed() != _down:      # a trigger tells its way down in many small steps
+			_down = event.is_pressed()
+			_press(_down)
+		get_viewport().set_input_as_handled()
 		return
 	if not open:
 		return
@@ -143,10 +146,14 @@ func _tap(at: Vector2) -> void:
 	get_viewport().set_input_as_handled()
 
 ## In the workshop the shoulder buttons turn pages, so a stick is pressed instead; and names may contain a G.
+## In a mission it is whatever the player chose.
 func _is_key(event: InputEvent) -> bool:
-	if event is InputEventJoypadButton:
-		return event.button_index == (JOY_BUTTON_LEFT_STICK if _lobby else JOY_BUTTON_LEFT_SHOULDER)
-	return not get_viewport().gui_get_focus_owner() is LineEdit
+	if _lobby:
+		if event is InputEventJoypadButton:
+			return event.button_index == JOY_BUTTON_LEFT_STICK
+		return event is InputEventKey and event.physical_keycode == KEY_G and not get_viewport().gui_get_focus_owner() is LineEdit
+	return event is InputEventAction and event.is_action("emote") or KeyMap.all("emote", "pad" if event is InputEventJoypadButton or event is InputEventJoypadMotion else "desk").any(
+		func(code): return KeyMap.to_event(code).is_match(event, false))
 
 func _steers(event: InputEvent) -> bool:
 	for action in ["ui_left", "ui_right", "ui_up", "ui_down"]:

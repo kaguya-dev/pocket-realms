@@ -20,6 +20,7 @@ var _skeleton: Skeleton3D
 var _worn := {}                             # the parts, where they sit and the look, for LookSpace
 var _tall := 1.0
 var _bend := 1.0
+var _top := 2.4                             # see top()
 var _spinner: Node3D                        # the propeller of a cap
 var _cloth: Array[ShaderMaterial] = []      # materials that know about wind
 var _drag := Vector3.ZERO
@@ -91,6 +92,7 @@ func setup_hero(loadout: Dictionary, bend := 1.0) -> void:
 	_skeleton.add_child(toy)
 	toy.skin = LookBody.skin(look, _skeleton)
 	toy.skeleton = NodePath("..")
+	_top = _hat_top(toy, look)
 	life = LookLife.new(self, paint, look)
 	_skeleton.add_child(life)
 	_add_key(plan, look)
@@ -103,6 +105,14 @@ func setup_hero(loadout: Dictionary, bend := 1.0) -> void:
 	if plan.sparkles and bend > 0.0:
 		_body.add_child(Toy.twinkle())
 	hold(loadout.equip.get("weapon", {}), bend)
+
+## How far above its feet a standing toy ends, with hat, horns and all.
+func top() -> float: return _top
+
+## The mesh knows its own height; heads of another size grow from the neck.
+func _hat_top(toy: MeshInstance3D, look: Dictionary) -> float:
+	var neck := _skeleton.get_bone_global_rest(_skeleton.find_bone("head")).origin.y
+	return (neck + (toy.mesh.get_aabb().end.y - neck) * LookBody.head_size(look)) * _tall
 
 func _add_key(plan: LookPlan, look: Dictionary) -> void:
 	var brass := LookPlan.palette()
@@ -343,4 +353,4 @@ func flash(color := Color.WHITE, time := 0.16) -> void:
 	_flash_tween = create_tween()
 	_flash_tween.tween_method(func(a: float):
 		for m in _materials:
-			m.set_shader_parameter("flash", Color(color, a)), 0.9 * color.a, 0.0, time)
+			m.set_shader_parameter("flash", Color(color, a)), 0.9 * color.a * Settings.flash(), 0.0, time)

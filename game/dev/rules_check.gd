@@ -226,6 +226,11 @@ func _growing() -> void:
 	Profile.won("future", 0)
 	for w in ["forest", "haunted", "future"]: Profile.found_secret(w)
 	ok(Profile.is_unlocked("frozen") and Profile.is_unlocked("desert"), "all bosses open the frozen world, all secrets the desert")
+	ok(not Profile.is_unlocked("table"), "the game table is still locked")
+	Profile.won("frozen", 0)
+	ok(not Profile.is_unlocked("table"), "one of its two keys is not enough")
+	Profile.won("desert", 0)
+	ok(Profile.is_unlocked("table"), "the bosses of the frozen world and the desert open the game table")
 	Profile.flush()
 	Profile._load()
 	ok(Profile.is_unlocked("desert") and Profile.account.gems == a.gems and Profile.build().ult == "guard_parade" and Profile.talent("tempo") == 1 and Profile.data.specs["10"] == "bulwark", "all of it survives a restart")
@@ -268,7 +273,7 @@ func _types() -> void:
 	w._remove_enemy(foe.id)
 	for at in [1.0, 10.0, 25.0]:
 		var row: Array = GameData.WORLDS.map(func(id): return GameData.enemy_level(id, 0, at))
-		ok(range(1, 5).all(func(i): return row[i] > row[i - 1] or at > 13.0 and row[i] >= row[i - 1]), "every world is harder than the one before, at level %d: %s" % [at, row])
+		ok(range(1, row.size()).all(func(i): return row[i] > row[i - 1] or at > 13.0 and row[i] >= row[i - 1]), "every world is harder than the one before, at level %d: %s" % [at, row])
 	ok(GameData.enemy_level("forest", 0, 25.0) > 12 and GameData.enemy_level("forest", 0, 25.0) < 20, "an old world keeps up, a little slower")
 
 ## A save exactly as version 0.2.0 wrote it.
