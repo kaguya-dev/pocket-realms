@@ -38,7 +38,8 @@ var _told := false
 ## See Warmup: everything that only this world throws, deals or turns over.
 func warm(stage: Node3D) -> void:
 	var middle := stage.global_position
-	Warmup.stand_still(stage, [TableDie.new(6, 1.0, 2.0), TableFlip.new([middle], 1.0), TableHands.new(1.0, 1, 4.0)])
+	Warmup.stand_still(stage, [TableDie.new(6, 1.0, 2.0), TableFlip.new([middle], 1.0), TableHands.new(1.0, 1.0, 4.0), TablePaint.new(3.0, 1.0, 1.0, 1.0, 0.0), TableFlyer.new(3.0),
+		TableChain.new([middle, middle + Vector3.RIGHT], 1.0, 0.1)])
 	for part: Node3D in stage.find_children("*", "GeometryInstance3D", true, false):
 		if part.get_parent() is TableDie or part.get_parent() is TableFlip:
 			part.visible = true

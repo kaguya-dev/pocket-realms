@@ -343,7 +343,7 @@ func _raise_spade(seconds: float, split: bool) -> void:
 	_tell("strike", ["2H_Melee_Attack_Chop", seconds, 0.38, 0.49])
 	_cry("foe_windup")
 	var lanes := []
-	for turn: float in [-0.7, 0.0, 0.7] if split else [0.0]:
+	for turn: float in _slaps(split):
 		_mark("lane", global_position, yaw + turn, LONG, WIDE, seconds)
 		lanes.append([yaw + turn, seconds])
 	_tell("slap", lanes)
@@ -351,6 +351,9 @@ func _raise_spade(seconds: float, split: bool) -> void:
 		_show_state(State.ATTACK)
 		Net.world_event.rpc("boom", [global_position * Vector3(1, 0, 1) + Vector3(sin(yaw), 0, cos(yaw)) * 4.0, 2.4, "land"])
 		_hurt_lanes(lanes.map(func(lane): return [global_position, lane[0], LONG]), WIDE, damage, 10.0))
+
+## Which ways one blow goes, beside straight at you.
+func _slaps(split: bool) -> Array: return [-0.7, 0.0, 0.7] if split else [0.0]
 
 ## Adds a step to the plan that is running.
 func _also(later: float, what: Callable) -> void:
