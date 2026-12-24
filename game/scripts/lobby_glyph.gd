@@ -108,6 +108,10 @@ static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void
 			dot.call(12, 12, 2.0)
 			if what == "eye_off":
 				line.call([[4, 20], [20, 4]], 3.2)
+		"camera":
+			shape.call([[2, 7.5], [7.5, 7.5], [9, 4], [15, 4], [16.5, 7.5], [22, 7.5], [22, 20], [2, 20]])
+			dot.call(12, 13.3, 5.0, UiKit.SAND if tint.v < 0.5 else UiKit.INK)
+			dot.call(12, 13.3, 2.8)
 		"turn":
 			on.draw_arc(at.call(12, 12), 8.0 * unit, -0.3, PI * 1.35, 28, tint, 3.8 * unit, true)
 			shape.call([[2, 9], [8, 1.5], [12, 9.5]])

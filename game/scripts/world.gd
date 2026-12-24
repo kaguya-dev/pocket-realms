@@ -56,7 +56,7 @@ func _ready() -> void:
 		twist = load(realm.plan.world.scripts.twist).new()
 		twist.set("world", self)
 		add_child(twist)
-	Iris.open_on(self, Warmup.mission.bind(self), realm.plan.world.name)
+	GlobeIris.open_on(self, Warmup.mission.bind(self), realm.plan.world.name)
 	Net.players_changed.connect(_match_players)
 	Net.notice.connect(hud.toast)
 	Net.mission_over.connect(_on_mission_over)
@@ -103,7 +103,7 @@ func _match_players() -> void:
 		if player.is_local:
 			camera.target = player
 			camera.snap()
-			camera.swoop()
+			camera.far_out()
 		if Net.is_host():
 			sheets[id] = _new_sheet(player)
 			Net.comeback.restore(id, self)
@@ -681,6 +681,7 @@ func show_gems(many: int) -> void:
 func _on_mission_over(victory: bool) -> void:
 	_normal_pace()
 	over = true
+	mission.films.close()
 	Sound.music("")
 	Sound.play("victory" if victory else "defeat")
 	for player: Player in players.values():

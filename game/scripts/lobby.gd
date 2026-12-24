@@ -37,6 +37,7 @@ var _heard := false            # a guest knows what the host picked
 var _shelf: LobbyShelf
 var _switch: Button            # "Change toy", under your own plate
 var _emote: Button             # and the emotes beside it
+var _photo: Button             # and the photo mode
 var _wheel: EmoteWheel
 var _made_for := []            # language and size the screen was made for
 var _footer := MarginContainer.new()
@@ -120,6 +121,14 @@ func change_character() -> void:
 		_changed()
 		_focus_page.call_deferred())
 	add_child(_shelf)
+
+func take_photo() -> void:
+	_layer.visible = false
+	var photo := PhotoMode.in_lobby(stage)
+	photo.closed.connect(func():
+		_layer.visible = true
+		_focus_page.call_deferred())
+	add_child(photo)
 
 func start() -> void:
 	Profile.data.difficulty = difficulty
@@ -490,6 +499,9 @@ func _build_plates() -> void:
 	picture.draw.connect(func(): EmoteArt.face(picture, "wave", picture.size / 2.0 - Vector2(0, 2), picture.size.y * 0.36))
 	_emote.pressed.connect(func(): _wheel.show_wheel(_emote.position + _emote.size / 2.0))
 	_main.add_child(_emote)
+	_photo = LobbyKit.sign_button("camera", UiKit.CREAM, 48.0, "Photo mode")
+	_photo.pressed.connect(take_photo)
+	_main.add_child(_photo)
 	_refresh_plates()
 
 func _refresh_plates() -> void:
@@ -544,6 +556,7 @@ func _place_plates() -> void:
 		for p in _plates:
 			p.plate.visible = false
 		_switch.visible = false
+		_photo.visible = false
 		return
 	var floor: float = _root.size.y - (12.0 if LobbyKit.touch() else 48.0)      # the keys stand below
 	for slot in _plates.size():
@@ -562,6 +575,8 @@ func _place_plates() -> void:
 
 			_emote.visible = _switch.visible
 			_emote.position = _switch.position + Vector2(_switch.size.x + 6, 0)
+			_photo.visible = page == "play"
+			_photo.position = _emote.position + Vector2(_emote.size.x + 6, 0)
 
 func _toy_of(id: int) -> CharacterVisual:
 	return stage.toy(int(Net.players[id].slot)) if Net.players.has(id) else null

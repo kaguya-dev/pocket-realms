@@ -26,7 +26,7 @@ var plan: LevelPlan
 var state := {"text": "", "say": [], "goal": null, "boss": -1, "stage": 0, "stages": LevelPlan.FIGHTS + 1, "next": 1, "at": 0, "fight": -1,
 	"waiting": null, "fallen": false, "visited": [0], "guarded": false,
 	"wave": 0, "waves": 0, "closed": [], "opened": [], "locked": [], "broken": [], "rested": false,
-	"goals": [], "spots": [], "awards": {}, "film": {}}
+	"goals": [], "spots": [], "awards": {}, "star": -1, "film": {}}
 
 var goals := Goals.new()
 var spots := CoinSpots.new()
@@ -651,6 +651,8 @@ func host_closing() -> void:
 	var awards := Awards.hand_out(world.tally, world.sheets.keys())
 	for id in awards:
 		state.awards[int(Net.players[id].slot)] = awards[id]
+	var star := Awards.star(world.tally, world.sheets.keys())
+	state.star = int(Net.players[star].slot) if Net.players.has(star) else -1
 	_send()
 
 # --- The found helper ------------------------------------------------------------------------------------
