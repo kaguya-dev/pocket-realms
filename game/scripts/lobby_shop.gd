@@ -598,7 +598,7 @@ class Rays extends Control:
 		for i in 12:
 			var a := TAU * i / 12.0 + _time * 0.35
 			var tip := Color(_color, 0.0)
-			draw_polygon(PackedVector2Array([c, c + Vector2.from_angle(a - 0.15) * 165, c + Vector2.from_angle(a + 0.15) * 165]), PackedColorArray([_color, tip, tip]))
+			draw_polygon(PackedVector2Array([c, c + Vector2.from_angle(a - 0.15) * 132, c + Vector2.from_angle(a + 0.15) * 132]), PackedColorArray([_color, tip, tip]))
 
 ## A price somebody crossed out.
 class Struck extends Control:

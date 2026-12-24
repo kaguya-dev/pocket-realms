@@ -198,13 +198,13 @@ func _lay_out() -> void:
 	if _busy:
 		return
 	var s := _anvil.size
-	var side := clampf(minf(s.y - 30.0, s.x * 0.27), 80.0, 150.0)
+	var side := clampf(minf(s.y - 30.0, s.x * 0.235), 72.0, 150.0)
 	var y := (s.y - side) / 2.0
 	for i in 2:
 		_plates[i].size = Vector2.ONE * side
-		_plates[i].position = Vector2(s.x * (0.17 + 0.29 * i) - side / 2.0, y)
+		_plates[i].position = Vector2(s.x * (0.14 + 0.32 * i) - side / 2.0, y)
 	_out.size = Vector2.ONE * side * 1.15
-	_out.position = Vector2(s.x * 0.82 - side * 0.575, y - side * 0.075)
+	_out.position = Vector2(s.x * 0.835 - side * 0.575, y - side * 0.075)
 	_anvil.queue_redraw()
 
 ## The two slide together under the hammer, three knocks, and out comes the new one.
@@ -305,16 +305,16 @@ class Anvil extends Control:
 		var s := size
 		var ink := UiKit.INK
 		if rays.a > 0.0:
-			var c := Vector2(s.x * 0.82, s.y / 2.0)
+			var c := Vector2(s.x * 0.835, s.y / 2.0)
 			for i in 12:
 				var a := TAU * i / 12.0 + _time * 0.35
 				draw_polygon(PackedVector2Array([c, c + Vector2.from_angle(a - 0.14) * s.y * 0.72, c + Vector2.from_angle(a + 0.14) * s.y * 0.72]), PackedColorArray([rays, Color(rays, 0), Color(rays, 0)]))
-		for sign in [["plus", 0.315, 26.0], ["right", 0.62, 34.0]]:
+		for sign in [["plus", 0.30, 22.0], ["right", 0.635, 28.0]]:
 			var box := Rect2(Vector2(s.x * sign[1], s.y / 2.0) - Vector2.ONE * sign[2] / 2.0, Vector2.ONE * sign[2])
 			LobbyGlyph.paint(self, sign[0], box.grow(5), ink)
 			LobbyGlyph.paint(self, sign[0], box, UiKit.CREAM)
 		if knock > 0.0 or flash > 0.0:
-			var at := Vector2(s.x * 0.315, s.y / 2.0)
+			var at := Vector2(s.x * 0.30, s.y / 2.0)
 			draw_circle(at, s.y * (0.3 + 0.45 * flash), Color(1, 0.95, 0.7, 0.5 * maxf(flash, knock * 0.5)), true, -1, true)
 			draw_set_transform(at + Vector2(74, -s.y * 0.44 + knock * s.y * 0.12), -0.9 + knock * 1.0, Vector2.ONE)
 			LobbyGlyph.paint(self, "hammer", Rect2(-52, -52, 104, 104), ink)

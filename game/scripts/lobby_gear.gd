@@ -81,6 +81,8 @@ func show_corner(id: String) -> void:
 	if id != "bag":
 		lobby.stage.try_on({})
 	refresh()
+	if lobby.page == "gear":
+		lobby._fill_footer()
 	if lobby._popup == null and is_visible_in_tree():
 		var first := first_focus()
 		if first:
@@ -222,7 +224,7 @@ func _try_picked() -> void:
 	lobby.stage.try_on({} if _wears(item) else item)
 	lobby._refresh_plates()
 
-func prompts() -> Array: return [["keep", "Keep"], ["tidy", "Tidy up"]]
+func prompts() -> Array: return [["keep", "Keep"], ["tidy", "Tidy up"]] if corner == "bag" else []
 
 func shortcut(what: String) -> bool:
 	if corner != "bag":
