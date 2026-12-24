@@ -19,6 +19,7 @@ var _window := ScrollContainer.new()
 var _line: Label              # beside the tabs: points left, or what comes next
 var _reset: Button
 var _ult: Button
+var _golden: Button
 
 func build_page() -> void:
 	_frame = tray.get_parent()
@@ -82,7 +83,7 @@ func _tab_row() -> Control:
 	var row := LobbyKit.row(10)
 	_tabs = LobbyKit.Chips.new(TABS, "perks", 19)
 	for id in _tabs.buttons:
-		_tabs.buttons[id].custom_minimum_size.x = 104
+		_tabs.buttons[id].custom_minimum_size.x = 96
 		_badges[id] = LobbyKit.badge(_tabs.buttons[id])
 		_badges[id].position += Vector2(6, -4)
 	_tabs.picked.connect(show_tab)
@@ -95,11 +96,17 @@ func _tab_row() -> Control:
 	_reset.pressed.connect(_ask_reset)
 	row.add_child(_reset)
 	_ult = LobbyKit.button("", UiKit.GOLD, 18)
-	_ult.custom_minimum_size = Vector2(250, LobbyKit.tap())
+	_ult.custom_minimum_size = Vector2(150, LobbyKit.tap())
 	_ult.tooltip_text = "Choose your ultimate"
 	LobbyKit.grow(_ult)
 	_ult.pressed.connect(pick_ultimate)
 	row.add_child(_ult)
+	_golden = LobbyKit.button("", UiKit.SAND, 18)
+	_golden.custom_minimum_size = Vector2(80, LobbyKit.tap())
+	_golden.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_golden.tooltip_text = "Golden Toy"
+	_golden.pressed.connect(func(): lobby.popup(LobbyMastery.new()))
+	row.add_child(_golden)
 	return row
 
 func show_tab(id: String) -> void:
@@ -113,7 +120,7 @@ func show_tab(id: String) -> void:
 	totals.visible = id == "sum"
 	_reset.visible = id == "perks"
 	_ult.visible = id == "gadgets"
-	_line.visible = id in ["perks", "paths"]
+	_line.visible = id != "gadgets"
 	# On the Totals page the tray shrinks to the cards and tabs, and the toy stands in the open space below.
 	_frame.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if id == "sum" else Control.PRESET_FULL_RECT)
 	refresh()
@@ -189,7 +196,24 @@ func refresh() -> void:
 		"gadgets":
 			gadgets.refresh()
 			_refresh_ult()
-		"sum": totals.refresh()
+		"sum":
+			totals.refresh()
+			_line.text = ""
+	_refresh_golden()
+
+## A crown, and how many of the feats are done.
+func _refresh_golden() -> void:
+	for child in _golden.get_children():
+		_golden.remove_child(child)
+		child.queue_free()
+	var done := LobbyMastery.done_count()
+	var all := Mastery.list(Profile.data["class"]).size()
+	var line := LobbyKit.row(5)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_child(LobbyGlyph.new("crown", 22, Color("b87a00")))
+	line.add_child(LobbyKit.centered(LobbyKit.title("%d/%d" % [done, all], 18)))
+	LobbyKit.fill(_golden, line, Vector4(6, 2, 6, 8))
+	LobbyKit.recolor(_golden, UiKit.GOLD if done == all else UiKit.SAND)
 
 func _refresh_ult() -> void:
 	for child in _ult.get_children():

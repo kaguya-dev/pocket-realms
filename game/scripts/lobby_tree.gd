@@ -472,7 +472,7 @@ class Card extends PanelContainer:
 		var info: Dictionary = GameData.ultimate(id) if ult else Stats.perks(cls)[id]
 		_name.text = info.name
 		_text.text = info.text
-		_text.add_theme_font_size_override("font_size", UiKit.SMALL if _short or LobbyKit.t(info.text).length() > 90 else UiKit.BODY)
+		_text.add_theme_font_size_override("font_size", UiKit.SMALL if _short or LobbyKit.large() or LobbyKit.t(info.text).length() > 90 else UiKit.BODY)
 		var have := Profile.talent(id)
 		var why := "full" if id == cls else Profile.why_not(id)
 		var used: bool = ult and Profile.build().ult == id

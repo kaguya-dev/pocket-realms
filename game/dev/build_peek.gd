@@ -72,6 +72,10 @@ func _more(lobby: Node, tab: String, name: String) -> void:
 		"gadgets": page.pick_ultimate()
 		"sum":
 			page.totals._tell("hit")
+			await _wait(0.8)
+			await _shot("sum_note_" + name)
+			Profile.data.feats = {"wall": 2300.0, "worlds": ["forest"], "saver": 4.0}
+			lobby.popup(LobbyMastery.new())
 	await _wait(0.8)
 	await _shot("%s_popup_%s" % [tab, name])
 	if lobby._popup:

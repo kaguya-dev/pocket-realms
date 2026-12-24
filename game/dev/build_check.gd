@@ -123,6 +123,20 @@ func _presses() -> void:
 				ok(false, "%s says where it comes from" % stat)
 	ok(true, "every number says where it comes from")
 	page.show_tab("perks")
+	page._golden.pressed.emit()
+	await wait(0.2)
+	ok(lobby._popup is LobbyMastery and lobby._popup.body.get_child_count() == 7 and lobby._popup.bar.get_child_count() == 1, "the way to a Golden Toy has six feats")
+	lobby._popup.close()
+	for feat in Mastery.list("guard"):
+		d.feats[feat.id] = float(feat.goal)
+	d.feats.worlds = GameData.WORLDS.duplicate()
+	d.level = 20
+	Profile.changed.emit()
+	page._golden.pressed.emit()
+	await wait(0.2)
+	lobby._popup.bar.get_child(-1).pressed.emit()
+	await wait(0.2)
+	ok(Mastery.is_golden(d) and not d.gold_toy and not Profile.loadout().golden, "a golden one can go back to its own colours")
 
 ## Nothing falls off, nothing is too small, and only short screens scroll.
 func _fits(size: String) -> void:

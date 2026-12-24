@@ -4,7 +4,7 @@ extends Node3D
 
 const BEAM := 74.0             ## how tall the wooden beam with the tags is
 ## width and felt colour of each page
-const PAGES := {"play": [400.0, "3b7f6e"], "gear": [844.0, "3f6f9e"], "build": [844.0, "6d4f9a"], "look": [540.0, "b04f78"], "shop": [844.0, "2f7d5b"]}
+const PAGES := {"play": [400.0, "3b7f6e"], "gear": [844.0, "3f6f9e"], "build": [844.0, "6d4f9a"], "look": [572.0, "b04f78"], "shop": [844.0, "2f7d5b"]}
 const TABS := [["play", "Play", "play", "ff6b52"], ["gear", "Gear", "shield", "3f8fe0"], ["build", "Build", "cog", "9a63d8"],
 	["look", "Look", "hat", "f0709f"], ["shop", "Shop", "bag", "2f9e6a"]]
 
