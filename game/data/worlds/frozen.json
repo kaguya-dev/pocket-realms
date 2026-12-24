@@ -338,7 +338,7 @@
 			"weak": "magic"
 		},
 		"i_maestro": {
-			"name": "Maestro Tusk",
+			"name": "Maestro Tusk", "text": "Please clap. He insists.",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 2200,
 			"damage": 28,

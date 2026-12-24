@@ -55,7 +55,9 @@ func _shoot(id: String) -> void:
 	view.msaa_3d = Viewport.MSAA_4X
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var kind: Dictionary = GameData.items()[id]
-	if kind.has("offhand"):
+	if kind.moves == "bow":
+		_place_bow(view, id)
+	elif kind.has("offhand"):
 		_place(view, kind.model, id, 0.62, Vector3(0, 0, 0.5), 0.86)
 		_place(view, kind.offhand, id, -0.62, Vector3(0, 0, -0.5), 0.86)
 	else:
@@ -98,6 +100,18 @@ func _ink(picture: Texture2D) -> SubViewport:
 	view.add_child(rect)
 	add_child(view)
 	return view
+
+## Bows are sculpted, so there is no file to take a picture of.
+func _place_bow(view: SubViewport, id: String) -> void:
+	var item := {"id": id, "rarity": 0}
+	var plan := LookPlan.weapon(item)
+	var bow := MeshInstance3D.new()
+	bow.mesh = LookParts.mesh(plan.left, {}, false)
+	bow.material_override = Toy.look(plan.dyes, 0.0, 0.0)
+	view.add_child(bow)
+	bow.add_child(ArcherBow.new(item, null, 0.0))
+	# Limbs from the lower left to the upper right, the band on the lower right.
+	bow.transform = Transform3D(Basis(Vector3.BACK, -PI / 4.0) * Basis(Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, -1, 0)).rotated(Vector3.UP, 0.0), Vector3(-0.12, 0.08, 0)).scaled_local(Vector3.ONE * 1.12)
 
 ## Fits a model into the frame, so short and long things end up about as big.
 func _place(view: SubViewport, model: String, id: String, turn: float, at: Vector3, fit: float) -> void:

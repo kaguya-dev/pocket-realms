@@ -29,7 +29,7 @@ func _ready() -> void:
 	_pit.visible = false
 	var floor_ := MeshInstance3D.new()
 	floor_.mesh = _hole()
-	floor_.material_override = Toy.shared_flat(Color.WHITE)
+	floor_.material_override = FoeMark.paint()
 	floor_.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	floor_.position.y = 0.06
 	_pit.add_child(floor_)

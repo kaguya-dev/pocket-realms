@@ -328,6 +328,7 @@ func _combat() -> void:
 	var here := me.global_position
 	for moves in GameData.combat().moves:
 		me.moves = GameData.combat().moves[moves]
+		me.weapon = moves
 		var foe := _dummy(Vector3(0, 0, 1.8))
 		await wait(0.1)
 		s.next_attack = 0.0

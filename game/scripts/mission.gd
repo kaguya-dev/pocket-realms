@@ -21,18 +21,22 @@ var plan: LevelPlan
 ## text, goal, boss, stage, stages and waiting are for the HUD; every PC writes `text` in its own
 ## language from `say`, [format, values...]. `next` = room the party has to beat or reach,
 ## `at` = island to appear on, `fight` = island being fought on or -1, `visited` = islands someone
-## has set foot on, `closed` = gates, `opened`/`locked` = chests, `broken` = crates. `goals`, `spots`,
-## `awards` and `eggs` belong to Goals, CoinSpots, Awards and Eggs.
+## has set foot on, `closed` = gates, `opened`/`locked` = chests, `broken` = crates. `goals`, `spots` and
+## `awards` belong to Goals, CoinSpots and Awards, `film` to BossFilms, `eggs` to Eggs.
 var state := {"text": "", "say": [], "goal": null, "boss": -1, "stage": 0, "stages": LevelPlan.FIGHTS + 1, "next": 1, "at": 0, "fight": -1,
 	"waiting": null, "fallen": false, "visited": [0], "guarded": false,
 	"wave": 0, "waves": 0, "closed": [], "opened": [], "locked": [], "broken": [], "rested": false,
-	"goals": [], "spots": [], "awards": {}, "weather": "", "eggs": {"done": [], "awake": [], "at": {}, "steps": {}}}
+	"goals": [], "spots": [], "awards": {}, "weather": "", "rival": Rival.blank(), "star": -1, "film": {},
+	"eggs": {"done": [], "awake": [], "at": {}, "steps": {}}}
 
 var goals := Goals.new()
 var spots := CoinSpots.new()
 var surprises := Surprises.new()
 var hands := BossHands.new()
 var weather := Weather.new()
+var scenes := StoryScenes.new()
+var rival := Rival.new()
+var films := BossFilms.new()
 var eggs := Eggs.new()
 var helper: HelperBot          ## the found one, once it was wound up
 
@@ -63,7 +67,10 @@ var _last_acts := {}          ## player id -> when they last swung or used a gad
 func setup(the_world: Node) -> void:
 	world = the_world
 	plan = world.realm.plan
-	for part: Node in [goals, spots, surprises, hands, weather, eggs]:
+	films.finish = func():      # the defeat makes way for the story, and that for the results
+		_send()
+		_in(0.4, func(): scenes.after(world.host_finish.bind(true)))
+	for part: Node in [goals, spots, surprises, hands, weather, scenes, rival, films, eggs]:
 		part.set("mission", self)
 		part.set("world", world)
 		add_child(part)
@@ -135,6 +142,7 @@ func host_start() -> void:
 	goals.host_pick()
 	surprises.host_pick()
 	weather.host_pick()
+	rival.host_pick()
 	spots.host_place()
 	_show_state(true)
 
@@ -142,6 +150,7 @@ func host_enemy_died(enemy: Enemy) -> void:
 	_foes.erase(enemy.id)
 	_guards.erase(enemy.id)
 	surprises.host_enemy_died(enemy)
+	rival.host_enemy_died(enemy)
 	eggs.host_enemy_died(enemy)
 	if enemy.id == state.boss:
 		_win()
@@ -153,6 +162,7 @@ func apply_state(new_state: Dictionary) -> void:
 	_write_text()
 	_note_secret()
 	_show_state(first and not Net.is_host())
+	scenes.greet()
 	# Someone who joins midway was placed at the start before this message arrived.
 	if first and not Net.is_host() and state.at > 0 and world.local_player():
 		_move_player(world.local_player(), spawn_point(Net.players[Net.my_id()].slot))
@@ -179,8 +189,10 @@ func on_event(kind: String, data: Array) -> void:
 			if is_instance_valid(helper):
 				helper.on_show(data[0], data[1])
 		"mission_foe_special": _greet_special(data[0], data[1])
-		"mission_words": world.hud.show_last_words(tr(plan.world.last_words[data[0]]), tr(GameData.enemies()[plan.world.boss].name))
+		"mission_words": if not films.is_playing(): world.hud.show_last_words(tr(plan.world.last_words[data[0]]), tr(GameData.enemies()[plan.world.boss].name))
 		"mission_piggy", "mission_rain", "mission_present", "mission_gems": surprises.on_event(kind, data)
+		"mission_rival": rival.on_event(data)
+		"mission_scene": scenes.on_event(data)
 		"mission_egg": eggs.on_event(data)
 		"mission_guards": world.hud.toast(tr("The treasure is guarded!"))
 		"mission_pull":
@@ -224,7 +236,7 @@ func map() -> Dictionary:
 	var chests := []
 	for i in plan.chests.size():
 		if plan.chests[i].island in state.visited:
-			chests.append({"pos": plan.chests[i].pos, "opened": i in state.opened})
+			chests.append({"pos": plan.chests[i].pos, "opened": i in state.opened or rival.has_taken(i)})
 	for spot in state.spots:
 		if spot.kind == "chest" and spot.island in state.visited:
 			chests.append({"pos": spot.pos, "opened": spot.done})
@@ -259,12 +271,14 @@ func _show_state(instant: bool) -> void:
 		if is_instance_valid(_crates[i]):
 			_crates[i].smash(instant)
 	spots.show_state(instant)
+	rival.show_state(instant)
+	films.show_state()
 	if instant:
 		eggs.show_state.call_deferred()      # they are placed once the mission stands
 	if state.boss != -1 and not _boss_music:
 		_boss_music = true
 		Sound.music(plan.world.boss_music)
-		if GameData.variants().has(plan.world.boss):
+		if GameData.variants().has(plan.world.boss) and not films.is_playing():
 			world.hud.toast(GameData.variants()[plan.world.boss].text)
 
 func _celebrate(island: int) -> void:
@@ -299,13 +313,14 @@ func _move_player(player: Player, pos: Vector3) -> void:
 # --- Host: the flow --------------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
-	if not _running or world.over or not Net.is_host():
+	if not _running or world.over or not Net.is_host() or scenes.on != "":
 		return
 	for i in range(_later.size() - 1, -1, -1):
 		_later[i][0] -= delta
 		if _later[i][0] <= 0.0:
 			var act: Callable = _later.pop_at(i)[1]
 			act.call()
+	films.host_tick(delta)
 	_watch_swings()
 	_release_foes(delta)
 	_tick += delta
@@ -443,6 +458,7 @@ func _arrive(island: int) -> void:
 			state.waves = plan.islands[island].waves.size()
 			goals.host_fight_began()
 			state.goal = null
+			rival.host_stop()
 			_shut_room()
 			_next_wave(1.2)
 		"rest":
@@ -465,11 +481,12 @@ func _arrive(island: int) -> void:
 			goals.host_boss_began()
 			surprises.host_stop()
 			weather.host_stop()
+			rival.host_stop()
 			state.fight = island
 			state.goal = null
 			_say("Here it comes!")
 			_shut_room()
-			_in(2.0, _call_boss)
+			_in(0.6, func(): scenes.before(films.host_entrance))
 	_send()
 
 func _shut_room() -> void:
@@ -592,7 +609,7 @@ func _run_waves() -> void:
 		if _foes.size() <= 2:
 			_next_wave(1.2 if _foes.is_empty() else 0.6)
 			_send()
-	elif _foes.is_empty():
+	elif _foes.is_empty() and not rival.host_wants_duel(state.fight):
 		_clear_island()
 
 func _clear_island() -> void:
@@ -608,6 +625,7 @@ func _clear_island() -> void:
 	goals.host_island_cleared()
 	surprises.host_island_cleared(done)
 	weather.host_island_cleared(done)
+	rival.host_island_cleared(done)
 	_send()
 
 ## Enemies that vanished without telling us must not hold up a fight.
@@ -651,7 +669,7 @@ func _call_boss() -> void:
 func _win() -> void:
 	state.stage = state.stages
 	_say("You did it!")
-	_send()
+	films.host_defeat(films.host_mood(world.sheets.keys().reduce(func(sum, id): return sum + world.tally.of(id, "downs"), 0.0)))
 	# Everyone gets to see the ending: friends stand up, leftover foes fall over.
 	for id in world.sheets:
 		if world.sheets[id].down:
@@ -664,13 +682,14 @@ func _win() -> void:
 	var lines: Array = plan.world.get("last_words", [])
 	if lines:
 		_in(1.8, func(): Net.world_event.rpc("mission_words", [int(Net.mission.seed) % lines.size()]))
-	_in(7.0 if lines else 6.0, func(): world.host_finish(true))      # let him finish falling apart
 
 ## Everybody gets a title for the results.
 func host_closing() -> void:
 	var awards := Awards.hand_out(world.tally, world.sheets.keys())
 	for id in awards:
 		state.awards[int(Net.players[id].slot)] = awards[id]
+	var star := Awards.star(world.tally, world.sheets.keys())
+	state.star = int(Net.players[star].slot) if Net.players.has(star) else -1
 	_send()
 
 # --- The found helper ------------------------------------------------------------------------------------
@@ -726,6 +745,7 @@ func show_helper(row: PackedFloat32Array) -> void:
 # --- Host: the spring that skips an island -------------------------------------------------------------------
 
 func host_skip_room() -> void:
+	rival.host_moved_on()
 	var skipped: int = state.next
 	_open_room(skipped)
 	state.next += 1
@@ -741,7 +761,7 @@ func host_skip_room() -> void:
 
 func _touch_chests() -> void:
 	for i in _chests.size():
-		if i in state.opened or i in state.locked:
+		if i in state.opened or i in state.locked or rival.has_taken(i):
 			continue
 		var info: Dictionary = plan.chests[i]
 		if not world.host_targets().any(func(t): return t.pos.distance_to(info.pos) < (2.5 if info.grand else 2.0)):
@@ -782,6 +802,7 @@ func _watch_swings() -> void:
 			_smash_near(shot.global_position, 0.9, int(shot._opts.get("owner", 0)))
 
 func _smash_near(pos: Vector3, reach: float, id := 0) -> void:
+	rival.host_struck(pos, reach)
 	eggs.host_hit(pos, reach, id)
 	for i in _crates.size():
 		if i in state.broken or ((plan.crates[i].pos - pos) * Vector3(1, 0, 1)).length() > reach:

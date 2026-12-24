@@ -4,7 +4,7 @@ extends Node
 ##   LIMIT=60 tools/peek res://dev/build_peek.tscn -- --autopilot=none --port=43020 --dir=/abs/dir
 ## Options: --only=perks,paths,gadgets,sum,look,classes,more,parts  --class=guard,maker  --level=1,12,30  --locale=pt_BR  --large
 
-const HATS := {"guard": "tin_helmet", "brawler": "bear_hood", "tinker": "star_hat", "puppet": "sun_hat", "maker": "chef_hat"}
+const HATS := {"guard": "tin_helmet", "brawler": "bear_hood", "tinker": "star_hat", "puppet": "sun_hat", "maker": "chef_hat", "archer": "explorer_hat"}
 
 var _dir := "/tmp"
 var _only: PackedStringArray
@@ -150,5 +150,7 @@ func _wait(seconds: float) -> void: await get_tree().create_timer(seconds).timeo
 
 func _shot(file: String) -> void:
 	MenuAudit.report(get_tree().root, file)
+	if DisplayServer.get_name() == "headless":
+		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_dir.path_join(file + ".png"))

@@ -88,7 +88,10 @@ func _covered() -> String:
 	for scene in [Net.world, get_tree().current_scene]:
 		if scene:
 			for layer in scene.get_children():
-				if layer is CanvasLayer and layer.layer == 50:
+				if layer is GlobeIris:
+					if layer._opening <= 0.0:
+						return "(loading) "
+				elif layer is CanvasLayer and layer.layer == 50:
 					var open: Variant = layer.get_child(0).material.get_shader_parameter("open")
 					if not open is float or open <= 0.01:
 						return "(loading) "
@@ -154,7 +157,7 @@ func _mission() -> void:
 	_doing = "game: results"
 	while not Net.world.over:
 		await get_tree().process_frame
-	await _wait(3.0)
+	await _wait(9.0)
 	_doing = "back to the lobby"
 	_guard = false
 	Net.return_to_lobby()

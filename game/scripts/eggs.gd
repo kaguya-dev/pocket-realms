@@ -128,7 +128,7 @@ func near(at: Vector3, reach := NEAR) -> bool:
 	var me: Player = world.local_player()
 	return me != null and ((me.global_position - at) * Vector3(1, 0, 1)).length() < reach
 
-func quiet() -> bool: return mission.state.fight == -1 and not world.over
+func quiet() -> bool: return mission.state.fight == -1 and not world.over and mission.scenes.on == "" and not mission.films.holding()
 
 ## The easy ones only want to be passed. And who comes late may still look at what others found.
 func _look_around() -> void:

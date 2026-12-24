@@ -3,7 +3,7 @@ extends LobbyPopup
 ## The collector's book: every enemy, boss and thing you have met, by world. The one you choose turns on
 ## its stand, with how often you met it and what we know about it, which isn't always useful.
 
-const OTHERS := ["piggy", "mimic"]
+const OTHERS := ["piggy", "mimic", "snatchet"]
 
 var _tabs: LobbyKit.Chips
 var _list := GridContainer.new()
@@ -30,6 +30,10 @@ static func on_page(page: String) -> Array:
 		if not kind in out and kind != world.boss:
 			out.append(kind)
 	return out + GameData.bosses(page)
+
+## Called for everybody who shows up (0) or falls (1). Nothing is saved here: that happens after the mission anyway.
+static func note(kind: String, times: int) -> void:
+	Profile.met("snatchet" if kind == "snatchet_duel" else kind, times)
 
 static func knows(id: String) -> bool: return Profile.account.met.has(id)
 

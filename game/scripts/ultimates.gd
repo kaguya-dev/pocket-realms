@@ -16,6 +16,7 @@ const CALM := {"guard": 0.4, "guard_parade": 2.4, "guard_magnet": 1.4, "brawler"
 	"tinker_train": 2.2, "tinker_coil": 9.3, "puppet_curtain": 1.8, "puppet_strings": 0.5}
 
 var world: Node
+var archer := ArcherUlts.new()
 var _forts: Array = []       ## host: [{pos, until}]
 var _calm := {}              ## everyone: player id -> until when their hits leave only small stars
 
@@ -50,6 +51,7 @@ func host_use(id: int, pos: Vector3, aim: Vector3) -> void:
 		"maker": _concert(id)
 		"maker_march": _march(id)
 		"maker_lullaby": _lullaby(id, pos)
+		"archer", "archer_target", "archer_pegs": archer.use(id, s.ult_id, pos, aim, ahead, might)
 	world.combos.host_note(id, "guard" if s.ult_id == "guard" else world.own_type(id), pos, s.ult_id != "brawler_top", true)
 
 ## How strong this player's ultimates are.

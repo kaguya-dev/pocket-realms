@@ -94,6 +94,9 @@ static func ball(radius: float, material: Material) -> SphereMesh:
 	return m
 
 static func star(parent: Node, pos: Vector3, size: float, color: Color) -> void:
+	size = minf(size, lerpf(1.6, size, float(Settings.get_value("flashes"))))      # no big bursts of light for eyes they hurt
+	if Cinema.is_on():      # its camera is close, and a star would hide what it is about
+		size *= 0.3
 	var node := MeshInstance3D.new()
 	node.mesh = _once(["star"], func(): return QuadMesh.new())
 	var mat := ShaderMaterial.new()

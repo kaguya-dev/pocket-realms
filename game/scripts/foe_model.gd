@@ -3,7 +3,7 @@ class_name FoeModel
 
 ## Looks their own scripts put on, instead of a "dress" in the data.
 const OWN := {"h_ghost": "res://scripts/haunted_ghost_look.gd", "h_jack": "res://scripts/haunted_jack_look.gd", "h_witch": "res://scripts/haunted_witch_look.gd",
-	"h_bear": "res://scripts/haunted_bear_look.gd", "piggy": "res://scripts/piggy_look.gd", "mimic": "res://scripts/mimic_look.gd"}
+	"h_bear": "res://scripts/haunted_bear_look.gd", "piggy": "res://scripts/piggy_look.gd", "mimic": "res://scripts/mimic_look.gd", "snatchet": "res://scripts/rival_look.gd"}
 
 static func make(kind: String, on: Node) -> CharacterVisual:
 	var data: Dictionary = GameData.enemies()[kind]

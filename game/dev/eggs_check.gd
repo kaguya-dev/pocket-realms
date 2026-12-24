@@ -341,8 +341,9 @@ func _book() -> void:
 	var kinds := []
 	for page: String in GameData.WORLDS + ["others"]:
 		kinds += LobbyBook.on_page(page)
-	ok(GameData.enemies().keys().all(func(k): return k in kinds and GameData.book().foes.get(k, "") != ""), "everybody has a page and words")
-	ok(kinds.size() == GameData.enemies().size(), "and only once")
+	var foes := GameData.enemies().keys().filter(func(k): return k != "snatchet_duel")      # he has one page for both
+	ok(foes.all(func(k): return k in kinds and GameData.book().foes.get(k, "") != ""), "everybody has a page and words")
+	ok(kinds.size() == foes.size(), "and only once")
 	Profile.account.met = {}
 	await _begin("forest")
 	var foe: Enemy = w.spawn_enemy("minion", me.global_position + Vector3(3, 0.2, 0))
