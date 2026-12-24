@@ -30,6 +30,7 @@ var _spot := Vector3.ZERO               ## host only: the middle of the closed b
 var _yaw := 0.0
 var _until := 0.0                       ## host only: when this step is over
 var _free_at := 0.0                     ## it can't be bumped before
+var _clear := false                     ## host only: the one who opened it has left the ribbon
 var _book: LibraryPopup
 var _told := false
 
@@ -136,10 +137,14 @@ func _watch() -> void:
 			if over:
 				_slam()
 				_go(Step.OPEN, WAITS)
-				_free_at = world.now() + 0.8
+				_free_at = world.now() + 0.3
+				_clear = false
 		Step.OPEN:
 			_stop_shots()
-			if over or _bumper(_spot - _way() * LibraryPopup.TAB, TAB_REACH) != Vector3.INF:
+			var touched := _bumper(_spot - _way() * LibraryPopup.TAB, TAB_REACH) != Vector3.INF
+			if not touched and world.now() >= _free_at:
+				_clear = true
+			if over or (touched and _clear):
 				_go(Step.SHUTS, SHUTS)
 				Net.world_event.rpc("twist_shut", [SHUTS])
 		Step.SHUTS:

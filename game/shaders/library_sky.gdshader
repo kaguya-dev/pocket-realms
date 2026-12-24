@@ -58,7 +58,7 @@ void sky() {
 	float star = step(0.82, dice(cell)) * smoothstep(0.16, 0.06, length(fract(p * 9.0) - 0.5));
 	vec3 view = night + vec3(0.7) * star;
 	float disc = length(p - vec2(0.22, 0.2));
-	view += moon * 0.35 * smoothstep(0.9, 0.2, disc);
+	view += night * vec3(0.9, 1.5, 1.3) * smoothstep(0.9, 0.2, disc);
 	view = mix(view, moon, smoothstep(0.34, 0.32, disc) * smoothstep(0.27, 0.29, length(p - vec2(0.08, 0.28))));
 	view = mix(view, wood * 0.8, max(step(abs(p.x), 0.03), step(abs(p.y), 0.03)));
 	c += moon * 0.10 * smoothstep(2.2, 1.0, away);
