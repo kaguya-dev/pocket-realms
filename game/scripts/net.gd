@@ -20,6 +20,7 @@ const FAR_OUT := 5000.0        ## no level reaches this far
 const QUERY := "POCKET_REALMS?"
 const JOIN_TIMEOUT := 6.0
 const SILENT_LIMIT := 9000     ## ms without a word before someone counts as gone
+const HOST_LIMIT := 12.0       ## seconds a guest in a mission goes without news before the host counts as gone
 const LOADING_LIMIT := 25000  ## the same while a world loads, which can freeze a slow phone for a while
 const AWAY_LIMIT := 60000     ## ms a phone may show another app before it counts as gone
 const ANSWER_LIMIT := 2.5      ## seconds a connected player gets to show that they are still there
@@ -33,6 +34,8 @@ var mission := {"seed": 7, "difficulty": 0, "world": "forest", "level": 1, "modi
 var games := {}              ## ip -> {name, players, max, v, seen}
 var world: Node = null       ## the running World, or null (always null in the lobby)
 var active := false
+var _silence := -1.0          ## guests in a mission: seconds since the last news; below 0 before the first
+var _host_away := false
 var last_message := ""       ## shown by the menu after a disconnect
 var my_name: String:
 	get: return Profile.data.name
@@ -76,6 +79,15 @@ func _notification(what: int) -> void:
 		get_tree().create_timer(5.0).timeout.connect(_be_patient.bind(SILENT_LIMIT))
 		zoned_out.rpc(false)
 
+## A host whose PC died says nothing any more. ENet needs up to 50 seconds to be sure of that, but in a
+## mission news comes many times a second. Our own hiccups don't count, and neither does a host who said they'd be away.
+func _listen(delta: float) -> void:
+	if _silence < 0.0 or _host_away or not active or phase != "mission" or is_host():
+		return
+	_silence += minf(delta, 0.1)
+	if _silence > HOST_LIMIT:
+		leave("The host doesn't answer any more.")
+
 func set_background(on: bool) -> void:
 	Settings.set_background(on)
 
@@ -111,6 +123,8 @@ func _be_patient(limit: int, only := 0) -> void:
 ## games of other versions can't be told why they may not join.
 @rpc("any_peer", "call_remote", "reliable")
 func zoned_out(on: bool) -> void:
+	if multiplayer.get_remote_sender_id() == 1:
+		_host_away = on
 	_be_patient(AWAY_LIMIT if on else SILENT_LIMIT, multiplayer.get_remote_sender_id())
 
 # --- Hosting and joining -------------------------------------------------------------
@@ -170,6 +184,8 @@ func leave(message := "") -> void:
 
 func _close() -> void:
 	active = false
+	_silence = -1.0
+	_host_away = false
 	_join_timer = 0.0
 	_asker = null
 	players = {}
@@ -311,6 +327,7 @@ func _sync_players(list: Dictionary) -> void:
 	players_changed.emit()
 
 func _enter_phase() -> void:
+	_silence = -1.0
 	if phase == "mission":
 		Profile.begin_run()
 		if not is_host():      # so the join list knows which party is still waiting for you
@@ -510,6 +527,7 @@ func submit_coins(spot: int, coins: int) -> void:
 
 @rpc("authority", "call_local", "unreliable_ordered", 2)
 func snapshot(player_rows: PackedFloat32Array, enemy_rows: PackedFloat32Array) -> void:
+	_silence = 0.0
 	if world:
 		world.apply_snapshot(player_rows, enemy_rows)
 
@@ -554,6 +572,7 @@ func stop_search() -> void:
 		_searcher = null
 
 func _process(delta: float) -> void:
+	_listen(delta)
 	if _join_timer > 0.0:
 		_join_timer -= delta
 		if _join_timer <= 0.0:

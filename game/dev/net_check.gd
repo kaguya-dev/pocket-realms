@@ -410,7 +410,7 @@ func _orphan() -> void:
 		await wait(2.0)
 		if how != "polite":
 			crash(pid)
-		await until("back at the menu when the host is gone (%s)" % how, func(): return scene() == "Menu" and not Net.active, 40.0)
+		await until("back at the menu when the host is gone (%s)" % how, func(): return scene() == "Menu" and not Net.active, 60.0)
 		ok(Net.world == null and not get_tree().paused, "nothing keeps running")
 
 # --- Nonsense from a guest ----------------------------------------------------------------------------------
