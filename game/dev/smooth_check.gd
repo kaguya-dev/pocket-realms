@@ -184,7 +184,7 @@ func _twist() -> void:
 	if twist == null:
 		return
 	_doing = "game: twist"
-	if "_wait" in twist:
+	if "_wait" in twist and "_spots" in twist:
 		twist._wait = 0.0
 		await _wait(2.5)
 		for spot in twist._spots.duplicate():

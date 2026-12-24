@@ -66,15 +66,16 @@ func _patch(id: String) -> void:
 		kit.box(Vector3(0.07, 0.02, 0.36), Vector3.ZERO, felt.lightened(0.45), 0.0)
 		kit.at(Vector3.ZERO)
 	# The mat in front of the globe, where the party stands.
-	kit.box(Vector3(3.5, 0.05, 1.7), Vector3(0, 0.05, 0), felt.darkened(0.32), 0.02)
-	kit.box(Vector3(3.2, 0.05, 1.4), Vector3(0, 0.065, 0), Color("f3e2bd"), 0.02)
-	for x: float in [-1.75, 1.75]:
-		for i in 7:
-			kit.box(Vector3(0.22, 0.03, 0.09), Vector3(x + 0.08 * signf(x), 0.04, -0.69 + i * 0.23), Color("f3e2bd"), 0.0)
+	kit.box(Vector3(4.7, 0.05, 2.0), Vector3(0, 0.05, 0.05), felt.darkened(0.32), 0.02)
+	kit.box(Vector3(4.4, 0.05, 1.7), Vector3(0, 0.065, 0.05), Color("f3e2bd"), 0.02)
+	for x: float in [-2.35, 2.35]:
+		for i in 8:
+			kit.box(Vector3(0.22, 0.03, 0.09), Vector3(x + 0.08 * signf(x), 0.04, -0.77 + i * 0.235), Color("f3e2bd"), 0.0)
 	for prop in stop.props:
 		_put(kit, prop, Vector3.ZERO, rng)
 	kit.at(Vector3.ZERO)
-	kit.node(self, stop.at)
+	# Neighbours overlap, so every second or third felt lies a little higher.
+	kit.node(self, stop.at + Vector3.UP * 0.022 * (roads.stops.keys().find(id) % 3))
 
 func _between() -> void:
 	var kit := LevelKit.new()

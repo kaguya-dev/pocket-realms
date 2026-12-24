@@ -45,7 +45,7 @@ func show_state(picked: bool, why: String) -> void:
 		_paint()
 	var locked := why != ""
 	_lock.visible = locked
-	_why.visible = locked
+	_why.visible = why.strip_edges() != ""
 	_why.text = why
 	_facts.visible = not locked
 	_crown.visible = not locked and is_done(world_id)
