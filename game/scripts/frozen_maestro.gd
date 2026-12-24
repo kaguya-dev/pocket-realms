@@ -314,7 +314,7 @@ func _do_baton() -> void:
 	var yaw := visual.rotation.y
 	if not _target.is_empty():
 		yaw = atan2(_to_target().x, _to_target().z)
-	var first := _on_beat(1.25 - 0.1 * phase)
+	var first := _on_beat(1.05 - 0.05 * phase)
 	var turn := TAU / 3.0 * _side
 	_side = -_side
 	var steps := []
@@ -362,8 +362,8 @@ func _call_pipes(number: int) -> void:
 		spots.append(_clamped(t.pos, PIPE))
 	spots.shuffle()
 	spots = spots.slice(0, 3)
-	if phase > 0 and not spots.is_empty():
-		# One more beside somebody, so that running in a straight line isn't always right.
+	if phase > 0 and number % 2 == 1 and not spots.is_empty():
+		# Now and then one more beside somebody, so that running in a straight line isn't always right.
 		spots.append(_clamped(spots[0] + LevelPlan.toward(number * 2.4 + 0.7) * PIPE * 2.6, PIPE))
 	var time := 2.0 * FrozenBeat.BEAT
 	for spot: Vector3 in spots:
@@ -404,7 +404,7 @@ func _do_slide() -> void:
 	_tell("pose", ["wide"])
 	_cry("foe_windup")
 	_start_plan([])
-	_aim_slide(0, 2 + phase, _on_beat(1.35))
+	_aim_slide(0, 2 + phase, _on_beat(1.1))
 
 func _aim_slide(number: int, many: int, at: float) -> void:
 	_choose_another()
@@ -431,7 +431,7 @@ func _aim_slide(number: int, many: int, at: float) -> void:
 		_tell("ghost", [false])
 		_show_state(State.WINDUP)
 		if number + 1 < many:
-			_aim_slide(number + 1, many, _clock + _on_beat(1.35 - 0.1 * phase))
+			_aim_slide(number + 1, many, _clock + _on_beat(1.1 - 0.05 * phase))
 		else:
 			_show_state(State.STAGGER)
 			_tell("dizzy", [1.8])

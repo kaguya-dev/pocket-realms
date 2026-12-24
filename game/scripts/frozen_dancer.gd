@@ -3,9 +3,9 @@ extends FrozenFoe
 ## floor and whirls along it, one side on every beat: one, two, three. Then she curtsies, out of breath.
 
 const SIDE := 4.6
-const WIDE := 1.3
+const WIDE := 1.5
 const TURN := TAU / 3.0
-const LEAST := 0.95
+const LEAST := 0.78
 const DASH := 0.3
 
 var _whirl := 0.0                ## how fast she spins right now, on every PC
@@ -71,7 +71,7 @@ func _waltz(dir: Vector3) -> bool:
 		_tell("curtsy")])
 	steps.append([last + 1.5, func():
 		_tell("rest")
-		_end_turn(randf_range(1.0, 2.0))])
+		_end_turn(randf_range(0.8, 1.6))])
 	_start_plan(steps)
 	return true
 

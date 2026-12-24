@@ -5,8 +5,8 @@ extends FrozenFoe
 const NEAR := 5.4
 const PAST := 1.6                ## slides this far past you
 const LONGEST := 7.0
-const WIDE := 1.35
-const LEAST := 0.9               ## seconds of warning, or a little more until the next beat
+const WIDE := 1.6
+const LEAST := 0.72              ## seconds of warning, or a little more until the next beat
 const SLIDE := 0.38
 
 var _flap := 0.0
@@ -66,5 +66,5 @@ func _slide(dir: Vector3, length: float) -> void:
 			_show_state(State.STAGGER)],
 		[hit + SLIDE + 0.95, func():
 			_tell("rest")
-			_end_turn(randf_range(0.9, 1.8))],
+			_end_turn(randf_range(0.7, 1.5))],
 	])

@@ -7,7 +7,7 @@ const FLIGHT := FrozenBeat.BEAT * 2.0
 const LEAST := 0.7
 const BLAST := 7.4
 const BLAST_ARC := 48.0
-const BLAST_LEAST := 1.1
+const BLAST_LEAST := 0.9
 
 static var _last_blast := -9.0   ## when any of them blew, so two never sweep the same floor
 
@@ -81,7 +81,7 @@ func _throw() -> void:
 	var steps := []
 	for i in 3:
 		steps.append([first + i * FrozenBeat.BEAT, _ball])
-	steps.append([steps[-1][0] + 0.9, func(): _end_turn(randf_range(1.7, 2.6))])
+	steps.append([steps[-1][0] + 0.9, func(): _end_turn(randf_range(1.3, 2.1))])
 	_start_plan(steps)
 
 func _ball() -> void:

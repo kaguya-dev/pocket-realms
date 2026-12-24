@@ -5,7 +5,7 @@ extends FrozenFoe
 
 const REACH := 3.0
 const AHEAD := 1.9
-const LEAST := 1.05
+const LEAST := 0.9
 const STAMP := 1.9
 const STRIDE := 2.3
 const STEPS_MOST := 4

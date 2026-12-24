@@ -244,8 +244,8 @@
 		"i_penguin": {
 			"name": "Tin Penguin",
 			"scene": "res://assets/enemies/Skeleton_Minion.glb",
-			"hp": 34,
-			"damage": 8,
+			"hp": 38,
+			"damage": 11,
 			"speed": 4.2,
 			"knockback": 1.0,
 			"gold": [
@@ -268,8 +268,8 @@
 		"i_dancer": {
 			"name": "Pirouette",
 			"scene": "res://assets/enemies/Skeleton_Rogue.glb",
-			"hp": 28,
-			"damage": 9,
+			"hp": 32,
+			"damage": 12,
 			"speed": 5.4,
 			"knockback": 1.1,
 			"gold": [
@@ -293,7 +293,7 @@
 			"name": "Snowblower",
 			"scene": "res://assets/enemies/Skeleton_Mage.glb",
 			"hp": 30,
-			"damage": 10,
+			"damage": 13,
 			"speed": 3.2,
 			"knockback": 1.2,
 			"gold": [
@@ -310,14 +310,14 @@
 				"cloth": "5fa8e0"
 			},
 			"dress": "res://scripts/frozen_snowman_look.gd",
-			"resist": "magic",
-			"weak": "phys"
+			"resist": "",
+			"weak": ""
 		},
 		"i_cracker": {
 			"name": "Nutcracker",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 130,
-			"damage": 18,
+			"damage": 21,
 			"speed": 2.9,
 			"knockback": 0.35,
 			"gold": [
@@ -341,7 +341,7 @@
 			"name": "Maestro Tusk",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 2200,
-			"damage": 20,
+			"damage": 24,
 			"speed": 3.0,
 			"knockback": 0.0,
 			"gold": [
