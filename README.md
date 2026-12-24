@@ -24,13 +24,13 @@ One player presses Play, the others press Join a friend. If the party isn't list
 Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x86_64`
 (from the official Godot releases), then run `tools/run --headless --import` once.
 
-- `tools/run`: play (memory capped at 3 GB). Tests stay under 4 GB and a quarter of the processor together, and don't start while somebody plays, see `tools/limits`
+- `tools/run`: play (memory capped at 3 GB). Tests stay under 6 GB and a quarter of the processor together, and don't start while somebody plays, see `tools/limits`
 - `tools/export [Windows|Linux|Android]`: ready-to-run games in `build/<version>/`. Needs the Godot 4.8 export templates in `.tools/templates`
 - `tools/pack`: exports all three and packs the release files in `build/<version>/release/`
 - `[BOTS=4] tools/test [--world=haunted] [--port=N] [--out=/abs/dir]`: four real game processes play together; checks results and saves pictures in `build/test/`
 
 - Tests never open a window or play a sound. `tools/hidden` makes the screen they use; it needs `kwin_wayland`, `Xwayland` and `dbus-run-session`.
-- `tools/queue`: who is testing and who waits. Every test takes one of three places by itself, by priority; `LIMIT=60 tools/run ...` stops a test after 60 seconds of running, not counting the wait
+- `tools/queue`: who is testing and who waits. Every test takes one of four places by itself, by priority; `LIMIT=60 tools/run ...` stops a test after 60 seconds of running, not counting the wait
 - `tools/peek <scene>`: run one scene on a hidden screen, for screenshots
 - `[WORLD=haunted] tools/smooth [logdir]`: play a whole mission on a hidden screen, silently, and list every freeze, with a cold and a warm shader cache
 - `tools/words`: list English text that has no Portuguese yet (`game/data/pt_BR.json`)
