@@ -286,6 +286,7 @@ func _play_mission(is_host_role: bool) -> void:
 		check(apart == 0, "sees everyone's real health")
 
 func _test_revive() -> void:
+	await until(func(): return Net.world.sheets.size() == Net.players.size(), "everyone has arrived", 20.0)
 	var friend: int = Net.world.sheets.keys().filter(func(id): return id != 1).front()
 	var s: Dictionary = Net.world.sheets[friend]
 	for i in 40:       # friends dodge, so keep trying

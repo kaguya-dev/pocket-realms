@@ -184,7 +184,9 @@ func refresh() -> void:
 	for arrow in [[_easier, chosen > 0], [_harder, chosen < GameData.DIFFICULTIES.size() - 1]]:
 		LobbyKit.enable(arrow[0], arrow[1])
 		arrow[0].modulate.a = 1.0 if arrow[1] else 0.4
-	_hint.text = ("" if is_short() else LobbyKit.t(WORDS[chosen]) + "\n") + LobbyKit.t("Enemies: level %d") % GameData.enemy_level(lobby.world_id, chosen, Net.party_level())
+	var foes := GameData.enemy_level(lobby.world_id, chosen, Net.party_level())
+	var mood: String = WORDS[chosen] if foes - Net.party_level() < 5.0 else "Far above your level. Good luck in there!"
+	_hint.text = ("" if is_short() else LobbyKit.t(mood) + "\n") + LobbyKit.t("Enemies: level %d") % foes
 	if Net.players.size() > 1:
 		_hint.text += " · " + LobbyKit.t("For %d players") % Net.players.size()
 	elif chosen == lobby.fitting_difficulty():
