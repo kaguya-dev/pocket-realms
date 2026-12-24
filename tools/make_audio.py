@@ -306,6 +306,61 @@ def ult_puppet(k):
 def ult_music(k):
     return run("G4 B4 D5 E5 D5+G5", 0.09, 0.12, 0.1)
 
+@sfx(-31, 0.6)
+def ult_guard_parade(k):
+    """Four small feet in step."""
+    return mix(*[(0.12 * i, 0.8 if i % 2 == 0 else 0.6, tap(380 if i % 2 == 0 else 330, 0.014)) for i in range(4)], (0.36, 0.5, pluck("G4", 0.05)))
+
+@sfx(-31, 0.6)
+def ult_guard_magnet(k):
+    """A hum that leans in, then a soft thud."""
+    return mix((0, 0.7, bend(220, 330, 0.34)), (0.34, 1, felt(165, 0.045)))
+
+@sfx(-31, 0.5)
+def ult_brawler_top(k):
+    """A string pulled off a top."""
+    return mix((0, 0.7, bend(240, 480, 0.3)), (0.28, 0.6, pluck("E4", 0.05)))
+
+@sfx(-31, 0.5)
+def ult_brawler_punch(k):
+    """A lid, a spring, a pillow."""
+    return mix((0, 0.5, tap(430)), (0.09, 0.5, tap(430)), (0.18, 0.7, bend(260, 420, 0.12)), (0.29, 1, felt(180, 0.045)))
+
+@sfx(-31, 0.7)
+def ult_tinker_train(k):
+    """Two notes of a toy whistle, felt wheels below."""
+    return mix((0, 0.8, pluck("B4", 0.09)), (0, 0.6, pluck("D5", 0.09)), (0.16, 0.8, pluck("B4", 0.09)), (0.16, 0.6, pluck("E5", 0.09)), *[(0.3 + 0.08 * i, 0.4, felt(210, 0.02)) for i in range(3)])
+
+@sfx(-31, 0.6)
+def ult_tinker_coil(k):
+    """Three pieces click together, and a light goes on."""
+    return mix(*[(0.09 * i, 0.6, tap(340 + 60 * i)) for i in range(3)], (0.3, 0.8, run("G4 D5", 0.07, 0.05, 0.06)))
+
+@sfx(-31, 0.6)
+def ult_puppet_curtain(k):
+    """Cloth drawn shut, one small bow."""
+    return mix((0, 0.8, bend(420, 240, 0.3)), (0.28, 0.7, run("E5 A4", 0.1, 0.05, 0.06)))
+
+@sfx(-31, 0.6)
+def ult_puppet_strings(k):
+    """A few strings pulled tight."""
+    return run("A4 D5 G5+E5", 0.08, 0.05, 0.07)
+
+@sfx(-31, 0.7)
+def ult_maker_march(k):
+    """Boom, boom, tap-tap."""
+    return mix((0, 1, felt(170, 0.04)), (0.2, 1, felt(170, 0.04)), (0.36, 0.5, tap(420)), (0.44, 0.5, tap(420)), (0.44, 0.4, pluck("G4", 0.05)))
+
+@sfx(-33, 1.0)
+def ult_maker_lullaby(k):
+    """A cradle song's last three notes, very slow."""
+    return run("E5 B4 G4", 0.2, 0.12, 0.12)
+
+@sfx(-30, 0.9)
+def ult_together(k):
+    """A big key turned three times, and a wide warm chord."""
+    return mix(*[(0.11 * i, 0.5, tap(300 + 40 * i)) for i in range(3)], (0.36, 0.9, run("G3+D4+G4 B4+D5", 0.1, 0.12, 0.13)))
+
 # Menus.
 
 @sfx(-40, 0.06)

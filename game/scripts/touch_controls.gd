@@ -11,7 +11,8 @@ const DRAG := 26.0            ## a finger moving less than this is only pressing
 const PULL := 130.0           ## drag this far for the longest throw
 const MOVES := ["move_left", "move_right", "move_up", "move_down"]
 const SEEN_FLAT := 0.656      ## the camera looks down, so distances up the screen look shorter
-const THROWS := {"bomb": 9.0, "leap": 6.0, "firecracker": 9.0, "tinker": 13.0}      ## what needs aiming, and how far it goes
+const THROWS := {"bomb": 9.0, "leap": 6.0, "firecracker": 9.0, "tinker": 13.0,
+	"tinker_train": 13.0, "tinker_coil": 8.0, "guard_parade": 8.0, "brawler_punch": 8.0}      ## what needs aiming, and how far it goes
 
 var hud: Hud
 var _buttons := {}            # action -> {at, r, node, throw}
@@ -57,6 +58,7 @@ func arrange() -> void:
 	for i in 2:
 		_place("ability_%d" % (i + 1), c + Vector2.from_angle(PI * [1.29, 1.55][i]) * (ATTACK * 0.5 + f * 0.62), f / 2.0, hud.gadgets[i], HudGadget.SIZE, hud.gadgets[i].id)
 	_place("ultimate", c + Vector2.from_angle(PI * 1.415) * (ATTACK * 0.5 + f * 1.68), 58.0, hud.ultimate, HudUltimate.SIZE, hud.ultimate.cls)
+	_place("together", c + Vector2.from_angle(PI * 1.2) * (ATTACK * 0.5 + f * 1.85), f / 2.0 + 4.0, hud.together, HudFinisher.SIZE)
 	var wide := f * 0.9
 	var shown := hud.belt.filter(func(slot): return slot.visible)
 	for i in shown.size():
