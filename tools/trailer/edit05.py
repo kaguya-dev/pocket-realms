@@ -37,7 +37,7 @@ def titles(frame, t):
     words(frame, "Sandbox Desert", t - 20.5, 2.25, W / 2, 925, 124, (SAND,), step=.012)
     words(frame, "Team combos", t - 28.25, 1.7, W / 2, 925, 138, ((127, 232, 245),), step=.010)
     words(frame, "Surprises", t - 30.05, 1.1, W / 2, 925, 138, (GOLD,), step=.010)
-    words(frame, "Up to 6 friends", t - 31.25, 1.1, W / 2, 800, 138, (CREAM,), step=.010)
+    words(frame, "Up to 6 players", t - 31.25, 1.1, W / 2, 800, 138, (CREAM,), step=.010)
     words(frame, "Nine emotes", t - 32.45, 1.1, W / 2, 925, 138, LOGO, step=.010)
     out = 4.75
     logo(frame, t - 36.0, out, W / 2, 205, 190)
