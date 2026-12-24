@@ -67,7 +67,7 @@ func _data() -> void:
 	var stats := Stats.compute(clean)
 	ok(stats.type == "phys" and stats.power >= Stats.FAVORITE_BONUS, "a bow deals physical damage and suits the class")
 	var shown := LobbySums.hit(clean, stats)
-	ok(is_equal_approx(shown, 28.5 * Stats.might(stats, "phys")), "the page says %d damage" % shown)
+	ok(is_equal_approx(shown, 34.0 * Stats.might(stats, "phys")), "the page says %d damage" % shown)
 	Profile.data = Profile.fresh("archer")
 	var pair := [Loot.make("hanger_bow", 1, 4), Loot.make("hanger_bow", 1, 6)]
 	Profile.data.bag.append_array(pair)
@@ -244,7 +244,36 @@ func _perks() -> void:
 	w.host_attack(1, Charge.PERFECT, s.pos, 0.0)
 	await wait(0.9)
 	ok(_lost(row[2]) > 0.0 and _lost(row[3]) == 0.0, "a skewer goes through two into the third")
-	ok(_lost(row[0]) > _lost(row[2]) * 1.15, "a second dart follows")
+	ok(_lost(row[0]) > _lost(row[2]) * 1.15, "a second dart follows (%d, %d)" % [_lost(row[0]), _lost(row[2])])
+	await _late_paths()
+
+func _late_paths() -> void:
+	_reset("bow", {}, ["snap_shot"])
+	w.host_player_state(1, s.pos, 0.0, Player.State.DODGE)
+	w.host_player_state(1, s.pos, 0.0, Player.State.IDLE)
+	s.perk.bands = []
+	var before: float = w.tally.of(1, "perfect")
+	await _ask(Charge.PERFECT, 0.15, Vector3(0, 0, 6.0))
+	ok(w.tally.of(1, "perfect") == before + 1.0, "a shot right after a dodge is perfect")
+	await _ask(Charge.PERFECT, 0.15, Vector3(0, 0, 6.0))
+	ok(w.tally.of(1, "perfect") == before + 1.0, "only the first one")
+	_reset("bow", {}, ["bank_shot"])
+	var trio := [_dummy(Vector3(0, 0, 5.0)), _dummy(Vector3(3.0, 0, 6.0)), _dummy(Vector3(3.5, 0, 9.0))]
+	w.skills.host_charge(1, true)
+	s.charge_since = w.now() - Charge.drawn(w._haste(s)) - 0.05
+	w.host_attack(1, Charge.PERFECT, s.pos, 0.0)
+	await wait(0.6)
+	ok(trio.all(func(foe): return _lost(foe) > 0.0) and _lost(trio[1]) < _lost(trio[0]), "a perfect shot bounces on to two more")
+	_reset("bow", {}, ["finale"])
+	var single := await _ask(Charge.PERFECT, Charge.drawn(w._haste(s)) + 0.05, Vector3(0, 0, 5.0))
+	s.perk.row = 4
+	s.perk.row_until = w.now() + 5.0
+	ok(await _ask(Charge.PERFECT, Charge.drawn(w._haste(s)) + 0.05, Vector3(0, 0, 5.0)) > single * 1.3, "the fifth perfect shot brings a fan along")
+	_reset("bow", {}, ["spring_gate"])
+	var plain := await _ask(0, 1.0, Vector3(0, 0, 7.0))
+	s.perk.bands = [{"at": s.pos + Vector3(0, 0, 2.5), "until": w.now() + 5.0}]
+	var gated := await _ask(0, 1.0, Vector3(0, 0, 7.0))
+	ok(absf(gated - plain * 1.5) < 1.0, "a shot through the band hits harder (%.1f, %.1f)" % [plain, gated])
 
 func _band() -> void:
 	_reset("bow", {}, ["trapper"])

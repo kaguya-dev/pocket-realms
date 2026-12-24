@@ -462,7 +462,7 @@ func _perks() -> void:
 func _going_down() -> void:
 	var s: Dictionary = w.sheets[1]
 	var gold: int = Profile.data.gold
-	w.host_give_loot(s.pos, func(st): return Loot.from_chest(1, st.gold_find))
+	w.host_give_loot(s.pos, func(st): return Loot.from_chest(1, st, 0.0, true))
 	ok(Profile.data.gold > gold, "chest gold arrives")
 	s.state = 0
 	s.safe_until = 0.0

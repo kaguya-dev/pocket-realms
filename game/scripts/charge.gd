@@ -14,10 +14,12 @@ const GRACE := 0.25          ## glowing for this long before it may go by itself
 const EARLY := 0.2           ## held for less, letting go means nothing
 const SLOW := 0.5            ## walking speed meanwhile
 const ROAMER := 0.88
+const SNAP := 2.0            ## seconds after a dodge in which "Snap Shot" needs no patience
 
 var time := -1.0             ## seconds it has been winding up, or below zero
 var _player: Player
 var _tell: ChargeTell
+var _snap_until := 0.0
 
 func _init(player: Player) -> void:
 	_player = player
@@ -73,11 +75,20 @@ func step(delta: float, pressed: bool, held: bool) -> int:
 	if was >= ready:
 		return SKILL
 	if bow:
-		return PERFECT if is_perfect(was, fast) else PLAIN
+		var snap := snaps()
+		_snap_until = 0.0
+		return PERFECT if snap or is_perfect(was, fast) else PLAIN
 	if was >= EARLY:
 		return PLAIN
 	Net.submit_charge.rpc_id(1, false)
 	return NOT_YET
+
+func dodged() -> void:
+	if is_bow(_player.weapon) and _player.has_rule("snap_shot"):
+		_snap_until = Net.world.now() + SNAP
+
+## Whether any shot would be a perfect one right now.
+func snaps() -> bool: return _snap_until > 0.0 and Net.world.now() < _snap_until
 
 func _start() -> void:
 	time = 0.0

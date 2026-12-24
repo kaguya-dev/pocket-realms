@@ -26,12 +26,13 @@ var plan: LevelPlan
 var state := {"text": "", "say": [], "goal": null, "boss": -1, "stage": 0, "stages": LevelPlan.FIGHTS + 1, "next": 1, "at": 0, "fight": -1,
 	"waiting": null, "fallen": false, "visited": [0], "guarded": false,
 	"wave": 0, "waves": 0, "closed": [], "opened": [], "locked": [], "broken": [], "rested": false,
-	"goals": [], "spots": [], "awards": {}}
+	"goals": [], "spots": [], "awards": {}, "weather": ""}
 
 var goals := Goals.new()
 var spots := CoinSpots.new()
 var surprises := Surprises.new()
 var hands := BossHands.new()
+var weather := Weather.new()
 var helper: HelperBot          ## the found one, once it was wound up
 
 var _gates: Array[LevelGate] = []
@@ -61,7 +62,7 @@ var _last_acts := {}          ## player id -> when they last swung or used a gad
 func setup(the_world: Node) -> void:
 	world = the_world
 	plan = world.realm.plan
-	for part: Node in [goals, spots, surprises, hands]:
+	for part: Node in [goals, spots, surprises, hands, weather]:
 		part.set("mission", self)
 		part.set("world", world)
 		add_child(part)
@@ -132,6 +133,7 @@ func host_start() -> void:
 	_running = true
 	goals.host_pick()
 	surprises.host_pick()
+	weather.host_pick()
 	spots.host_place()
 	_show_state(true)
 
@@ -457,6 +459,7 @@ func _arrive(island: int) -> void:
 		"arena":
 			goals.host_boss_began()
 			surprises.host_stop()
+			weather.host_stop()
 			state.fight = island
 			state.goal = null
 			_say("Here it comes!")
@@ -586,6 +589,7 @@ func _clear_island() -> void:
 	Net.world_event.rpc("mission_clear", [done])
 	goals.host_island_cleared()
 	surprises.host_island_cleared(done)
+	weather.host_island_cleared(done)
 	_send()
 
 ## Enemies that vanished without telling us must not hold up a fight.
@@ -728,7 +732,7 @@ func _touch_chests() -> void:
 		_send()
 		world.tally.add(_nearest(info.pos), "grand" if info.grand else "chests")
 		for n in 2 if info.grand else 1:
-			_in(0.4 + n * 0.5, func(): world.host_give_loot(info.pos + Vector3.UP * 0.5, func(stats): return Loot.from_chest(world.level, stats.gold_find)))
+			_in(0.4 + n * 0.5, func(): world.host_give_loot(info.pos + Vector3.UP * 0.5, func(stats): return Loot.from_chest(world.level, stats, 0.0, info.grand)))
 
 func _watch_guards() -> void:
 	if plan.side == -1 or (state.guarded and state.locked.is_empty()):

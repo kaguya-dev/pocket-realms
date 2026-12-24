@@ -148,6 +148,32 @@ func _draw_path_double_nock() -> void:
 	_a_dart(Vector2(-0.86, 0.4), Vector2(0.4, -0.72), 0.9, CORAL)
 	_a_dart(Vector2(-0.4, 0.82), Vector2(0.86, -0.3), 0.9, BRASS)
 
+func _draw_path_snap_shot() -> void:
+	for i in 3:
+		_stroke([Vector2(-0.96, -0.36 + i * 0.36), Vector2(-0.5 - 0.1 * (i % 2), -0.36 + i * 0.36)], 0.1, CREAM, 0.05)
+	_a_bow(Transform2D(0.0, Vector2(0.02, 0)), DEEP, -0.4)
+	_a_dart(Vector2(-0.38, 0), Vector2(0.95, 0), 0.8, BRASS)
+
+func _draw_path_bank_shot() -> void:
+	_solid(_box(-0.94, 0.66, 1.88, 0.24, 0.05), WOOD, 0.08, 0.05)
+	for i in 5:
+		_flat(_oval(-0.9 + i * 0.17, -0.5 + i * 0.24, 0.07), CREAM)
+	_a_dart(Vector2(-0.02, 0.5), Vector2(0.78, -0.66), 1.0, BRASS)
+	_solid(HudArt.wavy(Vector2(-0.12, 0.56), 0.26, 6, 0.5, true), CORAL, 0.07, 0.0)
+
+func _draw_path_finale() -> void:
+	for i in 5:
+		var way := Vector2.from_angle(-PI / 2.0 + (i - 2) * 0.48)
+		_a_dart(Vector2(0, 0.86) + way * 0.4, Vector2(0, 0.86) + way * (1.66 if i == 2 else 1.5), 0.62, BRASS if i == 2 else GREEN)
+	_solid(_oval(0, 0.8, 0.26, 0.17), CORAL, 0.07, 0.04)
+
+func _draw_path_spring_gate() -> void:
+	for y: float in [-0.16, 0.2]:
+		_stroke([Vector2(-0.72, y), Vector2(0.72, y)], 0.1, GREEN if y < 0.0 else CREAM, 0.06)
+	_a_peg(-0.74, -0.46, 2.0)
+	_a_peg(0.74, -0.46, 2.0)
+	_a_dart(Vector2(0, 0.92), Vector2(0, -0.8), 0.95, BRASS)
+
 # --- Charm ----------------------------------------------------------------------------
 
 func _draw_band_ball() -> void:

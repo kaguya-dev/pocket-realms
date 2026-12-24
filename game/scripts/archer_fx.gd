@@ -11,7 +11,7 @@ static func on_event(world: Node, kind: String, d: Array) -> void:
 		"archer_twang":
 			for band in world.get_tree().get_nodes_in_group("archer_bands"):
 				if band.position.distance_to(d[0]) < 0.5:
-					band.snap()
+					band.snap(d[1])
 		"archer_stop":
 			for flyer in world.get_tree().get_nodes_in_group("archer_plungers"):
 				flyer.land(d[0])
@@ -71,6 +71,7 @@ class Band extends Node3D:
 	var _long := 1.0
 	var _time := 0.0
 	var _snapped := -1.0
+	var _stays := false
 	var _strips: Array[MeshInstance3D] = []
 	func _init(pos: Vector3, yaw: float, long: float) -> void:
 		position = pos
@@ -84,7 +85,8 @@ class Band extends Node3D:
 				_strips.append(ArcherFx.band(self, ArcherFx.GREEN if up else ArcherFx.BAND, 0.045))
 		scale = Vector3.ONE * 0.05
 		create_tween().tween_property(self, "scale", Vector3.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	func snap() -> void:
+	func snap(stays: bool) -> void:
+		_stays = stays
 		if _snapped < 0.0:
 			_snapped = 0.0
 			Fx.dust(get_parent(), global_position, Color("fff0d2"), 8, 0.3)
@@ -97,6 +99,8 @@ class Band extends Node3D:
 		for i in 4:
 			var tip := Vector3(-1.35 if i < 2 else 1.35, 0.42 - 0.16 * (i % 2), 0)
 			ArcherFx.band_between(_strips[i], tip, Vector3(0, tip.y, out))
+		if _snapped > 0.4 and _stays:
+			_snapped = -1.0
 		if _time > _long or _snapped > 0.4:
 			Fx.dust(get_parent(), global_position, Color("fff0d2"), 6, 0.25)
 			queue_free()

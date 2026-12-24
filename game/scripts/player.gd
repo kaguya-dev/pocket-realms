@@ -296,8 +296,8 @@ func _use_ability(slot: int) -> void:
 	var kind: Dictionary = GameData.abilities()[abilities[slot]]
 	if ability_wait[slot] > 0.0 or is_down() or _leap_time > 0.0 or not is_on_floor():
 		return
-	ability_wait[slot] = kind.cooldown * (1.0 - stats.cooldown)
-	var aim := _aim_offset("ability_%d" % (slot + 1))
+	ability_wait[slot] = kind.cooldown * (1.0 - stats.cooldown) * Weather.value("gadgets")
+	var aim := _move_offset("ability_%d" % (slot + 1)) if kind.get("moves", false) else _aim_offset("ability_%d" % (slot + 1))
 	visual.rotation.y = atan2(aim.x, aim.z)
 	_attack_time = 0.0
 	charge.cancel()
@@ -319,6 +319,8 @@ func _physics_process(delta: float) -> void:
 	if can_act:
 		stick = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var wish := Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW)
+	if can_act and InputMode.is_mouse() and Input.is_action_just_pressed("attack") and not EmoteWheel.takes_clicks():
+		_attack_buffered = true      # asked here as well, so nothing on the display can ever swallow a blow
 	dodge_cooldown = maxf(dodge_cooldown - delta, 0.0)
 	for i in 2:
 		ability_wait[i] = maxf(ability_wait[i] - delta, 0.0)
@@ -335,6 +337,7 @@ func _physics_process(delta: float) -> void:
 		_dodge_dir = wish.normalized() if wish.length() > 0.1 else visual.basis.z
 		visual.rotation.y = atan2(_dodge_dir.x, _dodge_dir.z)
 		_attack_time = 0.0      # a dodge cancels an attack
+		charge.dodged()
 		_attack_buffered = false
 		_lunge = Vector3.ZERO
 	if not can_act or _dodge_time > 0.0 or _leap_time > 0.0:
@@ -360,7 +363,8 @@ func _physics_process(delta: float) -> void:
 			flat = Vector3.ZERO
 			_lunge = Vector3.ZERO
 	else:
-		flat = flat.limit_length(top_speed()).move_toward(wish * top_speed() * charge.slow(), ACCEL * grip * delta)
+		var pace := top_speed() * Weather.value("heroes") * Weather.push(wish) * charge.slow()
+		flat = flat.limit_length(maxf(pace, top_speed())).move_toward(wish * pace, ACCEL * grip * delta)
 		if charge.active() and Charge.skill(weapon).has("bolt"):
 			var aim := _aim_direction()
 			visual.rotation.y = lerp_angle(visual.rotation.y, atan2(aim.x, aim.z), 1.0 - exp(-22.0 * delta))
@@ -406,7 +410,7 @@ func _start_attack(step := Charge.PLAIN) -> void:
 	_attack_time = move.time / fast
 	_combo_window = move.time + 0.35 if step != Charge.SKILL else 0.0
 	# Shots go to the mouse; swings follow your feet.
-	var aim := _aim_direction() if move.has("bolt") else _swing_direction()
+	var aim := _aim_direction() if move.has("bolt") else _move_offset("attack").normalized() if move.get("moves", false) else _swing_direction()
 	visual.rotation.y = atan2(aim.x, aim.z)
 	_lunge = aim * move.lunge
 	play_attack(_combo_step)
@@ -422,6 +426,13 @@ func _swing_direction() -> Vector3:
 
 func _aim_direction() -> Vector3:
 	return _aim_offset("attack").normalized()
+
+## Where something takes you that carries your toy along: like _aim_offset, or the way you walk if you
+## chose that in the settings. Standing still, it is the way you look.
+func _move_offset(action: String) -> Vector3:
+	if aim_override != Vector3.ZERO or not InputMode.is_mouse() or Settings.get_value("moves_by") != "keys":
+		return _aim_offset(action)
+	return _swing_direction() * 6.0
 
 ## From the player to where they point: the mouse, a finger, or a few steps ahead on a gamepad.
 func _aim_offset(action: String) -> Vector3:

@@ -37,6 +37,8 @@ func host_move(id: int, step: int) -> Array:
 	step = clampi(step, 0, moves.size() - 1)
 	if not Charge.is_bow(kind):
 		return [step, moves[step]]
+	if step == Charge.PERFECT and world.archers.take_snap(id):
+		return [step, moves[step]]
 	if step == Charge.PERFECT and not Charge.is_perfect(held, haste, SLACK):
 		step = 0
 	var move: Dictionary = moves[step].duplicate()
@@ -50,13 +52,17 @@ func host_shoot(id: int, step: int, move: Dictionary, facing: Vector3, amount: f
 	if step == Charge.PERFECT:
 		shot.look = "dart_gold"
 		shot.pierce = 2 if world.perks.has(id, "skewer") else 0
-		shot.landed = world.archers.landed.bind(id)
+		shot.landed = world.archers.landed.bind(id, amount)
+	shot.damage *= world.archers.gate(id, facing)
 	world.archers.shot(id, step)
 	world.spawn_shot(shot)
+	if step == Charge.PERFECT and s.perk.row % 5 == 0 and world.perks.path(id, "finale"):
+		var fan := Charge.skill("bow")
+		host_do(id, "bow", fan, facing, fan.damage * Stats.might(s.stats, type), type)
 	if world.perks.path(id, "double_nock"):
 		await world.get_tree().create_timer(0.09).timeout
 		if world.sheets.has(id) and not world.over:
-			world.spawn_shot(shot.merged({"damage": amount * 0.3, "look": "dart", "landed": Callable(), "from": shot.from - facing * 0.2}, true))
+			world.spawn_shot(shot.merged({"damage": shot.damage * 0.3, "look": "dart", "landed": Callable(), "from": shot.from - facing * 0.2}, true))
 
 func host_do(id: int, kind: String, move: Dictionary, facing: Vector3, amount: float, type: String) -> void:
 	var from: Vector3 = world.sheets[id].pos
@@ -72,6 +78,7 @@ func host_do(id: int, kind: String, move: Dictionary, facing: Vector3, amount: f
 			world.spawn_shot({"from": from + Vector3.UP * 0.8 + facing * 0.9, "dir": facing, "speed": move.bolt, "life": move.range / move.bolt, "radius": 1.15,
 				"damage": amount, "team": "player", "owner": id, "push": move.knockback, "heavy": true, "look": "spark_ball", "spark": true, "type": type, "pierce": 99})
 		"bow":
+			amount *= world.archers.gate(id, facing)
 			for i in int(move.darts):
 				var turn: float = deg_to_rad(move.spread) * (float(i) / (move.darts - 1.0) - 0.5)
 				var way := facing.rotated(Vector3.UP, turn)

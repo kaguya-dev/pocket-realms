@@ -17,6 +17,7 @@ var _dial: MultiMeshInstance3D
 var _lit := -1
 var _ready_shown := false
 var _bow := false
+var _snap := false            ## right after a dodge: drawn at once, golden all around
 var _golden := Vector2i(-1, -1)      ## first and last dash of the perfect moment
 
 static var _bar: Mesh
@@ -32,7 +33,8 @@ func _ready() -> void:
 		return
 	if _bow:
 		var from := Charge.drawn(_player.haste())
-		_golden = Vector2i(floori(from / _full * DASHES), ceili((from + GameData.combat().draw.window) / _full * DASHES) - 1)
+		_snap = _player.charge.snaps()
+		_golden = Vector2i(0, DASHES - 1) if _snap else Vector2i(floori(from / _full * DASHES), ceili((from + GameData.combat().draw.window) / _full * DASHES) - 1)
 	_dial = MultiMeshInstance3D.new()
 	_dial.multimesh = MultiMesh.new()
 	_dial.multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -77,7 +79,7 @@ func _process(delta: float) -> void:
 		_time = maxf(_player.charge.time, 0.0)
 	_player.visual.key_speed = 1.0 + 9.0 * part
 	if _bow:
-		_player.visual.draw_bow(clampf(_time / Charge.drawn(_player.haste()), 0.0, 1.0))
+		_player.visual.draw_bow(1.0 if _snap else clampf(_time / Charge.drawn(_player.haste()), 0.0, 1.0))
 	_player.visual.light_weapon(0.10 + 0.25 * part if part < 1.0 else 0.9 + 0.25 * sin(_time * 14.0))
 	if part >= 1.0 and not _ready_shown:
 		_ready_shown = true
