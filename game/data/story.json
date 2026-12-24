@@ -1,0 +1,116 @@
+{
+	"about": "Act one. A line is [who, what they say, what happens meanwhile]. Who: Tic, Snatchet, boss (the one of this world), ??? or nobody. What happens is a function in story_film.gd (worlds, duel) or story_shop.gd (opening, cliffhanger). A * before it: the line stays when scenes are set to short. A world is one entry in worlds, in the order of the story book; key says whether its piece belongs to the Great Key.",
+	"opening": {"title": "The Night It Went Quiet", "lines": [
+		["Tic", "This is our shop. That is the clock. It was never late.", "*shop"],
+		["Tic", "Every tick wound us up a little. Nobody ever said thank you.", "dance"],
+		["Tic", "Then, one night, somebody stood in front of it.", "shadow"],
+		["", "", "*stop"],
+		["Tic", "And we began to run down. One after the other.", "slump"],
+		["Tic", "The Great Key broke into five pieces. It fell. Let's say it fell.", "*break"],
+		["Tic", "Each piece landed in a snow globe. Something big sat down on it.", "globes"],
+		["Tic", "But you still have some spring in you. So. Wipe your feet.", "*you"],
+		["", "", "title"]]},
+	"worlds": [
+		{"world": "forest", "key": true, "piece": "The Handle",
+			"before": {"title": "A Phone on a String", "lines": [
+				["Tic", "Hello? This is Tic. It's a tin can. It's the good one.", "can"],
+				["Tic", "There! The first thing I ever lost. Take it. Quietly.", "*piece"],
+				["Snatchet", "How kind. I'll carry it for you.", "sneak"],
+				["Snatchet", "Or later! Later is also good.", "flee"]]},
+			"after": {"title": "The Handle", "lines": [
+				["Tic", "I would know that handle anywhere. I mean, I have never seen it.", "*can"],
+				["Snatchet", "Well fought! I loosened his screws for you. You're welcome.", "peek"]]}},
+		{"world": "haunted", "key": true, "piece": "The Stem",
+			"before": {"title": "Boo", "lines": [
+				["Tic", "It isn't haunted. It's dusty. I know dust.", "*can"],
+				["Snatchet", "Boo! Sorry. I was practising.", "jump"],
+				["boss", "Who is plucking at my strings?", "*rumble"],
+				["Snatchet", "They are.", "flee"]]},
+			"after": {"title": "The Stem", "lines": [
+				["Tic", "It still hums. Put it in your pocket. Quick, before it hears us.", "*can"],
+				["Snatchet", "Don't stand behind me, please. There is nothing to see there.", "back"]]}},
+		{"world": "future", "key": true, "piece": "The Teeth",
+			"before": {"title": "Don't Press Anything", "lines": [
+				["Tic", "Everything blinks in there. Don't press anything.", "*can"],
+				["Snatchet", "I pressed everything.", "jump"],
+				["boss", "ONE THIEF FOUND. CORRECTION: ONE THIEF AND FRIENDS.", "*rumble"],
+				["Snatchet", "Friends? How nice. Bye!", "flee"]]},
+			"after": {"title": "The Teeth", "lines": [
+				["Tic", "Careful with those. They bit me once. While I was dusting.", "*can"],
+				["Snatchet", "Oh, he will be so pleased. I mean me. I will be so pleased.", "peek"]]}},
+		{"world": "frozen", "key": true, "piece": "The Collar",
+			"before": {"title": "Quiet, Please", "lines": [
+				["Tic", "Did you bring a scarf? Nobody ever brings a scarf.", "*can"],
+				["Snatchet", "Lovely hall. Somebody should cough.", "sneak"],
+				["boss", "Silence! The concert is about to begin.", "*rumble"],
+				["Snatchet", "I only came for the ice cream.", "flee"]]},
+			"after": {"title": "The Collar", "lines": [
+				["Tic", "The collar. It keeps the key from turning too far.", "*can"],
+				["Snatchet", "And what happens then, old owl? When it turns too far?", "peek"],
+				["Tic", "The line is bad. Crackle, crackle. Hoo.", "crackle"]]}},
+		{"world": "desert", "key": true, "piece": "The Heart",
+			"before": {"title": "Sand in the Gears", "lines": [
+				["Snatchet", "Sand in my feet, sand in my beak. He never said it was sandy.", "jump"],
+				["Tic", "Who never said that?", "*can"],
+				["Snatchet", "Nobody! Look, a castle!", "sneak"],
+				["boss", "Who goes there? No shoes in my castle!", "*rumble"]]},
+			"after": {"title": "The Heart", "lines": [
+				["Tic", "It's still warm. After all this time. Hoo.", "*can"],
+				["Snatchet", "I would drop that, if I were you. I'm not joking. For once.", "back"]]}},
+		{"world": "table", "key": false, "piece": "The Odd One",
+			"before": {"title": "Nobody Invited Us", "lines": [
+				["Tic", "I don't know this place. I know every place. I don't like it.", "*can"],
+				["Snatchet", "It's a game. You can tell, because somebody is losing.", "jump"],
+				["Snatchet", "It isn't me. I left ages ago.", "flee"]]},
+			"after": {"title": "The Odd One", "lines": [
+				["Tic", "This one isn't on my list. Put it away. Show nobody.", "*can"],
+				["Snatchet", "She has a list? Interesting.", "peek"]]}}],
+	"count": ["", "One. I'm not counting.",
+		"Two. They hum when they are close to each other. Ignore it.",
+		"Three. That's more than half. I'm not nervous. Owls shake.",
+		"Four. Is it getting later in here? No. Of course not.",
+		"Five. That's all of them. Oh dear. That is all of them."],
+	"duel": {
+		"before": {"title": "This Is Where I Win", "lines": [
+			["Snatchet", "Stop right there! This is the part where I win.", "*land"],
+			["Tic", "That mask. Those are my stitches. Where did you get that mask?", "can"],
+			["Snatchet", "It was a present. No more questions. Scissors!", "*snip"]]},
+		"after": {"title": "It Was Never a Fair Fight", "lines": [
+			["Snatchet", "Ow. My beak is bent. Fine! Keep your pieces.", "*sit"],
+			["Snatchet", "But don't put them together. Not all of them.", "*sit"],
+			["Tic", "What did he say? The line is bad.", "can"],
+			["Snatchet", "Ask the owl how it really fell.", "*back"]]}},
+	"cliffhanger": {"title": "One Tick", "lines": [
+		["Tic", "Five pieces on one table. Nobody breathe on them.", "*pieces"],
+		["", "", "*join"],
+		["Tic", "It still fits. How would I know? I'm guessing. Hush.", "glow"],
+		["Tic", "Wait. I didn't turn it. Did you turn it?", "*turn"],
+		["", "", "*tick"],
+		["???", "One. Two. Three. Four. Five.", "*behind"],
+		["???", "All of them. How kind of you.", "*behind"],
+		["Snatchet", "I told you. I did tell you.", "mask"],
+		["Tic", "Everybody away from the clock. Now.", "*away"],
+		["", "", "*dark"]]},
+	"cards": {"title": ["Act One", "Five Pieces"], "dark": ["End of Act One", "Something ticks. It isn't the clock."], "snatchet": ["Snatchet", "He only borrows"]},
+	"rival": {
+		"chest": ["Look what I found on the next island! Finders keepers.", "It was standing around all alone. I'm rescuing it.", "I'm only borrowing it. For a very long time."],
+		"caught": ["Ow! Take it. It rattled anyway.", "You run fast, for toys without wheels.", "Fine! It didn't go with my scarf."],
+		"away": ["Too slow! I'll leave it at the rest stop. My back hurts.", "Bye! You can have it back at the rest stop. When I'm done."],
+		"bridge": ["Snip! Oops. My scissors slipped.", "This bridge was crooked. You're welcome.", "Mind the gap! The one I'm making."],
+		"mended": ["You fixed it? With a crank? Show-offs.", "Hm. It was better before. I mean during."],
+		"taunt": ["I'm not following you. We just have the same way.", "Your laces are loose. Ha! You looked.", "I have seen faster snails. Glass ones.", "Don't mind me. I'm not here."],
+		"friend": ["I'm not helping. I'm just standing near you.", "Still carrying those pieces? Brave. Or silly.", "My beak is fine, thanks for asking. You didn't ask."],
+		"wary": ["Do you hear him counting, too? No? Never mind.", "You put it together. I would have stopped at four.", "Walk softly. That's all I'm saying."],
+		"duel": ["Watch the cups! Which one am I in?", "Not that one! Ha!", "Hey! That was the right one. Cheater."]},
+	"tic": {
+		"hello": {"0": ["The phone on the string is mine. Don't pull.", "A key? What key? Everybody has a key. Look at your back."],
+			"1": ["A piece of brass, you say? Could be anything. Put it down gently.", "That bird with the scissors is not a customer. He never pays."],
+			"3": ["You bring me pieces, I give you looks. That's a fair trade.", "I dream badly lately. It's the cushion."],
+			"duel": ["I have sewn many masks. I don't remember each one.", "Who told you that? A bird? Birds say all sorts of things. Not owls."],
+			"act": ["Don't stand near the clock. It isn't ticking. That's the problem.", "We are not talking about the counting. We are selling candy."]},
+		"asleep": {"1": ["...I put it where nobody would sit... then somebody sat..."],
+			"3": ["...little bird, hold still... only one more stitch..."],
+			"duel": ["...it didn't fall... it didn't fall..."],
+			"act": ["...six... why did I hear six..."]},
+		"wake": {"3": ["What did I say? It was the candy talking."]}}
+}
