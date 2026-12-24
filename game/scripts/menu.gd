@@ -51,6 +51,8 @@ func _ready() -> void:
 	_refresh_hero()
 	if not Story.opening_due():
 		_ask_for_toy.call_deferred()
+	add_child(TitleCode.new(_globe, func(): return _popup == null and _page.visible))
+	_root.add_child(StickerNote.new(func(): return _popup == null))
 	if Net.last_message != "":
 		_set_status(Net.last_message, true)
 		Net.last_message = ""
@@ -63,11 +65,23 @@ func _begin() -> void:
 	await OpeningLogo.show_on(self)
 	while not developed[0]:
 		await tree.process_frame
-	if Story.opening_due():      # the very first time the iris opens on the story
+	_tell_all()      # not waited for: the iris opens on whatever plays first
+
+## The first start after an update shows what is new, and the very first one the story.
+func _tell_all() -> void:
+	if UpdateFilm.due() and Cinema.wanted() != "off":
+		await show_news()
+		if not is_inside_tree():
+			return
+	UpdateFilm.seen()            # somebody new has nothing to catch up on
+	if Story.opening_due():
 		_open_story()
 
 func _exit_tree() -> void:
 	Net.stop_search()
+
+## The trailer of this version; also from "About the game".
+func show_news() -> void: await UpdateFilm.show_on(self, [_globe, _sky, _hero_spot, _page])
 
 func _open_story() -> void:
 	await StoryScenes.tell(self, "opening", [_globe, _sky, _hero_spot, _page])
@@ -393,6 +407,7 @@ func _make_again() -> void:
 
 func _open_about() -> void:
 	_popup = AboutPopup.new()
+	_popup.trailer_asked.connect(show_news)
 	_popup.open(_root, _page)
 
 func _unhandled_input(event: InputEvent) -> void:

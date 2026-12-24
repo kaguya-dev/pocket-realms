@@ -2,8 +2,8 @@
 	"name": "The Whispering Stacks",
 	"text": "Tiptoe through the biggest library in any snow globe, and find out who keeps saying shhh.",
 	"boss": "l_keeper",
-	"music": "table",
-	"boss_music": "table_boss",
+	"music": "library",
+	"boss_music": "library_boss",
 	"accent": "4fae8c",
 	"main": [
 		"leather",
@@ -376,8 +376,8 @@
 			"weak": "magic"
 		},
 		"l_keeper": {
-			"name": "The Keeper of Quiet",
-			"text": "One word, and you are banned for life.",
+			"name": "Keeper Shushworth",
+			"text": "Quiet, please. The whole globe. Thank you.",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 2400,
 			"damage": 23,
@@ -390,55 +390,88 @@
 			"xp": 165,
 			"item_chance": 0,
 			"consumable_chance": 1,
-			"script": "res://scripts/table_baron.gd",
+			"script": "res://scripts/library_keeper.gd",
 			"look": {
 				"size": 2.0,
 				"key": "ffc53d",
-				"cloth": "2f7a62"
+				"cloth": "3d5596"
 			},
-			"dress": "res://scripts/table_baron_look.gd",
+			"dress": "res://scripts/library_keeper_look.gd",
 			"resist": "",
 			"weak": "",
 			"sure_items": 2,
 			"shouts": [
-				"QUIET!",
-				"NO RUNNING!"
+				"QUIET, PLEASE!",
+				"I SAID QUIET!!"
 			],
-			"tired": "SHHH...",
+			"tired": "LOST MY PLACE!",
 			"moves": [
 				[
 					"spade",
-					"roll",
-					"spade",
-					"squares",
+					"word",
+					"hush",
+					"ladder",
 					"crumble"
 				],
 				[
-					"squares",
+					"hush",
 					"spade",
-					"roll",
-					"clock",
+					"pages",
+					"returns",
+					"word",
 					"crumble"
 				],
 				[
-					"roll",
-					"squares",
-					"clock",
+					"ladder",
+					"hush",
+					"word",
+					"pages",
 					"spade",
-					"squares",
+					"returns",
 					"crumble"
 				]
 			],
 			"fair": [
 				"spade",
-				"roll",
-				"clock"
+				"word",
+				"ladder",
+				"pages",
+				"hush"
 			]
+		},
+		"l_return": {
+			"name": "Overdue Worm",
+			"scene": "res://assets/enemies/Skeleton_Minion.glb",
+			"hp": 27,
+			"damage": 11,
+			"speed": 4.4,
+			"knockback": 1.0,
+			"gold": [
+				0,
+				1
+			],
+			"xp": 1,
+			"item_chance": 0,
+			"consumable_chance": 0.02,
+			"script": "res://scripts/library_worm.gd",
+			"look": {
+				"size": 0.8,
+				"key": "ffd23f",
+				"cloth": "2f7a62"
+			},
+			"dress": "res://scripts/library_worm_look.gd",
+			"resist": "",
+			"weak": "magic"
 		}
 	},
 	"tier": 6,
 	"unlock": "bosses",
 	"needs": [
 		"table"
+	],
+	"last_words": [
+		"Finally... some silence.",
+		"Put everything back... where it belongs.",
+		"The end. Already?"
 	]
 }

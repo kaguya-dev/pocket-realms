@@ -499,6 +499,7 @@ func _place_plates() -> void:
 		var wide := clampf(metre * (2.05 if star and _spots.size() < 5 else GAP - 0.1), 104.0, 260.0 if star else 210.0)
 		if plate.custom_minimum_size.x != roundf(wide):
 			plate.custom_minimum_size.x = roundf(wide)
+		if plate.size != plate.get_combined_minimum_size():      # words know their height only once they know their width
 			plate.reset_size()
 		var feet := on_screen(_spots[slot] * Vector3(1, 0, 1) + Vector3(0, 0.0, 1.1 if star else 0.75))
 		var spot := feet - Vector2(plate.size.x / 2.0, 0)

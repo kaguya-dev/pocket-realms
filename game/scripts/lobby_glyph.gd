@@ -66,6 +66,19 @@ static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void
 		"bag":
 			on.draw_arc(at.call(12, 8), 4.5 * unit, PI, TAU, 16, tint, 2.6 * unit, true)
 			shape.call([[4, 8], [20, 8], [22, 21], [2, 21]])
+		"cup":
+			shape.call([[6, 2.5], [18, 2.5], [17, 10], [13.5, 14], [10.5, 14], [7, 10]])
+			for side in [-1.0, 1.0]:
+				on.draw_arc(at.call(12 + side * 6.5, 7), 3.4 * unit, 0, TAU, 16, tint, 2.0 * unit, true)
+			line.call([[12, 13], [12, 18]], 3.0)
+			shape.call([[7, 18], [17, 18], [18, 21.5], [6, 21.5]])
+		"sticker":
+			shape.call([[3, 4], [21, 4], [21, 14], [14, 21], [3, 21]])
+			shape.call([[14.5, 14.5], [20, 14.5], [14.5, 20]], UiKit.SAND if tint.v < 0.7 else UiKit.INK)
+		"map":
+			shape.call([[2, 5], [8, 3], [8, 19], [2, 21]])
+			shape.call([[9.5, 3], [14.5, 5], [14.5, 21], [9.5, 19]])
+			shape.call([[16, 5], [22, 3], [22, 19], [16, 21]])
 		"lock":
 			on.draw_arc(at.call(12, 9), 5.0 * unit, PI, TAU, 16, tint, 3.2 * unit, true)
 			shape.call([[4, 10], [20, 10], [20, 21], [4, 21]])
@@ -132,6 +145,19 @@ static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void
 		"hammer":
 			line.call([[5, 21], [13, 10]], 4.0)
 			shape.call([[8, 5], [13, 1.5], [21.5, 8.5], [17, 13.5]])
+		"album":
+			shape.call([[3, 3], [21, 3], [21, 21], [3, 21]])
+			var hole: Color = UiKit.SAND if tint.v < 0.5 else UiKit.INK
+			var points := []
+			for i in 10:
+				var r := 6.6 if i % 2 == 0 else 3.0
+				points.append([13.0 + sin(TAU * i / 10.0) * r, 12.4 - cos(TAU * i / 10.0) * r])
+			shape.call(points, hole)
+			line.call([[6, 5], [6, 19]], 1.6)
+		"lens":
+			on.draw_arc(at.call(10, 10), 6.4 * unit, 0, TAU, 28, tint, 3.2 * unit, true)
+			line.call([[15, 15], [21, 21]], 4.4)
+			dot.call(8.2, 8.4, 1.4)
 		"info":
 			dot.call(12, 12, 11.0)
 			var inside := UiKit.SAND if tint.v < 0.5 else UiKit.INK

@@ -1,0 +1,21 @@
+{
+	"0.6.0": {
+		"music": "table",
+		"shots": [
+			{"show": "title", "time": 3.6, "short": true, "card": ["Pocket Realms %s", "Here is what's new"]},
+			{"show": "world", "world": "table", "time": 4.4, "short": true, "card": ["Dicey Heights", "A new world, built from board games"]},
+			{"show": "foes", "world": "table", "time": 4.0, "card": ["New troublemakers", "Pawns, cards and dice cups that cheat"]},
+			{"show": "boss", "world": "table", "boss": "t_baron", "time": 4.0, "card": ["Baron Boardom", "He hates losing"]},
+			{"show": "world", "world": "library", "time": 4.4, "card": ["The Whispering Stacks", "A library in a snow globe. Somebody keeps saying shhh"]},
+			{"show": "boss", "world": "library", "boss": "l_keeper", "time": 4.0, "card": ["Keeper Shushworth", "Quiet, please"]},
+			{"show": "class", "class": "archer", "weapon": "rubber_bow", "time": 4.4, "short": true, "card": ["Elastic Archer", "A new class with a bow and very good timing"]},
+			{"show": "looks", "world": "haunted", "time": 4.6, "card": ["Dressed to be wound", "New emotes, things to wear, and pets"],
+				"toys": [
+					{"class": "guard", "emote": "flex", "pet": "beetle", "look": {"hat": "die", "neck": "medal", "back": "surfboard", "hair": "short"}},
+					{"class": "maker", "emote": "dance", "pet": "teapot", "look": {"horns": "party", "neck": "cards", "back": "hourglass", "hair": "pigtails", "hair_color": "pink", "key": "pawn"}},
+					{"class": "puppet", "emote": "laugh", "pet": "seal", "look": {"hat": "penguin", "back": "battery", "hair": "none"}},
+					{"class": "brawler", "emote": "clap", "pet": "radio", "look": {"horns": "crab", "face": "carrot", "back": "ladybug", "beard": "full"}}]},
+			{"show": "story", "world": "haunted", "time": 4.6, "short": true, "card": ["A story begins", "The Great Key is in pieces, and somebody wants them"]}
+		]
+	}
+}

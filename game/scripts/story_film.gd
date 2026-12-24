@@ -27,6 +27,7 @@ const VIEWS := {
 var _page := ""
 var _world_id := ""
 var _count := 0                ## pieces, this one included
+var _watching: Array           ## the toys; they leave the picture after the first shot
 var _party := Vector3(0.8, 0, 6.5)      ## where the toys stand, seen from the stage
 var _phone: Node3D
 var _talk := 0.0               ## how much the can wobbles
@@ -43,6 +44,7 @@ func _init(page: String, world_id: String, spot: Vector3, party: Array, count :=
 	_page = page
 	_world_id = world_id
 	_count = count
+	_watching = party
 	position = spot
 	rotation.y = GameCamera.YAW
 	if party:
@@ -73,7 +75,9 @@ func _ready() -> void:
 func play(on: Node, how: String) -> Cinema:
 	var shots := _shots(how)
 	_film = Cinema.play(on, shots)
-	_film.done.connect(func(_skipped): queue_free())
+	_film.done.connect(func(_skipped):
+		_show_party(true)
+		queue_free())
 	return _film
 
 func _shots(how: String) -> Array:
@@ -85,12 +89,19 @@ func _shots(how: String) -> Array:
 		out.append(_shot(line[2].trim_prefix("*"), line[0], line[1]))
 	if _page.begins_with("after_") and how == "full" and Story.of(_world_id).key and _count > 0:
 		out.append(_shot("take", "Tic", Story.data().count[mini(_count, Story.data().count.size() - 1)]))
+	if out.size() > 1:
+		out[1]["do"] = _then_hide(out[1]["do"])
 	# The first picture comes from behind the party, so everybody knows where they are.
 	if not _page.begins_with("after_"):
 		var out_from := _party.normalized() * 3.4 + Vector3.UP * 3.5
 		out[0]["from"] = _view([_party + out_from, Vector3(0, 1.0, 0), 42.0])
 		out[0].time += 0.7
 	return out
+
+func _then_hide(act: Callable) -> Callable:
+	return func():
+		_show_party(false)
+		act.call()
 
 func _shot(act: String, who: String, text: String) -> Dictionary:
 	var view: Array = VIEWS[act]
@@ -106,6 +117,14 @@ func _shot(act: String, who: String, text: String) -> Dictionary:
 func _view(view: Array) -> Array: return [to_world(view[0]), to_world(view[1]), view[2]]
 
 func to_world(at: Vector3) -> Vector3: return position + at.rotated(Vector3.UP, GameCamera.YAW)
+
+## Close by the camera, somebody's head would be all there is to see.
+func _show_party(on: bool) -> void:
+	for toy in _watching:
+		if is_instance_valid(toy):
+			toy.visible = on
+
+func _exit_tree() -> void: _show_party(true)
 
 func _process(delta: float) -> void:
 	_time += delta / Engine.time_scale

@@ -91,6 +91,6 @@ static func tic_lines(kind: String) -> Array:
 	var out := []
 	var more: Dictionary = data().tic.get(kind, {})
 	for step in more:
-		if seen("opening") if step == "0" else seen("duel_after") if step == "duel" else seen("cliffhanger") if step == "act" else pieces() >= int(step):
+		if seen("opening") if step == "0" else seen("duel_after") if step == "duel" else seen("cliffhanger") if step == "act" else seen("before_library") if step == "library" else pieces() >= int(step):
 			out.append_array(more[step])
 	return out

@@ -245,7 +245,7 @@
 			"name": "Tin Penguin",
 			"scene": "res://assets/enemies/Skeleton_Minion.glb",
 			"hp": 38,
-			"damage": 13,
+			"damage": 12,
 			"speed": 4.2,
 			"knockback": 1.0,
 			"gold": [
@@ -269,7 +269,7 @@
 			"name": "Pirouette",
 			"scene": "res://assets/enemies/Skeleton_Rogue.glb",
 			"hp": 32,
-			"damage": 14,
+			"damage": 13,
 			"speed": 5.4,
 			"knockback": 1.1,
 			"gold": [
@@ -293,7 +293,7 @@
 			"name": "Snowblower",
 			"scene": "res://assets/enemies/Skeleton_Mage.glb",
 			"hp": 30,
-			"damage": 15,
+			"damage": 14,
 			"speed": 3.2,
 			"knockback": 1.2,
 			"gold": [
@@ -317,7 +317,7 @@
 			"name": "Nutcracker",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 130,
-			"damage": 24,
+			"damage": 22,
 			"speed": 2.9,
 			"knockback": 0.35,
 			"gold": [
@@ -341,7 +341,7 @@
 			"name": "Maestro Tusk", "text": "Please clap. He insists.",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 2200,
-			"damage": 28,
+			"damage": 25,
 			"speed": 3.0,
 			"knockback": 0.0,
 			"gold": [

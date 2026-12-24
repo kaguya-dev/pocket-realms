@@ -1,6 +1,7 @@
 class_name LobbyPlay
 extends LobbyPage
-## Where to go: the shelf of snow globes, how hard, and the big start button.
+## Where to go, how hard, and the big start button. The globes stand on the map (WorldMap), which opens
+## beside this page and closes again; the page is the card for both.
 
 const WORDS := ["Gentle toys. Lovely for a first trip.", "A fair fight with a few surprises.", "Bring a build you trust.",
 	"Stick together, or else.", "Every spring wound far too tight."]
@@ -8,7 +9,9 @@ const WORDS := ["Gentle toys. Lovely for a first trip.", "A fair fight with a fe
 const LOCKS := {"bosses": "Beat the boss of each of these worlds first.", "secrets": "Find the secret in each of these worlds first."}
 
 var _heading: Label
-var _globes := {}              ## world id -> LobbyGlobeButton
+var _map: Button               ## to the map and back
+var _map_words: Label
+var _globe: LobbyGlobeButton
 var _name: Label
 var _about: Label
 var _level: Label
@@ -30,7 +33,7 @@ func build_page() -> void:
 	_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	stack.add_child(_heading)
-	stack.add_child(_shelf())
+	stack.add_child(_door())
 	var words := LobbyKit.column(0)
 	stack.add_child(words)
 	_name = UiKit.sign_text("", 28, UiKit.GOLD)
@@ -56,28 +59,22 @@ func build_page() -> void:
 	_big.pressed.connect(_pressed)
 	stack.add_child(_big)
 
-func _shelf() -> Control:
-	var shelf := LobbyKit.column(-7)
-	var line := LobbyKit.row(0)
+## The picked globe and the way to all the others.
+func _door() -> Control:
+	_map = LobbyKit.button("", UiKit.SAND)
+	_map.custom_minimum_size.y = 78 if is_short() else 124
+	_map.pressed.connect(func(): lobby.close_map() if lobby.map.is_open else lobby.open_map())
+	var line := LobbyKit.row(12)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	shelf.add_child(line)
-	for id in GameData.WORLDS:
-		var globe := LobbyGlobeButton.new(id)
-		globe.custom_minimum_size.y = 74 if is_short() else 124
-		globe.pressed.connect(func():
-			if Net.may_enter(id):
-				lobby.choose_world(id)
-			else:
-				_tell_locked(id))
-		line.add_child(globe)
-		_globes[id] = globe
-	var plank := PanelContainer.new()
-	plank.add_theme_stylebox_override("panel", UiKit.block(LobbyKit.OAK, 7, 0, 7))
-	plank.material = LobbyKit.surface("wood")
-	plank.custom_minimum_size.y = 26
-	plank.show_behind_parent = true      # the globes stand in front of its edge
-	shelf.add_child(plank)
-	return shelf
+	_globe = LobbyGlobeButton.new(lobby.world_id)
+	_globe.custom_minimum_size = Vector2(66, 60) if is_short() else Vector2(96, 104)
+	line.add_child(LobbyKit.centered(_globe))
+	line.add_child(LobbyKit.centered(LobbyGlyph.new("map", 30)))
+	_map_words = LobbyKit.title("", 23)
+	_map_words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(_map_words)
+	LobbyKit.fill(_map, line, Vector4(8, 3, 8, 8))
+	return _map
 
 ## One strip: easier, the name with its stars, harder.
 func _difficulty() -> Control:
@@ -117,7 +114,7 @@ func _house_rule() -> Control:
 	return _rule
 
 ## What a locked globe still needs, one line for each.
-func _tell_locked(id: String) -> void:
+func tell_locked(id: String) -> void:
 	var box := LobbyPopup.new("Still locked")
 	var by: String = GameData.world(id).unlock
 	box.body.add_child(LobbyKit.centered(LobbyKit.title(GameData.world(id).name, 26)))
@@ -142,8 +139,31 @@ func opened() -> void: _warned = false
 
 func first_focus() -> Control: return _big
 
-## The picture of a world on the shelf, as a button.
-func globe(id: String) -> Button: return _globes[id]
+## On the map your toys are out there.
+func uses_bench() -> bool: return not lobby.map.is_open
+
+## The button to the map and back.
+func map_button() -> Button: return _map
+
+## The party reached the globe: the card nods.
+func arrive() -> void:
+	if _name.is_inside_tree():
+		HudArt.bounce(_name, 1.12)
+
+func prompts() -> Array:
+	if not Net.is_host():
+		return []
+	return ([["walk", "Walk"]] if lobby.map.is_open else []) + [["keep", "How hard"], ["tidy", "House rule"]]
+
+func shortcut(what: String) -> bool:
+	if not Net.is_host():
+		return false
+	if what == "keep":
+		lobby.choose_difficulty((lobby.difficulty + 1) % GameData.DIFFICULTIES.size())
+		Sound.play("ui_click", null, 0.4)
+	else:
+		_rule.pressed.emit()
+	return true
 
 func _pressed() -> void:
 	if not Net.is_host():
@@ -159,14 +179,11 @@ func refresh() -> void:
 	var host := Net.is_host()
 	var chosen: int = lobby.difficulty
 	var world := GameData.world(lobby.world_id)
-	_heading.text = LobbyKit.t("Pick a snow globe") if host else LobbyKit.t("%s picks the trip") % lobby.host_name()
+	_heading.text = LobbyKit.t("Where to?") if host else LobbyKit.t("%s picks the trip") % lobby.host_name()
 	_heading.visible = not (host and is_short())      # the globes speak for themselves
-	for id in _globes:
-		var one: LobbyGlobeButton = _globes[id]
-		one.disabled = not host
-		one.focus_mode = Control.FOCUS_ALL if host else Control.FOCUS_NONE
-		one.chosen = id == lobby.world_id
-		one.locked = host and not Net.may_enter(id)
+	_globe.world_id = lobby.world_id
+	_globe.queue_redraw()
+	_map_words.text = "Back to the bench" if lobby.map.is_open else "Open the map" if host else "Look at the map"
 	_name.text = world.name
 	_about.text = world.text
 	_level.text = GameData.DIFFICULTIES[chosen]

@@ -41,6 +41,11 @@ var _book: Button              # and the story so far
 var _photo: Button             # and the photo mode
 var _wheel: EmoteWheel
 var _trophies: TrophyDoor
+var map := WorldMap.new(self)  # where the party picks the next world
+var _host_map := false         # guests: the host looks at the map
+var _map_by_host := false      # and that is why ours is open
+var _host_worlds: Array = []   # what the host may enter
+var _pointed := {}             # guest -> when they last pointed at something
 var _view: TrophyView          # standing in front of the cabinet
 var _made_for := []            # language and size the screen was made for
 var _footer := MarginContainer.new()
@@ -50,6 +55,7 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_set("hero_pos", Vector3(0, -100, 0))
 	Sound.music("menu")
 	add_child(stage)
+	add_child(map)
 	_build_ui()
 	difficulty = usual_difficulty() if Net.is_host() else int(Net.mission.difficulty)
 	if Net.is_host():
@@ -75,6 +81,9 @@ func _load() -> void:
 	await Globes.prepare()
 	if is_inside_tree():
 		await stage.trophies.fill()
+	if is_inside_tree():
+		await map.build()
+	_follow_host()
 
 # --- For the pages and the test bot --------------------------------------------------
 
@@ -83,6 +92,7 @@ func open_page(id: String) -> void:
 		return
 	_make_page(id)
 	if page != "":
+		close_map()
 		_pages[page].closed()
 	page = id
 	stage.try_on({})
@@ -101,17 +111,101 @@ func open_page(id: String) -> void:
 	tw.tween_property(shown, "position:x", shown.position.x - 60.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(shown, "modulate:a", 1.0, 0.15)
 	_focus_page.call_deferred()
+	_follow_host.call_deferred()
 
 ## Which keys work here. Pages have theirs beside the tags.
 func _fill_footer() -> void:
 	LobbyKit.clear(_footer)
 	var prompts: Array = _pages[page].prompts()
-	_footer.add_child(LobbyKit.footer(prompts + [["lobby_emote", "Emotes"], ["back", "Leave" if page == "play" else "Back"]]))
+	_footer.add_child(LobbyKit.footer(prompts + [["lobby_emote", "Emotes"], ["back", "Leave" if page == "play" and not map.is_open else "Back"]]))
 
 func _focus_page() -> void:
 	var first: Control = _pages[page].first_focus()
 	if first and _popup == null:
 		first.grab_focus(true)     # the ring stays hidden until a key or gamepad is used
+
+# --- The map ---------------------------------------------------------------------------
+
+func open_map() -> void:
+	if not map.is_built:      # a slow phone still sets it up: it opens as soon as it stands
+		if not map.built.is_connected(open_map):
+			map.built.connect(open_map, CONNECT_ONE_SHOT)
+			map.build()
+		return
+	if map.is_open or page != "play" or _shelf or _view or _popup:
+		return
+	Iris.melt(self)
+	map.open(_main, open_worlds())
+	Sound.play("map_open", null, 0.6)
+	_map_changed()
+
+func close_map() -> void:
+	if not map.is_open:
+		return
+	Iris.melt(self)
+	map.close()
+	stage.cam.jump()
+	Sound.play("map_close", null, 0.6)
+	_map_by_host = false
+	_map_changed()
+
+func _map_changed() -> void:
+	if Net.is_host():
+		for id in _told:
+			if Net.players.has(id):
+				_tell_map.rpc_id(id, map.is_open, open_worlds())
+	_pages.play.refresh()
+	_fill_footer()
+	_focus_page.call_deferred()
+
+## Worlds the party can go to. Only the host's own counts.
+func open_worlds() -> Array: return GameData.WORLDS.filter(Net.may_enter) if Net.is_host() else _host_worlds
+
+## Keys belong to the map, not to a popup or the emotes.
+func can_steer() -> bool: return _popup == null and _shelf == null and _view == null and not _wheel.open
+
+func card_width() -> float: return _pages.play.covers()
+
+func tell_locked(id: String) -> void: _pages.play.tell_locked(id)
+
+func map_arrived() -> void: _pages.play.arrive()
+
+## The host opened or closed the map: guests come along, unless they are busy with something of their own.
+@rpc("authority", "call_remote", "reliable")
+func _tell_map(on: bool, worlds: Array) -> void:
+	_host_worlds = GameData.WORLDS.filter(func(w): return w in worlds)
+	if on != _host_map:
+		_host_map = on
+		if on:
+			_follow_host()
+		elif _map_by_host:
+			close_map()
+	map.refresh(_host_worlds)
+
+func _follow_host() -> void:
+	if _host_map and not map.is_open and is_inside_tree():
+		open_map()
+		_map_by_host = map.is_open
+
+## A guest shows everybody which globe they would like.
+func point_at(id: String) -> void:
+	_ask_point.rpc_id(1, id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_point(world: String) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	var now := Time.get_ticks_msec()
+	if not Net.is_host() or not Net.players.has(id) or not world in GameData.WORLDS or now - int(_pointed.get(id, -9999)) < 400:
+		return
+	_pointed[id] = now
+	var slot: int = Net.players[id].slot
+	map.show_point(slot, world)
+	for other in _told:
+		if Net.players.has(other):
+			_show_point.rpc_id(other, slot, world)
+
+@rpc("authority", "call_remote", "reliable")
+func _show_point(slot: int, world: String) -> void: map.show_point(clampi(slot, 0, Net.MAX_PLAYERS - 1), world)
 
 ## Opens the shelf of toys. The party stays connected.
 func change_character() -> void:
@@ -252,6 +346,8 @@ func _check_made() -> void:
 	_plates.clear()
 	_build_ui()
 	open_page(shown)
+	if map.is_open:
+		map.put_signs(_main)
 	_refresh()
 
 func note(text: String) -> void:
@@ -279,6 +375,7 @@ func _ask_choice() -> void:
 		if not id in _told:
 			_told.append(id)
 		_tell_choice.rpc_id(id, difficulty, world_id, modifier)
+		_tell_map.rpc_id(id, map.is_open, open_worlds())
 
 @rpc("authority", "call_remote", "reliable")
 func _tell_choice(value: int, world: String, rule := "") -> void:
@@ -293,7 +390,7 @@ func _tell_choice(value: int, world: String, rule := "") -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _shelf or _view:
 		return
-	if _popup == null and stage.life.hear(event):
+	if _popup == null and (map.hear(event) if map.is_open else stage.life.hear(event)):
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
@@ -326,7 +423,7 @@ func _page_key(event: InputEvent) -> bool:
 func can_turn_toy() -> bool: return _shelf == null and _popup == null and page != "play"
 
 ## And into a pointing one over the small things on the bench.
-func can_press(at: Vector2) -> bool: return _shelf == null and _popup == null and _view == null and not stage.life.at(at).is_empty()
+func can_press(at: Vector2) -> bool: return _shelf == null and _popup == null and _view == null and (map.stop_at(at) != "" if map.is_open else not stage.life.at(at).is_empty())
 
 func _is_steering(event: InputEvent) -> bool:
 	return ["ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next", "ui_accept"].any(func(a): return event.is_action_pressed(a))
@@ -342,6 +439,8 @@ func _back() -> void:
 		_popup.close()
 	elif page != "play":
 		open_page("play")
+	elif map.is_open:
+		close_map()
 	else:
 		_ask_leave()
 
@@ -369,6 +468,7 @@ func _refresh() -> void:
 		return
 	stage.show_party(Net.players, Net.my_id())
 	stage.show_world(world_id)
+	map.refresh()
 	_pages[page].refresh()
 	_refresh_plates()
 	_refresh_badges()
@@ -411,7 +511,8 @@ func _build_ui() -> void:
 	_root.add_child(_main)
 	Handheld.keep_safe(_main)
 	_build_plates()
-	_notes.position = Vector2(22, 90)
+	_main.add_child(LobbyKeepsakes.new(self))
+	_notes.position = Vector2(36 + LobbyKit.tap(52), 90)
 	_notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_main.add_child(_notes)
 	_main.add_child(_trays)
@@ -621,7 +722,7 @@ func _address() -> String:
 	return ips[0] if ips else LobbyKit.t("No network")
 
 func _place_plates() -> void:
-	_trophies.place(page == "play", Rect2(-_main.position + Vector2(0, BEAM + 4.0), Vector2(_root_width() - _pages[page].covers() - 24.0, _root.size.y)))
+	_trophies.place(page == "play" and not map.is_open, Rect2(-_main.position + Vector2(0, BEAM + 4.0), Vector2(_root_width() - _pages[page].covers() - 24.0, _root.size.y)))
 	var open: float = _root_width() - _pages[page].covers() - 24.0
 	if not _pages[page].uses_bench():
 		for p in _plates:
@@ -630,6 +731,9 @@ func _place_plates() -> void:
 		_emote.visible = false
 		_book.visible = false
 		_photo.visible = false
+		if map.is_open and LobbyKit.touch():      # fingers have no key for it
+			_emote.visible = true
+			_emote.position = Vector2(20, _root.size.y - _emote.size.y - 20.0) - _main.position
 		return
 	var floor: float = _root.size.y - (12.0 if LobbyKit.touch() else 48.0)      # the keys stand below
 	for slot in _plates.size():

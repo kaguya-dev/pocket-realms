@@ -11,16 +11,20 @@ const TIC := Vector3(-0.4, 1.42, 0.75)
 const KEY_AT := Vector3(2.7, 1.95, 1.9)  ## over the counter, beside Tic
 const SHELF := Vector3(12.6, 2.5, -4.6)
 const WINDOW := Vector3(-10.6, 6.0, -6.9)
-const TOYS := [[Vector3(-4.6, 0, 2.6), "guard", 0.5], [Vector3(-7.0, 0, 0.4), "brawler", 0.8], [Vector3(-2.4, 0, 4.2), "tinker", 0.15]]
+const TOYS := [
+	[Vector3(-4.7, 0, 2.4), 0.45, "guard", {"hair": "bun", "hair_color": "ginger", "skin": "honey", "top_color": "teal"}],
+	[Vector3(-7.2, 0, 0.6), 0.7, "brawler", {"hair": "mohawk", "hair_color": "teal", "skin": "lilac", "top": "barbarian", "legs": "barbarian", "shape": "chunky"}],
+	[Vector3(-2.6, 0, 3.9), 0.15, "maker", {"hair": "curly", "hair_color": "silver", "skin": "cocoa", "top": "mage", "legs": "mage", "hat": "top_hat", "height": "short"}]]
+const KEYHOLE := Vector3(0, 0, -1.25)    ## how deep the Great Key sits in the clock
 const NIGHT := Color("171233")
 
 const VIEWS := {
-	"shop": [[Vector3(-1.0, 7.0, 21.0), Vector3(0, 5.2, -4.0), 40.0], [Vector3(0.4, 5.6, 15.5), Vector3(0, 5.6, -5.0), 40.0]],
+	"shop": [[Vector3(-1.2, 6.4, 25.0), Vector3(0, 4.6, -3.0), 40.0], [Vector3(0.2, 5.0, 19.5), Vector3(0, 4.7, -3.0), 40.0]],
 	"dance": [[Vector3(-1.2, 1.9, 11.6), Vector3(-4.6, 1.7, 1.6), 34.0], [Vector3(-3.4, 1.7, 10.4), Vector3(-4.8, 1.6, 1.6), 34.0]],
 	"shadow": [[Vector3(-1.6, 5.4, 6.4), Vector3(0, 7.2, -6), 40.0], [Vector3(-0.8, 6.4, 4.0), Vector3(0, 7.5, -6), 40.0]],
-	"stop": [[Vector3(0.6, 7.8, 0.6), DIAL, 42.0], [Vector3(0.3, 7.7, -1.0), DIAL, 42.0]],
+	"stop": [[Vector3(-2.6, 6.6, 2.4), DIAL, 42.0], [Vector3(-2.2, 6.4, 1.2), DIAL, 42.0]],
 	"slump": [[Vector3(-1.6, 1.8, 10.6), Vector3(-4.6, 1.3, 1.6), 34.0], [Vector3(-2.6, 1.3, 9.0), Vector3(-4.6, 0.9, 2.0), 32.0]],
-	"break": [[Vector3(4.2, 10.6, 1.4), DIAL + Vector3(0, 0, 1.6), 38.0], [Vector3(5.2, 9.4, 5.4), DIAL + Vector3(0.6, -0.2, 1.6), 48.0]],
+	"break": [[Vector3(3.4, 9.4, 3.0), DIAL + Vector3(0, 0, 0.8), 42.0], [Vector3(3.6, 8.8, 9.6), DIAL + Vector3(0.4, 0, 1.0), 48.0]],
 	"globes": [[Vector3(9.6, 5.0, 4.6), SHELF + Vector3(-1.2, 1.4, 0), 38.0], [Vector3(13.4, 4.6, 4.4), SHELF + Vector3(0.4, 1.2, 0), 38.0]],
 	"you": [[Vector3(2.4, 2.6, 12.4), Vector3(0, 1.8, 5.6), 34.0], [Vector3(1.1, 2.0, 9.9), Vector3(0, 1.35, 5.6), 34.0]],
 	"title": [[Vector3(0.9, 2.4, 12.4), Vector3(0, 2.6, 3.0), 40.0], [Vector3(0.2, 3.4, 16.4), Vector3(0, 5.4, -3.0), 42.0]],
@@ -66,14 +70,14 @@ func _ready() -> void:
 	_parts = StoryProps.whole_key(_key)
 	_build_counter()
 	if _page == "opening":
-		_key.position = DIAL + Vector3(0, 0, 3.0)
-		_key.rotation.x = PI / 2
+		_key.position = DIAL + KEYHOLE
+		_key.basis = _in_lock()
 		_beat = 1.0
 		_gone = 687.0
 		_build_shelf()
 		for one in TOYS:
-			_toys.append(_toy(one[0], one[2], one[1]))
-		_you = _toy(Vector3(0, 0, 5.6), 0.2, "")
+			_toys.append(_toy(one[0], one[1], {"class": one[2], "look": one[3]}))
+		_you = _toy(Vector3(0, 0, 5.6), 0.2, Profile.loadout() if Profile.has_character() else {})
 		_you.visible = false
 	else:
 		_gone = 690.0
@@ -115,6 +119,9 @@ func _process(delta: float) -> void:
 	if _turning > 0.0:
 		_key.rotate_object_local(Vector3.UP, delta * _turning)
 
+## Pointing into the clock, a quarter turned, so its rings can be seen.
+static func _in_lock() -> Basis: return Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.UP, 0.7)
+
 ## The hands move minute by minute, with a little kick.
 func _set_hands() -> void:
 	var minute := floorf(_gone)
@@ -153,12 +160,12 @@ func _build_air() -> void:
 func _build_room() -> void:
 	StoryProps.put(self, "room", func(kit: HauntedKit):
 		var wall := Color("5a4386")
-		for i in 34:
-			kit.box(Vector3(1.32, 17, 0.3), wall.lightened(0.05) if i % 2 else wall.darkened(0.05), Vector3((i - 16.5) * 1.3, 8.4, -7.6))
-		kit.box(Vector3(44, 1.1, 0.4), Color("8a5a3c"), Vector3(0, 0.5, -7.4))
-		kit.box(Vector3(44, 0.2, 0.5), Color("a8703f"), Vector3(0, 1.1, -7.35))
+		for i in 48:
+			kit.box(Vector3(1.32, 17, 0.3), wall.lightened(0.05) if i % 2 else wall.darkened(0.05), Vector3((i - 23.5) * 1.3, 8.4, -7.6))
+		kit.box(Vector3(62, 1.1, 0.4), Color("8a5a3c"), Vector3(0, 0.5, -7.4))
+		kit.box(Vector3(62, 0.2, 0.5), Color("a8703f"), Vector3(0, 1.1, -7.35))
 		for i in 18:      # floorboards
-			kit.box(Vector3(44, 0.3, 1.5), Color("8c5a38").lightened(0.05 * (i % 3)), Vector3(0, -0.15, -7.0 + i * 1.52)), Vector3.ZERO, 0.0)
+			kit.box(Vector3(62, 0.3, 1.5), Color("8c5a38").lightened(0.05 * (i % 3)), Vector3(0, -0.15, -7.0 + i * 1.52)), Vector3.ZERO, 0.0)
 	StoryProps.put(self, "things", func(kit: HauntedKit):
 		# A window with a round top; its panes are added below, they shine.
 		kit.box(Vector3(4.3, 0.35, 1.3), Color("a8703f"), WINDOW + Vector3(0, -2.15, 0.35))
@@ -257,10 +264,10 @@ func _build_shelf() -> void:
 
 func _globe_spot(i: int) -> Vector3: return SHELF + Vector3((i - 2) * 2.35, 0, 0.1 if i % 2 else -0.15)
 
-func _toy(at: Vector3, yaw: float, cls: String) -> CharacterVisual:
+func _toy(at: Vector3, yaw: float, loadout: Dictionary) -> CharacterVisual:
 	var toy := CharacterVisual.new()
 	add_child(toy)
-	toy.setup_hero(Loadout.clean(Profile.loadout() if cls == "" and Profile.has_character() else {"class": cls if cls else "guard"}))
+	toy.setup_hero(Loadout.clean(loadout))
 	toy.position = at
 	toy.rotation.y = yaw
 	toy.loop("Idle")
@@ -276,31 +283,38 @@ func _act_dance() -> void:
 	for i in _toys.size():
 		_toys[i].loop("Cheer", 0.9 + i * 0.12)
 
-## Tall, round at the top, and no more to see than that.
+## A round back, an arm held out, and no more to see than that.
 func _act_shadow() -> void:
 	_shape = _shadow(DIAL + Vector3(-7.4, -1.6, 0.42))
 	_tween().tween_property(_shape, "position:x", -0.4, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_tween().tween_property(_lamp, "light_energy", 1.2, 2.4)
 
 func _shadow(at: Vector3) -> Node3D:
-	var root := Node3D.new()
-	root.position = at
-	add_child(root)
-	var paint := Toy.flat(Color(NIGHT.darkened(0.3), 0.8))
-	paint.render_priority = 2
-	StoryProps.put(root, "somebody", func(kit: HauntedKit):
-		kit.ball(1.0, Color.WHITE, Vector3(0, 1.9, 0), Vector3(1, 1.05, 0.02))
-		kit.tube(1.9, 0.85, 4.6, Color.WHITE, Vector3(0, -0.9, 0), Vector3.ZERO, Vector3(1, 1, 0.02))
-		kit.tube(0.2, 0.26, 2.6, Color.WHITE, Vector3(1.35, 1.0, 0), Vector3(0, 0, -0.75), Vector3(1, 1, 0.05))).material_override = paint
-	for part: MeshInstance3D in root.get_children():
-		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return root
+	var outline := Curve2D.new()      # a cloak, and an arm that holds something out
+	for one in [[-2.0, -5.0, 0.0, 0.0], [-1.7, -0.5, 0.0, 0.7], [-0.95, 0.55, 0.35, 0.08], [-0.5, 0.75, 0.05, 0.12], [-0.72, 1.5, 0.0, 0.45], [0.0, 2.3, 0.4, 0.0], [0.72, 1.5, 0.0, -0.45], [0.5, 0.75, 0.05, -0.12],
+			[1.0, 0.5, 0.35, -0.1], [2.5, 1.55, 0.15, 0.12], [2.95, 1.75, 0.12, -0.1], [2.8, 1.4, -0.15, -0.15], [1.55, -0.45, -0.1, -0.3], [1.9, -5.0, 0.0, 0.0]]:
+		outline.add_point(Vector2(one[0], one[1]), -Vector2(one[2], one[3]), Vector2(one[2], one[3]))
+	var points := outline.tessellate(4)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in Geometry2D.triangulate_polygon(points):
+		st.set_color(Color.WHITE)
+		st.add_vertex(Vector3(points[i].x, points[i].y, 0))
+	var node := MeshInstance3D.new()
+	node.mesh = st.commit()
+	node.material_override = Toy.flat(Color(NIGHT.darkened(0.3), 0.85))
+	node.material_override.render_priority = 2
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.position = at
+	add_child(node)
+	return node
 
 func _act_stop() -> void:
 	_beat = 0.0
 	Sound.play("gate_close")
 	if _shape:
 		_tween().tween_property(_shape, "position:x", 8.0, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_tween().tween_callback(_shape.hide).set_delay(1.8)
 	var tw := create_tween()
 	for angle: float in [0.05, -0.04, 0.03, -0.015, 0.0]:
 		tw.tween_property(_long, "rotation:z", -floorf(_gone) / 60.0 * TAU + angle, 0.16)
@@ -309,12 +323,15 @@ func _act_stop() -> void:
 func _act_slump() -> void:
 	for i in _toys.size():
 		var toy := _toys[i]
-		toy.loop("Cheer")
 		var tw := create_tween()
 		tw.tween_interval(0.25 + i * 0.75)
-		tw.tween_property(toy.anim, "speed_scale", 0.0, 0.9)
-		tw.parallel().tween_property(toy, "key_speed", 0.0, 0.9)
-		tw.parallel().tween_property(toy, "rotation:x", 0.22, 0.9).set_trans(Tween.TRANS_BACK)
+		tw.tween_callback(func():
+			toy.loop("Idle")
+			toy.life.keep_face("sleepy"))
+		tw.tween_interval(0.15)
+		tw.tween_property(toy.anim, "speed_scale", 0.0, 0.7)
+		tw.parallel().tween_property(toy, "key_speed", 0.0, 0.7)
+		tw.parallel().tween_property(toy, "rotation:x", 0.34, 0.9).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
 func _act_break() -> void:
 	_tween().tween_property(_lamp, "light_energy", 2.0, 0.5)
@@ -329,7 +346,7 @@ func _act_break() -> void:
 		part.reparent(self)
 		var from := part.position
 		var to := _globe_spot(i) + Vector3(0, 1.6, 0)
-		var out := from + Vector3([-3.2, 1.4, 3.4, -1.6, 0.6][i], [1.0, 2.4, 0.2, -1.6, -2.6][i], 3.0)
+		var out := from + Vector3([-3.0, 1.2, 3.4, -1.5, 1.2][i], [0.8, 2.3, -0.6, -2.4, -1.9][i], 2.6)
 		var tw := create_tween()
 		tw.tween_property(part, "position", out, 0.9).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 		tw.parallel().tween_property(part, "rotation", Vector3(1.4 + i, 2.1 * i, 0.8), 2.4)
@@ -412,8 +429,8 @@ func _act_turn() -> void:
 	_turning = 0.0
 	var tw := create_tween()
 	tw.tween_property(_key, "position", DIAL + Vector3(0, 0, 4.4), 0.01)
-	tw.parallel().tween_property(_key, "rotation", Vector3(PI / 2, 0, 0), 0.01)
-	tw.tween_property(_key, "position", DIAL + Vector3(0, 0, 0.35), 0.9).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_callback(func(): _key.basis = _in_lock())
+	tw.tween_property(_key, "position", DIAL + KEYHOLE, 0.9).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(func(): Sound.play("room_wait"))
 	tw.tween_interval(0.25)
 	tw.tween_callback(func(): _turning = 1.6)
@@ -464,7 +481,9 @@ func _act_dark() -> void:
 	if is_inside_tree():
 		Sound.play("gate_close")
 		_tween().tween_property(_lamp, "light_energy", 0.0, 0.15)
-		_tween().tween_property(_front, "light_energy", 0.04, 0.15)
+		_tween().tween_property(_front, "light_energy", 0.0, 0.15)
+		_tween().tween_property(_moon, "light_energy", 0.16, 0.15)
+		_tween().tween_property(_air, "ambient_light_energy", 0.22, 0.15)
 		_tween().tween_property(_dial, "shader_parameter/glow", 0.35, 0.8)
 
 func _wait(seconds: float) -> Signal: return get_tree().create_timer(seconds, true, false, true).timeout

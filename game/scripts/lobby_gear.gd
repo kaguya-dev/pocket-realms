@@ -30,6 +30,8 @@ var _stats := LobbyKit.column(4)
 var _keep: Button
 var _equip: Button
 var _sell: Button
+var _asked := 1                         # up to this rarity you said yes once, until you leave the page
+var _raise: LobbyKit.SignedButton        # up to your own level, for gold
 var _why: Label
 var _sure := false
 var _show_it: Button
@@ -135,6 +137,11 @@ func _about() -> Control:
 	window.add_child(clear)
 	_why = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL, UiKit.MUTED))
 	right.add_child(_why)
+	_raise = LobbyKit.SignedButton.new("up", "Raise", UiKit.SAND, 18, "ui_equip")
+	_raise.pressed.connect(func():
+		if Profile.raise(_picked):
+			refresh())
+	right.add_child(_raise)
 	var actions := LobbyKit.row(8)
 	right.add_child(actions)
 	_keep = LobbyKit.sign_button("lock", UiKit.SAND, 58, "Keep: it can't be sold")
@@ -157,6 +164,7 @@ func _about() -> Control:
 func opened() -> void:
 	_picked = Profile.build().equip.weapon if Profile.find(_picked).is_empty() else _picked
 	_sure = false
+	_asked = 1
 	_order.clear()
 	show_corner("bag" if corner != "swap" or Net.players.size() < 2 else corner)
 	# Something new and better? Then that is what you came for: show it, one press from wearing it.
@@ -321,6 +329,10 @@ func _fill_card() -> void:
 	var item := Profile.find(_picked)
 	for b in [_keep, _show_it, _sell, _equip]:
 		b.visible = not item.is_empty()
+	var price := Profile.raise_price(item)
+	_raise.visible = price > 0
+	_raise.words = LobbyKit.t("Raise to level %d: %d gold") % [Profile.data.level, price]
+	LobbyKit.enable(_raise, Profile.data.gold >= price)
 	_why.text = ""
 	if item.is_empty():
 		_card.add_child(LobbyKit.title("Nothing here yet", 24))
@@ -414,7 +426,7 @@ func _buttons(item: Dictionary) -> void:
 		_why.text = LobbyKit.t("%s things are rare. Sell for %d gold?") % [LobbyKit.t(GameData.rarity(item.rarity).name), Stats.sell_value(item)]
 	_why.visible = _why.text != ""
 	LobbyKit.recolor(_sell, UiKit.CORAL if _sure else UiKit.SAND)
-	_sell.set_meta("sfx", "ui_click" if item.rarity >= 2 and not _sure else "ui_sell")
+	_sell.set_meta("sfx", "ui_click" if item.rarity >= 2 and item.rarity > _asked and not _sure else "ui_sell")
 
 func _show_button(hidden: bool) -> void:
 	LobbyKit.clear(_show_it)
@@ -440,7 +452,7 @@ func _equip_picked() -> void:
 
 func _sell_picked() -> void:
 	var item := Profile.find(_picked)
-	if item.rarity >= 2 and not _sure:
+	if item.rarity >= 2 and item.rarity > _asked and not _sure:
 		_sure = true
 		refresh()
 		LobbyKit.wiggle(_sell)
@@ -452,6 +464,8 @@ func _sell_picked() -> void:
 	if _cells.size() > 1 and place >= 0:
 		_picked = _cells[place + 1 if place + 1 < _cells.size() else place - 1].item.uid
 	_sure = false
+	if item.rarity < 3:
+		_asked = maxi(_asked, item.rarity)
 	Profile.sell(sold)
 	_try_picked()
 

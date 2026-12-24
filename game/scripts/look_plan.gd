@@ -27,7 +27,8 @@ const GEAR := {
 	"rubber_bow": ["f0855c", "58b87a", "4f8fe8", "e8508c"],
 	"hanger_bow": ["e8a0b8", "8fd0b0", "a08fe0", "ffb347"],
 	"spark_wand": ["a5623c", "8a6fd0", "4a86e0", "e0568c"],
-	"crayon_staff": ["ff8a5c", "5fcf7a", "4fa8ff", "ff5fae"]}
+	"crayon_staff": ["ff8a5c", "5fcf7a", "4fa8ff", "ff5fae"],
+	"market_leek": ["ff6b52", "4fa8ff", "a35fe6", "ffc53d"]}
 const WRAP := {"squire_blade": "2f4f9e", "crate_cleaver": "8a3f3a", "rubber_bow": "5a4a8c", "hanger_bow": "6a4fb0", "ruler_greatsword": "3a78d6", "spark_wand": "f3c04a", "crayon_staff": "6a4fb0"}
 ## Plain cord, polished tin, gold, then amber gold. The alpha is how much of it gleams.
 const TRIM := [Color(0.80, 0.64, 0.45, 0.55), Color(0.89, 0.93, 0.97, 1.0), Color(1.0, 0.79, 0.22, 1.0), Color(1.0, 0.70, 0.26, 1.0)]
@@ -40,12 +41,12 @@ const ARMOR_BACK := {"felt_vest": 0.05, "button_mail": 0.05, "acorn_plate": 0.10
 const CAPE_ROOM := {"felt_vest": Vector2(1.08, 1.22), "button_mail": Vector2(1.12, 1.36), "acorn_plate": Vector2(1.16, 1.42), "patchwork_robe": Vector2(1.22, 1.62)}
 ## The shape of the glass in front of the eyes (see look_face.gdshaderinc), and its tint while nobody chose another.
 const GLASS := {"round_glasses": [1, ""], "square_glasses": [2, ""], "monocle": [3, ""], "bat_glasses": [4, "ffb03d"], "snorkel": [5, "8fe0f0"]}
-const WIDE_HATS := ["mage", "top_hat", "straw", "chef", "mushroom", "pumpkin", "igloo", "sandcastle", "dish", "acorn", "cauldron", "penguin", "die"]     ## no room for a tube beside them
+const WIDE_HATS := ["mage", "top_hat", "straw", "chef", "mushroom", "pumpkin", "igloo", "sandcastle", "dish", "acorn", "cauldron", "penguin", "die", "book"]     ## no room for a tube beside them
 ## Things on the back: how far they push the key out, the strap that holds them ("" for what floats), and how much lower the key sits.
 const BACKS := {"backpack": [0.30, "backpack"], "quiver": [0.0, "quiver"], "wings": [0.0, "wings"], "balloon": [0.0, ""], "snail": [0.50, "backpack", 0.14], "ghost": [0.0, ""],
 	"jetpack": [0.28, "backpack"], "music_box": [0.34, "backpack", 0.27], "spade": [0.17, "quiver"],
-	"ladybug": [0.27, "backpack"], "battery": [0.34, "backpack"], "surfboard": [0.32, "quiver"], "hourglass": [0.31, "backpack", 0.24]}
-const ON_TOP := ["sprout", "candles", "cactus", "party", "halo", "crab"]     ## stand on whatever hat is under them
+	"ladybug": [0.27, "backpack"], "battery": [0.34, "backpack"], "surfboard": [0.32, "quiver"], "hourglass": [0.31, "backpack", 0.24], "inkwell": [0.33, "backpack", 0.20]}
+const ON_TOP := ["sprout", "candles", "cactus", "party", "halo", "crab", "lamp"]     ## stand on whatever hat is under them
 const CHARM_SPOT := {"": Vector3(0.40, 0.56, 0.15), "button_mail": Vector3(0.46, 0.60, 0.17), "acorn_plate": Vector3(0.50, 0.60, 0.18), "patchwork_robe": Vector3(0.55, 0.62, 0.27)}
 
 var parts: Array[String] = ["head"]

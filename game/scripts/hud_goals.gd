@@ -75,6 +75,8 @@ static func goal_row(goal: Dictionary, size_px: int, wide := WIDE) -> HBoxContai
 	var words := Goals.words(goal)
 	if Goals.counts(goal) and not goal.done and not goal.lost:
 		words += "\u00a0\u00a0%d/%d" % [goal.have, goal.need]
+	if goal.lost and not goal.done and goal.id == "edge":
+		words += " (%s)" % TranslationServer.translate("somebody fell")
 	var line := _row("check" if goal.done else "cross" if goal.lost else "", LobbyKit.GOOD if goal.done else LobbyKit.BAD, words, size_px, wide)
 	if goal.done or goal.lost:
 		line.get_child(1).modulate.a = 0.75 if goal.done else 0.5

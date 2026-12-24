@@ -252,7 +252,7 @@
 			"name": "Blip",
 			"scene": "res://assets/enemies/Skeleton_Minion.glb",
 			"hp": 34,
-			"damage": 11,
+			"damage": 9,
 			"speed": 4.6,
 			"knockback": 1.0,
 			"gold": [
@@ -276,7 +276,7 @@
 			"name": "Zipwheel",
 			"scene": "res://assets/enemies/Skeleton_Minion.glb",
 			"hp": 28,
-			"damage": 13,
+			"damage": 10,
 			"speed": 6.0,
 			"knockback": 1.1,
 			"gold": [
@@ -300,7 +300,7 @@
 			"name": "Beam Buzzer",
 			"scene": "res://assets/enemies/Skeleton_Minion.glb",
 			"hp": 30,
-			"damage": 14,
+			"damage": 11,
 			"speed": 3.8,
 			"knockback": 1.2,
 			"gold": [
@@ -324,7 +324,7 @@
 			"name": "Big Lifty",
 			"scene": "res://assets/enemies/Skeleton_Minion.glb",
 			"hp": 130,
-			"damage": 22,
+			"damage": 18,
 			"speed": 3.2,
 			"knockback": 0.35,
 			"gold": [
@@ -348,7 +348,7 @@
 			"name": "Rebootron", "text": "Have you tried turning him off?",
 			"scene": "res://assets/enemies/Skeleton_Minion.glb",
 			"hp": 2200,
-			"damage": 25,
+			"damage": 20,
 			"speed": 3.0,
 			"knockback": 0.0,
 			"gold": [

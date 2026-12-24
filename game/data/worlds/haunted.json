@@ -245,7 +245,7 @@
 			"name": "Bedsheet",
 			"scene": "res://assets/enemies/Skeleton_Minion.glb",
 			"hp": 34,
-			"damage": 8,
+			"damage": 9,
 			"speed": 4.2,
 			"knockback": 1.0,
 			"gold": [
@@ -269,7 +269,7 @@
 			"name": "Jack Lantern",
 			"scene": "res://assets/enemies/Skeleton_Rogue.glb",
 			"hp": 28,
-			"damage": 9,
+			"damage": 10,
 			"speed": 5.4,
 			"knockback": 1.1,
 			"gold": [
@@ -293,7 +293,7 @@
 			"name": "Sweetwitch",
 			"scene": "res://assets/enemies/Skeleton_Mage.glb",
 			"hp": 30,
-			"damage": 10,
+			"damage": 11,
 			"speed": 3.2,
 			"knockback": 1.2,
 			"gold": [
@@ -317,7 +317,7 @@
 			"name": "Mummy Bear",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 130,
-			"damage": 18,
+			"damage": 20,
 			"speed": 2.9,
 			"knockback": 0.35,
 			"gold": [
@@ -341,7 +341,7 @@
 			"name": "Count Cobweb", "text": "No strings attached. He wishes.",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 2200,
-			"damage": 20,
+			"damage": 23,
 			"speed": 3.0,
 			"knockback": 0.0,
 			"gold": [

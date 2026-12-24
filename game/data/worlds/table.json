@@ -250,7 +250,7 @@
 			"name": "Pushy Pawn",
 			"scene": "res://assets/enemies/Skeleton_Minion.glb",
 			"hp": 36,
-			"damage": 11,
+			"damage": 10,
 			"speed": 4.4,
 			"knockback": 1.0,
 			"gold": [
@@ -274,7 +274,7 @@
 			"name": "Card Shark",
 			"scene": "res://assets/enemies/Skeleton_Rogue.glb",
 			"hp": 29,
-			"damage": 12,
+			"damage": 11,
 			"speed": 5.3,
 			"knockback": 1.1,
 			"gold": [
@@ -298,7 +298,7 @@
 			"name": "Rattlecup",
 			"scene": "res://assets/enemies/Skeleton_Mage.glb",
 			"hp": 32,
-			"damage": 13,
+			"damage": 12,
 			"speed": 3.2,
 			"knockback": 1.2,
 			"gold": [
@@ -322,7 +322,7 @@
 			"name": "Minute Minder",
 			"scene": "res://assets/enemies/Skeleton_Mage.glb",
 			"hp": 30,
-			"damage": 14,
+			"damage": 13,
 			"speed": 3.4,
 			"knockback": 1.2,
 			"gold": [
@@ -346,7 +346,7 @@
 			"name": "Grumpy Rulebook",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 138,
-			"damage": 21,
+			"damage": 20,
 			"speed": 2.8,
 			"knockback": 0.35,
 			"gold": [
@@ -367,10 +367,11 @@
 			"weak": "phys"
 		},
 		"t_baron": {
-			"name": "Baron Boardom", "text": "His favourite game is one that nobody else may win.",
+			"name": "Baron Boardom",
+			"text": "He wrote the rules. In pencil.",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 2300,
-			"damage": 22,
+			"damage": 21,
 			"speed": 3.0,
 			"knockback": 0.0,
 			"gold": [
@@ -431,7 +432,7 @@
 			"name": "Recruit",
 			"scene": "res://assets/enemies/Skeleton_Minion.glb",
 			"hp": 26,
-			"damage": 10,
+			"damage": 9,
 			"speed": 4.4,
 			"knockback": 1.0,
 			"gold": [

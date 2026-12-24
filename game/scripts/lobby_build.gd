@@ -146,6 +146,8 @@ func _show_toy() -> void:
 	lobby.stage.view_between(room.x, room.y)
 
 func opened() -> void:
+	if not Profile.paths_waiting().is_empty():      # the biggest choice there is; as a small number on a tab it was overlooked
+		show_tab("paths")
 	if tab == "sum":
 		placed()
 

@@ -3,6 +3,9 @@ extends Node3D
 ## Everything named host_* only ever runs on the host. What it decides reaches the others
 ## through snapshots (positions, health) and Net.world_event (things that happen).
 
+## How hard everything hits, by difficulty, on top of its higher level. A first real evening on the hardest one
+## ended without a single fall, so the top got more of it and the first got less.
+const BITE := [0.8, 1.0, 1.15, 1.3, 1.4]
 const SNAPSHOT_RATE := 1.0 / 30.0
 const PLAYER_ROW := 12
 const ENEMY_ROW := 10
@@ -143,7 +146,7 @@ func spawn_enemy(kind: String, pos: Vector3, opts := {}) -> Enemy:
 	_next_enemy += 1
 	enemy.max_hp = enemy.data.hp * _party_health(enemy, sheets.size()) * (1.0 + 0.16 * (level - 1)) * rule_hp * opts.get("hp", 1.0)
 	enemy.hp = enemy.max_hp
-	enemy.damage = enemy.data.damage * GameData.for_party("damage", sheets.size()) * (1.0 + 0.11 * (level - 1)) * Modifiers.value("damage") * Champion.of(enemy.mark, "damage") * opts.get("damage", 1.0)
+	enemy.damage = enemy.data.damage * BITE[int(Net.mission.difficulty)] * GameData.for_party("damage", sheets.size()) * (1.0 + 0.11 * (level - 1)) * Modifiers.value("damage") * Champion.of(enemy.mark, "damage") * opts.get("damage", 1.0)
 	return enemy
 
 func _party_health(enemy: Enemy, party: int) -> float:
@@ -565,6 +568,7 @@ func _add_enemy(id: int, kind: String, pos: Vector3, mark := 0) -> Enemy:
 	enemy.setup(id, kind, pos)
 	enemies[id] = enemy
 	add_child(enemy)
+	LobbyBook.note(kind, 0)
 	return enemy
 
 func _remove_enemy(id: int) -> void:
@@ -607,6 +611,7 @@ func bent(pos: Vector3) -> Vector3:
 	return pos - Vector3.UP * Toy.drop(pos, camera._focus)
 
 func on_event(kind: String, d: Array) -> void:
+	Diary.heard(kind, d)
 	if kind.begins_with("twist_"):
 		if twist: twist.on_event(kind, d)
 		return
@@ -681,7 +686,8 @@ func _player_event(kind: String, player: Player, d: Array) -> void:
 				hud.hurt_flash()
 		"down":
 			Sound.play("down", player.global_position)
-			hud.toast(tr("%s needs winding up!") % Net.players[player.id].name)
+			if Net.players.size() > 1:
+				hud.toast(tr("%s needs winding up!") % Net.players[player.id].name)
 		"revive":
 			Sound.play("revive", player.global_position)
 			Fx.sparkle(self, player.global_position, Color("ffc53d"))
@@ -692,11 +698,12 @@ func _show_hit(enemy_id: int, damage: int, attacker: int, heavy: bool, killed: b
 	var enemy: Enemy = enemies[enemy_id]
 	enemy.show_hit()
 	var at := bent(enemy.global_position)
-	numbers.hit(enemy, at, damage, attacker, heavy or crit, crit, suits)
+	numbers.hit(enemy, at, damage, finisher.credit(attacker), heavy or crit, crit, suits)
 	var loud := (heavy or crit) and not ults.is_calm(attacker)
 	Fx.star(self, at + Vector3.UP * 1.1, 3.2 if loud else 1.2 if ults.is_calm(attacker) else 1.8, Color("ff7a45") if loud else Color("ffc53d"))
 	Sound.play("crit" if crit else "hit_heavy" if heavy else "hit", enemy.global_position, 1.0 if attacker == Net.my_id() else 0.4)
 	if killed:
+		LobbyBook.note(enemy.kind, 1)
 		if HitNumbers.wanted(attacker):
 			Fx.pop_text(self, at + Vector3.UP * 0.9, Fx.WORDS.pick_random(), Color("ff7eb0"), 84)
 		Fx.dust(self, enemy.global_position, Color("fff0d2"), 18, 0.6)
@@ -717,6 +724,8 @@ func _show_loot(pos: Vector3, drop: Dictionary) -> void:
 	for id in drop.consumables:
 		Pickup.launch(self, pos, "consumable", id, 0)
 	Profile.collect(drop)
+	for id in drop.consumables:
+		hud.explain(id)
 
 ## Ultra Gems fly to you like items do.
 func show_gems(many: int) -> void:
