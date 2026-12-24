@@ -1,6 +1,6 @@
 class_name HudPerkArt
 extends HudIconArt
-## Drawings for classes, ultimates and perks. Same tools and coordinates as HudIconArt.
+## Drawings for classes, ultimates and perks; class paths are in HudPathArt. Same tools and coordinates as HudIconArt.
 
 const TIN := Color("8fb4d8")
 const DARK := Color("5a4a7c")
@@ -145,6 +145,122 @@ func _draw_ultimate_maker() -> void:
 	_stroke([Vector2(0.84, -0.26), Vector2(1.0, -0.26)], 0.09, CREAM, 0.06)
 	_tune(-0.36, -0.56, 0.42)
 	_solid(HudArt.moved(HudArt.heart(), Vector2(0.48, 0.62), 0.5), RUBY)
+
+# The two that are learned in the tree. Every one has an outline of its own, so they tell apart when small.
+
+func _soldier(x: float, y: float, s: float, coat: Color) -> void:
+	var t := Transform2D(0.0, Vector2.ONE * s, 0.0, Vector2(x, y))
+	_solid(t * _box(-0.24, 0.5, 0.48, 0.4, 0.05), DARK, 0.07, 0.0)
+	_solid(t * _box(-0.34, -0.1, 0.68, 0.72, 0.12), coat, 0.07, 0.07)
+	_flat(t * PackedVector2Array([Vector2(-0.3, 0.02), Vector2(-0.18, 0.0), Vector2(0.3, 0.46), Vector2(0.18, 0.52)]), CREAM)
+	_solid(t * _oval(0, -0.26, 0.24), Color("ffd9b0"), 0.07, 0.0)
+	_solid(t * _box(-0.27, -0.98, 0.54, 0.62, 0.14), DARK, 0.07, 0.05)
+	_flat(t * _box(-0.27, -0.5, 0.54, 0.11, 0.02), BRASS)
+
+func _draw_ultimate_guard_parade() -> void:
+	_soldier(-0.6, -0.1, 0.78, Color("e8433f"))
+	_soldier(0.6, -0.1, 0.78, Color("e8433f"))
+	_soldier(0, 0.08, 0.96, CORAL)
+
+func _draw_ultimate_guard_magnet() -> void:
+	var t := Transform2D(0.0, Vector2(0, -0.18))
+	var path := [t * Vector2(-0.52, 0.52)]
+	for i in 11:
+		path.append(t * (Vector2.from_angle(PI + PI * i / 10.0) * 0.52))
+	path.append(t * Vector2(0.52, 0.52))
+	_stroke(path, 0.38, Color("e8433f"))
+	for side: float in [-1.0, 1.0]:
+		_solid(_box(side * 0.52 - 0.21, 0.2, 0.42, 0.26, 0.03), STEEL, 0.07, 0.05)
+		_stroke([Vector2(side * 0.52, 0.64), Vector2(side * 0.52, 0.86)], 0.1, CREAM, 0.06)
+	_burst(0, 0.6, 0.3)
+	_shine(-0.4, -0.5, 0.1)
+
+func _draw_ultimate_brawler_top() -> void:
+	for side: float in [-1.0, 1.0]:
+		_stroke([Vector2(side * 0.96, -0.3), Vector2(side * 0.98, 0.0), Vector2(side * 0.74, 0.28)], 0.1, CREAM, 0.06)
+	_stroke([Vector2(0, -0.86), Vector2(0, -0.4)], 0.18, BRASS)
+	var body := _soft([Vector2(-0.72, -0.24), Vector2(-0.36, -0.5), Vector2(0.36, -0.5), Vector2(0.72, -0.24), Vector2(0.42, 0.34), Vector2(0.06, 0.8), Vector2(-0.06, 0.8), Vector2(-0.42, 0.34)])
+	_solid(body, Color("37b8e8"))
+	_on(_box(-1, -0.24, 2, 0.2, 0.01), body, CREAM)
+	_on(_box(-1, 0.1, 2, 0.2, 0.01), body, BRASS)
+	_stroke([Vector2(-0.5, 0.9), Vector2(0.5, 0.9)], 0.09, CREAM, 0.05)
+
+func _draw_ultimate_brawler_punch() -> void:
+	_solid(_box(-0.94, 0.12, 0.74, 0.74, 0.06), Color("7f6bd6"))
+	_flat(_box(-0.67, 0.12, 0.2, 0.74, 0.01), BRASS)
+	for i in 3:
+		_stroke([Vector2(-0.44 + i * 0.2, 0.2 - i * 0.18), Vector2(-0.16 + i * 0.2, 0.36 - i * 0.18)], 0.12, STEEL, 0.07)
+	var t := Transform2D(0.75, Vector2.ONE * 0.78, 0.0, Vector2(0.36, -0.36))
+	_solid(t * _box(-0.36, 0.42, 0.72, 0.24), CREAM, 0.08, 0.0)
+	_solid(t * _soft([Vector2(-0.58, 0.3), Vector2(-0.72, -0.3), Vector2(-0.3, -0.78), Vector2(0.34, -0.78), Vector2(0.72, -0.34), Vector2(0.58, 0.34), Vector2(0, 0.46)]), Color("e8433f"))
+	_solid(t * _soft([Vector2(-0.66, 0.0), Vector2(-0.36, -0.24), Vector2(0.0, -0.06), Vector2(-0.1, 0.22), Vector2(-0.46, 0.26)]), Color("ff6b5e"), 0.06, 0.0)
+
+func _draw_ultimate_tinker_train() -> void:
+	for puff in [[-0.42, -0.8, 0.2], [-0.12, -0.92, 0.14]]:
+		_solid(_oval(puff[0], puff[1], puff[2]), CREAM, 0.07, 0.0)
+	_solid(_box(-0.6, -0.56, 0.26, 0.5, 0.04), DARK)
+	_solid(_box(0.08, -0.6, 0.72, 0.98, 0.06), Color("37b8e8"))
+	_solid(_box(-0.02, -0.74, 0.92, 0.2, 0.05), CORAL, 0.08, 0.04)
+	_flat(_box(0.24, -0.38, 0.4, 0.34, 0.05), CREAM)
+	_solid(_box(-0.82, -0.18, 1.04, 0.56, 0.18), CORAL)
+	_solid(PackedVector2Array([Vector2(-0.8, 0.34), Vector2(-0.8, 0.8), Vector2(-1.04, 0.8)]), STEEL, 0.06, 0.0)
+	for wheel in [[-0.5, 0.6, 0.24], [0.02, 0.6, 0.24], [0.56, 0.52, 0.34]]:
+		_solid(_oval(wheel[0], wheel[1], wheel[2]), BRASS, 0.08, 0.05)
+		_flat(_oval(wheel[0], wheel[1], wheel[2] * 0.34), INK)
+
+func _draw_ultimate_tinker_coil() -> void:
+	_solid(PackedVector2Array([Vector2(-0.34, 0.14), Vector2(0.34, 0.14), Vector2(0.6, 0.86), Vector2(-0.6, 0.86)]), WOOD)
+	for i in 3:
+		_solid(_box(-0.32 - i * 0.05, -0.18 + i * 0.2, 0.64 + i * 0.1, 0.14, 0.06), [BRASS, Color("ff9d2e"), BRASS][i], 0.07, 0.0)
+	_solid(_oval(0, -0.46, 0.34), Color("6fc3ff"))
+	_shine(-0.12, -0.58, 0.09)
+	for side: float in [-1.0, 1.0]:
+		_solid(PackedVector2Array([Vector2(side * 0.42, -0.78), Vector2(side * 0.74, -0.44), Vector2(side * 0.58, -0.4), Vector2(side * 0.94, 0.12), Vector2(side * 0.5, -0.26), Vector2(side * 0.64, -0.32)]), Color("fff0a0"), 0.07, 0.0)
+
+func _draw_ultimate_puppet_curtain() -> void:
+	_solid(_box(-0.8, -0.66, 1.6, 1.46, 0.04), INK, 0.04, 0.0)
+	_burst(0, 0.22, 0.42)
+	for side: float in [-1.0, 1.0]:
+		var cloth := _soft([Vector2(side * 0.86, -0.7), Vector2(side * 0.02, -0.7), Vector2(side * 0.16, -0.16), Vector2(side * 0.52, 0.22), Vector2(side * 0.42, 0.82), Vector2(side * 0.9, 0.84)])
+		_solid(cloth, Color("d8344a"))
+		for x: float in [0.34, 0.62]:
+			_on(PackedVector2Array([Vector2(side * x, -0.7), Vector2(side * (x + 0.1), -0.7), Vector2(side * (x + 0.2), 0.9), Vector2(side * (x + 0.12), 0.9)]), cloth, Color("9c1f3c"))
+		_solid(_box(side * 0.7 - 0.24, 0.14, 0.48, 0.15, 0.05), BRASS, 0.06, 0.0)
+	_solid(_box(-0.96, -0.92, 1.92, 0.3, 0.1), BRASS)
+
+func _draw_ultimate_puppet_strings() -> void:
+	for x: float in [-0.5, 0.0, 0.5]:
+		_stroke([Vector2(x, -0.8), Vector2(x * 0.8, 0.0)], 0.06, CREAM, 0.05)
+	_stroke([Vector2(-0.8, -0.72), Vector2(0.8, -0.88)], 0.18, WOOD)
+	var foe := _soft([Vector2(-0.62, 0.2), Vector2(0, -0.32), Vector2(0.62, 0.2), Vector2(0.52, 0.8), Vector2(-0.52, 0.8)])
+	_solid(foe, LEAF)
+	for side: float in [-1.0, 1.0]:
+		_flat(_oval(side * 0.2, 0.08, 0.1, 0.13), INK)
+	for i in 3:
+		_on(Transform2D(-0.3 + i * 0.3, Vector2(0, 0.36 + i * 0.13)) * _box(-1, -0.05, 2, 0.1, 0.01), foe, CREAM)
+
+func _draw_ultimate_maker_march() -> void:
+	for side: float in [-1.0, 1.0]:
+		_stroke([Vector2(side * 0.9, -0.84), Vector2(side * 0.24, -0.26)], 0.1, WOOD, 0.07)
+		_solid(_oval(side * 0.22, -0.24, 0.13), CREAM, 0.07, 0.0)
+	var drum := _box(-0.72, -0.06, 1.44, 0.86, 0.14)
+	_solid(drum, Color("e8433f"))
+	for i in 4:
+		_on(PackedVector2Array([Vector2(-0.72 + i * 0.36, 0.1), Vector2(-0.66 + i * 0.36, 0.1), Vector2(-0.48 + i * 0.36, 0.7), Vector2(-0.3 + i * 0.36, 0.1), Vector2(-0.36 + i * 0.36, 0.1), Vector2(-0.51 + i * 0.36, 0.56)]), drum, CREAM)
+	_solid(_box(-0.78, 0.64, 1.56, 0.2, 0.08), BRASS, 0.07, 0.0)
+	_solid(_oval(0, -0.04, 0.78, 0.2), CREAM, 0.08, 0.0)
+
+func _draw_ultimate_maker_lullaby() -> void:
+	var moon := PackedVector2Array()
+	for i in 17:
+		moon.append(Vector2(-0.12, 0.08) + Vector2.from_angle(0.5 + i * 0.262) * 0.8)
+	for i in range(12, -1, -1):
+		moon.append(Vector2(0.16, -0.12) + Vector2.from_angle(0.75 + i * 0.29) * 0.58)
+	_solid(moon, Color("ffe27a"))
+	for z in [[0.24, 0.3, 0.2], [0.56, -0.16, 0.26], [0.86, -0.7, 0.32]]:
+		var at := Vector2(z[0] - 0.14, z[1])
+		var r: float = z[2]
+		_stroke([at + Vector2(-r, -r) * 0.7, at + Vector2(r, -r) * 0.7, at + Vector2(-r, r) * 0.7, at + Vector2(r, r) * 0.7], 0.1, CREAM, 0.07)
 
 # --- Perks: Tin Guard -----------------------------------------------------------------
 
@@ -356,6 +472,17 @@ func _draw_perk_quick_roll() -> void:
 func _draw_perk_warm_up() -> void:
 	_solid(_soft([Vector2(0.06, -0.96), Vector2(0.3, -0.42), Vector2(0.56, -0.5), Vector2(0.68, 0.24), Vector2(0.36, 0.82), Vector2(-0.36, 0.82), Vector2(-0.68, 0.24), Vector2(-0.42, -0.22)]), Color("ff7a3d"))
 	_flat(_soft([Vector2(0.04, -0.2), Vector2(0.36, 0.3), Vector2(0.2, 0.7), Vector2(-0.22, 0.7), Vector2(-0.34, 0.32)]), Color("ffe27a"))
+
+func _draw_perk_handy() -> void:      # a spanner and a cog
+	var cog := PackedVector2Array()
+	for i in 8:
+		for k in [[-0.27, 0.66], [-0.17, 0.92], [0.17, 0.92], [0.27, 0.66]]:
+			cog.append(Vector2(0.28, 0.28) + Vector2.from_angle(TAU * i / 8.0 + k[0]) * k[1] * 0.66)
+	_solid(cog, BRASS)
+	_flat(_oval(0.28, 0.28, 0.2), INK)
+	var t := Transform2D(-0.75, Vector2(-0.24, -0.2))
+	_solid(t * PackedVector2Array([Vector2(-0.14, 0.9), Vector2(-0.14, -0.2), Vector2(-0.4, -0.42), Vector2(-0.4, -0.84), Vector2(-0.16, -0.94), Vector2(-0.16, -0.56), Vector2(0.16, -0.56),
+		Vector2(0.16, -0.94), Vector2(0.4, -0.84), Vector2(0.4, -0.42), Vector2(0.14, -0.2), Vector2(0.14, 0.9)]), STEEL)
 
 func _draw_perk_mending() -> void:
 	_stroke([Vector2(-0.86, 0.34), Vector2(-0.5, 0.74), Vector2(-0.1, 0.36), Vector2(0.26, 0.72), Vector2(0.72, 0.3), Vector2(0.5, -0.36)], 0.09, RUBY, 0.06)

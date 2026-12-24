@@ -335,7 +335,7 @@ func host_ability(id: int, slot: int, pos: Vector3, yaw: float, aim: Vector3) ->
 				for other in sheets:
 					if not sheets[other].down and sheets[other].pos.distance_to(pos) < 4.5:
 						host_heal(other, 4.0 * might, false, id)
-		"overwind": s.overwind_until = now() + 7.0
+		"overwind": s.overwind_until = now() + 7.0 * (1.0 + 0.15 * int(Net.players[id].loadout.gadgets.get(ability, 0)))
 		"bubble":
 			for other in sheets:
 				if sheets[other].pos.distance_to(pos) < 6.0:
