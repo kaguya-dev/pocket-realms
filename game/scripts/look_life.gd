@@ -98,6 +98,12 @@ func feel(feeling: String, seconds := 1.0) -> void:
 	_feeling_left = seconds
 
 ## Anything that happens ends a habit and wakes the toy up.
+## This face from now on, for a photograph.
+func keep_face(face: String) -> void:
+	_base = PackedFloat32Array(FACES[face])
+	_now = _base.duplicate()
+	_next_blink = 99.0
+
 func stir() -> void:
 	_still = 0.0
 	_next_habit = randf_range(5.0, 11.0)
