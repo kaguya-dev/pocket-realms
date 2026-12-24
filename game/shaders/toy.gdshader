@@ -59,7 +59,7 @@ void fragment() {
 		float green = smoothstep(1.05, 1.5, c.g / max(max(c.r, c.b), 0.01));
 		c = mix(c, leaves.rgb * clamp(c.g * 2.6, 0.45, 1.25), green * leaves.a);
 	}
-	if (vertex_tint) c *= pow(COLOR.rgb, vec3(2.2));
+	if (vertex_tint) c *= pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2))      /* at an edge it can run below zero */;
 	if (has_baked && UV.x >= 0.0) {
 		vec4 b = texture(baked, UV);
 		c = mix(c, path_color.rgb, b.a) * b.rgb * 2.0;
