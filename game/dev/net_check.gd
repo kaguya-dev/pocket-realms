@@ -91,7 +91,7 @@ func _my_view() -> Dictionary:
 		var me: Player = w.local_player()
 		out.merge({"world": w.realm.world_id, "pos": me.global_position, "hp": me.hp, "max": me.max_hp, "down": me.is_down(), "over": w.over, "foes": w.living_enemies(),
 			"state": w.mission.state, "speed": me.velocity.length(), "awake": me.controls_enabled, "wisps": w.twist._wisps.filter(is_instance_valid).size() if w.twist and "_wisps" in w.twist else 0,
-			"toys": w.players.values().map(func(p): return [p.slot, p.is_visible_in_tree(), p.global_position]), "gold": Profile.run.gold, "wins": Profile.data.wins, "ult": me.ult, "results": w.hud._results != null})
+			"toys": w.players.values().map(func(p): return [p.slot, p.is_visible_in_tree(), p.global_position]), "gold": Profile.run.gold, "wins": Profile.data.wins, "purse": Profile.data.gold, "helper": w.mission.helper.global_position if is_instance_valid(w.mission.helper) else null, "ult": me.ult, "results": w.hud._results != null})
 	return out
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -139,6 +139,7 @@ func order(what: String, data: Array) -> void:
 		"go":
 			me.global_position = data[0]
 			me.velocity = Vector3.ZERO
+		"rich": Profile.data.gold = data[0]
 		"press": Input.action_press(data[0])
 		"release": Input.action_release(data[0])
 		"swing":

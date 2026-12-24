@@ -165,6 +165,13 @@ func on_show(what: String, d: Array) -> bool:
 		_: return false
 	return true
 
+## Builds what they wear ahead of time, see Warmup.
+static func warm(stage: Node3D) -> void:
+	var one := Champion.new(null)
+	for part in [["cap", one._cap], ["blades", one._blades], ["wand", one._wand], ["bomb", one._bomb], ["heart", one._heart], ["crown", one._crown]]:
+		one._put(part[0], part[1], stage)
+	one.free()
+
 func _put(key: String, build: Callable, on: Node3D = _prop) -> void:
 	Inked.put(on, "champion_" + key, build, Vector3.ZERO, 0.035, 0.12)
 

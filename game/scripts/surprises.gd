@@ -110,7 +110,6 @@ func _drop(index: int, spot: Vector3, delay: float) -> void:
 	add_child(root)
 	root.global_position = spot
 	_nodes[index] = root
-	var color: Color = [Color("ff6b52"), Color("46b8f0"), Color("8be36a"), Color("b98ae0")][index % 4]
 	var shade := MeshInstance3D.new()
 	shade.mesh = Fx._once(["present_shade"], FoeMark.disc_mesh.bind(0.75, Color("3b2140", 0.35)))
 	shade.material_override = Toy.shared_flat(Color.WHITE)
@@ -119,14 +118,7 @@ func _drop(index: int, spot: Vector3, delay: float) -> void:
 	var box := Node3D.new()
 	root.add_child(box)
 	box.rotation.y = index * 1.3
-	Inked.put(box, "present_%d" % (index % 4), func(kit: LevelKit):
-		kit.box(Vector3(0.8, 0.62, 0.8), Vector3(0, 0.31, 0), color, 0.06).box(Vector3(0.9, 0.18, 0.9), Vector3(0, 0.68, 0), color.lightened(0.12), 0.05)
-		for turn: float in [0.0, PI / 2]:
-			kit.at(Vector3.ZERO, Basis(Vector3.UP, turn)).box(Vector3(0.18, 0.8, 0.93), Vector3(0, 0.4, 0), Color("fff0d2"), 0.03)
-		kit.at(Vector3.ZERO)
-		for side: float in [-1.0, 1.0]:
-			kit.ball(0.2, Vector3(side * 0.2, 0.92, 0), Color("ffc53d"), 10, Vector3(1.1, 0.7, 0.55))
-		kit.ball(0.1, Vector3(0, 0.88, 0), Color("f08a2c"), 8), Vector3.ZERO, 0.03, 0.12)
+	present(box, index)
 	box.position.y = 22.0
 	box.visible = false
 	shade.scale = Vector3.ONE * 0.1
@@ -140,3 +132,14 @@ func _drop(index: int, spot: Vector3, delay: float) -> void:
 	tw.tween_interval(LIES - 1.6)
 	tw.tween_property(root, "scale", Vector3.ONE * 0.05, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.tween_callback(root.queue_free)
+
+static func present(on: Node3D, index: int) -> void:
+	var color: Color = [Color("ff6b52"), Color("46b8f0"), Color("8be36a"), Color("b98ae0")][index % 4]
+	Inked.put(on, "present_%d" % (index % 4), func(kit: LevelKit):
+		kit.box(Vector3(0.8, 0.62, 0.8), Vector3(0, 0.31, 0), color, 0.06).box(Vector3(0.9, 0.18, 0.9), Vector3(0, 0.68, 0), color.lightened(0.12), 0.05)
+		for turn: float in [0.0, PI / 2]:
+			kit.at(Vector3.ZERO, Basis(Vector3.UP, turn)).box(Vector3(0.18, 0.8, 0.93), Vector3(0, 0.4, 0), Color("fff0d2"), 0.03)
+		kit.at(Vector3.ZERO)
+		for side: float in [-1.0, 1.0]:
+			kit.ball(0.2, Vector3(side * 0.2, 0.92, 0), Color("ffc53d"), 10, Vector3(1.1, 0.7, 0.55))
+		kit.ball(0.1, Vector3(0, 0.88, 0), Color("f08a2c"), 8), Vector3.ZERO, 0.03, 0.12)
