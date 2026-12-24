@@ -9,6 +9,13 @@ const WEAR := [{"hat": "mushroom", "neck": "leaves", "back": "snail", "key": "ac
 	{"horns": "sprout", "neck": "headphones", "back": "jetpack"}]
 
 var stall: ShopStall
+var _quiet := false
+
+func _process(delta: float) -> void:
+	super(delta)
+	if _quiet:
+		for text in world.find_children("*", "Label3D", true, false):
+			if text.text.is_valid_int() or text.text.trim_suffix("!").is_valid_int(): text.visible = false
 
 func wanted(shot: String) -> bool:
 	return shot in only if not only.is_empty() else shot in NEW or shot.begins_with("n_")
@@ -146,7 +153,7 @@ func _foe_shot(shot: String, kind: String, move: String, seconds := 1.7, after :
 	var c := arena()
 	focus(c)
 	var ahead := LevelPlan.toward(GameCamera.YAW)
-	for id in [1, 2, 3]: put(id, c + ahead * 5.6 + ahead.cross(Vector3.UP) * (id - 2) * 2.6, UP)
+	for id in [1, 2, 3]: put(id, c + ahead * [3.4, 4.6, 5.4][id - 1] + ahead.cross(Vector3.UP) * [-5.2, 5.0, -3.4][id - 1], UP)
 	var boss: Enemy = world.spawn_enemy(kind, ground(c))
 	boss._bar.layers = 0
 	boss.set_physics_process(false)
@@ -167,7 +174,7 @@ func _foe_shot(shot: String, kind: String, move: String, seconds := 1.7, after :
 	boss.call("_do_" + move)
 	await wait(after)
 	await film(shot, seconds, func(k: float, _t: float):
-		return [around(c, 0.35 - k * 0.45, 0.27, 15.0 - k * 1.5) + shiver(), c + Vector3.UP * 2.7, 44.0, 0.03, 14.0])
+		return [around(c, 0.3 - k * 0.4, 0.33, 15.5 - k * 1.5) + shiver(), c + Vector3.UP * 2.5, 44.0, 0.03, 14.0])
 	world.mission.state.boss = -1
 	clear()
 	world.camera.forget_boss()
@@ -184,6 +191,7 @@ func _ult_shot(shot: String, i: int, kinds: Array, ults: Array, seconds: float, 
 	swarm(many, c, 5.2, 2.5)
 	focus(c)
 	await wait(1.0)
+	_quiet = true                      # the numbers would hide what this is about
 	fight([1, 2, 3, 4, 5, 6])
 	for one in ults: _later(one[0], func(): special(one[1], one[2]))
 	if not slow.is_empty():
@@ -192,6 +200,7 @@ func _ult_shot(shot: String, i: int, kinds: Array, ults: Array, seconds: float, 
 	await film(shot, seconds, func(k: float, _t: float):
 		return [around(c, -0.45 + k * 0.8, 0.52, far - k * 1.8) + shiver(), c + Vector3.UP * 1.1, 42.0, 0.03, 10.0])
 	Engine.time_scale = 1.0
+	_quiet = false
 	clear()
 
 func special(id: int, which: String) -> void:
@@ -207,10 +216,10 @@ func special(id: int, which: String) -> void:
 	ultimate(id, LevelPlan.toward(UP) * 4.0)
 
 func _forest() -> void:
+	await _golden()
 	await _foe_shot("n_chef", "b_chef", "pancakes")
 	await _foe_shot("n_drum", "b_drum", "drumroll")
 	await _ult_shot("n_ult_a", fights()[1], ["minion", "minion", "rogue"], [[0.15, 2, "brawler_top"], [0.8, 3, "tinker_train"]], 2.6)
-	await _golden()
 	await _party_fight()
 	if wanted("n_dance"):
 		clear()
@@ -221,7 +230,7 @@ func _forest() -> void:
 		for id in 6: world.players[id + 1].visual.show_emote("dance")
 		await wait(0.5)
 		await film("n_dance", 5.4, func(k: float, _t: float):
-			return [around(c, 0.3 - k * 0.6, 0.16, 11.6 - k * 1.2), c + Vector3.UP * 1.45, 42.0, 0.0, 6.0])
+			return [around(c, 0.12 - k * 0.4, 0.2, 10.4 - k * 1.0), c + Vector3.UP * 1.45, 42.0, 0.0, 6.0])
 	await _charge("n_charge", -1)
 
 func _golden() -> void:
@@ -232,7 +241,9 @@ func _golden() -> void:
 	for id in 6: put(id + 1, c + LevelPlan.toward(id * TAU / 6) * 2.6, id * TAU / 6 + 1.0)
 	focus(c)
 	await wait(0.8)
-	world.on_event("rain", [])
+	var spots := []
+	for n in 14: spots.append(ground(c + LevelPlan.toward(n * 2.4) * (1.2 + n * 0.32)))
+	for n in 14: world.mission.surprises._drop(n, spots[n], n * 0.07)
 	for n in 26: _later(n * 0.05, func(): Pickup.launch(world, ground(c + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3))) + Vector3.UP * 5.0, "gold", "", 0, 0.0))
 	for id in 6: _later(0.2 + id * 0.1, func(): world.players[id + 1].visual.once("Cheer", 1.1))
 	await film("n_rain", 1.8, func(k: float, _t: float):

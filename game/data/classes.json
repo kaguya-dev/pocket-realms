@@ -91,7 +91,7 @@
     "color": "b58cff",
     "text": "Quick, sneaky and full of critical hits.",
     "favorite": "daggers",
-    "stats": {"crit": 0.08, "speed": 0.03},
+    "stats": {"max_hp": 10, "crit": 0.08, "speed": 0.03},
     "weapons": ["letter_openers", "letter_openers", "tin_sword"],
     "perks": {
       "sharp_scissors": {"name": "Sharp Scissors", "max": 3, "text": "+4% critical hits per point.", "gives": {"crit": 0.04}},
@@ -120,7 +120,7 @@
     "color": "ff7eb0",
     "text": "Keeps the party healthy and in rhythm.",
     "favorite": "wand",
-    "stats": {"max_hp": 10, "healing": 0.15},
+    "stats": {"max_hp": 20, "power": 0.05, "healing": 0.15},
     "weapons": ["spark_wand", "tin_sword", "spark_wand"],
     "perks": {
       "soothing": {"name": "Soothing Tunes", "max": 3, "text": "Your healing is 12% stronger per point.", "gives": {"healing": 0.12}},
