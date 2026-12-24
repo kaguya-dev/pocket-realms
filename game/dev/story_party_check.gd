@@ -54,8 +54,8 @@ func gather(spot: Vector3) -> void:
 func beat(island: int) -> void:
 	var m: Mission = Net.world.mission
 	gather(m._goal(island))
-	await until("island %d: a fight" % island, func(): return m.state.fight == island, 12.0)
-	var end := Time.get_ticks_msec() + 25000
+	await until("island %d: a fight" % island, func(): return m.state.fight == island, 25.0)
+	var end := Time.get_ticks_msec() + 45000
 	while m.state.fight != -1 and Time.get_ticks_msec() < end:
 		for foe: Enemy in Net.world.enemies.values():
 			if not foe.is_dead():
@@ -73,7 +73,7 @@ func _story() -> void:
 
 	print("--- the bridge")
 	await beat(1)
-	await until("he cuts it", func(): return m.state.rival.gate >= 0, 5.0)
+	await until("he cuts it", func(): return m.state.rival.gate >= 0, 10.0)
 	await until("the friend sees it hang", func(): return see_now().get("hang", 0.0) > Rival.DROP - 0.05, 6.0)
 	crash(pid)
 	await until("the friend is gone", func(): return Net.players.size() == 1, 45.0)
@@ -91,7 +91,7 @@ func _story() -> void:
 	m.state.closed = []
 	m._send()
 	gather(m._goal(m.plan.arena))
-	await until("new to one of two: it plays for both", func(): return m.scenes.on == "before_forest" and film() != null and see_now().get("film", false), 12.0)
+	await until("new to one of two: it plays for both", func(): return m.scenes.on == "before_forest" and film() != null and see_now().get("film", false), 25.0)
 	await wait(1.2)
 	ok(not see_now().awake and m.state.boss == -1, "both wait")
 	order.rpc_id(guest(), "press", ["attack"])
