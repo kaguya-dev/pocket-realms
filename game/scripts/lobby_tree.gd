@@ -496,7 +496,7 @@ class Card extends PanelContainer:
 			"row":
 				var more: int = Stats.ROW_NEEDS[at[1]] - Profile.branch_points(at[0])
 				return LobbyKit.t("Put 1 more point into this branch first.") if more == 1 else LobbyKit.t("Put %d more points into this branch first.") % more
-			"points": return LobbyKit.t("No points left. The next one comes at level %d.") % (Profile.data.level + 1) if Profile.data.level < 30 else LobbyKit.t("No points left. Take one back somewhere else.")
+			"points": return LobbyKit.t("No points left. The next one comes at level %d.") % (Profile.data.level + 1) if Profile.data.level < Stats.MAX_LEVEL else LobbyKit.t("No points left. Take one back somewhere else.")
 			"full": return LobbyKit.t("As good as it gets.")
 		return ""
 

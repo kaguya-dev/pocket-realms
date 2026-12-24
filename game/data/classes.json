@@ -25,7 +25,9 @@
     "specs": {
       "10": {"paladin": {"name": "Paladin", "text": "Magic is your own damage too. +15% magic damage and +8% magic protection.", "gives": {"magic": 0.15, "ward": 0.08}, "own": "magic"}, "bulwark": {"name": "Bulwark", "text": "+30 health and +6% physical protection.", "gives": {"max_hp": 30, "armor": 0.06}}},
       "20": {"captain": {"name": "Captain", "text": "You and friends near you deal 8% more damage.", "gives": {}, "rule": "captain"}, "juggernaut": {"name": "Juggernaut", "text": "+12% damage and +10% swing reach.", "gives": {"power": 0.12, "range": 0.1}}},
-      "30": {"last_wall": {"name": "Last Wall", "text": "Last Stand works every 30 seconds, even without the perk.", "gives": {"max_hp": 20}, "rule": "last_wall"}, "conqueror": {"name": "Conqueror", "text": "+20% damage and +10% critical hits.", "gives": {"power": 0.2, "crit": 0.1}}}
+      "30": {"last_wall": {"name": "Last Wall", "text": "Last Stand works every 30 seconds, even without the perk.", "gives": {"max_hp": 20}, "rule": "last_wall"}, "conqueror": {"name": "Conqueror", "text": "+20% damage and +10% critical hits.", "gives": {"power": 0.2, "crit": 0.1}}},
+      "40": {"sentinel": {"name": "Sentinel", "text": "Every hit you take makes your next heavy hit 20% stronger, up to 60%. +5% physical protection.", "gives": {"armor": 0.05}, "rule": "sentinel"}, "warden": {"name": "Warden", "text": "Using a gadget gives you and friends near you a shield.", "gives": {"cooldown": 0.05}, "rule": "warden"}},
+      "50": {"living_fortress": {"name": "Living Fortress", "text": "With a shield up you deal 25% more damage and stand firm. +30 health.", "gives": {"max_hp": 30}, "rule": "living_fortress"}, "last_banner": {"name": "Last Banner", "text": "Below half health you take 25% less damage and deal 20% more. +10% damage.", "gives": {"power": 0.1}, "rule": "last_banner"}}
     }
   },
   "brawler": {
@@ -54,7 +56,9 @@
     "specs": {
       "10": {"berserker": {"name": "Berserker", "text": "+10% attack speed and +4% life on hit.", "gives": {"haste": 0.1, "lifesteal": 0.04}}, "crusher": {"name": "Crusher", "text": "Heavy hits deal 20% more damage.", "gives": {}, "rule": "crusher"}},
       "20": {"acrobat": {"name": "Acrobat", "text": "+8% move speed and 20% faster dodge recharge.", "gives": {"speed": 0.08, "dodge": 0.2}}, "wrecker": {"name": "Wrecker", "text": "+18% physical damage.", "gives": {"phys": 0.18}}},
-      "30": {"unstoppable": {"name": "Unstoppable", "text": "Nothing can throw you around. +10% to both protections.", "gives": {"armor": 0.1, "ward": 0.1}, "rule": "unstoppable"}, "champion": {"name": "Champion", "text": "+15% damage, +10% attack speed and +8% swing reach.", "gives": {"power": 0.15, "haste": 0.1, "range": 0.08}}}
+      "30": {"unstoppable": {"name": "Unstoppable", "text": "Nothing can throw you around. +10% to both protections.", "gives": {"armor": 0.1, "ward": 0.1}, "rule": "unstoppable"}, "champion": {"name": "Champion", "text": "+15% damage, +10% attack speed and +8% swing reach.", "gives": {"power": 0.15, "haste": 0.1, "range": 0.08}}},
+      "40": {"earthshaker": {"name": "Earthshaker", "text": "Every fifth enemy you beat shakes the floor and hurts everything around you.", "gives": {"power": 0.06}, "rule": "earthshaker"}, "one_two": {"name": "One, Two, Ten", "text": "Every tenth hit lands three times as hard.", "gives": {"haste": 0.05}, "rule": "one_two"}},
+      "50": {"big_appetite": {"name": "Big Appetite", "text": "Beating an enemy gives back 3% of your health. +10% damage.", "gives": {"power": 0.1}, "rule": "big_appetite"}, "knockout": {"name": "Knockout", "text": "Your heavy hits finish normal enemies below 20% health at once. +10% swing reach.", "gives": {"range": 0.1}, "rule": "knockout"}}
     }
   },
   "tinker": {
@@ -83,7 +87,9 @@
     "specs": {
       "10": {"sparkmage": {"name": "Spark Mage", "text": "+15% magic damage.", "gives": {"magic": 0.15}}, "engineer": {"name": "Engineer", "text": "+15% gadget power and 8% faster gadget recharge.", "gives": {"focus": 0.15, "cooldown": 0.08}}},
       "20": {"storm": {"name": "Storm Caller", "text": "Every spark can jump to another enemy.", "gives": {}, "rule": "storm"}, "demolisher": {"name": "Demolisher", "text": "Physical is your own damage too. +12% damage.", "gives": {"power": 0.12}, "own": "phys"}},
-      "30": {"archmage": {"name": "Grand Inventor", "text": "+25% magic damage and +8% critical hits.", "gives": {"magic": 0.25, "crit": 0.08}}, "clockwork": {"name": "Clockwork Mind", "text": "15% faster gadget recharge and 25% faster ultimate charge.", "gives": {"cooldown": 0.15, "ult": 0.25}}}
+      "30": {"archmage": {"name": "Grand Inventor", "text": "+25% magic damage and +8% critical hits.", "gives": {"magic": 0.25, "crit": 0.08}}, "clockwork": {"name": "Clockwork Mind", "text": "15% faster gadget recharge and 25% faster ultimate charge.", "gives": {"cooldown": 0.15, "ult": 0.25}}},
+      "40": {"chain_reaction": {"name": "Chain Reaction", "text": "Enemies beaten by a spark burst and hurt others nearby.", "gives": {"magic": 0.06}, "rule": "chain_reaction"}, "twin_tools": {"name": "Twin Tools", "text": "Using one gadget makes the other ready 3 seconds sooner.", "gives": {"focus": 0.1}, "rule": "twin_tools"}},
+      "50": {"overload": {"name": "Overload", "text": "Every eighth spark hits four times as hard. +10% magic damage.", "gives": {"magic": 0.1}, "rule": "overload"}, "perpetual": {"name": "Perpetual Machine", "text": "Every gadget you use fills 8% of your ultimate. +15% gadget power.", "gives": {"focus": 0.15}, "rule": "perpetual"}}
     }
   },
   "puppet": {
@@ -112,7 +118,9 @@
     "specs": {
       "10": {"assassin": {"name": "Assassin", "text": "+10% critical hits.", "gives": {"crit": 0.1}}, "shade": {"name": "Shade", "text": "Magic is your own damage too. +15% magic damage.", "gives": {"magic": 0.15}, "own": "magic"}},
       "20": {"dancer": {"name": "Dancer", "text": "+8% attack speed and +8% move speed.", "gives": {"haste": 0.08, "speed": 0.08}}, "cutthroat": {"name": "Sharp Edge", "text": "Critical hits deal 30% more damage.", "gives": {}, "rule": "cutthroat"}},
-      "30": {"phantom": {"name": "Phantom", "text": "You take 40% less damage for 2 seconds after a dodge.", "gives": {}, "rule": "phantom"}, "maestro": {"name": "Star of the Show", "text": "+18% damage and 25% faster ultimate charge.", "gives": {"power": 0.18, "ult": 0.25}}}
+      "30": {"phantom": {"name": "Phantom", "text": "You take 40% less damage for 2 seconds after a dodge.", "gives": {}, "rule": "phantom"}, "maestro": {"name": "Star of the Show", "text": "+18% damage and 25% faster ultimate charge.", "gives": {"power": 0.18, "ult": 0.25}}},
+      "40": {"ambush": {"name": "Ambush", "text": "Your hits deal 60% more damage to enemies nobody has hurt yet.", "gives": {"crit": 0.04}, "rule": "ambush"}, "perfect_exit": {"name": "Perfect Exit", "text": "For 3 seconds after a dodge you deal 25% more damage.", "gives": {"dodge": 0.1}, "rule": "perfect_exit"}},
+      "50": {"grand_finale": {"name": "Grand Finale", "text": "Every critical hit fills 1% of your ultimate. +15% damage.", "gives": {"power": 0.15}, "rule": "grand_finale"}, "last_act": {"name": "Last Act", "text": "Beating an enemy gives back 2% of your health, and your next hit is critical.", "gives": {"speed": 0.05}, "rule": "last_act"}}
     }
   },
   "maker": {
@@ -141,7 +149,40 @@
     "specs": {
       "10": {"healer": {"name": "Healer", "text": "Your healing is 20% stronger.", "gives": {"healing": 0.2}}, "bard": {"name": "Bard", "text": "+12% magic damage and +5% critical hits.", "gives": {"magic": 0.12, "crit": 0.05}}},
       "20": {"conductor": {"name": "Conductor", "text": "You and friends near you take 8% less damage.", "gives": {}, "rule": "conductor"}, "soloist": {"name": "Soloist", "text": "+15% damage and +8% attack speed.", "gives": {"power": 0.15, "haste": 0.08}}},
-      "30": {"guardian_angel": {"name": "Guardian Angel", "text": "Friends you help up return with 50% health.", "gives": {"healing": 0.15}, "rule": "guardian_angel"}, "virtuoso": {"name": "Virtuoso", "text": "+20% magic damage and 25% faster ultimate charge.", "gives": {"magic": 0.2, "ult": 0.25}}}
+      "30": {"guardian_angel": {"name": "Guardian Angel", "text": "Friends you help up return with 50% health.", "gives": {"healing": 0.15}, "rule": "guardian_angel"}, "virtuoso": {"name": "Virtuoso", "text": "+20% magic damage and 25% faster ultimate charge.", "gives": {"magic": 0.2, "ult": 0.25}}},
+      "40": {"harmony": {"name": "Harmony", "text": "Half of what you heal also becomes a shield.", "gives": {"healing": 0.1}, "rule": "harmony"}, "ensemble": {"name": "Ensemble", "text": "8% more damage for each friend near you, or 20% when you play alone.", "gives": {"max_hp": 15}, "rule": "ensemble"}},
+      "50": {"big_band": {"name": "Big Band", "text": "Your ultimate and those of friends near you charge 35% faster. +20% healing.", "gives": {"healing": 0.2}, "rule": "big_band"}, "crescendo": {"name": "Crescendo", "text": "Every eighth hit bursts into sound. It hurts enemies nearby and heals friends. +12% magic damage.", "gives": {"magic": 0.12}, "rule": "crescendo"}}
+    }
+  },
+  "archer": {
+    "name": "Elastic Archer",
+    "color": "5fd08a",
+    "text": "Keeps a distance and shoots in rhythm. Every dodge leaves a rubber band that trips enemies.",
+    "favorite": "bow",
+    "stats": {"phys": 0.05, "crit": 0.04, "speed": 0.03},
+    "weapons": ["rubber_bow", "rubber_bow", "tin_sword"],
+    "perks": {
+      "steady_hand": {"name": "Steady Hand", "max": 3, "text": "Perfect shots deal 8% more damage per point."},
+      "fresh_rubber": {"name": "Fresh Rubber", "max": 3, "text": "+4% attack speed per point. You draw faster, too.", "gives": {"haste": 0.04}},
+      "long_shot": {"name": "Long Shot", "max": 3, "text": "Up to 6% more damage per point to enemies far away."},
+      "in_rhythm": {"name": "In Rhythm", "max": 1, "text": "Each perfect shot in a row makes you 6% faster. Stacks five times."},
+      "skewer": {"name": "Skewer", "max": 1, "text": "Perfect shots fly on through two enemies."},
+      "sticky_cups": {"name": "Sticky Cups", "max": 1, "text": "Every fourth perfect shot sticks its enemy to the floor for 2 seconds."},
+      "archer_target": {"name": "Bullseye", "max": 1, "text": "Hang a target on the strongest enemy for 10 seconds. It takes 40% more damage, and hits on it hurt others nearby.", "ult": "archer_target"},
+      "archer_pegs": {"name": "Peg Board", "max": 1, "text": "Pegs pop up with rubber bands between them. Enemies inside bounce around for 6 seconds.", "ult": "archer_pegs"}
+    },
+    "damage": "phys",
+    "ultimates": {
+      "archer": {"name": "Big Plunger", "text": "A giant plunger flies ahead, drags everyone along and sticks them to one spot."},
+      "archer_target": {"name": "Bullseye", "text": "Hang a target on the strongest enemy for 10 seconds. It takes 40% more damage, and hits on it hurt others nearby."},
+      "archer_pegs": {"name": "Peg Board", "text": "Pegs pop up with rubber bands between them. Enemies inside bounce around for 6 seconds."}
+    },
+    "specs": {
+      "10": {"marksman": {"name": "Marksman", "text": "+12% physical damage and +5% critical hits.", "gives": {"phys": 0.12, "crit": 0.05}}, "trapper": {"name": "Trapper", "text": "Your rubber band is ready twice as fast and holds enemies for 2 seconds.", "gives": {}, "rule": "trapper"}},
+      "20": {"far_sight": {"name": "Far Sight", "text": "+15% damage to enemies far away.", "gives": {}, "rule": "far_sight"}, "roamer": {"name": "Roamer", "text": "You walk almost at full speed while you draw. +6% move speed.", "gives": {"speed": 0.06}, "rule": "roamer"}},
+      "30": {"deadeye": {"name": "Deadeye", "text": "Perfect shots deal 25% more damage.", "gives": {}, "rule": "deadeye"}, "double_nock": {"name": "Double Nock", "text": "A second dart follows every shot, for 30% of its damage.", "gives": {}, "rule": "double_nock"}},
+      "40": {"snap_shot": {"name": "Snap Shot", "text": "Your first shot after a dodge is always perfect, however short you draw.", "gives": {}, "rule": "snap_shot"}, "bank_shot": {"name": "Bank Shot", "text": "Perfect shots bounce on to two more enemies nearby, for 60% of the damage.", "gives": {}, "rule": "bank_shot"}},
+      "50": {"finale": {"name": "Grand Finale", "text": "Every fifth perfect shot in a row fires a Fan Shot along with it.", "gives": {}, "rule": "finale"}, "spring_gate": {"name": "Spring Gate", "text": "Your rubber band stays for 10 seconds and flings four times. Shots through it deal 50% more damage.", "gives": {}, "rule": "spring_gate"}}
     }
   }
 }

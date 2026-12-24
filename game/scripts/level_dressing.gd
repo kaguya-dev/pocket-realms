@@ -292,7 +292,7 @@ func _letters(parent: Node3D, text: String, size: float, pos: Vector3, color: Co
 
 ## What the two signs of the first island say. Without a keyboard there is no Space to press.
 static func sign_words() -> Array:
-	return ["This way!", "Mind the edge!" if InputMode.is_touch() else "Space = dodge"]
+	return ["This way!", "Mind the edge!" if InputMode.is_touch() else TranslationServer.translate("%s = dodge") % HudKeycap.label("dodge")]
 
 func _signs(island: Dictionary) -> void:
 	for info in [[sign_words()[0], island.signs[0]], [sign_words()[1], island.signs[1]]]:

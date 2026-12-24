@@ -6,6 +6,8 @@ const SIZE := 80.0
 var id := ""
 var _icon: IconView
 var _shade := Control.new()
+var _key: HudKeycap
+var _mouse: Control
 var _left := 0.0           # seconds
 var _part := 0.0           # 1 = just used, 0 = ready
 var _shine := 0.0
@@ -21,18 +23,24 @@ func _init(ability: String, action: String) -> void:
 	_shade.size = Vector2.ONE * SIZE
 	_shade.draw.connect(_draw_shade)
 	add_child(_shade)
-	var key := HudKeycap.new(action, 17)
-	key.position = Vector2(SIZE / 2.0 - key.size.x / 2.0, SIZE - 13)
-	add_child(key)
+	_key = HudKeycap.new(action, 17)
+	_key.position.y = SIZE - 13
+	add_child(_key)
 	if action == "ability_1":      # the right mouse button works too
-		key.position.x -= 13
-		var mouse := Control.new()
-		mouse.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		mouse.position = Vector2(SIZE / 2.0 + 14, SIZE)
-		mouse.draw.connect(_draw_mouse.bind(mouse))
-		mouse.visible = InputMode.is_mouse()
-		mouse.add_to_group("hud_keycaps_mouse")
-		add_child(mouse)
+		_mouse = Control.new()
+		_mouse.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_mouse.position = Vector2(SIZE / 2.0 + 14, SIZE)
+		_mouse.draw.connect(_draw_mouse.bind(_mouse))
+		add_child(_mouse)
+	add_to_group("input_mode")
+	input_mode_changed()
+
+func input_mode_changed() -> void:
+	_key.refresh()
+	var both := _mouse != null and InputMode.is_mouse() and "mouse:2" in KeyMap.all("ability_1", "desk").slice(1)
+	if _mouse:
+		_mouse.visible = both
+	_key.position.x = (SIZE - _key.size.x) / 2.0 - (13.0 if both else 0.0)
 
 func _draw_mouse(on: Control) -> void:
 	var body := HudArt.rounded(Rect2(-8, -11, 16, 22), 8)

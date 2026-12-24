@@ -1,17 +1,18 @@
 class_name HudGoals
 extends PanelContainer
 ## The mission's extra goals as a short checklist under the purse, with the house rule on top.
-## Where thumbs need the room only a line with the count stays, until the big map is open.
+## In a fight it folds to a few small marks. Where thumbs need the room only a line with the count stays, until the big map is open.
 
 const WIDE := 290.0
 
-var full := true:
-	set(value):
-		if full != value:
-			full = value
-			_shown = []
+const NEWS := 4.5              ## seconds it opens in the middle of a fight when a goal is done or lost
+const MARK := 21.0
+
+var full := true
 var _col := VBoxContainer.new()
-var _shown: Array = []
+var _shown := ""
+var _state := []               ## [done, lost] of each goal
+var _open_left := NEWS
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -22,19 +23,29 @@ func _init() -> void:
 	add_child(_col)
 	visible = false
 
-func show_goals(goals: Array) -> void:
-	var now := goals.map(func(g): return [g.id, int(g.have), g.done, g.lost])
-	now.append(TranslationServer.get_locale())
+## `busy`: something is fought. Then only a mark for each goal stays, until one of them changes.
+func show_goals(goals: Array, busy := false) -> void:
+	_open_left = maxf(_open_left - get_process_delta_time(), 0.0)
+	var state := goals.map(func(g): return [g.done, g.lost])
+	var news := []      # goals that were just finished
+	if state != _state:
+		for i in mini(state.size(), _state.size()):
+			if state[i][0] and not _state[i][0]:
+				news.append(i)
+		_state = state
+		_open_left = NEWS
+	var folded := busy and _open_left <= 0.0
+	var now := str(folded, full, state, [] if folded else goals.map(func(g): return int(g.have)), TranslationServer.get_locale())
 	if now == _shown or (goals.is_empty() and Modifiers.current() == ""):
 		return
-	var news := []      # goals that were just finished
-	for i in mini(goals.size(), _shown.size() - 1):
-		if now[i][2] and not _shown[i][2]:
-			news.append(i)
 	_shown = now
 	visible = true
 	LobbyKit.clear(_col)
 	var rule := Modifiers.info(Modifiers.current())
+	if folded:
+		_col.add_child(_marks(goals, rule))
+		reset_size()
+		return
 	if rule:
 		var line := _row(rule.glyph, UiKit.INK, tr(rule.name), UiKit.BODY)
 		(line.get_child(1) as Label).add_theme_font_override("font", UiKit.title_font())
@@ -48,6 +59,16 @@ func show_goals(goals: Array) -> void:
 			if i in news:
 				HudArt.bounce(_col.get_child(-1), 1.25)
 	reset_size()
+
+## The house rule and a box per goal, ticked, crossed or still empty.
+func _marks(goals: Array, rule: Dictionary) -> HBoxContainer:
+	var line := LobbyKit.row(6)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if rule:
+		line.add_child(Box.new(rule.glyph, UiKit.INK, MARK))
+	for goal in goals:
+		line.add_child(Box.new("check" if goal.done else "cross" if goal.lost else "", LobbyKit.GOOD if goal.done else LobbyKit.BAD, MARK))
+	return line
 
 ## Also used by the results.
 static func goal_row(goal: Dictionary, size_px: int, wide := WIDE) -> HBoxContainer:

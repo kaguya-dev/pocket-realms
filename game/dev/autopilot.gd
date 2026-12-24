@@ -199,7 +199,7 @@ func _run_host() -> void:
 	await wait(1.6)
 	await shot("05_start_island")
 	await _play_mission(true)
-	await wait(2.0)
+	await wait(6.5)
 	await shot("10_results")
 	var gold: int = Profile.data.gold
 	check(Profile.run.gold > 0 and Profile.data.xp + Profile.data.level > 1, "host earned gold and experience")
@@ -346,7 +346,7 @@ func _guest_plays() -> void:
 	await until(func(): return in_world(), "follows the host into the mission", 60.0)
 	check(Net.world.realm.world_id == _expected_world(), "enters the same world as the host")
 	await _play_mission(false)
-	await wait(1.5)
+	await wait(5.5)
 	if role == "guest": await shot("12_guest_results")
 	check(Profile.run.gold > 0, "earned own gold")
 	var gold: int = Profile.data.gold

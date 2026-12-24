@@ -16,6 +16,7 @@ const CALM := {"guard": 0.4, "guard_parade": 2.4, "guard_magnet": 1.4, "brawler"
 	"tinker_train": 2.2, "tinker_coil": 9.3, "puppet_curtain": 1.8, "puppet_strings": 0.5}
 
 var world: Node
+var archer := ArcherUlts.new()
 var _forts: Array = []       ## host: [{pos, until}]
 var _calm := {}              ## everyone: player id -> until when their hits leave only small stars
 
@@ -26,6 +27,7 @@ func host_use(id: int, pos: Vector3, aim: Vector3) -> void:
 	if s.down or s.ult < 1.0 or pos.distance_to(s.pos) > 4.0:
 		return
 	s.ult = 0.0
+	world.perks.late.used_ult(id)
 	s.ult_rest = world.now() + 8.0      # an ultimate doesn't charge the next one
 	aim = (aim * Vector3(1, 0, 1)).limit_length(13.0)
 	Net.world_event.rpc("ult", [id, s.ult_id, pos, aim])
@@ -49,6 +51,7 @@ func host_use(id: int, pos: Vector3, aim: Vector3) -> void:
 		"maker": _concert(id)
 		"maker_march": _march(id)
 		"maker_lullaby": _lullaby(id, pos)
+		"archer", "archer_target", "archer_pegs": archer.use(id, s.ult_id, pos, aim, ahead, might)
 	world.combos.host_note(id, "guard" if s.ult_id == "guard" else world.own_type(id), pos, s.ult_id != "brawler_top", true)
 
 ## The middle of the train's way. It begins just ahead of you, so it never runs over your own toy.
@@ -62,7 +65,7 @@ func might_of(id: int) -> float:
 func charge(id: int, amount: float) -> void:
 	var s: Dictionary = world.sheets[id]
 	if not s.down and amount > 0.0 and world.now() > s.ult_rest:
-		s.ult = minf(s.ult + amount * (1.0 + s.stats.ult) / (CHARGE * (1.0 + 0.16 * (world.level - 1))), 1.0)
+		s.ult = minf(s.ult + amount * (1.0 + s.stats.ult) * world.perks.late.charging(id) / (CHARGE * (1.0 + 0.16 * (world.level - 1))), 1.0)
 
 ## Multiplies damage taken at this spot: a fortress stops most of it.
 func taken(pos: Vector3) -> float:
