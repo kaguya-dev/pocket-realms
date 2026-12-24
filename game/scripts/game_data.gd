@@ -3,7 +3,7 @@ class_name GameData
 
 const SLOT_COLORS: Array[Color] = [Color("4fc3f7"), Color("ff8a65"), Color("aed581"), Color("ce93d8"), Color("ffd740"), Color("f277b0")]
 const DIFFICULTIES := ["Cosy", "Lively", "Tricky", "Fierce", "Overwound"]
-const WORLDS: Array[String] = ["forest", "haunted", "future", "frozen", "desert", "table"]     # snow globes to choose from
+const WORLDS: Array[String] = ["forest", "haunted", "future", "frozen", "desert", "table", "library"]     # snow globes to choose from
 const BELT := ["oil_can", "firecracker", "candy", "spare_key"]   # consumables on keys 1-4
 
 ## How much harder a mission gets with 1 to 6 friends. Health and crowd together ask about the same work

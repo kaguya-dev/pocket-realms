@@ -208,8 +208,8 @@ static func crank(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 
 # --- Small snow globes -------------------------------------------------------------------------------------
 
-const GROUND := {"forest": "8fce5a", "haunted": "7a5a94", "future": "d8e0ff", "frozen": "f4f9ff", "desert": "f2c877", "table": "3f9c7c"}
-const AIR := {"forest": "bfe6ea", "haunted": "5b4a86", "future": "27365f", "frozen": "7fb4e6", "desert": "8fdcd2", "table": "3f6b57"}
+const GROUND := {"forest": "8fce5a", "haunted": "7a5a94", "future": "d8e0ff", "frozen": "f4f9ff", "desert": "f2c877", "table": "3f9c7c", "library": "3a7059"}
+const AIR := {"forest": "bfe6ea", "haunted": "5b4a86", "future": "27365f", "frozen": "7fb4e6", "desert": "8fdcd2", "table": "3f6b57", "library": "1f4a52"}
 
 ## One of the worlds on a red foot, 2.4 tall. Only a sketch of it: the real ones take long to build.
 static func globe(parent: Node3D, world_id: String, pos: Vector3) -> Node3D:

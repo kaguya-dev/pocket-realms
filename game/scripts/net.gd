@@ -616,6 +616,8 @@ func lan_addresses() -> Array[String]:
 		if ["docker", "br-", "veth", "virbr", "tailscale", "vethernet", "rmnet", "ccmni", "wwan"].any(func(s): return label.contains(s)):
 			continue
 		for ip: String in iface.addresses:
+			if not "." in ip:
+				continue      # IPv6 is no number
 			var second := int(ip.get_slice(".", 1))
 			if ip.begins_with("192.168.") or ip.begins_with("10.") or (ip.begins_with("172.") and second >= 16 and second <= 31):
 				out.append(ip)
