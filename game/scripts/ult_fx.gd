@@ -57,12 +57,14 @@ static func show(world: Node, player: Player, id: String, pos: Vector3, aim: Vec
 static func splash(world: Node, pos: Vector3, color: Color) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var turns := range(9).map(func(i): return TAU * (i + randf_range(-0.2, 0.2)) / 9.0)
+	var longs := range(9).map(func(_i): return randf_range(3.6, 5.6))
 	for layer in 2:
 		for i in 9:
-			var dir := LevelPlan.toward(TAU * (i + randf_range(-0.2, 0.2)) / 9.0)
-			var side := dir.cross(Vector3.UP) * (0.62 - layer * 0.2)
-			var long := randf_range(3.6, 5.6) - layer * 0.35
-			var up := Vector3.UP * (0.04 + layer * 0.03)
+			var dir := LevelPlan.toward(turns[i])
+			var side := dir.cross(Vector3.UP) * (0.62 - layer * 0.14)
+			var long: float = longs[i] - layer * 0.35
+			var up := Vector3.UP * (0.04 + layer * 0.05)
 			for corner: Vector3 in [dir * 0.6, dir * long * 0.55 + side, dir * long, dir * 0.6, dir * long, dir * long * 0.55 - side]:
 				st.set_color(Fx.INK if layer == 0 else color)
 				st.add_vertex(corner + up)
