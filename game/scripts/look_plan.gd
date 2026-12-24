@@ -24,9 +24,11 @@ const GEAR := {
 	"crate_cleaver": ["96a0ab", "9fb7a8", "a3b8dc", "f0b46a"],
 	"ruler_greatsword": ["f0c766", "f5cf6a", "ffd86c", "ffe27c"],
 	"letter_openers": ["a9b3bd", "a8d0b8", "a5c6ee", "f3c79a"],
+	"rubber_bow": ["f0855c", "58b87a", "4f8fe8", "e8508c"],
+	"hanger_bow": ["e8a0b8", "8fd0b0", "a08fe0", "ffb347"],
 	"spark_wand": ["a5623c", "8a6fd0", "4a86e0", "e0568c"],
 	"crayon_staff": ["ff8a5c", "5fcf7a", "4fa8ff", "ff5fae"]}
-const WRAP := {"squire_blade": "2f4f9e", "crate_cleaver": "8a3f3a", "ruler_greatsword": "3a78d6", "spark_wand": "f3c04a", "crayon_staff": "6a4fb0"}
+const WRAP := {"squire_blade": "2f4f9e", "crate_cleaver": "8a3f3a", "rubber_bow": "5a4a8c", "hanger_bow": "6a4fb0", "ruler_greatsword": "3a78d6", "spark_wand": "f3c04a", "crayon_staff": "6a4fb0"}
 ## Plain cord, polished tin, gold, then amber gold. The alpha is how much of it gleams.
 const TRIM := [Color(0.80, 0.64, 0.45, 0.55), Color(0.89, 0.93, 0.97, 1.0), Color(1.0, 0.79, 0.22, 1.0), Color(1.0, 0.70, 0.26, 1.0)]
 const FULL_HATS := ["knight"]     ## no room for hair inside
@@ -217,6 +219,9 @@ static func weapon(item: Dictionary) -> Dictionary:
 	var out := {"right": _weapon_parts(item, kind.model), "left": [], "dyes": palette()}
 	if kind.has("offhand"):
 		out.left = _weapon_parts(item, kind.offhand)
+	if kind.moves == "bow":        # held in front, so the other hand can draw it
+		out.left = out.right
+		out.right = []
 	out.dyes[8] = Color(WRAP[item.id]) if WRAP.has(item.id) else Color(1, 1, 1, 0)
 	out.dyes[9] = TRIM[item.rarity]
 	out.dyes[10] = Color(GEAR[item.id][item.rarity])

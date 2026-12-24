@@ -14,6 +14,7 @@ const STARTS := {
 	"tinker": {"hair": "curly", "hair_color": "auburn", "eyes": "round", "mood": "happy", "top": "mage", "legs": "mage", "face": "round_glasses", "back": "backpack"},
 	"puppet": {"hair": "long", "hair_color": "violet", "eyes": "sleepy", "mood": "cheeky", "top": "rogue", "legs": "rogue", "top_color": "charcoal", "face": "mask", "cape": "rogue", "cape_color": "grape"},
 	"maker": {"hair": "bob", "hair_color": "pink", "eyes": "sparkle", "mood": "happy", "top": "mage", "legs": "rogue", "top_color": "rose", "hat": "top_hat", "neck": "bow_tie"},
+	"archer": {"hair": "ponytail", "hair_color": "auburn", "eyes": "round", "mood": "calm", "top": "rogue", "legs": "rogue", "top_color": "forest", "neck": "scarf", "back": "quiver"},
 }
 const NAMES := ["Bolt", "Pip", "Button", "Biscuit", "Tock", "Juno", "Marble", "Ziggy", "Olive", "Rusty", "Pogo", "Mabel", "Noodle", "Figaro", "Clover", "Tuba"]
 const NOMES := ["Pipoca", "Biscoito", "Pingo", "Faísca", "Tico", "Gude", "Juca", "Paçoca", "Nina", "Bolota", "Tampinha", "Jujuba", "Pião", "Fubá", "Mel", "Trovão"]

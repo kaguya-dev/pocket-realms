@@ -153,5 +153,36 @@
       "40": {"harmony": {"name": "Harmony", "text": "Half of what you heal also becomes a shield.", "gives": {"healing": 0.1}, "rule": "harmony"}, "ensemble": {"name": "Ensemble", "text": "8% more damage for each friend near you, or 20% when you play alone.", "gives": {"max_hp": 15}, "rule": "ensemble"}},
       "50": {"big_band": {"name": "Big Band", "text": "Your ultimate and those of friends near you charge 35% faster. +20% healing.", "gives": {"healing": 0.2}, "rule": "big_band"}, "crescendo": {"name": "Crescendo", "text": "Every eighth hit bursts into sound. It hurts enemies nearby and heals friends. +12% magic damage.", "gives": {"magic": 0.12}, "rule": "crescendo"}}
     }
+  },
+  "archer": {
+    "name": "Elastic Archer",
+    "color": "5fd08a",
+    "text": "Keeps a distance and shoots in rhythm. Every dodge leaves a rubber band that trips enemies.",
+    "favorite": "bow",
+    "stats": {"phys": 0.05, "crit": 0.04, "speed": 0.03},
+    "weapons": ["rubber_bow", "rubber_bow", "tin_sword"],
+    "perks": {
+      "steady_hand": {"name": "Steady Hand", "max": 3, "text": "Perfect shots deal 8% more damage per point."},
+      "fresh_rubber": {"name": "Fresh Rubber", "max": 3, "text": "+4% attack speed per point. You draw faster, too.", "gives": {"haste": 0.04}},
+      "long_shot": {"name": "Long Shot", "max": 3, "text": "Up to 6% more damage per point to enemies far away."},
+      "in_rhythm": {"name": "In Rhythm", "max": 1, "text": "Each perfect shot in a row makes you 6% faster. Stacks five times."},
+      "skewer": {"name": "Skewer", "max": 1, "text": "Perfect shots fly on through two enemies."},
+      "sticky_cups": {"name": "Sticky Cups", "max": 1, "text": "Every fourth perfect shot sticks its enemy to the floor for 2 seconds."},
+      "archer_target": {"name": "Bullseye", "max": 1, "text": "Hang a target on the strongest enemy for 10 seconds. It takes 40% more damage, and hits on it hurt others nearby.", "ult": "archer_target"},
+      "archer_pegs": {"name": "Peg Board", "max": 1, "text": "Pegs pop up with rubber bands between them. Enemies inside bounce around for 6 seconds.", "ult": "archer_pegs"}
+    },
+    "damage": "phys",
+    "ultimates": {
+      "archer": {"name": "Big Plunger", "text": "A giant plunger flies ahead, drags everyone along and sticks them to one spot."},
+      "archer_target": {"name": "Bullseye", "text": "Hang a target on the strongest enemy for 10 seconds. It takes 40% more damage, and hits on it hurt others nearby."},
+      "archer_pegs": {"name": "Peg Board", "text": "Pegs pop up with rubber bands between them. Enemies inside bounce around for 6 seconds."}
+    },
+    "specs": {
+      "10": {"marksman": {"name": "Marksman", "text": "+12% physical damage and +5% critical hits.", "gives": {"phys": 0.12, "crit": 0.05}}, "trapper": {"name": "Trapper", "text": "Your rubber band is ready twice as fast and holds enemies for 2 seconds.", "gives": {}, "rule": "trapper"}},
+      "20": {"far_sight": {"name": "Far Sight", "text": "+15% damage to enemies far away.", "gives": {}, "rule": "far_sight"}, "roamer": {"name": "Roamer", "text": "You walk almost at full speed while you draw. +6% move speed.", "gives": {"speed": 0.06}, "rule": "roamer"}},
+      "30": {"deadeye": {"name": "Deadeye", "text": "Perfect shots deal 25% more damage.", "gives": {}, "rule": "deadeye"}, "double_nock": {"name": "Double Nock", "text": "A second dart follows every shot, for 30% of its damage.", "gives": {}, "rule": "double_nock"}},
+      "40": {"snap_shot": {"name": "Snap Shot", "text": "Your first shot after a dodge is always perfect, however short you draw.", "gives": {}, "rule": "snap_shot"}, "bank_shot": {"name": "Bank Shot", "text": "Perfect shots bounce on to two more enemies nearby, for 60% of the damage.", "gives": {}, "rule": "bank_shot"}},
+      "50": {"finale": {"name": "Grand Finale", "text": "Every fifth perfect shot in a row fires a Fan Shot along with it.", "gives": {}, "rule": "finale"}, "spring_gate": {"name": "Spring Gate", "text": "Your rubber band stays for 10 seconds and flings four times. Shots through it deal 50% more damage.", "gives": {}, "rule": "spring_gate"}}
+    }
   }
 }

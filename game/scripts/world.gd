@@ -19,6 +19,8 @@ var ults := Ultimates.new()      ## the ultimates
 var combos := Combos.new()       ## two friends' moves together
 var finisher := PartyFinisher.new()      ## everybody's ultimates as one
 var perks := Perks.new()         ## class perks that change the rules
+var skills := SkillMoves.new()   ## what a blow is, and the big moves
+var archers := ArcherRules.new()
 var twist: Node = null     ## the world's own trick, if it has one (data/worlds: scripts.twist)
 var level := 1             ## enemy and loot level
 var numbers := HitNumbers.new()  ## what jumps off whoever is hit
@@ -53,6 +55,9 @@ func _ready() -> void:
 	add_child(finisher)
 	perks.world = self
 	add_child(numbers)
+	skills.world = self
+	archers.world = self
+	ults.archer.world = self
 	mission.setup(self)
 	add_child(mission)
 	add_child(hud)
@@ -118,7 +123,7 @@ func _match_players() -> void:
 func _new_sheet(player: Player) -> Dictionary:
 	return {"pos": player.position, "yaw": 0.0, "state": 0, "stats": player.stats, "level": Net.players[player.id].loadout.level,
 		"hp": player.stats.max_hp, "down": false, "revive": 0.0, "bleed": 0.0, "shield": 0.0, "safe_until": 0.0,
-		"quick_since": INF, "next_attack": 0.0, "ready_at": [0.0, 0.0], "overwind_until": 0.0, "candy_until": 0.0, "next_item": 0.0,
+		"quick_since": INF, "next_attack": 0.0, "charge_since": INF, "ready_at": [0.0, 0.0], "overwind_until": 0.0, "candy_until": 0.0, "next_item": 0.0,
 		"class": Net.players[player.id].loadout["class"], "talents": Net.players[player.id].loadout.talents, "specs": Stats.specs(Net.players[player.id].loadout),
 		"ult_id": Net.players[player.id].loadout.ult, "revived": 0, "hit_at": -9.0, "ult": 0.5 if Net.players[player.id].loadout.level >= 15 else 0.0, "ult_rest": 0.0, "concert_until": 0.0, "puppets_until": 0.0, "perk": {}}
 
@@ -257,6 +262,8 @@ func host_player_state(id: int, pos: Vector3, yaw: float, state: int) -> void:
 			sheets[id].quick_since = INF
 		elif sheets[id].quick_since == INF:
 			sheets[id].quick_since = now()
+		if quick:
+			skills.forget(id)
 		if quick and now() - sheets[id].quick_since > QUICK_LIMIT:
 			state = Player.State.RUN
 		if state == Player.State.DODGE and sheets[id].state != state:
@@ -266,17 +273,18 @@ func host_player_state(id: int, pos: Vector3, yaw: float, state: int) -> void:
 		sheets[id].state = Player.State.IDLE if state == Player.State.DOWN else state
 
 func _haste(s: Dictionary) -> float:
-	return 1.0 + s.stats.haste + (0.5 if now() < s.overwind_until else 0.0) + (0.2 if now() < s.concert_until else 0.0) + (0.25 if now() < s.perk.get("overclock", 0.0) else 0.0) + (0.2 if now() < s.perk.get("march", 0.0) else 0.0)
+	return 1.0 + s.stats.haste + (0.5 if now() < s.overwind_until else 0.0) + (0.2 if now() < s.concert_until else 0.0) + (0.25 if now() < s.perk.get("overclock", 0.0) else 0.0) + (0.2 if now() < s.perk.get("march", 0.0) else 0.0) + ArcherRules.RHYTHM * archers.rhythm(s)
 
 func host_attack(id: int, step: int, pos: Vector3, yaw: float) -> void:
 	if not sheets.has(id) or over:
 		return
 	var s: Dictionary = sheets[id]
-	var moves: Array = players[id].moves
-	var move: Dictionary = moves[clampi(step, 0, moves.size() - 1)]
 	# Slight leniency, because packets don't arrive perfectly evenly.
 	if s.down or now() < s.next_attack or pos.distance_to(s.pos) > 3.0:
 		return
+	var is_move := skills.host_move(id, step)
+	step = is_move[0]
+	var move: Dictionary = is_move[1]
 	s.next_attack = now() + move.time * 0.75 / _haste(s)
 	Net.world_event.rpc("attack", [id, step])
 	await get_tree().create_timer(move.windup / _haste(s)).timeout
@@ -286,6 +294,12 @@ func host_attack(id: int, step: int, pos: Vector3, yaw: float) -> void:
 	var heavy: bool = move.get("heavy", false)
 	var type: String = s.stats.type
 	var amount: float = move.damage * Stats.might(s.stats, type) * (1.3 if now() < s.candy_until else 1.0)
+	if step == Charge.SKILL:
+		skills.host_do(id, players[id].weapon, move, facing, amount, type)
+		return
+	if Charge.is_bow(players[id].weapon):
+		skills.host_shoot(id, step, move, facing, amount * (archers.perfect(id) if step == Charge.PERFECT else 1.0), type)
+		return
 	if move.has("bolt"):
 		spawn_shot({"from": s.pos + Vector3.UP * 1.1 + facing * 0.7, "dir": facing, "speed": move.bolt, "life": move.range / move.bolt,
 			"radius": 0.95 if heavy else 0.7, "damage": amount, "team": "player", "owner": id, "push": move.knockback,
@@ -319,7 +333,7 @@ func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heav
 	if type == "":
 		type = own_type(owner_id)
 	var suits := _taken(enemy, type)
-	amount *= suits * (1.35 if now() < enemy.tied_until else 1.0)
+	amount *= suits * (1.35 if now() < enemy.tied_until else 1.0) * ults.archer.marked(enemy)
 	if sheets.has(owner_id):
 		var s: Dictionary = sheets[owner_id]
 		crit = randf() < s.stats.crit or perks.sure_crit(owner_id)
@@ -336,6 +350,8 @@ func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heav
 	if amount <= 0.0:
 		return      # it can't be hurt right now
 	Net.world_event.rpc("hit", [enemy.id, roundi(amount), owner_id, heavy, killed, crit, signf(roundf((suits - 1.0) * 10.0))])
+	if not echo:
+		ults.archer.hit(enemy, minf(amount, before), killed)
 	if sheets.has(owner_id):
 		tally.add(owner_id, "damage", minf(amount, before))
 		if crit:
@@ -525,7 +541,7 @@ func _send_snapshot() -> void:
 	for id in sheets:
 		var s: Dictionary = sheets[id]
 		var buffs := (1 if now() < s.overwind_until else 0) + (2 if now() < s.candy_until else 0) + (4 if perks.momentum(id) > 0 else 0) \
-			+ (8 if now() < s.puppets_until else 0) + (16 if now() < s.concert_until else 0) + (32 if now() < s.perk.get("march", 0.0) else 0)
+			+ (8 if now() < s.puppets_until else 0) + (16 if now() < s.concert_until else 0) + (32 if now() < s.perk.get("march", 0.0) else 0) + Player.RHYTHM * archers.rhythm(s)
 		player_rows.append_array([players[id].slot, s.pos.x, s.pos.y, s.pos.z, s.yaw, Player.State.DOWN if s.down else s.state, s.hp, s.stats.max_hp, s.shield, buffs, s.revive, s.ult])
 	player_rows.append_array(mission.helper_row())
 	var enemy_rows := PackedFloat32Array()
@@ -596,6 +612,8 @@ func on_event(kind: String, d: Array) -> void:
 		return
 	if kind.begins_with("mission_"):
 		mission.on_event(kind, d)
+	elif kind.begins_with("archer_"):
+		ArcherFx.on_event(self, kind, d)
 	elif kind.begins_with("foe_"):
 		FoeFx.on_event(self, kind, d)
 	elif kind.begins_with("ult"):
@@ -631,6 +649,11 @@ func _player_event(kind: String, player: Player, d: Array) -> void:
 		"attack":
 			if not player.is_local:
 				player.play_attack(d[1])
+		"charge":
+			if not player.is_local:
+				player.charge.show(d[1])
+				if not d[1]:
+					player.visual.unpose()
 		"ability": player.play_ability(d[1], d[2], d[3], d[4])
 		"used": player.play_consumable(d[1])
 		"push": player.shove(d[1])

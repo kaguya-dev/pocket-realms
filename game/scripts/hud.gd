@@ -177,7 +177,7 @@ func _build_tray(abilities: Array, ult: String) -> void:
 ## Fingers need the pictures big and by the right thumb, and nothing important under the left one.
 func input_mode_changed() -> void:
 	if is_instance_valid(_help):
-		_help.say(_aim_words())
+		_help.say(_attack_words())
 	if InputMode.is_touch() == (_touch != null) or belt.is_empty():
 		return
 	if InputMode.is_touch():
@@ -266,7 +266,7 @@ func _build_hints() -> void:
 	if InputMode.is_touch():
 		_build_touch_hints()
 	elif HudHelp.wanted():
-		_help = HudHelp.new(_aim_words() if Profile.data.wins == 0 else "")
+		_help = HudHelp.new(_attack_words())
 		_help.gone.connect(_help.queue_free)
 		_news.add_child(_help)
 
@@ -278,7 +278,7 @@ func _build_touch_hints() -> void:
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	note.add_child(col)
-	for words in ["Walk with your left thumb, anywhere on that side.", "Hold the big button to keep attacking.", "Drag from a button to aim, then let go."]:
+	for words in ["Walk with your left thumb, anywhere on that side.", "Tap to attack. Hold until your weapon glows, then let go: a big move.", "Drag from a button to aim, then let go."]:
 		var line := UiKit.label(words, 18)
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(line)
@@ -291,11 +291,18 @@ func _build_touch_hints() -> void:
 	UiKit.pop_in(note, 1.5)
 	_leave(note, 12.0)
 
+func _attack_words() -> String:
+	return (tr(_aim_words()) + "\n" if Profile.data.wins == 0 else "") + tr(_hold_words())
+
 ## Blades follow your feet, sparks follow your pointer. Worth saying once.
 func _aim_words() -> String:
 	if not shoots():
 		return "You swing the way you move."
 	return "Shots go where the right stick points." if HudKeycap.pad else "Shots go to your mouse pointer."
+
+## The same for every weapon, only a bow has one thing more to say.
+static func _hold_words() -> String:
+	return "Hold to draw, let go in the golden moment." if Profile.equipped("weapon") and GameData.items()[Profile.equipped("weapon").id].moves == "bow" else "Hold attack until your weapon glows, then let go: a big move."
 
 ## Whether your weapon fires at the mouse.
 static func shoots() -> bool:

@@ -372,6 +372,20 @@ def ult_maker_lullaby(k):
 def ult_together(k):
     """A big key turned three times, and a wide warm chord."""
     return mix(*[(0.11 * i, 0.5, tap(300 + 40 * i)) for i in range(3)], (0.36, 0.9, run("G3+D4+G4 B4+D5", 0.1, 0.12, 0.13)))
+@sfx(-31, 0.7)
+def ult_archer(k):
+    """Rubber pulled back, let go, and a soft plop."""
+    return mix((0, 0.7, bend(210, 330, 0.32)), (0.34, 0.6, pluck("D4", 0.06)), (0.46, 0.9, bend(300, 190, 0.12)))
+
+@sfx(-32, 0.6)
+def ult_archer_target(k):
+    """A nail tapped in twice, then a little bell."""
+    return mix((0, 0.7, tap(360)), (0.12, 0.7, tap(360)), (0.26, 0.8, run("B4+E5", 0.1, 0.08)))
+
+@sfx(-32, 0.7)
+def ult_archer_pegs(k):
+    """Pegs popping up one after the other."""
+    return mix(*[(0.06 * i, 0.6, tap(300 + 36 * i)) for i in range(5)], (0.32, 0.7, run("G4 B4", 0.07, 0.05, 0.06)))
 
 # Menus.
 

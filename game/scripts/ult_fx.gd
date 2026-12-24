@@ -10,6 +10,7 @@ static func show(world: Node, player: Player, id: String, pos: Vector3, aim: Vec
 		"tinker": UltTinker.show(id, world, player, pos, aim, ahead)
 		"puppet": UltPuppet.show(id, world, player, pos)
 		"maker": UltMaker.show(id, world, player, pos)
+		"archer": ArcherFx.show(id, world, player, pos, aim, ahead)
 
 ## Builds what this party's ultimates need while the iris is still closed; sculpting takes long enough to
 ## be noticed in a fight. See Warmup.

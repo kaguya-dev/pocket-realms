@@ -97,6 +97,11 @@ static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void
 			dot.call(6.5, 18.5, 4.0)
 			dot.call(17.5, 16.5, 4.0)
 			line.call([[9.3, 18], [9.3, 5], [20.3, 3], [20.3, 16]], 2.8)
+		"bow":
+			on.draw_arc(at.call(5, 12), 12.0 * unit, -1.15, 1.15, 24, tint, 3.2 * unit, true)
+			line.call([[9.9, 1.2], [9.9, 22.8]], 1.8)
+			line.call([[3, 12], [20, 12]], 2.6)
+			shape.call([[23.5, 12], [17.5, 7.5], [17.5, 16.5]])
 		"heart":
 			dot.call(7, 8.5, 5.4)
 			dot.call(17, 8.5, 5.4)

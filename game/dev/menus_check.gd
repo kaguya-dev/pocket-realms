@@ -298,9 +298,9 @@ func _attacking(me: Player) -> void:
 			Input.parse_input_event(e)
 			await get_tree().physics_frame
 		await wait(0.2)
-		ok(me._keeps_attacking() == (round == 0), "tap %d %s" % [round + 1, "starts attacking" if round == 0 else "stops it"])
+		ok(me._holds_on() == (round == 0), "tap %d %s" % [round + 1, "starts attacking" if round == 0 else "stops it"])
 	Settings.set_value("attack_mode", "hold")
-	ok(not me._keeps_attacking(), "and nothing goes on by itself")
+	ok(not me._holds_on(), "and nothing goes on by itself")
 
 func _aiming(world: Node, me: Player) -> void:
 	var foe: Enemy = world.spawn_enemy("minion", me.global_position + Vector3(4, 0, 0.3))

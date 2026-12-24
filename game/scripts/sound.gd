@@ -26,6 +26,7 @@ const SOUNDS := {
 	"ult_tinker": [0.3, 1, 0.0, 1], "ult_puppet": [0.3, 1, 0.0, 1], "ult_music": [0.3, 1, 0.0, 1],
 	"ult_guard_parade": [0.3, 1, 0.0, 1], "ult_guard_magnet": [0.3, 1, 0.0, 1], "ult_brawler_top": [0.3, 1, 0.0, 1], "ult_brawler_punch": [0.3, 1, 0.0, 1], "ult_tinker_train": [0.3, 1, 0.0, 1], "ult_tinker_coil": [0.3, 1, 0.0, 1],
 	"ult_puppet_curtain": [0.3, 1, 0.0, 1], "ult_puppet_strings": [0.3, 1, 0.0, 1], "ult_maker_march": [0.3, 1, 0.0, 1], "ult_maker_lullaby": [0.3, 1, 0.0, 1], "ult_together": [0.3, 1, 0.0, 1],
+	"ult_archer": [0.3, 1, 0.0, 1], "ult_archer_target": [0.3, 1, 0.0, 1], "ult_archer_pegs": [0.3, 1, 0.0, 1],
 	"ui_click": [0.06, 1, 0.0, 1], "ui_back": [0.06, 1, 0.0, 1], "ui_equip": [0.08, 1, 0.0, 1],
 	"ui_buy": [0.08, 1, 0.0, 1], "ui_sell": [0.08, 1, 0.0, 1], "ui_ready": [0.1, 1, 0.0, 1], "ui_error": [0.15, 1, 0.0, 1], "ui_start": [0.3, 1, 0.0, 1],
 	"room_wait": [0.3, 1, 0.0, 1], "room_start": [0.5, 1, 0.0, 1], "map_open": [0.1, 1, 0.0, 1], "map_close": [0.1, 1, 0.0, 1],

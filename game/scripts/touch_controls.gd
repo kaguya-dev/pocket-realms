@@ -12,7 +12,7 @@ const PULL := 130.0           ## drag this far for the longest throw
 const MOVES := ["move_left", "move_right", "move_up", "move_down"]
 const SEEN_FLAT := 0.656      ## the camera looks down, so distances up the screen look shorter
 const THROWS := {"bomb": 9.0, "leap": 6.0, "firecracker": 9.0, "tinker": 13.0,
-	"tinker_train": 13.0, "tinker_coil": 8.0, "guard_parade": 8.0, "brawler_punch": 8.0}      ## what needs aiming, and how far it goes
+	"tinker_train": 13.0, "tinker_coil": 8.0, "guard_parade": 8.0, "brawler_punch": 8.0, "archer": 9.0, "archer_pegs": 9.0}      ## what needs aiming, and how far it goes
 
 var hud: Hud
 var _buttons := {}            # action -> {at, r, node, throw}
