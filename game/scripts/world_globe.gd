@@ -17,6 +17,11 @@ func _init(size: float) -> void:
 func _exit_tree() -> void:
 	Globes.put_away(world_id)
 
+## Films stop the scene they hide, so _process can't be the one to notice.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and world_id != "" and is_inside_tree() and not is_visible_in_tree():
+		Globes.put_away(world_id)
+
 func _process(delta: float) -> void:
 	rotation.y += delta * _spin
 	_place()
