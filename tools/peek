@@ -2,6 +2,8 @@
 # Run one scene on a hidden screen (nothing opens on the desktop), e.g. a dev scene that saves a screenshot and quits.
 #   [SIZE=2400x1080 LIMIT=90] tools/peek res://dev/my_scene.tscn [-- extra args]
 cd "$(dirname "$0")/.." || exit 1
+. tools/limits; if playing && [ -z "$ANYWAY" ]; then echo "Somebody is playing Pocket Realms, so this test waits for another time. ANYWAY=1 runs it."; exit 3; fi
+[ "$POCKET_TICKET" ] || exec tools/queue -t $((${LIMIT:-50} + 25)) tools/peek "$@"      # wait for a turn
 # One at a time, to stay light; others wait. MANY=1 allows three at once.
 SIZE=${SIZE:-1280x720}
 N=
