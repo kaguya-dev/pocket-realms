@@ -68,9 +68,9 @@ func _clock() -> void:
 	await shot("clock")
 	world.local_player().visible = false
 	var cam := Camera3D.new()
-	cam.fov = 30.0
+	cam.fov = 45.0
 	world.add_child(cam)
-	cam.global_position = node.global_position + Vector3(sin(GameCamera.YAW), 0.6, cos(GameCamera.YAW)) * 4.0
+	cam.global_position = node.global_position + Vector3(sin(GameCamera.YAW), 0.9, cos(GameCamera.YAW)) * 2.0
 	cam.look_at(node.global_position + Vector3.UP * 0.4)
 	cam.make_current()
 	await wait(0.2)
