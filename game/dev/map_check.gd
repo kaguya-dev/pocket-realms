@@ -79,6 +79,18 @@ func _plan() -> void:
 			if a != b:
 				apart = minf(apart, plan.stops[a].at.distance_to(plan.stops[b].at))
 	ok(apart > 6.5, "none too close to another (%.1f m)" % apart)
+	# Also those of worlds that are still to come.
+	var land := MapLand.new(plan)
+	var props: Array = GameData.map().between.duplicate()
+	for id in GameData.map().stops:
+		props += GameData.map().stops[id].props
+	var bad := props.filter(func(prop):
+		var kit := LevelKit.new()
+		if land.has_method("_" + prop[0]):
+			land._put(kit, prop, Vector3.ZERO, RandomNumberGenerator.new())
+		return kit._verts.is_empty())
+	ok(bad.is_empty(), "every thing on the table can be made (%d) %s" % [props.size(), bad])
+	land.free()
 	plan.open = Array(GameData.WORLDS)
 	ok(plan.toward("forest", Vector2.RIGHT) == "haunted" and plan.toward("haunted", Vector2.LEFT) == "forest", "right and left go along the road")
 	ok(plan.toward("future", Vector2.UP) == "frozen" and plan.toward("future", Vector2.DOWN) == "desert", "a fork goes up and down")
