@@ -46,7 +46,9 @@ func _init() -> void:
 	add_child(line)
 	for id: String in worlds:
 		var globe := LobbyGlobeButton.new(id)
-		globe.custom_minimum_size = Vector2(62, 72) if low else Vector2(74, 88)
+		globe.wide = 54.0 if low else 70.0
+		globe.narrow = minf(((326.0 if low else 386.0) - 4.0 * (worlds.size() - 1) - globe.wide) / maxf(worlds.size() - 1, 1), globe.wide)
+		globe.custom_minimum_size = Vector2(globe.narrow, 72 if low else 88)
 		globe.pressed.connect(_show_world.bind(id))
 		line.add_child(globe)
 		_globes[id] = globe

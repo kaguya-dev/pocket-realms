@@ -344,6 +344,8 @@ class SignedButton extends Button:
 			set_meta("sfx", sound)
 		draw.connect(func(): _line.modulate.a = 0.45 if disabled else 1.0)
 		_line.minimum_size_changed.connect(_widen)
+		for change: Signal in [ready, theme_changed]:      # letters have their real size only inside a window
+			change.connect(func(): _widen.call_deferred())
 		_widen()
 		UiKit.juice(self)
 

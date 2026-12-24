@@ -60,7 +60,7 @@ func _ready() -> void:
 		button.clip_text = _narrow
 	body.add_child(_tabs)
 	_tabs.picked.connect(show_page)
-	var tall := clampf(room.y - 330.0 - 2.0 * (LobbyKit.tap() - 44.0), 230.0, 400.0)
+	var tall := clampf(room.y - 330.0 - 2.0 * (LobbyKit.tap() - 44.0), 264.0, 400.0)
 	var line := LobbyKit.row(14)
 	body.add_child(line)
 	_scroll.custom_minimum_size = Vector2(0, tall)
@@ -77,7 +77,7 @@ func _ready() -> void:
 	line.add_child(side)
 	var facts := LobbyKit.column(2)
 	side.add_child(facts)
-	_view = TurningView.new(Vector2(200, tall - 150.0))
+	_view = TurningView.new(Vector2(200, tall - 134.0))
 	facts.add_child(_view)
 	_icon.custom_minimum_size = _view.custom_minimum_size
 	facts.add_child(_icon)
