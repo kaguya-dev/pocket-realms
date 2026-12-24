@@ -121,8 +121,8 @@ func _board(side: Dictionary, at: Vector2, wide: float) -> void:
 		n.custom_minimum_size.y = n.least
 	var room := size.y - at.y
 	var need: float = side.stack.get_combined_minimum_size().y + side.board.get_theme_stylebox("panel").get_minimum_size().y
-	if lines and need < room:
-		var more := minf((room - need) / lines.size(), 14.0)
+	if lines:      # a little too much on it is squeezed, more than that scrolls
+		var more := clampf((room - need) / lines.size(), 0.0 if LobbyKit.large() or room - need < -8.0 * lines.size() else -8.0, 14.0)
 		for n in lines:
 			n.custom_minimum_size.y = n.least + floorf(more)
 		need += floorf(more) * lines.size()

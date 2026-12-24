@@ -79,13 +79,12 @@ static func coming_up() -> String:
 	var next: int = Profile.data.level + 1
 	if next > 30:
 		return LobbyKit.t("You reached the top level!")
-	var gifts := [LobbyKit.t("a perk point")]
-	for id in GameData.abilities():
-		if GameData.abilities()[id].level == next:
-			gifts.append(LobbyKit.t(GameData.abilities()[id].name))
 	if next in Stats.SPEC_LEVELS:
-		gifts.append(LobbyKit.t("a class path"))
-	return LobbyKit.t("Level %d brings %s") % [next, " + ".join(gifts)]
+		return LobbyKit.t("Level %d brings %s") % [next, LobbyKit.t("a class path")]
+	for id in GameData.abilities():      # every level brings a point, so the rarer gift is the news
+		if GameData.abilities()[id].level == next:
+			return LobbyKit.t("Level %d brings %s") % [next, LobbyKit.t(GameData.abilities()[id].name)]
+	return LobbyKit.t("Level %d brings %s") % [next, LobbyKit.t("a perk point")]
 
 func press(at: int, id: String) -> void:
 	var card: Control = cards["%d/%s" % [at, id]]
