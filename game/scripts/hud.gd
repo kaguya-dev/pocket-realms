@@ -437,6 +437,7 @@ func _show_card(item: Dictionary) -> void:
 	card.add_child(row)
 	row.add_child(IconView.new("item", item.id, 50, item.rarity))
 	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", -3)
 	col.add_child(UiKit.label(GameData.items()[item.id].name, 19))
