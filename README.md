@@ -42,8 +42,8 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - `tools/make_audio.py`: regenerates every sound and tune
 - Headless checks: `tools/run --headless res://dev/<name>.tscn -- --autopilot=none` with
   `rules_check` (combat, classes, saving), `look_check` (every outfit), `looks_check` (cosmetics), `build_check` (Build and Look pages on every screen)
-  and `level_check` (24 level seeds). With `--autopilot=`: `foe_check` (enemies, boss), `bosses_check` (the 15 other bosses), `missions_check` (rules, goals,
-  surprises), `shop_check` (stall, fusing, swaps), `comeback_check` (rejoining), `emotes_check`, `frozen_check` and `desert_check`
+  and `level_check` (24 level seeds). With `--autopilot=`: `foe_check` (enemies, boss), `bosses_check` (the 18 other bosses), `missions_check` (rules, goals,
+  surprises), `shop_check` (stall, fusing, swaps), `comeback_check` (rejoining), `emotes_check`, `frozen_check`, `desert_check` and `table_check`
 - `balance_check` (headless, `--autopilot=`): a middling player plays a whole mission alone, fast; compares worlds and difficulties
 
 - `first_steps_peek` (with `tools/peek`): a newcomer's first quarter of an hour with a real mouse, one picture per step
@@ -72,7 +72,7 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - `lobby*.gd`, `menu.gd`, `hud*.gd`, `icon_view.gd`: interface; `shop_*.gd`, `offers.gd`, `trade.gd`: Tic's stall and swapping
 - `perks.gd`, `ultimates.gd`, `ult_*.gd`, `combos.gd`, `party_finisher.gd`, `mastery.gd`, `data/classes.json`: the classes
 - `modifiers.gd`, `goals.gd`, `surprises.gd`, `coin_spot*.gd`, `helper_bot.gd`, `comeback.gd`: what else happens in a mission
-- `haunted_*.gd`, `future_*.gd`, `frozen_*.gd`, `desert_*.gd`, `data/worlds/`: the worlds; `boss_*.gd`, `data/bosses.json`: the other bosses
+- `haunted_*.gd`, `future_*.gd`, `frozen_*.gd`, `desert_*.gd`, `table_*.gd`, `data/worlds/`: the worlds; `boss_*.gd`, `data/bosses.json`: the other bosses
 - `character_visual.gd`, `look_*.gd`: how characters and their gear look
 - `words.gd`: Portuguese
 - `sound.gd`: effects and music

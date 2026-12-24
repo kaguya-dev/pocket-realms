@@ -209,6 +209,18 @@ def sand_fall(k):
     """A sandcastle that gives way: it sinks, and the last lumps follow."""
     return mix((0, 0.9, bend(330, 170, 0.4)), (0.1, 0.8, felt(200, 0.035)), (0.26, 0.6, felt(175, 0.035)), (0.4, 0.3, tap(360, 0.014)), (0.5, 0.2, tap(310, 0.014)))
 
+# Dicey Heights.
+
+@sfx(-33, 0.45)
+def die_roll(k):
+    """One big wooden die that turns over twice and lies still."""
+    return mix((0, 0.9, felt(190, 0.03)), (0, 0.4, tap(330, 0.016)), (0.13, 0.5, tap(290, 0.014)), (0.23, 0.3, tap(310, 0.012)))
+
+@sfx(-35, 0.35)
+def tile_flip(k):
+    """A few boards that turn over, not quite together."""
+    return mix((0, 0.7, bend(210, 330, 0.12)), (0.1, 0.6, felt(200, 0.025)), (0.14, 0.25, tap(380, 0.012)))
+
 # The level.
 
 @sfx(-34, 0.45)
@@ -827,6 +839,64 @@ def music_desert():
     return m, -35
 
 
+def music_table():
+    """Game night, 43 s: an easy-going shuffle in C. Somebody hums while the others think."""
+    m = Tune(100, 4, 18, swing=0.16)
+    chords = "C Am Dm G C Am Dm G  F C Dm G  F C Dm G C C".split()
+    theme = """r:0.5 E4:1 G4:0.5 A4:1 G4:1 | C5:1 A4:1 E4:2 | F4:1.5 A4:0.5 D5:1 A4:1 | B4:2 G4:2 |
+        E4:1.5 G4:0.5 A4:1 C5:1 | E5:1 C5:1 A4:2 | D5:1 A4:1 F4:1 A4:1 | G4:3 r:1"""
+    middle = "A4:1 C5:1 F5:2 | E5:2 C5:2 | D5:1 F5:1 E5:1 D5:1 | B4:3 r:1"
+    end = "A4:1 C5:1 A4:1 F4:1 | G4:2 E4:2 | F4:1 A4:1 D4:1 F4:1 | E4:1 D4:1 B4:2 | C5:4 | r:4"
+    m.line(0, theme, marimba, 0.4, 0.1, lead=True)
+    m.line(8, middle, whistle, 0.2, -0.1, lead=True)
+    m.line(12, end, marimba, 0.38, 0.1, lead=True)
+    for bar, name in enumerate(chords):
+        at = bar * 4
+        root = root_of(name, 40)
+        tones = voicing(name, 55)
+        m.note(at, bass, root, 0.3 if bar else 0.2, 0, 1.6, 0.08)      # softer where the loop begins
+        m.note(at + 2, bass, root + 7 - (12 if root > 45 else 0), 0.2, 0, 1.4, 0.08)
+        if 8 <= bar < 12:
+            for p in tones:
+                m.note(at, pad, p, 0.035, -0.2, 3.8, 0.3)
+        # The others: a chord on the second and the fourth beat, now and then a counted step.
+        for beat in (1, 3):
+            for i, p in enumerate(tones):
+                m.note(at + beat + i * 0.03, oud, p, 0.075, 0.3)
+        if bar % 4 == 3:
+            for i, k in enumerate((0, 1, 2)):
+                m.note(at + 3 + i * 0.33, kalimba, tones[k] + 12, 0.08, -0.35)
+    return m, -35
+
+
+def music_table_boss():
+    """The Baron's tango, 43 s, in A minor: stiff, vain, and one step too early."""
+    m = Tune(112, 4, 20)
+    chords = "Am Am E Am  Am Dm E Am  F C E Am  Dm Am E E  Am Dm E Am".split()
+    theme = "A4:1.5 B4:0.5 C5:1 A4:1 | E5:2 C5:2 | B4:1.5 C5:0.5 D5:1 B4:1 | C5:2 A4:2"
+    again = "A4:1.5 B4:0.5 C5:1 E5:1 | F5:2 D5:2 | E5:1 D5:1 B4:1 G#4:1 | A4:3 r:1"
+    middle = "C5:2 A4:1 F4:1 | G4:2 E4:2 | B4:1 E5:1 D5:1 B4:1 | C5:3 r:1 | D5:2 F5:1 D5:1 | C5:2 A4:2 | B4:1 C5:1 B4:1 G#4:1 | E4:3 r:1"
+    m.line(0, theme, kalimba, 0.42, 0.1, lead=True)
+    m.line(4, again, kalimba, 0.42, 0.1, lead=True)
+    m.line(8, middle, whistle, 0.24, 0, lead=True)
+    m.line(16, again, kalimba, 0.42, 0.1, lead=True)
+    m.line(16, again, whistle, 0.08, -0.2)
+    for bar, name in enumerate(chords):
+        at = bar * 4
+        root = root_of(name, 40)
+        tones = voicing(name, 55)
+        # Long, short, step, step.
+        for beat, step, loud in ((0, 0, 0.36), (1.5, 7, 0.2), (2, 12, 0.24), (3, 7, 0.22)):
+            m.note(at + beat, bass, root + step, loud, 0, 0.8, 0.05)
+        for beat, k in ((1.5, 1), (2, 2), (3, 1)):
+            m.note(at + beat, marimba, tones[k], 0.13, 0.3)
+        if 8 <= bar < 16:
+            for p in tones:
+                m.note(at, pad, p, 0.04, -0.2, 3.8, 0.3)
+        m.add(at, felt(110, 0.04), 0.2, 0, 0.05)
+    return m, -33
+
+
 def music_boss():
     """Purposeful march in E minor, 80 s: engine starts, theme, variation, wide middle, a drop, variation again."""
     m = Tune(120, 4, 40)
@@ -865,7 +935,7 @@ def music_boss():
 
 
 MUSIC = {"menu": music_menu, "forest": music_forest, "haunted": music_haunted, "future": music_future, "desert": music_desert, "boss": music_boss,
-         "frozen": music_frozen, "frozen_boss": music_frozen_boss}
+         "frozen": music_frozen, "frozen_boss": music_frozen_boss, "table": music_table, "table_boss": music_table_boss}
 
 
 # --- Levels and files ----------------------------------------------------------------
@@ -1040,9 +1110,9 @@ def check_music(name, x, fail):
     pitch = 69 + 12 * np.log2(freqs[use] / 440)
     share = np.bincount(np.round(pitch).astype(int) % 12, spec[use], 12)
     scale = {"menu": "CDEFGAB", "forest": "GABCDE", "haunted": "ABCDEFG", "future": "DEGAB", "desert": "DEFGABC", "boss": "EGABCD",
-             "frozen": "EGABCD", "frozen_boss": "EGABCD"}[name]
+             "frozen": "EGABCD", "frozen_boss": "EGABCD", "table": "CDEFGAB", "table_boss": "ABCDEFG"}[name]
     # The others have F#, and the desert has both.
-    inside = [NAMES[n] for n in scale] + ([] if name in ("menu", "haunted") else [6])
+    inside = [NAMES[n] for n in scale] + ([] if name in ("menu", "haunted", "table") else [8] if name == "table_boss" else [6])
     print(f"    {share[inside].sum() / share.sum() * 100:.1f} % of the energy is in key")
     if share[inside].sum() / share.sum() < 0.9: fail("out of key")
     # Rough check that sections differ and nothing drops out.

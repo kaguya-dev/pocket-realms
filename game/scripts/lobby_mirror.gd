@@ -8,7 +8,7 @@ signal chosen                                   ## something was picked by hand
 signal bought
 signal too_dear
 
-const COLORS := {"forest": "a9d98a", "haunted": "b7a2dc", "future": "8fd8e8", "frozen": "bfe4f7", "desert": "f3cf8a"}
+const COLORS := {"forest": "a9d98a", "haunted": "b7a2dc", "future": "8fd8e8", "frozen": "bfe4f7", "desert": "f3cf8a", "table": "d8a0c0"}
 
 var _globes := {}                  # world -> its snow globe
 var _place := UiKit.sign_text("", UiKit.BUTTON)

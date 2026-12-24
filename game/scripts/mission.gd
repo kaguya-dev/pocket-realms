@@ -521,11 +521,24 @@ func _wave_kinds(letters: String) -> Array:
 	for i in kinds.size():
 		if kinds[i] == plan.world.kinds.m and randf() < TOUGHER[hard]:
 			kinds[i] = plan.world.kinds.d if i % 2 else plan.world.kinds.r
+	_mix_in(kinds)
 	var out := kinds.map(func(kind): return [kind, Champion.NONE])
 	var champions: int = floori(CHAMPIONS[hard]) + (1 if randf() < fmod(CHAMPIONS[hard], 1.0) else 0)
 	for i in mini(champions, out.size()):
 		out[i * 2 % out.size()][1] = wanted.get("champion", randi_range(Champion.QUICK, Champion.MENDER))
 	return out
+
+## A world may have a fifth kind ("t"). It comes in place of every other thrower and every fourth runner.
+func _mix_in(kinds: Array) -> void:
+	if not plan.world.kinds.has("t"):
+		return
+	var seen := {plan.world.kinds.d: 1, plan.world.kinds.r: 1}
+	for i in kinds.size():
+		if seen.has(kinds[i]):
+			var kind: String = kinds[i]
+			seen[kind] += 1
+			if seen[kind] % (2 if kind == plan.world.kinds.d else 4) == 1:
+				kinds[i] = plan.world.kinds.t
 
 func _release_foes(delta: float) -> void:
 	if _queue.is_empty() or state.fight == -1:

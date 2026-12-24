@@ -109,6 +109,10 @@ func _locks() -> void:
 	for id in Profile.OPENERS:
 		Profile.found_secret(id)
 	ok(Net.may_enter("desert") and Profile.run.opened == ["frozen", "desert"], "three secrets open the desert")
+	ok(not Net.may_enter("table"), "the game table waits for both of them")
+	for id in ["frozen", "desert"]:
+		Profile.won(id, 0)
+	ok(Net.may_enter("table") and Profile.run.opened == ["frozen", "desert", "table"], "their bosses open it")
 	Profile._path = ""
 	DirAccess.remove_absolute("user://missions_check.json")
 	ok(Net._rule("nonsense") == "" and Net._rule(7) == "" and Net._rule("dark") == "dark", "only real house rules count")
