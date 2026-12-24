@@ -11,9 +11,13 @@ const STRINGS := 8.0
 const COIL := 8.5
 const PARADE := 13.0         ## how far the soldiers march
 const TRACK := 26.0          ## how long the train's way is
+## Seconds in which hits of an ultimate leave only small stars, so they don't bury what it looks like.
+const CALM := {"guard": 0.4, "guard_parade": 2.4, "guard_magnet": 1.4, "brawler": 3.0, "brawler_top": 6.2, "brawler_punch": 0.8, "tinker": 3.6,
+	"tinker_train": 2.2, "tinker_coil": 9.3, "puppet_curtain": 1.8, "puppet_strings": 0.5}
 
 var world: Node
 var _forts: Array = []       ## host: [{pos, until}]
+var _calm := {}              ## everyone: player id -> until when their hits leave only small stars
 
 func host_use(id: int, pos: Vector3, aim: Vector3) -> void:
 	if not world.sheets.has(id) or world.over:
@@ -22,10 +26,11 @@ func host_use(id: int, pos: Vector3, aim: Vector3) -> void:
 	if s.down or s.ult < 1.0 or pos.distance_to(s.pos) > 4.0:
 		return
 	s.ult = 0.0
+	world.perks.late.used_ult(id)
 	s.ult_rest = world.now() + 8.0      # an ultimate doesn't charge the next one
 	aim = (aim * Vector3(1, 0, 1)).limit_length(13.0)
 	Net.world_event.rpc("ult", [id, s.ult_id, pos, aim])
-	var might: float = (1.0 + (s.stats.power + s.stats[world.own_type(id)]) * 0.7 + s.stats.focus * 0.7) * (1.0 + 0.12 * (world.level - 1))
+	var might := might_of(id)
 	var ahead := aim.normalized() if aim.length() > 0.1 else LevelPlan.toward(s.yaw)
 	match s.ult_id:
 		"guard": _fortress(id, pos)
@@ -47,10 +52,15 @@ func host_use(id: int, pos: Vector3, aim: Vector3) -> void:
 		"maker_lullaby": _lullaby(id, pos)
 	world.combos.host_note(id, "guard" if s.ult_id == "guard" else world.own_type(id), pos, s.ult_id != "brawler_top", true)
 
+## How strong this player's ultimates are.
+func might_of(id: int) -> float:
+	var s: Dictionary = world.sheets[id]
+	return (1.0 + (s.stats.power + s.stats[world.own_type(id)]) * 0.7 + s.stats.focus * 0.7) * (1.0 + 0.12 * (world.level - 1))
+
 func charge(id: int, amount: float) -> void:
 	var s: Dictionary = world.sheets[id]
 	if not s.down and amount > 0.0 and world.now() > s.ult_rest:
-		s.ult = minf(s.ult + amount * (1.0 + s.stats.ult) / (CHARGE * (1.0 + 0.16 * (world.level - 1))), 1.0)
+		s.ult = minf(s.ult + amount * (1.0 + s.stats.ult) * world.perks.late.charging(id) / (CHARGE * (1.0 + 0.16 * (world.level - 1))), 1.0)
 
 ## Multiplies damage taken at this spot: a fortress stops most of it.
 func taken(pos: Vector3) -> float:
@@ -124,7 +134,7 @@ func _magnet(id: int, pos: Vector3, amount: float) -> void:
 		await get_tree().create_timer(0.1).timeout
 	if world.sheets.has(id) and not world.over:
 		world.host_blast(pos, 5.0, amount, id, 15.0)
-		Net.world_event.rpc("boom", [pos, 5.0, "land"])
+		Net.world_event.rpc("ult_land", [id, pos, 5.0])
 
 func _top(id: int, amount: float) -> void:
 	var s: Dictionary = world.sheets[id]
@@ -159,9 +169,11 @@ func _curtain(id: int, amount: float) -> void:
 	if not world.sheets.has(id):
 		return
 	var near: Array = world.enemies.values().filter(func(e): return not e.is_dead() and e.global_position.distance_to(s.pos) < CURTAIN + e.body_radius)
+	var from: Vector3 = s.pos
 	for enemy in near:
 		if is_instance_valid(enemy) and not enemy.is_dead() and not world.over and world.sheets.has(id):
-			Net.world_event.rpc("ult_cut", [enemy.global_position])
+			Net.world_event.rpc("ult_cut", [id, from, enemy.global_position])
+			from = enemy.global_position
 			world.host_strike(enemy, amount, id, Vector3.UP * 6.0, true)
 			await get_tree().create_timer(minf(0.07, 0.8 / near.size())).timeout
 
@@ -209,7 +221,7 @@ func _unsprung(id: int, amount: float) -> void:
 		await get_tree().create_timer(0.31).timeout
 		if world.sheets.has(id):
 			world.host_blast(spot, 2.8, amount, id, 9.0)
-			Net.world_event.rpc("boom", [spot, 2.8, "land"])
+			Net.world_event.rpc("ult_land", [id, spot, 2.8])
 		last = best
 
 func _fireworks(id: int, center: Vector3, amount: float) -> void:
@@ -251,21 +263,31 @@ func echo(id: int, enemy: Enemy, amount: float, push: Vector3) -> void:
 
 # --- Everyone ------------------------------------------------------------------------
 
+## Whether this player's hits should leave only small stars right now.
+func is_calm(id: int) -> bool: return world.now() < _calm.get(id, 0.0)
+
+func calm(id: int, seconds: float) -> void: _calm[id] = world.now() + seconds
+
 func on_event(kind: String, d: Array) -> void:
 	match kind:
 		"ult":
 			if world.players.has(d[0]):
-				var cls := GameData.ult_class(d[1])
-				Sound.play("ult_" + ("music" if cls == "maker" else cls), d[2])
+				Sound.play("ult_music" if d[1] == "maker" else "ult_" + d[1], d[2], 1.0 if d[0] == Net.my_id() else 0.5)
+				calm(d[0], CALM.get(d[1], 0.0))
 				UltCut.play(world, d[0], d[1])
 				UltFx.show(world, world.players[d[0]], d[1], d[2], d[3])
 		"ult_bounce":
 			if world.players.has(d[0]):
+				for node in get_tree().get_nodes_in_group("slinky"):
+					if node.player == world.players[d[0]]:
+						node.jump(d[1], d[2])
 				world.players[d[0]].bounce_to(d[1], d[2])
-		"ult_arc": UltFx.arc(world, d[0], d[1])
-		"ult_ring": Fx.ring(world, d[0], d[1], Color(d[2]))
-		"ult_cut": UltFx.cut(world, d[0])
+		"ult_land": UltFx.land(world, d[0], d[1], d[2])
+		"ult_arc": UltTinker.arc(world, d[0], d[1])
+		"ult_ring": FriendMark.ring(world, d[0], d[1], d[2], 0.7)
+		"ult_cut": UltPuppet.cut(world, d[0], d[1], d[2])
 		"ult_tied", "ult_asleep":
 			if world.enemies.has(d[0]):
-				UltFx.hold(world.enemies[d[0]], kind == "ult_asleep", d[1])
+				UltFx.hold(world, world.enemies[d[0]], kind == "ult_asleep", d[1])
 		"ult_combo": world.combos.show_mix(d[0], d[1], d[2], d[3])
+		_: world.finisher.on_event(kind, d)

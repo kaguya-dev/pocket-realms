@@ -339,7 +339,7 @@ static func _mint(on: Node3D, prop: EggProp) -> Dictionary:
 			kit.lathe([[0.0, 0.0, GOLD], [0.18, 0.0, GOLD], [0.05, 0.08, GOLD], [0.045, 0.85, GOLD], [0.1, 0.9, GOLD], [0.0, 1.0, GOLD]], 10, Vector3(x, 0, 0.62))
 		for i in 9:
 			var t := (i / 8.0) * 2.0 - 1.0
-			kit.ball(0.07, Vector3(t * 0.94, 0.56 + t * t * 0.26, 0.62), RED, 8))
+			kit.ball(0.07, Vector3(t * 0.94, 0.20 + t * t * 0.62, 0.62), RED, 8))
 	Inked.put(on, "egg_mint", func(kit: LevelKit):
 		kit.box(Vector3(0.95, 1.25, 0.55), Vector3(0, 0.86, 0), Color("6a5acd"), 0.03).box(Vector3(0.95, 0.24, 0.58), Vector3(0, 0.37, 0), GOLD, 0.02)
 		kit.box(Vector3(0.68, 0.78, 0.02), Vector3(0, 0.94, 0.28), Color("cfeaff"), 0.06)
@@ -453,7 +453,8 @@ static func _rules(on: Node3D, _prop: EggProp) -> Dictionary:
 			kit.box(Vector3(1.6, 0.05, 0.02), Vector3(0, 0.21, 0.565), GOLD, 0.01)
 		kit.at(Vector3.ZERO).box(Vector3(0.12, 0.5, 0.03), Vector3(0.55, 1.4, 0.62), PINK, 0.01))
 	for i in 3:
-		_write(on, ["The short rules", "More rules", "Except when"][i], 0.26, 1.3, Vector3([0.05, -0.04, 0.015][i], 1.7 - i * 0.68, 0.6), CREAM)
+		var yaw: float = [0.03, -0.08, 0.1][i]
+		_write(on, ["The short rules", "More rules", "Except when"][i], 0.26, 1.2, Vector3(0, 1.7 - i * 0.68, 0) + Vector3(0, 0, 0.59).rotated(Vector3.UP, yaw), CREAM).rotation.y = yaw
 	return {}
 
 ## It went all the way across. The hat came with it.

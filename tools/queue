@@ -8,7 +8,7 @@ Lower -p goes first. Without -p the work copy decides (see WHO), tests of a minu
 ahead, and every two minutes of waiting count as one step, so everybody gets a turn."""
 import fcntl, json, os, signal, subprocess, sys, time
 
-PLACES = 4
+PLACES = int(os.environ.get("POCKET_PLACES", 4))
 WHO = {"lead": 1, "missions": 2, "looks": 3, "build": 3, "shop": 3, "bosses": 3, "frozen": 4, "desert": 4}
 HOME = "/tmp/pocketrealms-queue-%d" % os.getuid()
 root = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))

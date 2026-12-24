@@ -42,10 +42,12 @@ func _ready() -> void:
 				kit.tri(Vector3(side * 0.10, 0.27, 0.02), Vector3(side * 0.37, 0.14, 0.02), Vector3(side * 0.31, 0.52, 0.02), FUR if side < 0 else PATCH[1], Vector3.BACK * face)
 			kit.tri(Vector3(side * 0.10, 0.27, 0.02), Vector3(side * 0.31, 0.52, 0.02), Vector3(side * 0.2, 0.2, -0.12), FUR, Vector3(-side, 0.3, -1))
 			kit.tri(Vector3(side * 0.37, 0.14, 0.02), Vector3(side * 0.31, 0.52, 0.02), Vector3(side * 0.2, 0.2, -0.12), FUR, Vector3(side, 0.3, -1))
-			for y: float in [-0.10, -0.05]:
-				kit.box(Vector3(0.22, 0.014, 0.014), Vector3(side * 0.42, y, 0.24), UiKit.INK, 0.002)
 		kit.ball(0.15, Vector3(0, -0.12, 0.28), CREAM, 12, Vector3(1.2, 0.75, 0.6)).ball(0.04, Vector3(0, -0.06, 0.37), PATCH[1], 8, Vector3(1.2, 0.8, 0.6))
 		kit.at(Vector3(-0.22, 0.16, 0.26), Basis(Vector3.RIGHT, -0.45) * Basis(Vector3.UP, -0.5)).box(Vector3(0.2, 0.17, 0.03), Vector3.ZERO, PATCH[2], 0.015).at(Vector3.ZERO), Vector3.ZERO, 0.026)
+	Inked.put(_head, "cat_whiskers", func(kit: LevelKit):
+		for side: float in [-1.0, 1.0]:
+			for i in 2:
+				kit.at(Vector3(side * 0.34, -0.13 + i * 0.08, 0.27), Basis(Vector3.BACK, side * (i - 0.5) * 0.3)).box(Vector3(0.22, 0.022, 0.022), Vector3.ZERO, UiKit.INK, 0.004), Vector3.ZERO, 0.0)
 	for side: float in [-1.0, 1.0]:
 		var eye := Node3D.new()
 		eye.position = Vector3(side * 0.15, 0.03, 0.33)

@@ -56,7 +56,7 @@ static func sources(loadout: Dictionary, stat: String) -> Array:
 	for slot in Profile.SLOTS:
 		var item: Dictionary = loadout.equip.get(slot, {})
 		if item:
-			_note(out, LobbyKit.t(GameData.items()[item.id].name), float(Stats.of_item(item).get(stat, 0.0)))
+			_note(out, LobbyKit.t(GameData.items()[item.id].name), float(Stats.of_item(item, int(loadout.level)).get(stat, 0.0)))
 	if stat == "power" and Stats.likes(cls, loadout.equip.get("weapon", {})):
 		_note(out, LobbyKit.t("A weapon your class loves"), Stats.FAVORITE_BONUS)
 	var perks := Stats.perks(cls)

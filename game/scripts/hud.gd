@@ -36,6 +36,7 @@ var _feed := VBoxContainer.new()       # toasts and item cards, while fingers ar
 var _narrow := false                   # no room for the goal sign between the hearts and the compass
 var _touch: TouchControls              # only while fingers are used
 var ultimate: HudUltimate
+var together: HudFinisher
 var mini: HudMiniMap
 var big: HudBigMap
 var emotes: EmoteWheel
@@ -163,6 +164,11 @@ func _build_tray(abilities: Array, ult: String) -> void:
 		gadgets.append(gadget)
 		gadget.size_flags_vertical = Control.SIZE_SHRINK_END
 		_tray.add_child(gadget)
+	together = HudFinisher.new(world)
+	together.size_flags_vertical = Control.SIZE_SHRINK_END
+	_tray.add_child(together)
+	_tray.move_child(together, 0)
+	_frame.add_child(together.sign_box)
 	ultimate = HudUltimate.new(ult)
 	_tray.add_child(ultimate)
 
@@ -179,7 +185,7 @@ func input_mode_changed() -> void:
 		_frame.move_child(emotes, -1)      # hears a finger before the buttons under the wheel do
 	else:
 		_touch.queue_free()
-	var buttons: Array = belt + gadgets + [ultimate]
+	var buttons: Array = [together] + belt + gadgets + [ultimate]
 	for button: Control in buttons:
 		button.scale = Vector2.ONE
 		button.reparent(_touch if InputMode.is_touch() else _tray, false)
@@ -438,6 +444,7 @@ func _show_card(item: Dictionary) -> void:
 	card.add_child(row)
 	row.add_child(IconView.new("item", item.id, 50, item.rarity))
 	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", -3)
 	col.add_child(UiKit.label(GameData.items()[item.id].name, 19))

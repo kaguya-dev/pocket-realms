@@ -82,7 +82,7 @@ func _physics_process(_delta: float) -> void:
 func _inside(stats: Dictionary) -> Dictionary:
 	var roll := randf()
 	return {"gold": roundi(randi_range(3, 7) * (1.0 + stats.gold_find) * (1.0 + 0.2 * (world.level - 1)) * Modifiers.value("gold")), "xp": 0,
-		"items": [Loot.item(world.level)] if roll < 0.06 * Modifiers.value("items") else [], "consumables": [Loot.consumable()] if roll > 0.8 else []}
+		"items": [Loot.item(world.level, 0.0, stats)] if roll < 0.06 * Modifiers.value("items") else [], "consumables": [Loot.consumable()] if roll > 0.8 else []}
 
 # --- Everyone ---
 

@@ -9,9 +9,50 @@ const RIBBONS := [Color("ff7eb0"), Color("6fc3ff")]
 
 static func runs(id: String) -> bool: return id == "toast"
 
-## Moves the toy and what comes with it. `extras` leaves together with the emote.
+## The poses. Hands go to places of this very toy, like in Emotes.
+static func act(e: Emotes, visual: CharacterVisual) -> void:
+	match e.id:
+		"power": _gather(e)
+		"ribbons": _twirl(e, visual)
+
+## Fists beside the hips, trembling more and more; then the head goes back and lets it out.
+static func _gather(e: Emotes) -> void:
+	var t := e._time
+	var build := smoothstep(0.3, 2.8, t)
+	var out := smoothstep(1.4, 3.0, t)
+	e.updraft = build * 0.55 + sin(t * 17.0) * 0.05 * build
+	e.turn.z = sin(t * 47.0) * 0.012 * build
+	for s: float in [-1.0, 1.0]:
+		var shake := sin(t * 31.0 + s) * 0.012 * build
+		e._to(s, e._spot[Emotes._n("hip", s)] + Vector3(s * (0.05 + 0.05 * out), 0.04 + shake, 0.10 - 0.06 * out), Vector3(1.0, 0.0, -0.6))
+	e._bend("spread", 0.26)
+	e._bend("bow", lerpf(0.16, -0.12, out))
+	e._bend("nod", lerpf(0.12, -0.20, out))
+	e._bend("shrug", 0.03 * build)
+
+## Three turns on one foot with the arms held out, and a finish: one hand up, one on the hip.
+static func _twirl(e: Emotes, visual: CharacterVisual) -> void:
+	var t := e._time
+	var done := t > 3.7
+	e.turn.y = TAU * 3.0 * smoothstep(0.2, 3.7, t)
+	e.lift = 0.22 * smoothstep(0.2, 1.0, t) * (1.0 - smoothstep(3.4, 3.8, t))
+	for s: float in [-1.0, 1.0]:
+		var top: Vector2 = e._spot[Emotes._n("top", s)]
+		e._to(s, e._arc(s, minf(top.x, 0.30 + 0.12 * sin(t * 3.0)), top.y, 0.95), Vector3(0.5, -0.8, -0.3))
+	if done:
+		e._to(1.0, e._up(1.0))
+		e._to(-1.0, e._spot.hipr, Vector3(1.0, 0.1, -0.35))
+		if e._new(1):      # there it is: exactly the same as before
+			visual.flash(Color.WHITE, 0.4)
+			visual.squash(-0.7)
+	e._bend("footl", 0.0 if done else 0.7)
+	e._bend("nod_side", -0.16 if done else 0.0)
+	e._bend("nod", -0.08)
+	e._bend("hips", 0.3 if done else 0.0)
+
+## What comes with it. `extras` leaves together with the emote.
 static func move(e: Emotes, visual: CharacterVisual, delta: float) -> void:
-	if not e.id in OURS:
+	if not e.id in OURS or not e._set:
 		return
 	if e.extras == null:
 		e.extras = Node3D.new()
@@ -26,52 +67,27 @@ static func move(e: Emotes, visual: CharacterVisual, delta: float) -> void:
 	var t := e._time
 	match e.id:
 		"power":
-			var build := smoothstep(0.3, 2.8, t)
-			e.updraft = build * 0.55 + sin(t * 17.0) * 0.05 * build
-			e.turn.z = sin(t * 47.0) * 0.012 * build
 			for i in e.extras.get_child_count():
 				var pebble: Node3D = e.extras.get_child(i)
 				var a := i * TAU / PEBBLES + t * 0.35
 				var high := smoothstep(0.4 + i * 0.16, 2.6 + i * 0.2, t) * (0.5 + (i * 7 % 5) * 0.28)
-				pebble.position = LevelPlan.toward(a) * (0.95 + (i % 3) * 0.22) + Vector3.UP * (0.06 + high + sin(t * 2.2 + i) * 0.05 * high)
+				pebble.position = LevelPlan.toward(a) * (0.98 + (i % 3) * 0.20) + Vector3.UP * (0.06 + high + sin(t * 2.2 + i) * 0.05 * high)
 				pebble.rotation = Vector3(t * 0.7 + i, t * 0.9, i)
 				pebble.scale = Vector3.ONE * maxf(e._weight, 0.02)
-			if e._count % 4 == 0 and visual.life.seen() and t > 0.8 and not e.ending():
-				var a := e._count * 2.4
-				EmoteBit.add(visual, "ray", visual.global_position + LevelPlan.toward(a) * 0.85 + Vector3.UP * 0.2, Vector3(0, 2.6, 0), MINT, 0.34, 0.6, 0.0)
+			var ray := int(t * 11.0)
+			if visual.life.seen() and t > 0.8 and not e.ending() and e._new(ray):
+				EmoteBit.add(visual, "ray", visual.global_position + LevelPlan.toward(ray * 2.4) * 0.85 + Vector3.UP * 0.2, Vector3(0, 2.6, 0), MINT, 0.34, 0.6, 0.0)
 		"ribbons":
-			e.turn.y = TAU * 3.0 * smoothstep(0.2, 3.7, t)
-			e.lift = 0.22 * smoothstep(0.2, 1.0, t) * (1.0 - smoothstep(3.4, 3.8, t))
 			for i in 2:
 				var band: Node3D = e.extras.get_child(i)
 				band.rotation.y = -t * 3.4 + i * PI
 				band.scale = Vector3(1.0, smoothstep(0.1, 1.5, t), 1.0) * maxf(1.0 - smoothstep(3.5, 3.9, t) if not e.ending() else 0.0, 0.01)
-			if t > 3.7 and t - delta <= 3.7 and not e.ending():      # there it is: exactly the same as before
-				visual.flash(Color.WHITE, 0.4)
-				visual.squash(-0.7)
+		"toast": e.ran += delta if visual.waddle > 0.5 else 0.0
 	if e.id == "toast":
-		e.ran += delta if visual.waddle > 0.5 else 0.0
 		if e.ran >= LATE:
 			_found(visual, "r_toast")
 	elif not e.ending() and t > Emotes.KINDS[e.id][1] - 0.4:
 		_found(visual, "r_power" if e.id == "power" else "r_ribbon")
-
-static func strike(e: Emotes, life: LookLife, w: float) -> void:
-	var t := e._time
-	match e.id:
-		"power":
-			for s: float in [-1.0, 1.0]:
-				var shake := sin(t * 41.0 + s) * 0.05
-				e._arm(life, s, Vector3(0.75, -0.62, -0.05 + shake), Vector3(0.25, -0.35 + shake, 0.80), w)
-				life.bend("upperleg." + Emotes._lr(s), Vector3.BACK, 0.26 * s * w)
-			life.bend("chest", Vector3.RIGHT, (0.16 - 0.30 * smoothstep(1.2, 3.0, t)) * w)
-			life.bend("head", Vector3.RIGHT, (0.10 - 0.34 * smoothstep(1.2, 3.0, t)) * w)
-		"ribbons":
-			var end := smoothstep(3.5, 3.8, t)
-			e._arm(life, 1.0, Vector3(0.80, 0.45, 0.1).lerp(Vector3(0.45, 0.95, 0.1), end), Vector3(0.75, 0.60, 0.1).lerp(Vector3(0.15, 1.0, 0.1), end), w)
-			e._arm(life, -1.0, Vector3(0.80, 0.45, 0.1).lerp(Vector3(0.80, -0.50, 0.1), end), Vector3(0.75, 0.60, 0.1).lerp(Vector3(-0.75, -0.20, 0.35), end), w)
-			life.bend("lowerleg.l", Vector3.RIGHT, 0.9 * (1.0 - end) * w)
-			life.bend("head", Vector3.BACK, 0.14 * end * w)
 
 ## Whoever is close enough to see it has found it.
 static func _found(visual: CharacterVisual, sticker: String) -> void:
@@ -103,7 +119,10 @@ static func _toast(visual: CharacterVisual, e: Emotes) -> void:
 	visual._ride("head").add_child(e.extras)
 	var slice := Node3D.new()
 	e.extras.add_child(slice)
-	slice.position = Vector3(0.10, 0.10, 0.62) * visual.head_size
+	var bite := Vector3(0.10, LookSpace.NECK + 0.10 * visual.head_size, 1.05)      # before the lips, or before a beard
+	while bite.z > 0.2 and e._space.head.at(bite) > 0.05:
+		bite.z -= 0.02
+	slice.position = bite - Vector3(0, LookSpace.NECK, 0)
 	slice.rotation = Vector3(0.35, 0.35, 0.25)
 	Inked.put(slice, "emote_toast", func(kit: LevelKit):
 		var crust := Color("b9773c")

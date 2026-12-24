@@ -292,7 +292,7 @@ func _set_phase(new_phase: String, new_mission: Dictionary) -> void:
 	phase = new_phase
 	mission = {"seed": int(new_mission.get("seed", 7)), "difficulty": clampi(int(new_mission.get("difficulty", 0)), 0, GameData.DIFFICULTIES.size() - 1),
 		"world": new_mission.world if new_mission.get("world") in GameData.WORLDS else "forest",
-		"level": Loadout._int(new_mission.get("level"), 1, 40), "modifier": _rule(new_mission.get("modifier")), "run": Loadout._int(new_mission.get("run"), 0, 1 << 30)}
+		"level": Loadout._int(new_mission.get("level"), 1, 55), "modifier": _rule(new_mission.get("modifier")), "run": Loadout._int(new_mission.get("run"), 0, 1 << 30)}
 	mission.boss = GameData.known_boss(mission.world, new_mission.get("boss"))
 	if active:
 		_enter_phase()
@@ -456,6 +456,13 @@ func submit_ultimate(pos: Vector3, aim: Vector3) -> void:
 	if _accepts(id) and _is_spot(pos) and aim.is_finite():
 		world.ults.host_use(id, pos, aim)
 
+## Calls the others to a shared ultimate, or joins the call.
+@rpc("any_peer", "call_local", "reliable")
+func submit_together() -> void:
+	var id := _sender()
+	if _accepts(id):
+		world.finisher.host_press(id)
+
 @rpc("any_peer", "call_local", "reliable")
 func submit_consumable(item: String, pos: Vector3, aim: Vector3) -> void:
 	var id := _sender()
@@ -509,6 +516,7 @@ func world_ready() -> void:
 		_be_patient(SILENT_LIMIT, id)
 		comeback.loaded(id)
 		mission_state.rpc_id(id, world.mission.state)
+		world.finisher.host_greet(id)
 		if world.twist and world.twist.has_method("host_greet"):
 			world.twist.host_greet(id)       # shows a latecomer what is going on
 		if world.over:

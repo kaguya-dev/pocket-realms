@@ -41,6 +41,16 @@
 		"d_pharaoh": "A thousand years of sleep, and still five more minutes.",
 		"d_genie": "Grants three wishes. All of them are his.",
 		"d_digger": "Digs a hole to find out what is in the hole.",
+		"t_pawn": "Only ever walks forward. Somebody has to tell it about doors.",
+		"t_card": "Has an ace up its sleeve. And a sandwich.",
+		"t_cup": "Shakes before it thinks. Then shakes again.",
+		"t_glass": "Knows exactly how long you have been standing there.",
+		"t_book": "Page four says that you lose. It has checked twice.",
+		"t_baron": "Never lost a game. He folds the board first.",
+		"t_recruit": "Signed up for the hat. There was no hat.",
+		"t_domino": "Fell over once. The whole street noticed.",
+		"t_shuffle": "Pick a card. No, not that one.",
+		"t_dragon": "Breathes fire. The painted half does, at least.",
 		"piggy": "Full of coins and very bad at hiding.",
 		"mimic": "Read the label: do not open. It bites back."
 	}

@@ -202,7 +202,7 @@ func finish(instant: bool) -> void:
 			if not instant:
 				Fx.dust(get_parent(), at, Color("a9764a"), 14, 0.5)
 		"screen":
-			parts.words.mesh = EggModels.letters("1%", 0.34, 1.0).mesh
+			parts.words.mesh = EggModels.letters("1%", 0.34, 1.0, Color("46e8f0")).mesh
 			parts.bar.scale.x = 0.05
 			if not instant:
 				Fx.pop_text(get_parent(), world.bent(at) + over, "100%!", UiKit.GOLD, 84)

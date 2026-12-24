@@ -22,6 +22,8 @@ const MOVES := [
 const FAIR := ["spade", "clods", "burrow", "storm"]
 
 var home := Vector3.ZERO
+var grit := DesertKit.SAND       ## what flies up around him
+var rubble := "sand_fall"       ## how it sounds when he goes down
 var phase := 0
 var _next := 0
 var _safe := true                ## can't be hurt: entrance and phase changes
@@ -114,14 +116,14 @@ func on_show(what: String, d: Array) -> void:
 	match what:
 		"dive":
 			visual.squash(1.2)
-			Fx.dust(world, global_position, DesertKit.SAND, 16, 0.7)
+			Fx.dust(world, global_position, grit, 16, 0.7)
 			_sink_to(BURIED, 0.4)
 		"rise":
 			_sink_to(0.0, 0.3, maxf(d[0] - 0.12, 0.0), Tween.TRANS_BACK, Tween.EASE_OUT)
 			await get_tree().create_timer(d[0]).timeout
 			if state != State.DEAD:
 				visual.squash(-1.0)
-				Fx.dust(world, global_position, DesertKit.SAND, 26, 0.9)
+				Fx.dust(world, global_position, grit, 26, 0.9)
 		"slap":
 			for lane in d:
 				_throw_up_sand(lane[0], lane[1])
@@ -134,14 +136,14 @@ func on_show(what: String, d: Array) -> void:
 			visual._loop = ""
 			visual.loop("Unarmed_Idle")
 			Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 3.0, data.get("tired", "DRIED OUT!"), Color("ffe08a"), 120)
-			Fx.dust(world, global_position, DesertKit.SAND, 30, 0.8)
-			Sound.play("sand_fall", global_position)
+			Fx.dust(world, global_position, grit, 30, 0.8)
+			Sound.play(rubble, global_position)
 			FoeLook.dizzy(self, d[0], 3.4)
 		"rebuild":
 			_sink_to(0.0, 0.35, 0.0, Tween.TRANS_BACK, Tween.EASE_OUT)
 			visual.once("Cheer", 1.2)
 			visual.squash(-0.9)
-			Fx.dust(world, global_position, DesertKit.SAND, 24, 0.8)
+			Fx.dust(world, global_position, grit, 24, 0.8)
 		"safe": _bubble.visible = d[0]
 		"phase": _show_phase(d[0])
 		_: super(what, d)
@@ -153,7 +155,7 @@ func _throw_up_sand(yaw: float, seconds: float) -> void:
 		return
 	var way := Vector3(sin(yaw), 0, cos(yaw))
 	for i in 4:
-		Fx.dust(world, global_position + way * (2.0 + i * 2.2), DesertKit.SAND, 8, 0.55)
+		Fx.dust(world, global_position + way * (2.0 + i * 2.2), grit, 8, 0.55)
 
 func _show_phase(number: int) -> void:
 	_sink_to(0.0, 0.3, 0.0, Tween.TRANS_BACK, Tween.EASE_OUT)
@@ -178,7 +180,7 @@ func _show_death() -> void:
 	visual._busy = false
 	visual.once("Hit_B", 1.5, true)
 	for i in 4:
-		Fx.dust(world, global_position + Vector3.UP * (3.0 - i * 0.6), DesertKit.SAND, 14, 0.7)
+		Fx.dust(world, global_position + Vector3.UP * (3.0 - i * 0.6), grit, 14, 0.7)
 		Fx.star(world, world.bent(global_position) + Vector3(randf_range(-1.5, 1.5), randf_range(2.0, 4.5), randf_range(-1.5, 1.5)), 3.0 + i, DesertKit.SUN)
 		visual.flash(Color("fff0d2"), 0.3)
 		visual.squash(0.9)
@@ -193,8 +195,8 @@ func _show_death() -> void:
 	_sink_to(BURIED, 0.7)
 	Fx.star(world, world.bent(global_position) + Vector3.UP * 2.5, 13.0, DesertKit.SUN)
 	Fx.ring(world, global_position, 12.0, Color("fff0d2"))
-	Fx.dust(world, global_position, DesertKit.SAND, 40, 1.1)
-	Sound.play("sand_fall", global_position)
+	Fx.dust(world, global_position, grit, 40, 1.1)
+	Sound.play(rubble, global_position)
 	world.camera.shake(0.45)
 	await get_tree().create_timer(1.3).timeout
 	_send_driver_home()
@@ -341,7 +343,7 @@ func _raise_spade(seconds: float, split: bool) -> void:
 	_tell("strike", ["2H_Melee_Attack_Chop", seconds, 0.38, 0.49])
 	_cry("foe_windup")
 	var lanes := []
-	for turn: float in [-0.7, 0.0, 0.7] if split else [0.0]:
+	for turn: float in _slaps(split):
 		_mark("lane", global_position, yaw + turn, LONG, WIDE, seconds)
 		lanes.append([yaw + turn, seconds])
 	_tell("slap", lanes)
@@ -349,6 +351,9 @@ func _raise_spade(seconds: float, split: bool) -> void:
 		_show_state(State.ATTACK)
 		Net.world_event.rpc("boom", [global_position * Vector3(1, 0, 1) + Vector3(sin(yaw), 0, cos(yaw)) * 4.0, 2.4, "land"])
 		_hurt_lanes(lanes.map(func(lane): return [global_position, lane[0], LONG]), WIDE, damage, 10.0))
+
+## Which ways one blow goes, beside straight at you.
+func _slaps(split: bool) -> Array: return [-0.7, 0.0, 0.7] if split else [0.0]
 
 ## Adds a step to the plan that is running.
 func _also(later: float, what: Callable) -> void:

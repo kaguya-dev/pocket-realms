@@ -38,6 +38,8 @@ var _shelf: LobbyShelf
 var _switch: Button            # "Change toy", under your own plate
 var _emote: Button             # and the emotes beside it
 var _wheel: EmoteWheel
+var _trophies: TrophyDoor
+var _view: TrophyView          # standing in front of the cabinet
 var _made_for := []            # language and size the screen was made for
 var _footer := MarginContainer.new()
 
@@ -59,11 +61,17 @@ func _ready() -> void:
 	_gold_shown = Profile.data.gold
 	stage.show_party(Net.players, Net.my_id())
 	open_page("play")
-	Iris.open_on(self, Globes.prepare)
+	Iris.open_on(self, _load)
 	if not Net.is_host() and Net.active:
 		_ask_until_told()
 	_show_gains()
 	add_child(TradeDesk.new(self))
+
+## What takes a moment is made while the iris is closed.
+func _load() -> void:
+	await Globes.prepare()
+	if is_inside_tree():
+		await stage.trophies.fill()
 
 # --- For the pages and the test bot --------------------------------------------------
 
@@ -121,6 +129,20 @@ func change_character() -> void:
 		_focus_page.call_deferred())
 	add_child(_shelf)
 
+## Goes up to the trophy cabinet for a closer look.
+func show_trophies() -> void:
+	if _view or _shelf or _popup:
+		return
+	_main.visible = false
+	_view = TrophyView.new(stage)
+	_view.done.connect(func():
+		_view = null
+		_main.visible = true
+		_changed()
+		_trophies.grab_focus.call_deferred(true))
+	_root.add_child(_view)
+	Handheld.keep_safe(_view)
+
 func start() -> void:
 	Profile.data.difficulty = difficulty
 	Profile.save()
@@ -170,6 +192,8 @@ func not_ready() -> Array:
 	return Net.players.keys().filter(func(id): return id != 1 and not Net.players[id].ready).map(func(id): return Net.players[id].name)
 
 func popup(box: LobbyPopup) -> void:
+	if _view:
+		_view.close()
 	if _popup:
 		_popup.close()
 	_popup = box
@@ -183,7 +207,7 @@ func _wanted() -> Array: return [TranslationServer.get_locale(), LobbyKit.tap(),
 
 ## Settings may have changed the language or the size: make every page again.
 func _check_made() -> void:
-	if not is_inside_tree() or _made_for == _wanted() or _popup or _shelf:
+	if not is_inside_tree() or _made_for == _wanted() or _popup or _shelf or _view:
 		return
 	var shown := page
 	page = ""
@@ -236,7 +260,10 @@ func _tell_choice(value: int, world: String, rule := "") -> void:
 # --- Input ---------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _shelf:
+	if _shelf or _view:
+		return
+	if _popup == null and stage.life.hear(event):
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -266,6 +293,9 @@ func _page_key(event: InputEvent) -> bool:
 
 ## The pointer turns into a hand where dragging turns your toy.
 func can_turn_toy() -> bool: return _shelf == null and _popup == null and page != "play"
+
+## And into a pointing one over the small things on the bench.
+func can_press(at: Vector2) -> bool: return _shelf == null and _popup == null and _view == null and not stage.life.at(at).is_empty()
 
 func _is_steering(event: InputEvent) -> bool:
 	return ["ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next", "ui_accept"].any(func(a): return event.is_action_pressed(a))
@@ -311,6 +341,8 @@ func _refresh() -> void:
 	_pages[page].refresh()
 	_refresh_plates()
 	_refresh_badges()
+	stage.trophies.refresh()
+	_trophies.refresh()
 
 func _process(delta: float) -> void:
 	var gold: float = Profile.data.gold
@@ -356,7 +388,7 @@ func _build_ui() -> void:
 	_make_pages(_trays)
 	_build_beam()
 	_main.add_child(_footer)
-	_wheel = EmoteWheel.new(_toy_of, func(): return _popup == null and _shelf == null, func(): return true, true)
+	_wheel = EmoteWheel.new(_toy_of, func(): return _popup == null and _shelf == null and _view == null, func(): return true, true)
 	_main.add_child(_wheel)
 	_footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_footer.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -477,7 +509,10 @@ func _build_plates() -> void:
 		stack.add_child(status)
 		LobbyKit.ignore_mouse(plate)
 		_main.add_child(plate)
-		_plates.append({"plate": plate, "name": name, "sign": sign, "word": word, "kind": kind})
+		_plates.append({"plate": plate, "name": name, "sign": sign, "word": word, "kind": kind, "needed": true})
+	_trophies = TrophyDoor.new(stage)
+	_trophies.pressed.connect(show_trophies)
+	_main.add_child(_trophies)
 	_switch = LobbyKit.button("Change" if _is_narrow() else "Change toy", UiKit.SAND, 18)
 	_switch.tooltip_text = "Change toy"
 	_switch.custom_minimum_size.y = LobbyKit.tap()
@@ -512,6 +547,7 @@ func _refresh_plates() -> void:
 		var style := UiKit.block(LobbyKit.PAPER if by_slot.has(slot) else Color("d9c19a"), 12, 8, 7)
 		if by_slot.has(slot):
 			var id: int = by_slot[slot]
+			p.needed = true
 			var who: Dictionary = Net.players[id]
 			style.border_color = UiKit.INK
 			style.bg_color = LobbyKit.PAPER.lerp(GameData.SLOT_COLORS[slot], 0.3)
@@ -528,8 +564,9 @@ func _refresh_plates() -> void:
 		else:
 			p.sign.visible = false
 			p.kind.visible = false
-			p.name.text = LobbyKit.t("Free spot") if invited else _address()
-			p.word.text = ("For a friend" if small else "Room for a friend") if invited else "Join here" if small else "Friends join here"
+			p.name.text = _address()
+			p.word.text = "Join here" if small else "Friends join here"
+			p.needed = not invited      # one sign tells how to join; the other empty places keep quiet
 			invited = true
 		p.plate.add_theme_stylebox_override("panel", style)
 
@@ -540,6 +577,7 @@ func _address() -> String:
 	return ips[0] if ips else LobbyKit.t("No network")
 
 func _place_plates() -> void:
+	_trophies.place(page == "play", Rect2(-_main.position + Vector2(0, BEAM + 4.0), Vector2(_root_width() - _pages[page].covers() - 24.0, _root.size.y)))
 	var open: float = _root_width() - _pages[page].covers() - 24.0
 	if not _pages[page].uses_bench():
 		for p in _plates:
@@ -552,7 +590,7 @@ func _place_plates() -> void:
 		var at := stage.plate_point(slot)
 		var lowest := floor - plate.size.y - (_switch.size.y + 8 if page == "play" else 0.0)
 		plate.position = Vector2(maxf(at.x - plate.size.x / 2, _main.position.x), minf(at.y, lowest)) - _main.position
-		plate.visible = page == "play" and stage.has_stand(slot)
+		plate.visible = page == "play" and stage.has_stand(slot) and _plates[slot].needed
 		if slot == int(mine().get("slot", 0)):
 			# Close up you know who you are. The plate only says when you're trying something on.
 			var fits := at.x + plate.size.x / 2 < open + 20
@@ -572,6 +610,8 @@ func _toy_of(id: int) -> CharacterVisual:
 func _show_gains() -> void:
 	var run: Dictionary = Profile.run
 	Profile.begin_run()
+	if run.has("pet"):
+		_welcome_pet(run.pet)
 	if run.get("seen", false):      # the results screen has shown it all
 		return
 	if run.gold == 0 and run.xp == 0 and run.items.is_empty() and run.get("gems", 0) == 0:
@@ -617,6 +657,12 @@ func _show_gains() -> void:
 	box.buttons(go)
 	popup(box)
 	stage.cheer(int(mine().get("slot", 0)))
+
+## A pet of the last world came along.
+func _welcome_pet(id: String) -> void:
+	for entry in GameData.looks().parts.pet:
+		if entry[0] == id:
+			note(LobbyKit.t("%s followed you home! Find it under Look, Extras.") % LobbyKit.t(entry[1]))
 
 ## Experience as a filling glass tube.
 class XpBar extends Control:

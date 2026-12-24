@@ -2,7 +2,7 @@ class_name Shot
 extends Node3D
 ## Anything that flies: sparks, thorns, acorns, bombs. Every PC shows it; only the host's copy hits.
 
-const LOOKS := {"spark": ["6fe3ff", 0.2], "spark_big": ["ff8bd0", 0.36], "thorn": ["b9e35a", 0.22], "acorn": ["c98a4e", 0.4], "bomb": ["4a3a5e", 0.42], "rocket": ["ff7eb0", 0.3]}
+const LOOKS := {"spark": ["6fe3ff", 0.2], "spark_big": ["ff8bd0", 0.36], "thorn": ["b9e35a", 0.22], "acorn": ["c98a4e", 0.4], "bomb": ["4a3a5e", 0.42], "rocket": ["fff4dc", 0.24]}
 
 var _world: Node
 var _id := 0
@@ -37,6 +37,8 @@ func setup(world: Node, id: int, look: String, from: Vector3, dir: Vector3, spee
 		Sound.play("bolt", from)
 
 static func ball(look: String) -> Mesh:
+	if look == "rocket":
+		return UltTinker.rocket()
 	return Fx._once(["shot", look], func():
 		var mat: ShaderMaterial = Toy.solid(Color(LOOKS[look][0]), 0.9).duplicate()
 		if look.begins_with("spark"):
@@ -52,7 +54,7 @@ func _physics_process(delta: float) -> void:
 	global_position = _from + _dir * _speed * (minf(_age, _life) if _lob > 0.0 else _age)      # what is lobbed lands on its mark
 	if _lob > 0.0:
 		global_position.y = lerpf(_from.y, 0.3, t) + sin(t * PI) * _lob
-	_ball.rotation += Vector3(7, 9, 5) * delta
+	_ball.rotation += (Vector3.UP * 9 if _look == "rocket" else Vector3(7, 9, 5)) * delta
 	_trail -= delta
 	if _trail <= 0.0 and _look != "bomb":
 		_trail = 0.05
@@ -113,7 +115,10 @@ func _host_end() -> void:
 
 func burst(pos: Vector3, splash: float) -> void:
 	var color := Color(LOOKS[_look][0])
-	if splash > 0.0:
+	if _look == "rocket":
+		UltTinker.burst(_world, pos, UltTinker.bloom, _id)
+		Fx.dust(_world, pos, color, 6, 0.3)
+	elif splash > 0.0:
 		Fx.star(_world, _world.bent(pos) + Vector3.UP * 0.6, splash * 1.7, Color("ff7a45") if _look == "bomb" else color)
 		Fx.ring(_world, pos * Vector3(1, 0, 1), splash, color.lightened(0.3))
 		Fx.dust(_world, pos, Color("fff0d2"), 16, 0.6)

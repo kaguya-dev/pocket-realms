@@ -15,6 +15,7 @@ func _enter_tree() -> void:
 	_add("ability_1", [_key(KEY_Q), right, _pad(JOY_BUTTON_Y)])
 	_add("ability_2", [_key(KEY_E), _pad(JOY_BUTTON_B)])
 	_add("ultimate", [_key(KEY_R), _pad(JOY_BUTTON_RIGHT_SHOULDER)])
+	_add("together", [_key(KEY_F), _axis(JOY_AXIS_TRIGGER_RIGHT, 1)])      # see PartyFinisher
 	_add("map", [_key(KEY_M), _key(KEY_TAB), _pad(JOY_BUTTON_BACK)])
 	_add("aim_left", [_axis(JOY_AXIS_RIGHT_X, -1)])
 	_add("aim_right", [_axis(JOY_AXIS_RIGHT_X, 1)])

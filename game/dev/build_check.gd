@@ -31,7 +31,7 @@ func _ready() -> void:
 func _sums() -> void:
 	var wrong := []
 	for cls in GameData.classes():
-		for level in [1, 12, 30]:
+		for level in [1, 12, 30, 50]:
 			BuildPeek.dress(cls, level)
 			for index in Profile.BUILDS:
 				var loadout := LobbySums.loadout_of(index)
@@ -168,6 +168,12 @@ func _fits(size: String) -> void:
 					await get_tree().process_frame
 					await get_tree().process_frame
 					_look_over("%s %s %s %d %s" % [size, locale, cls, level, tab], lobby._pages.build)
+					if tab == "paths":
+						lobby._pages.build.paths._show_half(true)
+						await get_tree().process_frame
+						await get_tree().process_frame
+						_look_over("%s %s %s %d far paths" % [size, locale, cls, level], lobby._pages.build)
+						lobby._pages.build.paths._show_half(false)
 		lobby.open_page("look")
 		for group in LobbyEditor.PARTS:
 			var editor: LobbyEditor = lobby._pages.look._editor

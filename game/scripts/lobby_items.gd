@@ -33,7 +33,7 @@ static func amount(stat: String, value: float) -> String:
 
 ## What an item does for you, with the bonus for weapons your class loves.
 static func gives(item: Dictionary) -> Dictionary:
-	var out := Stats.of_item(item)
+	var out := Stats.of_item(item, Profile.data.level)
 	if Stats.likes(Profile.data["class"], item):
 		out.power = out.get("power", 0.0) + Stats.FAVORITE_BONUS
 	return out
@@ -101,6 +101,8 @@ class Cell extends Button:
 		picture = IconView.new("item", item.id, side - 8, int(item.rarity))
 		LobbyKit.fill(self, picture, Vector4(4, 4, 4, 4))
 		var level := UiKit.sign_text(str(int(item.level)), 16)
+		if int(item.level) > Profile.data.level:
+			level.add_theme_color_override("font_color", Color("ff9a86"))
 		level.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		level.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		LobbyKit.fill(self, level, Vector4(0, 0, 7, 3))
