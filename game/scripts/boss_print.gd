@@ -33,12 +33,12 @@ static func _dot() -> Mesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rim := func(i: int) -> Vector3: return BossBits.toward(TAU * i / 30.0) * (0.86 + 0.1 * sin(i * 2.1) + 0.06 * sin(i * 5.3))
 	for i in 30:
-		FoeMark.quad(st, Vector3.ZERO, rim.call(i) * 0.5, rim.call(i + 1) * 0.5, rim.call(i + 1) * 0.5, Color(BossPaper.WET, 0.85))
-		FoeMark.quad(st, rim.call(i) * 0.5, rim.call(i), rim.call(i + 1) * 0.5, rim.call(i + 1), Color(BossPaper.WET, 0.85))
+		FoeMark.quad(st, Vector3.ZERO, rim.call(i) * 0.5, rim.call(i + 1) * 0.5, rim.call(i + 1) * 0.5, Color(BossPaper.DRYING, 0.85))
+		FoeMark.quad(st, rim.call(i) * 0.5, rim.call(i), rim.call(i + 1) * 0.5, rim.call(i + 1), Color(BossPaper.DRYING, 0.85))
 	for i in 5:
 		var a := BossBits.toward(i * 1.31) * (1.0 + 0.08 * (i % 2))
 		for k in 8:
-			FoeMark.quad(st, a, a + BossBits.toward(k * TAU / 8.0) * 0.08, a + BossBits.toward((k + 1) * TAU / 8.0) * 0.08, a, Color(BossPaper.WET, 0.85))
+			FoeMark.quad(st, a, a + BossBits.toward(k * TAU / 8.0) * 0.08, a + BossBits.toward((k + 1) * TAU / 8.0) * 0.08, a, Color(BossPaper.DRYING, 0.85))
 	return st.commit()
 
 ## A brush stroke from 0 to 1 along +Z, 1 m wide.
@@ -50,7 +50,7 @@ static func _dash() -> Mesh:
 		var from := 0.02 + 0.02 * absf(sin(k * 2.3))
 		var to := 0.97 - 0.05 * absf(sin(k * 3.7))
 		for i in 12:
-			FoeMark.quad(st, Vector3(x, 0, lerpf(from, to, i / 12.0)), Vector3(x + 0.145, 0, lerpf(from, to, i / 12.0)), Vector3(x, 0, lerpf(from, to, (i + 1) / 12.0)), Vector3(x + 0.145, 0, lerpf(from, to, (i + 1) / 12.0)), Color(BossPaper.WET.lightened(0.1 * (k % 2)), 0.85))
+			FoeMark.quad(st, Vector3(x, 0, lerpf(from, to, i / 12.0)), Vector3(x + 0.145, 0, lerpf(from, to, i / 12.0)), Vector3(x, 0, lerpf(from, to, (i + 1) / 12.0)), Vector3(x + 0.145, 0, lerpf(from, to, (i + 1) / 12.0)), Color(BossPaper.DRYING.lightened(0.1 * (k % 2)), 0.85))
 	return st.commit()
 
 func clear() -> void:

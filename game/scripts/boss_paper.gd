@@ -13,6 +13,7 @@ const OCHRE := Color("d99440")
 const PINE := Color("3f8a72")
 const WET := Color("37408f")             ## ink that is still wet: blue, never red
 const SHINE := Color("6f7fd8")
+const DRYING := Color("b9c8f6")          ## prints on the dark floor of the hall
 const INK := HauntedKit.INK
 const COVERS := [WINE, NAVY, OCHRE, PINE]
 

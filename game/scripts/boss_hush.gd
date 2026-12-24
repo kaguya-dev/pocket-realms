@@ -99,13 +99,13 @@ static func _screen() -> Mesh:
 	for side: float in [-1.0, 1.0]:
 		var turn := Vector3(0, side * 0.24, 0)
 		var at := Vector3(side * 1.02, 1.1, -0.22)
-		kit.box(Vector3(2.06, 2.2, 0.12), BossPaper.WINE, at, turn).box(Vector3(1.9, 2.04, 0.2), BossPaper.PAPER, at + Vector3(0, 0.02, 0.14), turn)
+		kit.box(Vector3(2.06, 2.2, 0.12), BossPaper.GREEN, at, turn).box(Vector3(1.9, 2.04, 0.2), BossPaper.PAPER, at + Vector3(0, 0.02, 0.14), turn)
 		for i in 6:      # lines nobody has the time to read
 			kit.box(Vector3(1.4 - 0.5 * float(i == 5), 0.07, 0.03), BossPaper.OCHRE.darkened(0.1), at + Vector3(0, 0.72 - i * 0.27, 0.25), turn)
-		kit.box(Vector3(1.5, 1.6, 0.03), BossPaper.WINE.lightened(0.14), at + Vector3(0, 0, -0.07), turn)
+		kit.box(Vector3(1.5, 1.6, 0.03), BossPaper.GREEN.lightened(0.14), at + Vector3(0, 0, -0.07), turn)
 		for corner: float in [-1.0, 1.0]:
 			kit.ball(0.15, BossPaper.BRASS, at + Basis.from_euler(turn) * Vector3(side * 0.92, corner * 0.98, -0.04), Vector3(1, 1, 0.6))
-	kit.tube(0.15, 0.15, 2.24, BossPaper.WINE.darkened(0.15), Vector3(0, 1.1, -0.04)).box(Vector3(0.16, 1.5, 0.03), BossPaper.BRASS, Vector3(0, 1.75, 0.26), Vector3(0.05, 0, 0))
+	kit.tube(0.15, 0.15, 2.24, BossPaper.GREEN.darkened(0.15), Vector3(0, 1.1, -0.04)).box(Vector3(0.16, 1.5, 0.03), BossPaper.BRASS, Vector3(0, 1.75, 0.26), Vector3(0.05, 0, 0))
 	return kit.mesh()
 
 func _process(delta: float) -> void:

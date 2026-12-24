@@ -44,9 +44,9 @@ static func _cutout(which: int) -> Mesh:
 				for k in 3:
 					kit.tube(0.62 - k * 0.14, 0.0, 0.8, BossPaper.PINE.lightened(0.1 * k), Vector3((i - 0.5) * 1.2, 0.75 + k * 0.42, 0.01 * k), Vector3.ZERO, Vector3(1, 1, 0.07))
 		2:
-			kit.box(Vector3(PIECE, 1.3, 0.09), Color("d9a3b4"), Vector3(0, 0.65, 0))
+			kit.box(Vector3(PIECE, 1.3, 0.09), Color("e0c48c"), Vector3(0, 0.65, 0))
 			for i in 3:
-				kit.box(Vector3(0.44, 0.42, 0.09), Color("d9a3b4"), Vector3((i - 1) * 0.8, 1.48, 0)).box(Vector3(0.22, 0.46, 0.12), BossPaper.NAVY, Vector3((i - 1) * 0.8, 0.8, 0))
+				kit.box(Vector3(0.44, 0.42, 0.09), Color("e0c48c"), Vector3((i - 1) * 0.8, 1.48, 0)).box(Vector3(0.22, 0.46, 0.12), BossPaper.NAVY, Vector3((i - 1) * 0.8, 0.8, 0))
 	return kit.box(Vector3(PIECE, 0.1, 0.13), BossPaper.PAPER, Vector3(0, 0.05, 0)).mesh()
 
 func _process(delta: float) -> void:

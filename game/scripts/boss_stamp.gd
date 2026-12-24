@@ -36,7 +36,7 @@ static func _build() -> Mesh:
 static func _print() -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ink := Color(BossPaper.WET, 0.8)
+	var ink := Color(BossPaper.DRYING, 0.85)
 	for ring in [[2.1, 2.35], [1.55, 1.65]]:
 		for i in 36:
 			var a := BossBits.toward(TAU * i / 36.0)

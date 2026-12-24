@@ -12,7 +12,7 @@ func _init(wait: float, empty: bool) -> void:
 
 func _ready() -> void:
 	var clay := BossPaper.clay()
-	var shut := HauntedKit.put(self, HauntedKit.once("l_shut", func(): return BossPaper.book(HauntedKit.new(), Vector3(2.5, 0.62, 3.2), BossPaper.WINE, Vector3(0, 0.31, 0)).box(Vector3(1.3, 0.05, 1.3), BossPaper.BRASS, Vector3(0.1, 0.63, 0), Vector3(0, PI / 4.0, 0)).mesh()), clay, Vector3.UP * 9.0)
+	var shut := HauntedKit.put(self, HauntedKit.once("l_shut", func(): return BossPaper.book(HauntedKit.new(), Vector3(2.5, 0.62, 3.2), BossPaper.GREEN, Vector3(0, 0.31, 0)).box(Vector3(1.3, 0.05, 1.3), BossPaper.BRASS, Vector3(0.1, 0.63, 0), Vector3(0, PI / 4.0, 0)).mesh()), clay, Vector3.UP * 9.0)
 	var open := HauntedKit.put(self, HauntedKit.once("l_open", _spread), clay)
 	open.visible = false
 	var tw := create_tween()
@@ -41,7 +41,7 @@ func _ready() -> void:
 static func _spread() -> Mesh:
 	var kit := HauntedKit.new()
 	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(2.6, 0.12, 3.3), BossPaper.WINE, Vector3(side * 1.32, 0.08, 0)).box(Vector3(2.42, 0.16, 3.08), BossPaper.PAPER, Vector3(side * 1.24, 0.18, 0), Vector3(0, 0, side * 0.03))
+		kit.box(Vector3(2.6, 0.12, 3.3), BossPaper.GREEN, Vector3(side * 1.32, 0.08, 0)).box(Vector3(2.42, 0.16, 3.08), BossPaper.PAPER, Vector3(side * 1.24, 0.18, 0), Vector3(0, 0, side * 0.03))
 		for i in 5:
 			kit.box(Vector3(1.7, 0.02, 0.12), BossPaper.PAGE.darkened(0.12), Vector3(side * 1.25, 0.28, -1.0 + i * 0.5), Vector3(0, 0, side * 0.03))
 	return kit.mesh()
@@ -55,7 +55,7 @@ static func _burst() -> Mesh:
 			var lean := 0.95 - ring * 0.36
 			var turn := Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, lean)
 			var tall := 2.3 + ring * 0.35
-			kit.tube(0.42, 0.01, tall, [BossPaper.OCHRE, BossPaper.PAPER, BossPaper.WINE.lightened(0.15)][ring], turn * Vector3(0, tall * 0.5, 0) + Vector3.UP * 0.2, turn.get_euler(), Vector3(1, 1, 0.16))
+			kit.tube(0.42, 0.01, tall, [BossPaper.OCHRE, BossPaper.PAPER, BossPaper.GREEN.lightened(0.15)][ring], turn * Vector3(0, tall * 0.5, 0) + Vector3.UP * 0.2, turn.get_euler(), Vector3(1, 1, 0.16))
 	return kit.mesh()
 
 func clear() -> void:
