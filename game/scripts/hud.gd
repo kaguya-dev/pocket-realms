@@ -142,7 +142,7 @@ func _build_purse() -> Control:
 	return tag
 
 ## Belt and gadgets need to know your build, so they appear together with you.
-func _build_tray(abilities: Array, cls: String) -> void:
+func _build_tray(abilities: Array, ult: String) -> void:
 	for i in GameData.BELT.size():
 		var slot := HudBeltSlot.new(GameData.BELT[i], "belt_%d" % (i + 1))
 		slot.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -153,7 +153,7 @@ func _build_tray(abilities: Array, cls: String) -> void:
 		gadgets.append(gadget)
 		gadget.size_flags_vertical = Control.SIZE_SHRINK_END
 		_tray.add_child(gadget)
-	ultimate = HudUltimate.new(cls)
+	ultimate = HudUltimate.new(ult)
 	_tray.add_child(ultimate)
 
 ## Fingers need the pictures big and by the right thumb, and nothing important under the left one.
@@ -312,11 +312,12 @@ func refresh_party() -> void:
 			_own = HudOwn.new(Net.players[id])
 			_own_spot.add_child(_own)
 			if belt.is_empty():
-				_build_tray(Net.players[id].loadout.abilities, Net.players[id].loadout["class"])
+				_build_tray(Net.players[id].loadout.abilities, Net.players[id].loadout.get("ult", Net.players[id].loadout["class"]))
 				input_mode_changed()
 		else:
 			_friends.add_child(HudFriend.new(id, Net.players[id]))
 	_fit_friends()
+	UltCut.prepare(self)
 
 ## A long list shrinks, so it ends above the map, or above the left thumb.
 func _fit_friends() -> void:
