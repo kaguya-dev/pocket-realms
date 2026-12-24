@@ -35,4 +35,6 @@ static func clay(line := 0.05) -> ShaderMaterial:
 ## See Warmup.
 static func warm(stage: Node3D) -> void:
 	Warmup.stand_still(stage, [BossFlood.new(3.0, [Vector3(1, 0, 0)], 1.0, 1.0, true), BossPancake.new(1.0, 1.0, 1.0, 0.0, 0.0), BossBale.new(3.0, 1.0, 1.0, 0.0),
-		BossAnchor.new(3.0, 1.0, 1.0, null), BossToast.new(-1, 1.0, 0.0), BossClaw.new(1.0), BossCoil.new(1.0), BossZap.new(3.0)])
+		BossAnchor.new(3.0, 1.0, 1.0, null), BossToast.new(-1, 1.0, 0.0), BossClaw.new(1.0), BossCoil.new(1.0), BossZap.new(3.0),
+		BossSnowball.new(3.0, 0.5, 0.6, 1.0, 1.0, 0.0, false), BossTraps.new(2.0, 3.0, 0, 1.0), BossFlake.new(3.0, 1.0, 1.0), BossWall.new(3.0, 1.0), BossCarpet.new(3.0),
+		BossTwister.new(0.0, 1.0, 1.0, 3.0, 0.0), BossTrench.new(3.0, 1.0, 1.0, 1.0, 0.0)])

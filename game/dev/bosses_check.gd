@@ -153,6 +153,9 @@ func _play(boss: Enemy, move: String, phase: int) -> void:
 	_walk = false
 	boss._drop_plan()
 	boss._rest = 1e6
+	for other in world.enemies.values():         # helpers from another move would only confuse the count
+		if other != boss:
+			world._remove_enemy(other.id)
 	await until(func(): return things().is_empty(), 6.0)
 	boss.phase = phase
 	boss.global_position = home + Vector3(0, 0.05, 0)
@@ -185,6 +188,7 @@ func _can_be_left(boss: Enemy, move: String, phase: int, party: int) -> void:
 		_had = sheet().hp
 		_walk = true
 		check(await until(func(): return boss._plan.is_empty(), 40.0), "%s: %s ends" % [boss.kind, move]) if i == 0 else await until(func(): return boss._plan.is_empty(), 40.0)
+		boss._rest = 1e6         # or the next move starts already
 		await until(func(): return things().is_empty(), 6.0)
 		lost += sheet().stats.max_hp - sheet().hp
 	_walk = false
@@ -234,7 +238,7 @@ func _leave_danger(delta: float) -> Vector3:
 			var from: Vector3 = foe.global_position
 			var way: Vector3 = foe._motion.normalized()
 			threats.append([func(at): return (at - from).dot(way) > -2.0 and absf((at - from).cross(way).y) < 2.7, 0.2])
-	var syrup := things().filter(func(n): return n is BossPancake and n._landed and not n.covers(me().global_position))
+	var pools := things().filter(func(n): return "_landed" in n and n._landed and n.has_method("covers") and not n.covers(me().global_position))
 	var here := (me().global_position - home) * Vector3(1, 0, 1)
 	var best := Vector3.ZERO
 	var best_cost := INF
@@ -247,8 +251,8 @@ func _leave_danger(delta: float) -> Vector3:
 			for t in threats:
 				if t[0].call(home + spot):
 					cost += 40.0 - 8.0 * t[1]
-			for n in syrup:      # walking through costs a little health, so better go around
-				if cost < best_cost and Geometry3D.get_closest_point_to_segment(n.global_position, home + here, home + spot).distance_to(n.global_position) < n._radius + 0.2:
+			for n in pools:      # walking through costs a little health, so better go around
+				if cost < best_cost and range(1, 6).any(func(k): return n.covers(home + here.lerp(spot, k / 6.0))):
 					cost += 6.0
 			if cost < best_cost:
 				best_cost = cost

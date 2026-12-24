@@ -52,7 +52,7 @@ func setup(enemy_id: int, enemy_kind: String, spawn: Vector3) -> void:
 func _build_visual() -> void:
 	visual.setup(data.scene, [], Color(look.key))
 	visual.scale = Vector3.ONE * float(look.size)
-	parts = FrozenMaestroLook.new(visual)
+	parts = load(data.dress).new(visual)
 	visual.rotation.y = GameCamera.YAW
 	_shell = HauntedKit.put(self, HauntedKit.once("maestro_shell", FrozenMaestroLook.shell), Toy.flat(Color("bfeaff", 0.34)), Vector3.ZERO, false)
 	_shell.visible = false
@@ -157,7 +157,7 @@ func _show_phase(number: int) -> void:
 	Fx.star(world, world.bent(global_position) + Vector3.UP * 3.0, 11.0, Color("8fd8f8"))
 	Fx.ring(world, global_position, 11.0, Color("bfeaff"))
 	world.camera.shake(0.4)
-	Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 4.0, ["HRMPH!", "FORTISSIMO!!"][number - 1], Color("ffd98a"), 150)
+	Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 4.0, data.get("shouts", ["HRMPH!", "FORTISSIMO!!"])[number - 1], Color("ffd98a"), 150)
 
 ## His concert is over. The box coughs up its last notes and stops, he takes a bow, and nods off
 ## face down on it.
@@ -271,7 +271,8 @@ func _host_move(delta: float) -> Vector3:
 	var to := _to_target()
 	_face(to, delta, 4.0)
 	if _rest <= 0.0:
-		var move: String = MOVES[phase][_next % MOVES[phase].size()]
+		var moves: Array = data.get("moves", MOVES)[phase]
+		var move: String = moves[_next % moves.size()]
 		# He glides up to you for his baton, but not forever.
 		if move == "baton" and to.length() > 4.5 and _too_far < 2.5:
 			_too_far += delta

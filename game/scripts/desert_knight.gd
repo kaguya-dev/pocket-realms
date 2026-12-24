@@ -49,7 +49,7 @@ func setup(enemy_id: int, enemy_kind: String, spawn: Vector3) -> void:
 func _build_visual() -> void:
 	visual.setup(data.scene, [], Color(look.key))
 	visual.scale = Vector3.ONE * float(look.size)
-	_parts = DesertKnightLook.new(visual)
+	_parts = load(data.dress).new(visual)
 	visual.rotation.y = GameCamera.YAW
 	visual.position.y = -BURIED
 	visual.loop("Idle_Combat")
@@ -133,7 +133,7 @@ func on_show(what: String, d: Array) -> void:
 			visual.squash(1.5)
 			visual._loop = ""
 			visual.loop("Unarmed_Idle")
-			Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 3.0, "DRIED OUT!", Color("ffe08a"), 120)
+			Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 3.0, data.get("tired", "DRIED OUT!"), Color("ffe08a"), 120)
 			Fx.dust(world, global_position, DesertKit.SAND, 30, 0.8)
 			Sound.play("sand_fall", global_position)
 			FoeLook.dizzy(self, d[0], 3.4)
@@ -167,7 +167,7 @@ func _show_phase(number: int) -> void:
 	Fx.star(world, world.bent(global_position) + Vector3.UP * 3.0, 11.0, DesertKit.SUN)
 	Fx.ring(world, global_position, 11.0, DesertKit.SUN)
 	world.camera.shake(0.4)
-	Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 4.5, ["EN GARDE!", "FOR THE CASTLE!"][number - 1], Color("ffd98a"), 150)
+	Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 4.5, data.get("shouts", ["EN GARDE!", "FOR THE CASTLE!"])[number - 1], Color("ffd98a"), 150)
 
 ## He falls apart piece by piece. Then somebody very small climbs out of the heap and gives up.
 func _show_death() -> void:
@@ -285,7 +285,8 @@ func _host_move(delta: float) -> Vector3:
 	var to := _to_target()
 	_face(to, delta, 4.0)
 	if _rest <= 0.0:
-		var move: String = MOVES[phase][_next % MOVES[phase].size()]
+		var moves: Array = data.get("moves", MOVES)[phase]
+		var move: String = moves[_next % moves.size()]
 		# He slides up to you for the spade, but not forever.
 		if move == "spade" and to.length() > 6.5 and _too_far < 2.0:
 			_too_far += delta
@@ -386,6 +387,9 @@ func _throw_clods() -> void:
 	for i in 12:
 		if spots.size() < 4 + phase:
 			_add_clod(spots, home + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * sqrt(randf()) * (ARENA - 2.0))
+	_lob(spots)
+
+func _lob(spots: Array) -> void:
 	for spot: Vector3 in spots:
 		var to := (spot - global_position) * Vector3(1, 0, 1)
 		_mark("circle", spot, 0.0, CLOD, 0.0, 1.25)

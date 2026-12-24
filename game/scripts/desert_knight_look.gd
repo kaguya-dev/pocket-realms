@@ -17,23 +17,28 @@ func _init(visual: CharacterVisual) -> void:
 	var mat := HauntedKit.paint(visual, 0.045, 0.06)
 	var chest := FoeLook.on_bone(visual, "chest")
 	var head := FoeLook.on_bone(visual, "head")
-	HauntedKit.put(visual._body, HauntedKit.once("d_knight_keep", _keep), mat)
-	HauntedKit.put(chest, HauntedKit.once("d_knight_chest", _chest), mat)
+	HauntedKit.put(visual._body, _shape("keep"), mat)
+	HauntedKit.put(chest, _shape("chest"), mat)
 	for side: float in [1.0, -1.0]:
-		var tower := HauntedKit.put(chest, HauntedKit.once("d_knight_tower%d" % side, _shoulder.bind(side)), mat, Vector3(side * 0.63, 0.13, -0.04))
+		var tower := HauntedKit.put(chest, _shape("tower%d" % side), mat, Vector3(side * 0.63, 0.13, -0.04))
 		tower.rotation.z = -side * 0.2
 		towers.append(tower)
-	helmet = HauntedKit.put(head, HauntedKit.once("d_knight_head", _helmet), mat, Vector3(0, 0.13, 0.02))
+	helmet = HauntedKit.put(head, _shape("helmet"), mat, Vector3(0, 0.13, 0.02))
 	helmet.scale = Vector3.ONE * 0.92
 	_eyes = HauntedKit.paint(visual, 0.0, 0.6)
-	HauntedKit.put(helmet, HauntedKit.once("d_knight_eyes", _slit_eyes), _eyes, Vector3.ZERO, false)
+	HauntedKit.put(helmet, _shape("eyes"), _eyes, Vector3.ZERO, false)
 	for side in ["l", "r"]:
-		HauntedKit.put(FoeLook.on_bone(visual, "upperarm." + side), HauntedKit.once("d_knight_arm", _arm), mat)
-		HauntedKit.put(FoeLook.on_bone(visual, "lowerarm." + side), HauntedKit.once("d_knight_fist", _fist), mat)
-	spade = HauntedKit.put(FoeLook.on_bone(visual, "handslot.r"), HauntedKit.once("d_knight_spade", spade_mesh), mat)
-	HauntedKit.put(FoeLook.on_bone(visual, "lowerarm.l"), HauntedKit.once("d_knight_shield", _shield), mat, Vector3(0.3, 0.3, 0.0))
+		HauntedKit.put(FoeLook.on_bone(visual, "upperarm." + side), _shape("arm"), mat)
+		HauntedKit.put(FoeLook.on_bone(visual, "lowerarm." + side), _shape("fist"), mat)
+	spade = HauntedKit.put(FoeLook.on_bone(visual, "handslot.r"), _shape("spade"), mat)
+	HauntedKit.put(FoeLook.on_bone(visual, "lowerarm.l"), _shape("shield"), mat, Vector3(0.3, 0.3, 0.0))
 	visual.key.scale = Vector3.ONE * 1.35
 	visual.key.position = Vector3(0, 0.0, -0.98)
+
+## Every part of him; the variants of this boss bring their own.
+func _shape(part: String) -> Mesh:
+	return HauntedKit.once("d_knight_" + part, {"keep": _keep, "chest": _chest, "tower1": _shoulder.bind(1.0), "tower-1": _shoulder.bind(-1.0), "helmet": _helmet,
+		"eyes": _slit_eyes, "arm": _arm, "fist": _fist, "spade": spade_mesh, "shield": _shield}[part])
 
 ## 0 is whole. Every phase costs him a tower, and his eyes get brighter.
 func set_phase(number: int) -> void:
