@@ -26,6 +26,7 @@ func _ready() -> void:
 		_ring = _build()
 	_mesh.mesh = _ring
 	_mat.shader = preload("res://shaders/wave.gdshader")
+	_mat.set_shader_parameter("stripes", float(FoeMark.patterns()))
 	_mesh.material_override = _mat
 	_mesh.custom_aabb = AABB(Vector3(-_reach - 1.0, -6, -_reach - 1.0), Vector3(_reach * 2.0 + 2.0, 8, _reach * 2.0 + 2.0))
 	_show()

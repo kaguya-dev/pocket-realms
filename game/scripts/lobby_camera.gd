@@ -5,7 +5,7 @@ extends Camera3D
 
 const FOV := 30.0
 ## Where to look on a toy: [height above its feet, view height].
-const FRAMES := {"whole": [1.1, 4.9], "head": [1.72, 3.1], "hat": [1.95, 3.7], "body": [1.0, 3.7], "legs": [0.62, 2.9]}
+const FRAMES := {"whole": [1.1, 4.9], "head": [1.72, 3.1], "hat": [1.95, 3.7], "body": [1.0, 3.7], "legs": [0.62, 2.9], "pet": [0.75, 3.2]}
 
 var goal := {}
 var now := {}

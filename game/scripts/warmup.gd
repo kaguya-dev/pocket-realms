@@ -23,11 +23,13 @@ static func mission(world: Node3D) -> void:
 	Sound.prepare_music(world.realm.plan.world.boss_music)
 	_effects(stage)
 	_visitors(stage)
+	UltFx.warm(world, stage)
 	if world.twist and world.twist.has_method("warm"):
 		world.twist.warm(stage)        # what only this world's foes and tricks use
 	for i in FRAMES:
 		await tree.process_frame
 	stage.queue_free()
+	await world.hud.stage.prepare()
 
 ## For the first screen: pictures of every weapon, or each would cost a hitch when it is found.
 static func photos(tree: SceneTree) -> void:
@@ -77,6 +79,10 @@ static func _visitors(stage: Node3D) -> void:
 		else:
 			HelperLook.new(visual, who)
 
+	stage.add_child(RivalLook.toy())
+	StoryProps.crank(stage, Vector3.ZERO, 0.0)
+	StoryProps.note(stage, Vector3.ZERO)
+
 static func _effects(stage: Node3D) -> void:
 	var at := stage.global_position
 	Fx.dust(stage, at)
@@ -97,6 +103,7 @@ static func _effects(stage: Node3D) -> void:
 		var ball := MeshInstance3D.new()
 		ball.mesh = Shot.ball(look)
 		stage.add_child(ball)
+	SkillFx.warm(stage)
 	stand_still(stage, [FoeWave.new(3.0, 1.0, 0.0), FoeVolley.new(-1, PackedFloat32Array([0.0, 1.0]), 1.0, 3.0, 0.0)])
 
 ## For things that would fly off, or hurt players on the host.

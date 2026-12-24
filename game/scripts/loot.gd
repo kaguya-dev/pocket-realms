@@ -1,9 +1,13 @@
 class_name Loot
 ## Rolls drops. Everyone gets their own, so nobody fights over them.
 
-static func item(level: int, luck := 0.0) -> Dictionary:
+## `stats` belongs to whoever finds it: their luck makes it better, and more often something for their class.
+static func item(level: int, luck := 0.0, stats := {}) -> Dictionary:
 	var ids: Array = GameData.items().keys()
-	return make(ids.pick_random(), _rarity(luck), clampi(level + randi_range(-1, 1), 1, 30))
+	luck += stats.get("luck", 0.0)
+	if randf() < 2.0 * stats.get("luck", 0.0):
+		ids = ids.filter(func(id): return Stats.suits(stats.get("cls", ""), id))
+	return make(ids.pick_random(), _rarity(luck), clampi(mini(level + randi_range(-1, 1), stats.get("level", Stats.MAX_LEVEL) + 5), 1, Stats.MAX_LEVEL))
 
 static func make(id: String, rarity: int, level: int) -> Dictionary:
 	var out := {"id": id, "rarity": rarity, "level": level, "affixes": [], "uid": "%x%x" % [Time.get_ticks_usec(), randi()]}
@@ -27,21 +31,26 @@ static func consumable() -> String:
 
 ## Drop for one player from one defeated enemy: {gold, xp, items, consumables}. The house rule and what
 ## the enemy is (see Champion) both count.
-static func from_enemy(kind: Dictionary, level: int, gold_find: float, mark := 0) -> Dictionary:
+static func from_enemy(kind: Dictionary, level: int, stats: Dictionary, mark := 0) -> Dictionary:
+	var gold_find: float = stats.gold_find
+	var often: Dictionary = GameData.combat().drops
 	var luck := Modifiers.value("luck", 0.0) + Champion.of(mark, "luck", 0.0)
-	var drop := {"gold": roundi(randi_range(int(kind.gold[0]), int(kind.gold[1])) * (1.0 + gold_find) * (1.0 + 0.2 * (level - 1)) * Modifiers.value("gold") * Champion.of(mark, "gold")),
-		"xp": int(kind.xp * (1.0 + 0.15 * (level - 1)) * Modifiers.value("xp") * Champion.of(mark, "xp")), "items": [], "consumables": []}
-	for i in int(kind.get("sure_items", 0)) + int(Champion.of(mark, "sure", 0.0)):
-		drop.items.append(item(level, 0.35 + luck))
-	if randf() < kind.get("item_chance", 0.0) * Modifiers.value("items"):
-		drop.items.append(item(level, luck))
+	var drop := {"gold": roundi(randi_range(int(kind.gold[0]), int(kind.gold[1])) * (1.0 + gold_find) * (1.0 + 0.2 * (level - 1)) * Modifiers.value("gold") * Weather.value("gold") * Champion.of(mark, "gold")),
+		"xp": int(kind.xp * (1.0 + 0.15 * (level - 1)) * Modifiers.value("xp") * Weather.value("xp") * Champion.of(mark, "xp")), "items": [], "consumables": []}
+	for i in mini(int(kind.get("sure_items", 0)), int(often.boss_items)) + int(Champion.of(mark, "sure", 0.0)):
+		drop.items.append(item(level, 0.35 + luck, stats))
+	if randf() < kind.get("item_chance", 0.0) * often.enemy * (1.0 + stats.get("luck", 0.0)) * Modifiers.value("items"):
+		drop.items.append(item(level, luck, stats))
 	if randf() < kind.get("consumable_chance", 0.0):
 		drop.consumables.append(consumable())
 	return drop
 
-static func from_chest(level: int, gold_find: float, extra_luck := 0.0) -> Dictionary:
+## `sure`: the big ones and those you paid for always hold an item.
+static func from_chest(level: int, stats: Dictionary, extra_luck := 0.0, sure := false) -> Dictionary:
+	var gold_find: float = stats.gold_find
 	var drop := {"gold": roundi(randi_range(25, 45) * (1.0 + gold_find) * (1.0 + 0.2 * (level - 1)) * Modifiers.value("gold") * Modifiers.value("gold_chest")),
 		"xp": roundi(10 * Modifiers.value("xp")), "items": [], "consumables": [consumable()]}
-	for i in 1 + int(Modifiers.value("chest_items", 0.0)):
-		drop.items.append(item(level, maxf(0.15 + extra_luck + Modifiers.value("chest_luck", 0.0), 0.0)))
+	var found := 1 if sure or randf() < GameData.combat().drops.chest * (1.0 + stats.get("luck", 0.0)) else 0
+	for i in found + int(Modifiers.value("chest_items", 0.0)):
+		drop.items.append(item(level, maxf(0.15 + extra_luck + Modifiers.value("chest_luck", 0.0), 0.0), stats))
 	return drop

@@ -14,7 +14,7 @@ var _time := 1.0
 var _lamps := false
 var _age := 0.0
 var _done := false
-var _hot := Toy.flat(Color(FoeMark.DANGER, 0.0))
+var _hot := FoeMark.filling(Color(FoeMark.DANGER, 0.0))
 var _lights: Array[Node3D] = []
 
 func _init(radius: float, holes: Array, hole: float, seconds: float, lamps := false) -> void:
@@ -38,7 +38,7 @@ func _ready() -> void:
 		_ring(frame, spot, _hole, 1.0)
 		if _lamps:
 			_safe_floor(frame, spot)
-	_show(frame.commit(), Toy.shared_flat(Color.WHITE), 0.06)
+	_show(frame.commit(), FoeMark.paint(), 0.06)
 	_show(fill.commit(), _hot, 0.08)
 	if _lamps:
 		for spot: Vector3 in _holes:

@@ -4,7 +4,7 @@ extends Control
 ## left, defence on the right. The toy is the real one on its stand, seen between the two boards.
 
 const ATTACK := ["power", "phys", "magic", "crit", "haste", "range"]
-const DEFENCE := ["lifesteal", "healing", "speed", "dodge"]
+const DEFENCE := ["lifesteal", "healing", "speed", "dodge", "luck"]
 const GADGETS := ["focus", "cooldown", "ult", "gold_find"]
 const TINTS := {"attack": Color("ff8a5c"), "defence": Color("5fb7f0"), "gadgets": Color("ffc53d")}
 
@@ -31,7 +31,7 @@ func setup(page: LobbyBuild, short: bool) -> void:
 		window.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		window.follow_focus = true
 		board.add_child(window)
-		var stack := LobbyKit.column(5)
+		var stack := LobbyKit.column(4)
 		LobbyKit.grow(stack)
 		stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		window.add_child(stack)
@@ -41,14 +41,14 @@ func setup(page: LobbyBuild, short: bool) -> void:
 	left.add_child(_big("hit", "Damage per hit", short))
 	_wrong = LobbyKit.wrapped(UiKit.sign_text("", UiKit.SMALL, UiKit.GOLD))
 	left.add_child(_wrong)
-	left.add_child(_group("attack", "Attack", ATTACK))
+	left.add_child(_group("attack", "", ATTACK))
 	left.add_child(_group("gadgets", "Gadgets", GADGETS))
 	right.add_child(_big("max_hp", "Health", short))
 	var pair := LobbyKit.row(6)
 	right.add_child(pair)
 	for stat in LobbySums.PROTECTION:
 		pair.add_child(_big(stat, {"armor": "Physical", "ward": "Magic"}[stat], short, true))
-	right.add_child(_group("defence", "Defence", DEFENCE))
+	right.add_child(_group("defence", "Defence and luck", DEFENCE))
 	for slot in Profile.SLOTS + ["ability_0", "ability_1", "ult"]:
 		gear[slot] = _gear_button(slot)
 		add_child(gear[slot])
@@ -62,8 +62,9 @@ func _big(stat: String, words: String, short: bool, half := false) -> Control:
 	return n
 
 func _group(id: String, words: String, stats: Array) -> Control:
-	var box := LobbyKit.column(4)
-	box.add_child(UiKit.sign_text(words, 19))
+	var box := LobbyKit.column(3)
+	if words != "":            # under the big damage number a title says nothing new
+		box.add_child(UiKit.sign_text(words, 19))
 	for stat in stats:
 		var n := Number.new(stat, GameData.item_rules().stats[stat].name, 0, false, TINTS[id])
 		n.pressed.connect(_tell.bind(stat))

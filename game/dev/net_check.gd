@@ -95,7 +95,7 @@ func _my_view() -> Dictionary:
 		out.merge({"world": w.realm.world_id, "pos": me.global_position, "hp": me.hp, "max": me.max_hp, "down": me.is_down(), "over": w.over, "foes": w.living_enemies(),
 			"state": w.mission.state, "speed": me.velocity.length(), "awake": me.controls_enabled, "wisps": w.twist._wisps.filter(is_instance_valid).size() if w.twist and "_wisps" in w.twist else 0,
 			"plates": w.twist._plates.count(null) if w.twist and "_plates" in w.twist and not w.twist._plates.is_empty() else -1, "beat": w.twist.shift + w.now() - Time.get_unix_time_from_system() if w.twist and "shift" in w.twist else 0.0,
-			"toys": w.players.values().map(func(p): return [p.slot, p.is_visible_in_tree(), p.global_position]), "gold": Profile.run.gold, "wins": Profile.data.wins, "purse": Profile.data.gold, "helper": w.mission.helper.global_position if is_instance_valid(w.mission.helper) else null, "ult": me.ult, "results": w.hud._results != null})
+			"toys": w.players.values().map(func(p): return [p.slot, p.is_visible_in_tree(), p.global_position]), "gold": Profile.run.gold, "wins": Profile.data.wins, "purse": Profile.data.gold, "helper": w.mission.helper.global_position if is_instance_valid(w.mission.helper) else null, "ult": me.ult, "results": w.hud._results != null, "filming": Cinema.is_on(), "pace": Engine.time_scale})
 	return out
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -170,6 +170,7 @@ func _send_nonsense() -> void:
 		Net.submit_ultimate.rpc_id(1, bad, bad)
 		Net.submit_consumable.rpc_id(1, "firecracker", bad, bad)
 		Net.submit_consumable.rpc_id(1, "nonsense".repeat(50000), bad, bad)
+	Net.story_seen.rpc_id(1, [null, {}, 7, "after_nowhere", "x".repeat(50000)])
 	for which in [-1, 99, 0, 0, 0, 0]:
 		Net.submit_emote.rpc_id(1, which)
 	# Only the host may say these.

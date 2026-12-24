@@ -342,7 +342,7 @@
 			"weak": "magic"
 		},
 		"d_knight": {
-			"name": "Sir Sandalot",
+			"name": "Sir Sandalot", "text": "Built to stand forever. Mostly out of sand.",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 2200,
 			"damage": 21,

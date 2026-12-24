@@ -28,7 +28,7 @@ func _ready() -> void:
 	await _wait(0.2)
 	await _shot("graphics_end")
 	await _keys(sign)
-	for page in ["sound", "controls"]:
+	for page in ["sound", "controls", "comfort"]:
 		sign.show_page(page)
 		await _wait(0.3)
 		await _shot(page)
@@ -68,7 +68,9 @@ func _ready() -> void:
 
 ## Works without a mouse: pick a row, change it with left and right.
 func _keys(sign: SettingsPopup) -> void:
-	sign._page.get_child(0).get_child(1).grab_focus()
+	for knob in sign._page.find_children("*", "", true, false):
+		if knob is SettingsPopup.Picker and knob._key == "preset":
+			knob.grab_focus()
 	await _press("ui_left")
 	await _wait(0.2)
 	_expect(Settings.get_value("preset") == "medium" and Settings.get_value("shadows") == 1, "left picks the lower quality")

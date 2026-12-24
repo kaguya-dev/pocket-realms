@@ -16,7 +16,7 @@ var _parts: Array = []
 
 static func parts(id: String) -> Array:
 	if not _done.has(id):
-		var art := HudPathArt.new()      # knows all the drawings
+		var art := HudArcherArt.new()      # knows all the drawings
 		art.call("_draw_" + id if art.has_method("_draw_" + id) else "_draw_unknown")
 		_done[id] = art._parts
 	return _done[id]

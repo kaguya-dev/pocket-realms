@@ -21,7 +21,7 @@ static func for_party(what: String, players: int) -> float:
 ## at a slower pace, and a harder difficulty adds to that.
 static func enemy_level(world_id: String, difficulty: int, party_level: float) -> int:
 	var floor_level := 1.0 + 3.0 * float(world(world_id).tier)
-	return clampi(roundi(floor_level + 0.6 * maxf(party_level - floor_level, 0.0) + 2.5 * difficulty), 1, 40)
+	return clampi(roundi(floor_level + 0.6 * maxf(party_level - floor_level, 0.0) + 2.5 * difficulty), 1, 55)
 
 ## "phys" or "magic": what a weapon deals.
 static func damage_type(item: Dictionary) -> String:
