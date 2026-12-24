@@ -22,11 +22,12 @@ var plan: LevelPlan
 ## language from `say`, [format, values...]. `next` = room the party has to beat or reach,
 ## `at` = island to appear on, `fight` = island being fought on or -1, `visited` = islands someone
 ## has set foot on, `closed` = gates, `opened`/`locked` = chests, `broken` = crates. `goals`, `spots` and
-## `awards` belong to Goals, CoinSpots and Awards, `film` to BossFilms.
+## `awards` belong to Goals, CoinSpots and Awards, `film` to BossFilms, `eggs` to Eggs.
 var state := {"text": "", "say": [], "goal": null, "boss": -1, "stage": 0, "stages": LevelPlan.FIGHTS + 1, "next": 1, "at": 0, "fight": -1,
 	"waiting": null, "fallen": false, "visited": [0], "guarded": false,
 	"wave": 0, "waves": 0, "closed": [], "opened": [], "locked": [], "broken": [], "rested": false,
-	"goals": [], "spots": [], "awards": {}, "weather": "", "rival": Rival.blank(), "star": -1, "film": {}}
+	"goals": [], "spots": [], "awards": {}, "weather": "", "rival": Rival.blank(), "star": -1, "film": {},
+	"eggs": {"done": [], "awake": [], "at": {}, "steps": {}}}
 
 var goals := Goals.new()
 var spots := CoinSpots.new()
@@ -36,6 +37,7 @@ var weather := Weather.new()
 var scenes := StoryScenes.new()
 var rival := Rival.new()
 var films := BossFilms.new()
+var eggs := Eggs.new()
 var helper: HelperBot          ## the found one, once it was wound up
 
 var _gates: Array[LevelGate] = []
@@ -68,7 +70,7 @@ func setup(the_world: Node) -> void:
 	films.finish = func():      # the defeat makes way for the story, and that for the results
 		_send()
 		_in(0.4, func(): scenes.after(world.host_finish.bind(true)))
-	for part: Node in [goals, spots, surprises, hands, weather, scenes, rival, films]:
+	for part: Node in [goals, spots, surprises, hands, weather, scenes, rival, films, eggs]:
 		part.set("mission", self)
 		part.set("world", world)
 		add_child(part)
@@ -149,6 +151,7 @@ func host_enemy_died(enemy: Enemy) -> void:
 	_guards.erase(enemy.id)
 	surprises.host_enemy_died(enemy)
 	rival.host_enemy_died(enemy)
+	eggs.host_enemy_died(enemy)
 	if enemy.id == state.boss:
 		_win()
 
@@ -190,6 +193,7 @@ func on_event(kind: String, data: Array) -> void:
 		"mission_piggy", "mission_rain", "mission_present", "mission_gems": surprises.on_event(kind, data)
 		"mission_rival": rival.on_event(data)
 		"mission_scene": scenes.on_event(data)
+		"mission_egg": eggs.on_event(data)
 		"mission_guards": world.hud.toast(tr("The treasure is guarded!"))
 		"mission_pull":
 			if world.players.has(data[0]):
@@ -269,6 +273,8 @@ func _show_state(instant: bool) -> void:
 	spots.show_state(instant)
 	rival.show_state(instant)
 	films.show_state()
+	if instant:
+		eggs.show_state.call_deferred()      # they are placed once the mission stands
 	if state.boss != -1 and not _boss_music:
 		_boss_music = true
 		Sound.music(plan.world.boss_music)
@@ -797,6 +803,7 @@ func _watch_swings() -> void:
 
 func _smash_near(pos: Vector3, reach: float, id := 0) -> void:
 	rival.host_struck(pos, reach)
+	eggs.host_hit(pos, reach, id)
 	for i in _crates.size():
 		if i in state.broken or ((plan.crates[i].pos - pos) * Vector3(1, 0, 1)).length() > reach:
 			continue

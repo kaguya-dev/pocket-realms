@@ -411,7 +411,8 @@ func _build_ui() -> void:
 	_root.add_child(_main)
 	Handheld.keep_safe(_main)
 	_build_plates()
-	_notes.position = Vector2(22, 90)
+	_main.add_child(LobbyKeepsakes.new(self))
+	_notes.position = Vector2(36 + LobbyKit.tap(52), 90)
 	_notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_main.add_child(_notes)
 	_main.add_child(_trays)
