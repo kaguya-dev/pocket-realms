@@ -117,5 +117,7 @@ func _wait(seconds: float) -> void: await get_tree().create_timer(seconds).timeo
 func _shot(file: String) -> void:
 	if file.begins_with("credits") or file.begins_with("settings") or file.begins_with("keys") or file in ["title", "lobby"]:
 		MenuAudit.report(get_tree().root, file)
+	if DisplayServer.get_name() == "headless":
+		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_dir.path_join(file + ".png"))

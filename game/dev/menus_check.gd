@@ -1,11 +1,16 @@
 extends Node
 ## Development only: settings, keys, credits, tips and the calmer display do what they say.
 ##   LIMIT=60 tools/run --headless res://dev/menus_check.tscn -- --autopilot= --port=44520
+##   without --autopilot= it only checks that settings are written and read again (in the tests' own folder)
 
 var failures := 0
 
 func _ready() -> void:
 	await get_tree().process_frame
+	if Settings._keep:
+		_saving()
+		get_tree().quit(1 if failures else 0)
+		return
 	_settings()
 	_keys()
 	_about()
@@ -69,6 +74,17 @@ func _settings() -> void:
 	Settings._take({"sfx": 0.5, "menu_sounds": 0.1, "surroundings": 0.3})
 	ok(Settings.get_value("menu_sounds") == 0.1, "own volumes stay as they are")
 	Settings._data = kept
+
+func _saving() -> void:
+	var before: Dictionary = Settings._data.duplicate(true)
+	for pair in [["shake", 0.35], ["patterns", true], ["numbers", "mine"], ["keys", KeyMap.with("dodge", "desk", "key:70")]]:
+		Settings.set_value(pair[0], pair[1])
+	Settings.save()
+	Settings._data = Settings._defaults()
+	ok(Settings._load() and Settings.get_value("shake") == 0.35 and Settings.get_value("patterns") and Settings.get_value("numbers") == "mine", "settings come back from the disk")
+	ok(Settings.get_value("keys").desk == {"dodge": "key:70"}, "changed keys, too")
+	Settings._data = before
+	Settings.save()
 
 # --- Keys ----------------------------------------------------------------------------
 

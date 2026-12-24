@@ -433,7 +433,10 @@ func _build_beam() -> void:
 	line.add_child(_gems)
 	line.add_child(LobbyKit.space())
 	var settings := LobbyKit.sign_button("cog", UiKit.SAND, press, "Settings")
-	settings.pressed.connect(func(): popup(LobbyPopup.settings()))
+	settings.pressed.connect(func():
+		var sign := LobbyPopup.settings()
+		sign.closed.connect(_changed)      # the gadgets page names keys
+		popup(sign))
 	var door := LobbyKit.sign_button("door", UiKit.SAND, press, "Leave the party")
 	door.pressed.connect(_ask_leave)
 	for b in [settings, door]:
