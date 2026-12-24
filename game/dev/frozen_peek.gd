@@ -164,6 +164,7 @@ func _clock() -> void:
 	await wait(0.6)
 	await shot("clock_game")
 	var cam := _camera()
+	world.local_player().visible = false
 	cam.global_position = clock.global_position + LevelPlan.toward(GameCamera.YAW) * 4.0 + Vector3.UP * 1.8
 	cam.look_at(clock.global_position + Vector3.UP * 0.6)
 	await wait(0.2)

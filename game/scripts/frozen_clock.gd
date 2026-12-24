@@ -17,11 +17,14 @@ static func place(plan: LevelPlan, the_seed: int) -> Dictionary:
 		var p := LevelPlan.rim(island, angle, rng.randf_range(0.78, 0.92))
 		if LevelPlan.depth(island, p) < 1.0 or not LevelPlan.is_clear(island, p, 0.5, true):
 			continue
-		# The more trees around it, the better it is hidden; but never right behind one.
+		# The more trees around it, the better it is hidden; but none may stand between it and the camera.
 		var hidden := 0.0
 		for tree in island.trees:
-			var far: float = p.distance_to(tree.pos)
-			hidden += maxf(3.5 - far, 0.0) - maxf(1.4 - far, 0.0) * 6.0
+			var to: Vector3 = tree.pos - p
+			var ahead := to.dot(LevelPlan.toward(GameCamera.YAW))
+			hidden += maxf(3.5 - to.length(), 0.0) - maxf(1.4 - to.length(), 0.0) * 6.0
+			if ahead > 0.0 and ahead < 6.0 and absf(to.dot(LevelPlan.toward(GameCamera.YAW + PI / 2.0))) < 1.6:
+				hidden -= 8.0
 		if hidden > most:
 			most = hidden
 			best = p
