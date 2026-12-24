@@ -1,11 +1,12 @@
 #!/bin/bash
 # One turn for a player who thinks slowly, see game/dev/hand_peek.gd. Prints where the new picture is.
 #   tools/sim/hand /abs/dir "hold w,d 0.8; click 480 300"
+# A game started with --text answers in words, and knows more moves: go north 0.8, fight 1, flee 0.6, goal 1.5, press Start.
 # Moves, one after the other, separated by ";":
 #   hold w,d 0.8     keys held together for seconds (also: mouse, rmouse, space, shift...)
 #   tap space e 1    keys pressed one after the other          type Pip   letters into a text field
 #   click X Y        rclick X Y        point X Y  (only move the pointer)        wait 1.5
 D=$1; N=$(ls "$D" | sed -n 's/^ready_//p' | sort -n | tail -1)
 [ "$2" ] && { printf '%s\n' "$2" > "$D/in.new"; echo "$((N)) | $2" >> "$D/moves.log"; mv "$D/in.new" "$D/in_$N.txt"; N=$((N + 1)); }
-for i in $(seq 600); do [ -f "$D/ready_$N" ] && { echo "$D/view_$N.jpg"; exit; }; sleep 0.1; done
+for i in $(seq 600); do [ -f "$D/ready_$N" ] && { [ -f "$D/view_$N.txt" ] && cat "$D/view_$N.txt" || echo "$D/view_$N.jpg"; exit; }; sleep 0.1; done
 echo "The game did not answer within a minute."; exit 1
