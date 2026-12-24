@@ -21,6 +21,19 @@ static func show(player: Player, kind: String) -> void:
 		"daggers": world.add_child(Blades.new(player, ahead, move, move.windup / fast))
 		"bow": Fx.star(world, player.global_position + Vector3.UP * 1.2 + ahead, 1.6, color)
 
+## For the warm-up: the dial of a wound-up weapon, and what the Archer's moves are made of.
+static func warm(stage: Node3D) -> void:
+	var dial := MultiMeshInstance3D.new()
+	dial.multimesh = MultiMesh.new()
+	dial.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	dial.multimesh.use_colors = true
+	dial.multimesh.mesh = ChargeTell.dash()
+	dial.multimesh.instance_count = 1
+	stage.add_child(dial)
+	for shape: Mesh in [ArcherFx.peg_mesh(0.62), ArcherFx.peg_mesh(1.7), ArcherFx.peg_mesh(2.3), ArcherFx.Plunger.shape()]:
+		LevelKit.place(stage, shape, Vector3.ZERO)
+	ArcherFx.band(stage, ArcherFx.BAND)
+
 ## A ribbon that stays where the dash went, thickest in front, and closes from behind.
 class Trail extends MeshInstance3D:
 	const LONG := 0.38
