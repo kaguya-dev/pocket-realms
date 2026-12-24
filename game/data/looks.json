@@ -35,6 +35,13 @@
       ["acorn", "Acorn", {"world": "forest", "gems": 10}], ["bolt", "Lightning", {"world": "future", "gems": 7}], ["snowflake", "Snowflake", {"world": "frozen", "gems": 9}],
       ["moon", "Moon"],
       ["ghost", "Ghost", {"world": "haunted", "gems": 10}]],
+    "pet": [["none", "None"],
+      ["beetle", "Button beetle"],
+      ["pincushion", "Pincushion", {"world": "forest", "gems": 16}],
+      ["bobbin", "Bobbin bat", {"world": "haunted", "gems": 18}],
+      ["radio", "Radio pup", {"world": "future", "gems": 20}],
+      ["seal", "Slipper seal", {"world": "frozen", "gems": 20}],
+      ["teapot", "Teapot tortoise", {"world": "desert", "gems": 18}]],
     "height": [["short", "Little"], ["regular", "Regular"], ["tall", "Tall"]],
     "shape": [["slim", "Slim"], ["regular", "Regular"], ["chunky", "Chunky"]],
     "head_size": [["small", "Small"], ["regular", "Regular"], ["big", "Big"]]

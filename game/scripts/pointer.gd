@@ -91,7 +91,7 @@ func _kind() -> String:
 		return "fist"
 	var over := get_viewport().gui_get_hovered_control()
 	if over == null:
-		return "palm" if _can_grab() else "arrow"
+		return "hand" if _can_press() else "palm" if _can_grab() else "arrow"
 	var usable: bool = not over.disabled if over is BaseButton else over.focus_mode == Control.FOCUS_ALL and not over is ScrollContainer
 	return "hand" if usable else "arrow"
 
@@ -101,6 +101,10 @@ func _aiming() -> bool:
 func _can_grab() -> bool:
 	var scene := get_tree().current_scene
 	return scene != null and scene.has_method("can_turn_toy") and scene.can_turn_toy() and get_viewport().gui_get_hovered_control() == null
+
+func _can_press() -> bool:
+	var scene := get_tree().current_scene
+	return scene != null and scene.has_method("can_press") and scene.can_press(at())
 
 func _tint() -> Color:
 	var mine: Dictionary = Net.players.get(Net.my_id(), {})

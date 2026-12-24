@@ -92,6 +92,7 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	_build_bubble()
 	visual.once("Jump_Land", 0.7)
 	visual.loop("Idle")
+	_bring_pet.call_deferred(info.loadout)
 
 	var color := GameData.SLOT_COLORS[info.slot]
 	var ring := MeshInstance3D.new()
@@ -119,6 +120,13 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.no_depth_test = true
 	add_child(tag)
+
+func _bring_pet(loadout: Dictionary) -> void:
+	var pet := Pet.of(loadout)
+	if pet and is_inside_tree():
+		pet.follow(self)
+	elif pet:
+		pet.free()
 
 func _build_bubble() -> void:
 	_bubble = MeshInstance3D.new()

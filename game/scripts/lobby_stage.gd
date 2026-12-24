@@ -2,16 +2,28 @@ class_name LobbyStage
 extends Node3D
 ## The toymaker's workbench where the party stands between missions.
 
+signal came(slot: int)         ## somebody new stands on the bench
+
 const GAP := 2.9
 const STAND := 0.62            ## height of a stand
+const PET_SPOT := Vector3(0.74, STAND, 0.52)
 const PARTY_WIDTH := 12.1      ## stands and name plates of four friends
 const WIDE_GAP := 2.4          ## with more than four they stand closer
 const WIDE_WIDTH := 15.4
+const EMPTY := Color("b08a62") ## a place nobody stands on keeps quiet
 
+const CABINET := Vector3(4.12, 2.47, -7.15)
+const CABINET_WIDTH := 4.95    ## it shrinks when there are more worlds than fit
+
+var trophies := TrophyShelf.new()
+var day: LobbyDay
+var life := LobbyLife.new(self)
 var cam := LobbyCamera.new()
 var _toys := {}           ## slot -> {visual, key: what it was built from}
 var _stands: Array[Node3D] = []
 var _ghosts: Array[Node3D] = []
+var _rings: Array[MeshInstance3D] = []     ## the painted ring of every stand
+var _gazing := false      ## in front of the trophies
 var _globe := Node3D.new()
 var _little := WorldGlobe.new(0.115)
 var _swirl: CPUParticles3D
@@ -25,9 +37,9 @@ var _look_back := false
 var _free := 0.67
 var _trying := {}         ## an item from the bag shown on your toy before you equip it
 var _trying_look := {}    ## the same for a part of its look: {part: choice}
-var _time := 0.0
 
 func _ready() -> void:
+	add_child(life)
 	_build_room()
 	_build_bench()
 	_build_globe()
@@ -71,9 +83,12 @@ func show_party(players: Dictionary, my_id: int) -> void:
 		if not slot in seen:
 			Fx.dust(self, _toys[slot].visual.global_position)
 			_toys[slot].visual.queue_free()
+			if _toys[slot].pet:
+				_toys[slot].pet.queue_free()
 			_toys.erase(slot)
 	for slot in Net.MAX_PLAYERS:
 		_ghosts[slot].visible = not slot in seen
+		_rings[slot].material_override = Toy.solid(GameData.SLOT_COLORS[slot] if slot in seen else EMPTY.lerp(GameData.SLOT_COLORS[slot], 0.18))
 
 func _my_loadout() -> Dictionary:
 	var mine := Loadout.clean(Profile.loadout())
@@ -125,8 +140,26 @@ func _show_toy(slot: int, loadout: Dictionary) -> void:
 	visual.life.watch_pointer = true
 	visual.loop("Idle")
 	visual.rotation.y = old.visual.rotation.y if old else cam.facing(spot(slot))
-	_toys[slot] = {"visual": visual, "key": key}
+	_toys[slot] = {"visual": visual, "key": key, "pet": _show_pet(slot, visual, loadout, old)}
 	hop(slot, old.is_empty())
+	if old.is_empty():
+		came.emit(slot)
+
+## Its pet sits at its feet and only comes in anew when it is another one.
+func _show_pet(slot: int, visual: CharacterVisual, loadout: Dictionary, old: Dictionary) -> Pet:
+	var before: Pet = old.get("pet")
+	if before and before.look.kind == loadout.look.get("pet", "none"):
+		before._toy = visual
+		return before
+	if before:
+		before.queue_free()
+	var pet := Pet.of(loadout)
+	if pet:
+		pet.sit(visual, PET_SPOT, _stands[slot])
+	return pet
+
+## The pet of the toy on a stand, or null.
+func pet(slot: int) -> Pet: return _toys[slot].pet if _toys.has(slot) else null
 
 func hop(slot: int, cheer := false) -> void:
 	if not _toys.has(slot):
@@ -155,6 +188,8 @@ func view(close: bool, free: float) -> void:
 	_look_back = false
 	_free = free
 	_close = close
+	if _gazing:
+		return
 	if close:
 		frame("whole")
 	else:
@@ -162,6 +197,8 @@ func view(close: bool, free: float) -> void:
 
 ## Shows one part of your toy; see LobbyCamera.FRAMES.
 func frame(part: String) -> void:
+	if _gazing:
+		return
 	cam.view(LobbyCamera.on_toy(spot(_me) + Vector3.UP * STAND, part, _free))
 
 ## Your toy alone in the middle, between two heights of the screen (0 is the top, 1 the bottom).
@@ -171,7 +208,6 @@ func view_between(top: float, bottom: float) -> void:
 	cam.view({"focus": feet + Vector3.UP * (1.2 + ((top + bottom) / 2.0 - 0.5) * tall), "height": tall, "lift": 0.15 * tall, "free": 1.0})
 
 func _process(delta: float) -> void:
-	_time += delta
 	_little.rotation.y += delta * 0.12
 	for slot: int in _toys:
 		var visual: CharacterVisual = _toys[slot].visual
@@ -179,13 +215,36 @@ func _process(delta: float) -> void:
 		if slot == _me:
 			goal += _turn + (PI * 0.86 if _look_back else 0.0)
 		visual.rotation.y = lerp_angle(visual.rotation.y, goal, 1.0 - exp(-9.0 * delta))
-	for i in _ghosts.size():
-		_ghosts[i].rotation.y = _time * 0.9 + i
-		_ghosts[i].position.y = 1.55 + sin(_time * 1.6 + i) * 0.1
 
 ## Where a name plate belongs on screen, just under a stand.
 func plate_point(slot: int) -> Vector2:
 	return cam.unproject_position(_stands[slot].global_position + Vector3(0, 0.0, 1.2))
+
+# --- The trophies --------------------------------------------------------------------
+
+## Goes up to the cabinet, or back. open: the share of the height, from the top, that nothing covers.
+func look_at_trophies(on: bool, open := 1.0) -> void:
+	_gazing = on
+	if not on:
+		view(_close, _free)
+		return
+	var whole := TrophyShelf.size() * trophies.scale.x
+	var tall := maxf((whole.y + 0.35) / open, (whole.x + 1.0) / cam.aspect())
+	cam.view({"focus": CABINET + Vector3.UP * (whole.y / 2.0 + (open / 2.0 - 0.5) * tall), "height": tall, "lift": 0.08 * tall, "free": 1.0})
+
+func _box_on_screen(low: Vector3, high: Vector3) -> Rect2:
+	return Rect2(cam.unproject_position(low), Vector2.ZERO).expand(cam.unproject_position(high))
+
+## Where one place of the cabinet is on the screen.
+func trophy_rect(index: int) -> Rect2:
+	var spot: Vector3 = trophies.places[index].spot
+	var half := TrophyShelf.CELL * 0.48
+	return _box_on_screen(trophies.to_global(spot + Vector3(-half.x, -0.08, 0.3)), trophies.to_global(spot + Vector3(half.x, half.y * 2.0 - 0.1, 0.3)))
+
+## Where the whole cabinet is.
+func cabinet_rect() -> Rect2:
+	var all := TrophyShelf.size()
+	return _box_on_screen(trophies.to_global(Vector3(-all.x / 2.0, 0, 0.3)), trophies.to_global(Vector3(all.x / 2.0, all.y, 0.3)))
 
 # --- The room ------------------------------------------------------------------------
 
@@ -199,6 +258,9 @@ func _build_room() -> void:
 	lamp.light_color = Color("fff0d8")
 	lamp.light_energy = 0.3
 	add_child(lamp)
+	day = LobbyDay.new(light, lamp)
+	add_child(day)
+	life.add(day.switch(), 0.0, 0.8, func(_n): day.lamps_on = not day.lamps_on)
 	# Green-blue boards with a window to the evening sky.
 	var wall := Color("3f8583")
 	for i in 26:
@@ -215,24 +277,27 @@ func _build_room() -> void:
 		_box(bar[0], bar[1], frame)
 	_box(Vector3(8.6, 0.3, 1.3), Vector3(-7.25, 1.2, -7.4), frame)
 	# Shelf with toys that wait for their turn.
-	_box(Vector3(15, 0.4, 2.0), Vector3(6.0, 4.6, -7.0), Color("b9713f"))
-	for x: float in [0.2, 6.0, 11.8]:
-		_box(Vector3(0.35, 1.1, 1.5), Vector3(x, 4.0, -7.1), Color("8f5230"))
-	_blocks(Vector3(1.0, 4.8, -6.8), "TOY")
-	for i in 4:
-		_paint_pot(Vector3(5.6 + i * 1.25, 4.8, -6.9), [Color("ff6b52"), Color("ffc53d"), Color("22b5ad"), Color("ce93d8")][i])
+	_box(Vector3(14, 0.4, 2.0), Vector3(8.3, 2.25, -7.0), Color("b9713f"))
+	for x: float in [2.2, 6.5, 13.0]:
+		_box(Vector3(0.35, 1.1, 1.5), Vector3(x, 1.65, -7.1), Color("8f5230"))
+	trophies.position = CABINET
+	trophies.scale = Vector3.ONE * minf(1.0, CABINET_WIDTH / TrophyShelf.size().x)
+	add_child(trophies)
+	_blocks(Vector3(8.2, 2.45, -6.8), "TOY")
+	for i in 3:
+		_paint_pot(Vector3(12.3 + i * 1.25, 2.45, -6.9), [Color("ff6b52"), Color("ffc53d"), Color("22b5ad")][i])
 	# Tools on their pegs.
-	var x := 1.4
-	for tool in [["shield_round", 1.5, 0.0], ["sword_2handed", 1.25, PI], ["axe_2handed", 1.25, 0.0], ["staff", 1.2, 0.0], ["shield_spikes", 1.5, 0.0]]:
+	var x := 8.8
+	for tool in [["shield_round", 1.5, 0.0], ["sword_2handed", 1.25, PI], ["axe_2handed", 1.25, 0.0], ["shield_spikes", 1.5, 0.0]]:
 		var node: Node3D = load("res://assets/items/%s.gltf" % tool[0]).instantiate()
-		node.position = Vector3(x, 2.0, -7.45)
+		node.position = Vector3(x, 6.6, -7.45)
 		node.scale = Vector3.ONE * tool[1]
 		node.rotation.z = tool[2]
 		if tool[0].begins_with("shield"):
 			node.rotation.y = 0.0
 		add_child(node)
 		Toy.paint(node, 0.02)
-		x += 2.4
+		x += 1.9
 
 func _build_bench() -> void:
 	var tones := [Color("c98243"), Color("bb7438"), Color("d08b4c"), Color("c07a3d")]
@@ -254,9 +319,9 @@ func _build_bench() -> void:
 		_box(Vector3(13.1, 0.02, 0.03), Vector3(0, 0.08, -1.3 + i), Color("73c6a5"))
 	_spool(Vector3(-8.0, 0, -3.2), Color("ff7eb0"), 1.0)
 	_spool(Vector3(-9.6, 0, -1.6), Color("ffc53d"), 0.75)
-	_spool(Vector3(8.7, 0, -1.9), Color("6fc3ff"), 0.95)
+	_spool(Vector3(9.9, 0, -2.2), Color("6fc3ff"), 0.95)
 	_blocks(Vector3(-5.2, 0, -4.2), "PR")
-	_pencil_tin(Vector3(6.4, 0, -4.0))
+	_pencil_tin(Vector3(8.0, 0, -4.4))
 	_paint_pot(Vector3(9.6, 0, 0.2), Color("ff6b52"))
 	_paint_pot(Vector3(-8.4, 0, 0.6), Color("22b5ad"))
 	for b in [[Vector3(-7.2, 0.1, 2.6), "ffc53d"], [Vector3(7.4, 0.1, 2.3), "ff7eb0"], [Vector3(-2.7, 0.1, 3.4), "6fc3ff"], [Vector3(3.6, 0.1, 3.6), "ff6b52"]]:
@@ -287,6 +352,7 @@ func _build_globe() -> void:
 	_swirl.radial_accel_min = -2.0        # keeps it inside the glass
 	_swirl.radial_accel_max = -1.2
 	_snow(22, 7.0).preprocess = 7.0
+	life.add(_globe, 0.0, 1.9, func(_n): _swirl.restart())
 
 func _snow(amount: int, seconds: float) -> CPUParticles3D:
 	var snow := CPUParticles3D.new()
@@ -327,19 +393,21 @@ func _build_stand(slot: int) -> void:
 	stand.visible = has_stand(slot)
 	var color: Color = GameData.SLOT_COLORS[slot]
 	_cylinder(1.12, 1.2, 0.2, Vector3(0, 0.16, 0), Color("b9713f"), stand)
-	_cylinder(0.98, 0.98, 0.3, Vector3(0, 0.36, 0), color, stand)
+	_rings.append(_cylinder(0.98, 0.98, 0.3, Vector3(0, 0.36, 0), color, stand))
 	_cylinder(1.12, 1.12, 0.14, Vector3(0, 0.55, 0), Color("e8b06c"), stand)
 	stand.add_child(_ghost())
 
 func _ghost() -> Node3D:
-	var key := spare_key()
+	var key := spare_key(EMPTY.lightened(0.12))      # carved from wood, so it waits without shouting
+	key.scale = Vector3.ONE * 0.62
+	key.position.y = 1.05
+	key.rotation.y = 0.35
 	_ghosts.append(key)
 	return key
 
 ## A spare wind-up key marks every place that has no toy yet.
-static func spare_key() -> Node3D:
+static func spare_key(brass := Color("ffc53d")) -> Node3D:
 	var key := Node3D.new()
-	var brass := Color("ffc53d")
 	for rod in [[0.11, 1.0, -0.1], [0.2, 0.14, 0.3]]:
 		var mesh := CylinderMesh.new()
 		mesh.top_radius = rod[0]
@@ -374,6 +442,12 @@ static func put(mesh: Mesh, pos: Vector3, color: Color, parent: Node3D) -> MeshI
 	parent.add_child(node)
 	return node
 
+func _group(pos: Vector3) -> Node3D:
+	var root := Node3D.new()
+	root.position = pos
+	add_child(root)
+	return root
+
 func _spool(pos: Vector3, color: Color, size: float) -> void:
 	var root := Node3D.new()
 	root.position = pos
@@ -384,12 +458,15 @@ func _spool(pos: Vector3, color: Color, size: float) -> void:
 	for i in 6:
 		_cylinder(0.8, 0.8, 0.27, Vector3(0, 0.46 + i * 0.3, 0), color, root)
 		_cylinder(0.74, 0.74, 0.06, Vector3(0, 0.6 + i * 0.3, 0), color.darkened(0.25), root)
+	life.add(root, 1.2 * size, size, life.spin)
 
 func _paint_pot(pos: Vector3, color: Color) -> void:
-	_cylinder(0.5, 0.45, 0.85, pos + Vector3(0, 0.42, 0), Color("e9e2d6"))
-	_cylinder(0.52, 0.52, 0.4, pos + Vector3(0, 0.4, 0), color)
-	_cylinder(0.56, 0.56, 0.12, pos + Vector3(0, 0.88, 0), Color("c9c1b4"))
-	_cylinder(0.46, 0.46, 0.04, pos + Vector3(0, 0.95, 0), color)
+	var pot := _group(pos)
+	_cylinder(0.5, 0.45, 0.85, Vector3(0, 0.42, 0), Color("e9e2d6"), pot)
+	_cylinder(0.52, 0.52, 0.4, Vector3(0, 0.4, 0), color, pot)
+	_cylinder(0.56, 0.56, 0.12, Vector3(0, 0.88, 0), Color("c9c1b4"), pot)
+	_cylinder(0.46, 0.46, 0.04, Vector3(0, 0.95, 0), color, pot)
+	life.add(pot, 0.45, 0.5, life.bounce)
 
 func _blocks(pos: Vector3, letters: String) -> void:
 	var colors := [Color("ff8a65"), Color("ffd45e"), Color("6fc3ff"), Color("aed581")]
@@ -405,23 +482,28 @@ func _blocks(pos: Vector3, letters: String) -> void:
 		face.pixel_size = 0.005
 		face.position.z = 0.56
 		cube.add_child(face)
+		life.add(cube, 0.0, 0.62, life.flip)
 
 func _pencil_tin(pos: Vector3) -> void:
-	_cylinder(0.85, 0.85, 1.9, pos + Vector3(0, 0.95, 0), Color("6fc3ff"))
-	_cylinder(0.9, 0.9, 0.15, pos + Vector3(0, 1.85, 0), Color("e9e2d6"))
-	_cylinder(0.9, 0.9, 0.15, pos + Vector3(0, 0.15, 0), Color("e9e2d6"))
+	var tin := _group(pos)
+	_cylinder(0.85, 0.85, 1.9, Vector3(0, 0.95, 0), Color("6fc3ff"), tin)
+	_cylinder(0.9, 0.9, 0.15, Vector3(0, 1.85, 0), Color("e9e2d6"), tin)
+	_cylinder(0.9, 0.9, 0.15, Vector3(0, 0.15, 0), Color("e9e2d6"), tin)
+	life.add(tin, 1.6, 1.0, life.rattle)
 	for i in 5:
 		var pencil := Node3D.new()
 		var a := TAU * i / 5.0
-		pencil.position = pos + Vector3(sin(a) * 0.4, 1.4, cos(a) * 0.4)
+		pencil.position = Vector3(sin(a) * 0.4, 1.4, cos(a) * 0.4)
 		pencil.rotation = Vector3(cos(a) * 0.2, 0, -sin(a) * 0.2)
-		add_child(pencil)
+		tin.add_child(pencil)
 		var color: Color = [Color("ffc53d"), Color("ff6b52"), Color("7fd65a"), Color("ff7eb0"), Color("ce93d8")][i]
 		_cylinder(0.17, 0.17, 2.0, Vector3(0, 0.6, 0), color, pencil)
 		_cylinder(0.06, 0.17, 0.35, Vector3(0, 1.77, 0), Color("ffe2b0"), pencil)
 		_cylinder(0.0, 0.06, 0.14, Vector3(0, 2.0, 0), color, pencil)
 
 func _button(pos: Vector3, color: Color) -> void:
-	_cylinder(0.42, 0.42, 0.14, pos, color)
+	var button := _group(pos)
+	_cylinder(0.42, 0.42, 0.14, Vector3.ZERO, color, button)
+	life.add(button, 0.0, 0.45, life.flip)
 	for a in 4:
-		_cylinder(0.07, 0.07, 0.03, pos + Vector3(sin(a * PI / 2 + 0.6), 0, cos(a * PI / 2 + 0.6)) * 0.15 + Vector3.UP * 0.075, color.darkened(0.55))
+		_cylinder(0.07, 0.07, 0.03, Vector3(sin(a * PI / 2 + 0.6), 0, cos(a * PI / 2 + 0.6)) * 0.15 + Vector3.UP * 0.075, color.darkened(0.55), button)
