@@ -9,7 +9,7 @@ ahead, and every two minutes of waiting count as one step, so everybody gets a t
 import fcntl, json, os, signal, subprocess, sys, time
 
 PLACES = 3
-WHO = {"lead": 1, "missions": 2, "looks": 3, "build": 3, "shop": 3, "frozen": 4, "desert": 4}
+WHO = {"lead": 1, "missions": 2, "looks": 3, "build": 3, "shop": 3, "bosses": 3, "frozen": 4, "desert": 4}
 HOME = "/tmp/pocketrealms-queue-%d" % os.getuid()
 root = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 name = os.path.basename(root) if "/.work/" in root else "lead"

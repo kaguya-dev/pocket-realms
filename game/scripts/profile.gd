@@ -52,7 +52,7 @@ func fresh(cls := "guard", called := "Player", look := {}) -> Dictionary:
 		builds.append({"name": "Build %d" % (i + 1), "equip": {"weapon": weapons[kind.weapons[i]].uid, "hat": "", "armor": vest.uid, "charm": ""},
 			"abilities": ["whirl", "leap"], "talents": {}, "ult": cls})
 	return {"name": called, "class": cls, "gold": 30, "xp": 0, "level": 1, "wins": 0, "best": 0, "look": Loadout.look(look),
-		"bag": bag, "builds": builds, "build": 0, "branches": [], "specs": {}, "gadgets": {}, "pockets": 0, "consumables": {"oil_can": 2, "firecracker": 1}, "offers": {}}
+		"bag": bag, "builds": builds, "build": 0, "branches": [], "specs": {}, "gadgets": {}, "pockets": 0, "feats": {}, "gold_toy": true, "consumables": {"oil_can": 2, "firecracker": 1}, "offers": {}}
 
 ## All five slots; an empty one is null.
 func characters() -> Array: return account.characters
@@ -236,6 +236,8 @@ func _complete(hero: Dictionary) -> Dictionary:
 		out[key] = int(out[key])
 	out.level = clampi(out.level, 1, 30)
 	out.build = clampi(out.build, 0, out.builds.size() - 1)
+	out.feats = Mastery.clean(hero.get("feats"))
+	out.gold_toy = out.gold_toy if out.gold_toy is bool else true
 	out.pockets = clampi(out.pockets, 0, POCKET_PRICES.size())
 	for i in out.builds.size():
 		out.builds[i] = _whole_build(out.builds[i], builds[i % BUILDS])
@@ -460,7 +462,7 @@ func loadout() -> Dictionary:
 	for slot in SLOTS:
 		equip[slot] = equipped(slot)
 	return {"class": data["class"], "look": data.look, "equip": equip, "abilities": build().abilities, "talents": build().talents, "level": data.level,
-		"specs": data.specs, "ult": build().ult, "gadgets": data.gadgets}
+		"specs": data.specs, "ult": build().ult, "gadgets": data.gadgets, "golden": data.gold_toy and Mastery.is_golden(data)}
 
 # --- Gold, items, experience ---------------------------------------------------------
 
@@ -700,6 +702,16 @@ func won(world_id: String, difficulty: int) -> void:
 	for step in range(before, difficulty + 1):
 		add_gems(3 + step)
 	account.beaten[world_id] = maxi(before, difficulty + 1)
+
+## What you did in a mission counts for your class's feats. Tells about the finished ones.
+signal feat_done(text: String, golden: bool)
+
+func note_feats(counts: Dictionary, victory: bool, world_id: String, difficulty: int) -> void:
+	if not GameData.classes().has(data["class"]):
+		return
+	for feat in Mastery.note(data, counts, victory, world_id, difficulty):
+		feat_done.emit(feat.text, Mastery.is_golden(data))
+	save(true)
 
 func found_secret(world_id: String) -> void:
 	if not world_id in account.secrets:
