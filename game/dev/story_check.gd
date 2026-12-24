@@ -44,6 +44,7 @@ func forget(pages := []) -> void: Profile.account.scenes = pages.duplicate()
 
 func _script() -> void:
 	var pt: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/pt/story.json"))
+	pt.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/pt/libextra.json")))
 	var good := true
 	var shop := StoryShop.new("opening")
 	for page in Story.pages():

@@ -365,3 +365,62 @@ func _draw_r_duck() -> void:
 func _draw_r_leek() -> void: _draw_market_leek()
 
 func _draw_r_towel() -> void: _draw_trusty_towel()
+
+# --- The library ---
+
+func _draw_l_leaving() -> void:
+	_solid(_box(-0.26, -0.72, 1.16, 0.86, 0.08), CREAM)
+	_flat(_box(-0.14, -0.6, 0.92, 0.62, 0.05), INK)
+	for row in 3:
+		_flat(_box(-0.04, -0.5 + row * 0.15, [0.6, 0.42, 0.24][row], 0.06, 0.01), Color("7fe0b0"))
+	_flat(_box(0.26, -0.22, 0.09, 0.11, 0.01), CREAM)
+	_solid(_box(-0.9, 0.5, 1.8, 0.16, 0.04), WOOD, 0.07, 0.0)
+	_solid(_box(0.2, 0.14, 0.26, 0.36, 0.02), CREAM, 0.07, 0.0)
+	_solid(_soft([Vector2(-0.7, -0.02), Vector2(-0.26, -0.02), Vector2(-0.26, 0.5), Vector2(-0.44, 0.94), Vector2(-0.66, 0.5)]), Color("e6e8ee"), 0.07, 0.05)
+	_solid(_oval(-0.48, -0.16, 0.32, 0.3), SKIN, 0.08, 0.05)
+	_flat(_soft([Vector2(-0.82, -0.14), Vector2(-0.68, -0.48), Vector2(-0.3, -0.48), Vector2(-0.15, -0.2), Vector2(-0.5, -0.3)]), Color("cfd3dd"))
+	_eyes(-0.42, -0.14, 0.12, 0.04)
+	_flat(_oval(-0.42, 0.04, 0.07, 0.03), INK)
+
+func _draw_l_shelf() -> void:
+	for y: float in [-0.68, 0.42]:
+		_solid(_box(-0.92, y, 1.84, 0.14, 0.03), WOOD, 0.07, 0.0)
+	for i in 5:
+		_solid(_box(-0.82 + i * 0.22, -0.48, 0.18, 0.88, 0.03), TEAL if i % 2 == 0 else Color("35568c"), 0.05, 0.0)
+		_flat(_box(-0.82 + i * 0.22, -0.32, 0.18, 0.08, 0.0), BRASS)
+	_stroke([Vector2(0.86, -0.5), Vector2(0.5, -0.2)], 0.025, Color("dfe6f0"), 0.0)
+	_stroke([Vector2(0.86, -0.5), Vector2(0.7, -0.08)], 0.025, Color("dfe6f0"), 0.0)
+	_solid(_turned(_box(-0.32, -0.36, 0.64, 0.72, 0.02), 0.16, Vector2(0.52, 0.5)), CREAM, 0.08, 0.0)
+	for box: Array in [[-0.24, -0.28, 0.21, 0.24], [0.03, -0.28, 0.21, 0.24], [-0.24, 0.04, 0.48, 0.24]]:
+		_flat(_turned(_box(box[0], box[1], box[2], box[3], 0.01), 0.16, Vector2(0.52, 0.5)), INK)
+		_flat(_turned(_box(box[0] + 0.03, box[1] + 0.03, box[2] - 0.06, box[3] - 0.06, 0.01), 0.16, Vector2(0.52, 0.5)), Color.WHITE)
+
+func _draw_l_shortcut() -> void:
+	_solid(_box(-0.88, -0.86, 1.76, 1.72, 0.05), WOOD)
+	for row in 2:
+		for i in 6:
+			_flat(_box(-0.76 + i * 0.26, -0.74 + row * 0.8, 0.22, 0.68, 0.02), [TEAL, Color("35568c"), BRASS, Color("2f7a62")][(i + row) % 4])
+	for side: float in [-1.0, 1.0]:
+		_stroke([Vector2(side * 0.15, 0.04), Vector2(side * 0.34, 0.36 - side * 0.12)], 0.22, Color("5b6fae"), 0.08)
+		_solid(_turned(_box(-0.13, -0.22, 0.26, 0.4, 0.1), side * -0.5, Vector2(side * 0.46, 0.52 - side * 0.14)), CORAL, 0.07, 0.05)
+	_solid(_oval(0, -0.04, 0.34, 0.26), Color("5b6fae"), 0.08, 0.05)
+	for y: float in [-0.52, -0.3]:
+		_stroke([Vector2(-0.5, y), Vector2(-0.2, y + 0.06)], 0.06, CREAM, 0.0)
+		_stroke([Vector2(0.5, y), Vector2(0.2, y + 0.06)], 0.06, CREAM, 0.0)
+
+func _draw_l_quiet() -> void:
+	for side: float in [-1.0, 1.0]:
+		_solid(PackedVector2Array([Vector2(0, 0.62), Vector2(side * 0.94, 0.46), Vector2(side * 0.94, 0.8), Vector2(0, 0.94)]), CREAM, 0.08, 0.0)
+		_stroke([Vector2(side * 0.24, 0.72), Vector2(side * 0.76, 0.63)], 0.05, SKY, 0.0)
+		_stroke([Vector2(side * 0.12, 0.16), Vector2(side * 0.5, -0.12)], 0.1, CREAM, 0.06)
+	for i in 3:
+		_solid(PackedVector2Array([Vector2(-0.42 + i * 0.08, 0.7 - i * 0.18), Vector2(0.42 - i * 0.08, 0.7 - i * 0.18), Vector2(0.36 - i * 0.08, 0.5 - i * 0.18), Vector2(-0.36 + i * 0.08, 0.5 - i * 0.18)]), CORAL if i % 2 == 0 else CREAM, 0.05, 0.0)
+	_solid(_soft([Vector2(-0.38, 0.06), Vector2(-0.4, -0.4), Vector2(-0.16, -0.7), Vector2(0.16, -0.7), Vector2(0.4, -0.4), Vector2(0.38, 0.06)]), PLUM, 0.08, 0.05)
+	_solid(PackedVector2Array([Vector2(0.08, -0.66), Vector2(0.2, -0.6), Vector2(0.5, -0.8), Vector2(0.24, -0.96)]), BRASS, 0.06, 0.0)
+	_flat(_oval(0, -0.16, 0.27, 0.25), SKIN)
+	_flat(_box(-0.26, -0.44, 0.52, 0.16, 0.05), PLUM.lightened(0.08))
+	_eyes(0, -0.16, 0.11, 0.04)
+	_flat(_oval(0, -0.02, 0.05, 0.035), Color("b03a52"))
+	for side: float in [-1.0, 1.0]:
+		_solid(_oval(side * 0.76 - 0.06, -0.3, 0.1, 0.08), TEAL, 0.05, 0.0)
+		_stroke([Vector2(side * 0.76 + 0.03, -0.3), Vector2(side * 0.76 + 0.03, -0.62)], 0.05, TEAL, 0.03)

@@ -1,13 +1,13 @@
 extends Node
 ## Development only: the pets of the table and the library from all sides, resting and on their way.
-##   tools/peek res://dev/libextra_peek.tscn -- --autopilot=none --port=54000 --dir=/abs/dir [--pets=checker,bookworm]
+##   tools/peek res://dev/libextra_peek.tscn -- --autopilot=none --port=54000 --dir=/abs/dir [--pets=checker,bookend]
 
 const CELL := 420
 const MOMENTS := [[0.0, 0.0, 25.0], [0.0, 0.0, 90.0], [0.0, 0.0, 200.0], [4.0, 0.30, 50.0], [4.0, 0.62, 50.0], [0.0, 0.0, -20.0, true]]      ## pace, seconds, yaw, asleep
 
 func _ready() -> void:
 	var dir := "/tmp"
-	var pets := "checker,bookworm"
+	var pets := "checker,bookend"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--dir="): dir = arg.get_slice("=", 1)
 		if arg.begins_with("--pets="): pets = arg.get_slice("=", 1)

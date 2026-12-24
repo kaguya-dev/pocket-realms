@@ -4,7 +4,7 @@ extends Node
 ## Parts: forest haunted future frozen desert table (before and after each is found) emotes wheel note items stickers lobby title
 ## On a phone: SIZE=2400x1080 ... --large --touch. In Portuguese: --portuguese
 
-const PARTS := ["forest", "haunted", "future", "frozen", "desert", "table", "emotes", "wheel", "note", "items", "stickers", "lobby", "title"]
+const PARTS := ["forest", "haunted", "future", "frozen", "desert", "table", "library", "emotes", "wheel", "note", "items", "stickers", "lobby", "title"]
 
 var _dir := "/tmp"
 var _only := ""

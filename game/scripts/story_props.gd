@@ -80,9 +80,24 @@ static func odd_piece(parent: Node3D, pos := Vector3.ZERO) -> MeshInstance3D:
 		kit.box(Vector3.ONE * 0.36, Color("5b4a86"), Vector3.ZERO, Vector3(0.6, 0.78, 0))
 		kit.ball(0.09, CREAM, Vector3(0, 0.52, 0)), pos, 0.03, 0.12)
 
+## A page about a clock. Its left edge is torn, and somebody was in a hurry.
+static func torn_page(parent: Node3D, pos := Vector3.ZERO) -> MeshInstance3D:
+	return put(parent, "torn_page", func(kit: HauntedKit):
+		var up := Vector3(PI / 2, 0, 0)
+		kit.box(Vector3(0.82, 1.2, 0.05), CREAM, Vector3(0.05, 0, 0))
+		for i in 6:
+			kit.box(Vector3(0.17, 0.17, 0.05), CREAM, Vector3(-0.36 - 0.03 * (i % 2), -0.5 + i * 0.2, 0), Vector3(0, 0, PI / 4.0 + 0.2 * (i % 3)))
+		kit.ring(0.25, 0.035, DEEP, Vector3(0.06, 0.24, 0.03), up)
+		kit.box(Vector3(0.035, 0.2, 0.03), INK, Vector3(0.06, 0.32, 0.03))
+		kit.box(Vector3(0.14, 0.035, 0.03), INK, Vector3(0.12, 0.24, 0.03))
+		for i in 3:
+			kit.box(Vector3(0.6 - 0.16 * (i / 2), 0.045, 0.02), Color("b9a07c"), Vector3(0.06 - 0.08 * (i / 2), -0.16 - i * 0.13, 0.03)), pos, 0.03, 0.12)
+
 ## The piece a world guards, whichever it is.
 static func piece_of(parent: Node3D, world_id: String, pos := Vector3.ZERO) -> MeshInstance3D:
 	var at := Story.key_worlds().find(world_id)
+	if world_id == "library":
+		return torn_page(parent, pos)
 	return piece(parent, PIECES[at], pos) if at >= 0 and at < PIECES.size() else odd_piece(parent, pos)
 
 ## Every piece in its place. Returns them by name.
@@ -280,6 +295,12 @@ static func _sketch(kit: HauntedKit, world_id: String) -> void:
 				kit.tube(0.2, 0.0, 0.2, RED, Vector3(tower, y + 0.55, 0))
 			kit.box(Vector3(0.5, 0.3, 0.2), Color("e8a04e"), Vector3(0, y + 0.15, 0))
 			kit.tube(0.09, 0.09, 0.42, Color("4fa06a"), Vector3(0.48, y + 0.2, 0.22))
+		"library":
+			for shelf in [[-0.32, 0.16, "35568c"], [-0.12, 0.34, "2f7a62"], [0.07, 0.24, "c9973f"], [0.25, 0.42, "2f8088"]]:      # four books and a lamp
+				kit.box(Vector3(0.17, 0.42 + shelf[1], 0.36), Color(shelf[2]), Vector3(shelf[0], y + 0.21 + shelf[1] / 2.0, -0.05))
+				kit.box(Vector3(0.18, 0.05, 0.37), BRASS, Vector3(shelf[0], y + 0.32 + shelf[1], -0.05))
+			kit.tube(0.03, 0.03, 0.4, BRASS, Vector3(0.36, y + 0.18, 0.34))
+			kit.tube(0.15, 0.06, 0.14, Color("ffdc8c"), Vector3(0.36, y + 0.42, 0.34))
 		_:
 			kit.box(Vector3.ONE * 0.42, CREAM, Vector3(-0.2, y + 0.22, 0), Vector3(0, 0.5, 0))
 			kit.ball(0.05, RED, Vector3(-0.1, y + 0.24, 0.22))

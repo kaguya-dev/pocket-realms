@@ -53,7 +53,7 @@
       ["seal", "Slipper seal", {"world": "frozen", "gems": 20}],
       ["teapot", "Teapot tortoise", {"world": "desert", "gems": 18}],
       ["checker", "Checkers frog", {"world": "table", "gems": 22}],
-      ["bookworm", "Bookworm", {"world": "library", "gems": 24}]],
+      ["bookend", "Bookend elephant", {"world": "library", "gems": 24}]],
     "height": [["short", "Little"], ["regular", "Regular"], ["tall", "Tall"]],
     "shape": [["slim", "Slim"], ["regular", "Regular"], ["chunky", "Chunky"]],
     "head_size": [["small", "Small"], ["regular", "Regular"], ["big", "Big"]]

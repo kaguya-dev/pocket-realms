@@ -65,7 +65,17 @@
 				["Snatchet", "I left ages ago. You just didn't notice.", "flee"]]},
 			"after": {"title": "The Odd One", "lines": [
 				["Tic", "This one isn't on my list. Put it away. Show nobody.", "*can"],
-				["Snatchet", "She has a list? Interesting.", "peek"]]}}],
+				["Snatchet", "She has a list? Interesting.", "peek"]]}},
+		{"world": "library", "key": false, "piece": "The Torn Page",
+			"before": {"title": "Shhh", "lines": [
+				["Tic", "Whisper in there. And if they ask about a late book: you don't know me.", "*can"],
+				["Snatchet", "I came to read. What? I read. I look at the pictures.", "sneak"],
+				["boss", "Shhh!", "*rumble"],
+				["Snatchet", "Sorry! SORRY!", "flee"]]},
+			"after": {"title": "The Torn Page", "lines": [
+				["Tic", "A page about our clock. Somebody tore it out of its book.", "*can"],
+				["Snatchet", "Somebody with feathers. Not me, for once.", "peek"],
+				["Tic", "Bad line. Crackle. Bring it here. Don't read it.", "crackle"]]}}],
 	"count": ["", "One. I'm not counting.",
 		"Two. They hum when they are close to each other. Ignore it.",
 		"Three. That's more than half. I'm not nervous. Owls shake.",
@@ -108,6 +118,7 @@
 			"1": ["A piece of brass, you say? Could be anything. Put it down gently.", "That bird with the scissors is not a customer. He never pays."],
 			"3": ["You bring me pieces, I give you looks. That's a fair trade.", "I dream badly lately. It's the cushion."],
 			"duel": ["I have sewn many masks. I don't remember each one.", "Who told you that? A bird? Birds say all sorts of things. Not owls."],
+			"library": ["I like libraries. Like a shop, but people bring things back. Most people.", "A late book? Me? It's under the short leg of my table. It's busy."],
 			"act": ["Don't stand near the clock. It isn't ticking. That's the problem.", "We are not talking about the counting. We are selling candy."]},
 		"asleep": {"1": ["...I put it where nobody would sit... then somebody sat..."],
 			"3": ["...little bird, hold still... only one more stitch..."],

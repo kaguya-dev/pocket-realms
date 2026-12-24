@@ -6,6 +6,7 @@
 		"frozen": {"short": "Frozen", "gems": 3},
 		"desert": {"short": "Desert", "gems": 3},
 		"table": {"short": "Tabletop", "gems": 3},
+		"library": {"short": "Library", "gems": 3},
 		"rest": {"short": "More", "name": "Found all over the place", "gems": 6}
 	},
 	"stickers": {
@@ -27,6 +28,10 @@
 		"t_rules": {"page": "table", "name": "The Short Rules", "text": "Only nine hundred pages. The long ones need a cart.", "hint": "The rules lie near the start. All of them."},
 		"t_pawn": {"page": "table", "name": "The Pawn Who Made It", "text": "One square at a time, all the way across. Look at that hat!", "hint": "A small pawn stands at the end of its road. Clap for it."},
 		"t_piece": {"page": "table", "name": "The Last Piece", "text": "Missing for years. It was under the rug all along.", "hint": "Behind a landmark there is a bump under a rug. Roll over it."},
+		"l_leaving": {"page": "library", "name": "Still in There", "text": "He wanted to change one word. Now he reads the guide to getting out.", "hint": "Somebody near the start sits at a machine and can't leave."},
+		"l_shelf": {"page": "library", "name": "On a Short Break", "text": "One new page! See you in a few years.", "hint": "The longest story on the shelves has a gap at the end. Go and have a close look."},
+		"l_shortcut": {"page": "library", "name": "Three Seconds Faster", "text": "Walls are only a suggestion, if you wiggle right.", "hint": "Behind a landmark somebody is stuck halfway through a bookcase. Help him along: roll into him, again and again."},
+		"l_quiet": {"page": "library", "name": "The Quietest Concert", "text": "All the right moves, not a single sound. Lovely.", "hint": "A singer lies folded in a big open book. Cheer, and she gets up."},
 		"r_die": {"page": "rest", "name": "Twenty Opinions", "text": "Twenty sides, and it always lands on the wrong one.", "hint": "Now and then a big die lies about. Bump into it."},
 		"r_walk": {"page": "rest", "name": "Didn't Even Look", "text": "Something went bang back there. Probably nothing.", "hint": "Throw a Firecracker, turn around and walk away. Don't look back."},
 		"r_power": {"page": "rest", "name": "Fully Wound", "text": "First the hair goes up. Then the pebbles.", "hint": "Gather all your strength with an emote, to the very end."},
@@ -62,7 +67,12 @@
 		"table": [
 			{"id": "t_rules", "kind": "rules", "where": "path", "on": [0, 1], "needs": "near", "reach": 3.4, "size": 1.0},
 			{"id": "t_pawn", "kind": "pawn", "where": "open", "on": [2, 3, 1, 4], "needs": "emote", "emote": "clap", "reach": 4.0, "size": 0.7},
-			{"id": "t_piece", "kind": "piece", "where": "behind", "on": [4, 3, 2, 1], "needs": "roll", "many": 3, "reach": 1.7, "size": 0.0, "room": 0.8}]
+			{"id": "t_piece", "kind": "piece", "where": "behind", "on": [4, 3, 2, 1], "needs": "roll", "many": 3, "reach": 1.7, "size": 0.0, "room": 0.8}],
+		"library": [
+			{"id": "l_leaving", "kind": "leaving", "where": "path", "on": [0, 1], "needs": "near", "reach": 3.4, "size": 1.2},
+			{"id": "l_shelf", "kind": "shelf", "where": "open", "on": [1, 2, 3, 4], "needs": "touch", "reach": 1.9, "size": 0.95},
+			{"id": "l_shortcut", "kind": "shortcut", "where": "behind", "on": [4, 3, 2, 1], "needs": "roll", "many": 5, "reach": 2.3, "size": 0.95},
+			{"id": "l_quiet", "kind": "quiet", "where": "open", "on": [3, 2, 1, 4], "needs": "emote", "emote": "cheer", "reach": 4.2, "size": 1.3}]
 	},
 	"anywhere": [
 		{"id": "r_die", "kind": "die", "where": "open", "on": [1, 2, 3, 4], "needs": "touch", "reach": 1.9, "size": 0.9, "chance": 0.35}]
