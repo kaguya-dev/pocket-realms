@@ -247,6 +247,8 @@ func _sheets() -> void:
 	for i in 13:
 		Profile.collect({"gold": 23, "xp": 14, "items": [Loot.make(GameData.items().keys()[(i * 5) % 19], [3, 2, 1, 0, 0, 1][i % 6], 1 + i % 3)], "consumables": [GameData.BELT[i % 4]]})
 	w.mission.state.goals[0].done = true
+	Profile.run.gems = 10
+	Profile.data.level = Profile.run.level_before + 1      # the longest line of the sheet
 	var before := get_tree().root.size
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1024, 768), Vector2i(2400, 1080), Vector2i(1600, 720)]:
 		for large in [false, true]:

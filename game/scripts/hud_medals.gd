@@ -22,7 +22,7 @@ static func _opened(id: String) -> Control:
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var globe := LobbyGlobeButton.new(id)
-	globe.custom_minimum_size = Vector2(92, 104)
+	globe.custom_minimum_size = Vector2(74, 78)
 	globe.focus_mode = Control.FOCUS_NONE
 	line.add_child(globe)
 	var words := LobbyKit.column(0)
