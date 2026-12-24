@@ -15,7 +15,6 @@ var _color: Color
 var _words := ""
 var _small := false
 var _time := 0.0             ## real seconds, whatever the speed of the game
-var _began := Time.get_ticks_msec()
 var _long := LONG
 var _slow := false
 
@@ -104,8 +103,8 @@ func _wake() -> void:
 		_slow = false
 		Engine.time_scale /= HUSH
 
-func _process(_delta: float) -> void:
-	_time = (Time.get_ticks_msec() - _began) / 1000.0
+func _process(delta: float) -> void:
+	_time += delta / Engine.time_scale
 	if _time > 0.6:
 		_wake()
 	if _time > _long:

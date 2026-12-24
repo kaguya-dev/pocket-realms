@@ -1,7 +1,7 @@
 # Pocket Realms
 
 Co-op action RPG for 1-6 players on a local network, on Windows, Linux and Android. Wind-up toys explore worlds inside
-snow globes: a floating forest, a haunted hollow and a neon city in the clouds. Made with Godot 4.8, in English and Portuguese.
+snow globes: a floating forest, a haunted hollow, a neon city in the clouds, and two more to unlock. Made with Godot 4.8, in English and Portuguese.
 
 ![The lobby with six players](screenshots/lobby.png)
 
@@ -33,12 +33,15 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - `tools/queue`: who is testing and who waits. Every test takes one of four places by itself, by priority; `LIMIT=60 tools/run ...` stops a test after 60 seconds of running, not counting the wait
 - `tools/peek <scene>`: run one scene on a hidden screen, for screenshots
 - `[WORLD=haunted] tools/smooth [logdir]`: play a whole mission on a hidden screen, silently, and list every freeze, with a cold and a warm shader cache
-- `tools/words`: list English text that has no Portuguese yet (`game/data/pt_BR.json`)
+- `tools/words`: list English text that has no Portuguese yet (`game/data/pt_BR.json` and every file in `game/data/pt/`)
+- `tools/trailer/`: films the trailers with the real game (`film`), makes their music (`music*.py`) and cuts them (`edit*.py`)
 - `dev/strip_moves.gd`: leaves unused animations out of the enemy models while they are imported
 - `tools/looks/bake.py`: rebuild the character parts
 - `tools/make_audio.py`: regenerates every sound and tune
 - Headless checks: `tools/run --headless res://dev/<name>.tscn -- --autopilot=none` with
-  `rules_check` (combat, classes, saving), `look_check` (every outfit) and `level_check` (24 level seeds); `foe_check` (enemies, boss) with `--autopilot=`
+  `rules_check` (combat, classes, saving), `look_check` (every outfit), `looks_check` (cosmetics), `build_check` (Build and Look pages on every screen)
+  and `level_check` (24 level seeds). With `--autopilot=`: `foe_check` (enemies, boss), `bosses_check` (the 15 other bosses), `missions_check` (rules, goals,
+  surprises), `shop_check` (stall, fusing, swaps), `comeback_check` (rejoining), `emotes_check`, `frozen_check` and `desert_check`
 - `balance_check` (headless, `--autopilot=`): a middling player plays a whole mission alone, fast; compares worlds and difficulties
 
 - `first_steps_peek` (with `tools/peek`): a newcomer's first quarter of an hour with a real mouse, one picture per step
@@ -64,8 +67,10 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - `mission.gd`, `level_*.gd`, `realm.gd`: waves, gates, chests and the level built from a seed
 - `player.gd`, `enemy.gd`, `foe_*.gd`, `boss_winder.gd`: characters
 - `profile.gd`, `stats.gd`, `loot.gd`, `loadout.gd`: saved character, builds, drops, checking other players' data
-- `lobby*.gd`, `menu.gd`, `hud*.gd`, `icon_view.gd`: interface
-- `perks.gd`, `ultimates.gd`, `ult_fx.gd`, `data/classes.json`: the classes
+- `lobby*.gd`, `menu.gd`, `hud*.gd`, `icon_view.gd`: interface; `shop_*.gd`, `offers.gd`, `trade.gd`: Tic's stall and swapping
+- `perks.gd`, `ultimates.gd`, `ult_*.gd`, `combos.gd`, `mastery.gd`, `data/classes.json`: the classes
+- `modifiers.gd`, `goals.gd`, `surprises.gd`, `coin_spot*.gd`, `helper_bot.gd`, `comeback.gd`: what else happens in a mission
+- `haunted_*.gd`, `future_*.gd`, `frozen_*.gd`, `desert_*.gd`, `data/worlds/`: the worlds; `boss_*.gd`, `data/bosses.json`: the other bosses
 - `character_visual.gd`, `look_*.gd`: how characters and their gear look
 - `words.gd`: Portuguese
 - `sound.gd`: effects and music

@@ -3,11 +3,11 @@
 #   SIZE=2560x1440 ONLY=shot,shot tools/trailer/film shop      -> build/trailer/raw/<shot>.mkv
 cd "$(dirname "$0")/../.." || exit 1
 OUT=$PWD/build/trailer/raw; mkdir -p "$OUT"
-timeout 40 tools/run --headless --check-only --script res://dev/trailer_peek.gd 2>&1 | grep -A3 "Parse Error" && exit 1
+timeout 40 tools/run --headless --check-only --script res://dev/${SCENE:-trailer_peek}.gd 2>&1 | grep -A3 "Parse Error" && exit 1
 P=${PORT:-36000}
 for set in ${*:-shop forest haunted future}; do
   P=$((P + 10)); W=$set; [ "$set" = shop ] && W=forest
-  ( SIZE=${SIZE:-2560x1440} LIMIT=${LIMIT:-300} tools/peek --fixed-fps 60 --disable-vsync res://dev/trailer_peek.tscn -- \
+  ( SIZE=${SIZE:-2560x1440} LIMIT=${LIMIT:-300} tools/peek --fixed-fps 60 --disable-vsync res://dev/${SCENE:-trailer_peek}.tscn -- \
       --autopilot=none --port=$P --world=$W --set=$set --out="$OUT" ${ONLY:+--only=$ONLY} > "$OUT/$set.log" 2>&1
     grep -E "SCRIPT ERROR|Parse" "$OUT/$set.log" | sort | uniq -c | head -5; grep "^SHOT" "$OUT/$set.log" ) &
 done; wait

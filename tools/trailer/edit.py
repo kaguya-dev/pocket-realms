@@ -16,6 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 RAW, OUT = ROOT / "build/trailer/raw", ROOT / "build/trailer"
 TITLE, TEXT = str(ROOT / "game/assets/fonts/LilitaOne-Regular.ttf"), str(ROOT / "game/assets/fonts/Fredoka.ttf")
 W, H, FPS = 1920, 1080, 60
+VERSION, LENGTH, MUSIC = "0.4.0", 40.0, "music.wav"
 INK, GOLD, CREAM = (43, 22, 48), (255, 197, 61), (255, 246, 223)
 LOGO = [(255, 197, 61), (255, 138, 101), (255, 126, 176), (127, 214, 232), (185, 227, 90)]
 
@@ -175,6 +176,11 @@ def dark(t):
     return 1, 0
 
 
+def last(frame, t):
+    if t > LENGTH - .4: frame = Image.blend(frame, Image.new("RGB", (W, H)), min((t - LENGTH + .4) / .38, 1))
+    return frame
+
+
 def segment(i, only=None):
     start, name, shot, into, speed, how = CUT[i]
     end = CUT[i + 1][0]
@@ -237,8 +243,7 @@ def finish(picture, t, since, left, how, shot):
         h = int(132 * bars); d = ImageDraw.Draw(frame)
         d.rectangle((0, 0, W, h), fill=(0, 0, 0)); d.rectangle((0, H - h, W, H), fill=(0, 0, 0))
     titles(frame, t)
-    if t > 39.6: frame = Image.blend(frame, Image.new("RGB", (W, H)), min((t - 39.6) / .38, 1))
-    return frame
+    return last(frame, t)
 
 
 def main():
@@ -248,7 +253,7 @@ def main():
     todo = range(len(CUT) - 1)
     if "sheet" in sys.argv:
         step = 20
-        only = set(range(8, 2400, step))
+        only = set(range(8, int(LENGTH * FPS), step))
         with ProcessPoolExecutor(5) as pool: found = sorted((f for r in pool.map(segment, todo, [only] * len(todo)) for f in r), key=lambda f: f[0])
         for page in range(0, len(found), 40):
             sheet = Image.new("RGB", (480 * 5, 270 * 8))
@@ -257,12 +262,12 @@ def main():
         return
     with ProcessPoolExecutor(6) as pool: list(pool.map(segment, todo))
     (OUT / "parts.txt").write_text("".join(f"file 'part_{i:02d}.mkv'\n" for i in todo))
-    final = OUT / "PocketRealms-0.4.0-trailer.mp4"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-i", OUT / "parts.txt", "-i", OUT / "music.wav", "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "slow", "-crf", "19", "-maxrate", "16M", "-bufsize", "32M",
-                    "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-vf", "scale=out_color_matrix=bt709", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-t", "40", final], check=True)
+    final = OUT / f"PocketRealms-{VERSION}-trailer.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-i", OUT / "parts.txt", "-i", OUT / MUSIC, "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "slow", "-crf", "19", "-maxrate", "16M", "-bufsize", "32M",
+                    "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-vf", "scale=out_color_matrix=bt709", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-t", str(LENGTH), final], check=True)
     for i in todo: (OUT / f"part_{i:02d}.mkv").unlink()
     (OUT / "parts.txt").unlink()
-    small = OUT / "PocketRealms-0.4.0-trailer-small.mp4"
+    small = OUT / f"PocketRealms-{VERSION}-trailer-small.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", final, "-vf", "scale=1280:720:flags=lanczos", "-c:v", "libx264", "-preset", "slow", "-crf", "23", "-maxrate", "1700k", "-bufsize", "3400k", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", small], check=True)
     print(small, "%.1f MB" % (small.stat().st_size / 1e6))
     print(final, "%.1f MB" % (final.stat().st_size / 1e6))
