@@ -112,6 +112,8 @@ func _alone() -> void:
 	here.press("table")
 	var began := Time.get_ticks_msec()
 	ok(lobby().world_id == "table", "a press on a globe goes all the way")
+	await wait(0.1)
+	ok(here.party.is_walking(), "on foot")
 	await until("without a long wait", func(): return not here.party.is_walking(), 4.0)
 	ok(Time.get_ticks_msec() - began < 2600, "(%d ms)" % (Time.get_ticks_msec() - began))
 	var stick := InputEventJoypadMotion.new()

@@ -201,7 +201,7 @@ func _introduce(fresh: Array) -> void:
 		_show.tween_callback(func():
 			_waiting.erase(id)
 			_stops[id].uncover(MapSign.is_done(id))
-			Sound.play("ui_open", null, 0.6)
+			Sound.play("ui_ready", null, 0.6)
 			_signs[id].show_state(id == lobby.world_id, ""))
 		_show.tween_interval(1.0)
 	_show.tween_callback(_end_show)

@@ -131,6 +131,7 @@ func open_map() -> void:
 		return
 	Iris.melt(self)
 	map.open(_main, open_worlds())
+	Sound.play("map_open", null, 0.6)
 	_map_changed()
 
 func close_map() -> void:
@@ -139,6 +140,7 @@ func close_map() -> void:
 	Iris.melt(self)
 	map.close()
 	stage.cam.jump()
+	Sound.play("map_close", null, 0.6)
 	_map_by_host = false
 	_map_changed()
 
