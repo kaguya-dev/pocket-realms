@@ -3,7 +3,7 @@ extends RefCounted
 ## Host only: decides what a swing or shot really is, so nobody gets a big move or a perfect shot without
 ## having held on for it, and carries the big moves out. What they look like is in SkillFx.
 
-const SLACK := 0.09          ## messages never arrive perfectly evenly
+const SLACK := 0.12          ## messages never arrive perfectly evenly
 const LANE_TIME := 0.26      ## how long blades and dashes take for their way
 
 var world: Node

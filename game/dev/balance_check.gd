@@ -3,7 +3,8 @@ extends Node
 ## compare how hard the worlds are. It attacks most of the time, sees about three marks in four,
 ## and leaves them late. A bow is let go near the right moment, not always in it. With --style=hold it
 ## never lets go of the attack button.
-##   timeout 300 tools/run --headless res://dev/balance_check.tscn -- --autopilot= --port=N --world=haunted [--difficulty=0] [--seed=21] [--class=guard] [--style=hold]
+##   timeout 300 tools/run --headless res://dev/balance_check.tscn -- --autopilot= --port=N --world=haunted [--difficulty=0] [--seed=21] [--class=guard] [--style=hold] [--fine]
+## Time moves in steps of 0.2 s, too coarse for bows, fast shots and timing: compare those with --fine (0.05 s).
 ## Prints one line per room: seconds, hits, health lost, times down. Chance matters a lot, so try several seeds.
 
 const SPEED := 12.0
@@ -35,6 +36,7 @@ func _ready() -> void:
 		elif arg.begins_with("--difficulty="): difficulty = int(value)
 		elif arg.begins_with("--seed="): number = int(value)
 		elif arg.begins_with("--class="): cls = value
+		elif arg == "--fine": Engine.physics_ticks_per_second = 240
 		elif arg == "--style=hold": _holds = true
 		elif arg.begins_with("--level="): level = int(value)       # of the toy
 		elif arg.begins_with("--gear="): rarity = int(value)       # 0..3: wears something of this rarity and its own level
@@ -167,13 +169,14 @@ func _draw(near: bool) -> void:
 		Autopilot.hold("attack", true)
 	elif held and (not near or not _holds and _me.charge.time >= _let_go):
 		Autopilot.hold("attack", false)
+	Input.flush_buffered_events()      # many steps go by between two frames here
 
 ## Which way out of the mark it stands on, if it has noticed it and there is little time left.
 func _escape(at: Vector3) -> Vector3:
 	for node in get_tree().get_nodes_in_group("foe_things"):
 		var mark := node as FoeMark
 		if node is FoeMarble:
-			mark = node._mark
+			mark = node._mark if is_instance_valid(node._mark) else null
 		if node is FutureBlock:
 			if not _seen.has(node.get_instance_id()):
 				_seen[node.get_instance_id()] = randf() < NOTICES

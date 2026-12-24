@@ -1,6 +1,6 @@
 extends Node
 ## Development only: the Elastic Archer, bows, and the big move of every weapon, without a window.
-##   LIMIT=60 tools/run --headless res://dev/archer_check.tscn -- --autopilot=none --port=41510
+##   LIMIT=110 tools/run --headless res://dev/archer_check.tscn -- --autopilot=none --port=41510
 
 var failures := 0
 var w: Node
