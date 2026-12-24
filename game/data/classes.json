@@ -182,7 +182,7 @@
       "20": {"far_sight": {"name": "Far Sight", "text": "+15% damage to enemies far away.", "gives": {}, "rule": "far_sight"}, "roamer": {"name": "Roamer", "text": "You walk almost at full speed while you draw. +6% move speed.", "gives": {"speed": 0.06}, "rule": "roamer"}},
       "30": {"deadeye": {"name": "Deadeye", "text": "Perfect shots deal 25% more damage.", "gives": {}, "rule": "deadeye"}, "double_nock": {"name": "Double Nock", "text": "A second dart follows every shot, for 30% of its damage.", "gives": {}, "rule": "double_nock"}},
       "40": {"snap_shot": {"name": "Snap Shot", "text": "Your first shot after a dodge is always perfect, however short you draw.", "gives": {}, "rule": "snap_shot"}, "bank_shot": {"name": "Bank Shot", "text": "Perfect shots bounce on to two more enemies nearby, for 60% of the damage.", "gives": {}, "rule": "bank_shot"}},
-      "50": {"finale": {"name": "Grand Finale", "text": "Every fifth perfect shot in a row fires a Fan Shot along with it.", "gives": {}, "rule": "finale"}, "spring_gate": {"name": "Spring Gate", "text": "Your rubber band stays for 10 seconds and flings four times. Shots through it deal 50% more damage.", "gives": {}, "rule": "spring_gate"}}
+      "50": {"finale": {"name": "Fifth Beat", "text": "Every fifth perfect shot in a row fires a Fan Shot along with it.", "gives": {}, "rule": "finale"}, "spring_gate": {"name": "Spring Gate", "text": "Your rubber band stays for 10 seconds and flings four times. Shots through it deal 50% more damage.", "gives": {}, "rule": "spring_gate"}}
     }
   }
 }

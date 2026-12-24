@@ -50,6 +50,8 @@ func _init(aim_words: String) -> void:
 	if aim_words != "" and _rows.has("attack"):
 		_aim = UiKit.label(aim_words, 17, UiKit.CORAL.lerp(UiKit.INK, 0.35))
 		_aim.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_aim.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_aim.custom_minimum_size.x = 250.0      # as wide as the keys above
 		col.add_child(_aim)
 	UiKit.pop_in(self, 1.5)
 

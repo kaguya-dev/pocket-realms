@@ -45,7 +45,7 @@ static func blank() -> Dictionary: return {}
 # --- Host ------------------------------------------------------------------------------------
 
 ## Nobody hurts anybody now.
-func holding() -> bool: return not mission.state.film.is_empty()
+func holding() -> bool: return mission != null and not mission.state.film.is_empty()
 
 ## The party stands in the arena.
 func host_entrance() -> void:
@@ -240,7 +240,7 @@ func _entrance(film: Dictionary) -> Array:
 	var wide := front.rotated(Vector3.UP, 0.6 * free)
 	var lands := {"from": [at + wide * 10.5 + Vector3.UP * 0.9, at + Vector3.UP * _tall * 0.62, 46.0],
 		"to": [at + wide * 9.6 + Vector3.UP * 1.0, at + Vector3.UP * _tall * 0.55, 44.0], "time": LANDS / pace, "ease": false}
-	var hero := {"follow": _watch_hero.bind(at, front, free), "time": 6.0, "side": -1.0, "card": [info.name, own.get("text", info.get("text", ""))]}
+	var hero := {"follow": _watch_hero.bind(at, front, free), "time": 6.0, "do": _show_toys.bind(false), "side": -1.0, "card": [info.name, own.get("text", info.get("text", ""))]}
 	if film.left < ARRIVAL - 1.0:
 		return [hero]
 	if not film.full or film.left < ARRIVAL + 0.5:
@@ -257,7 +257,7 @@ func _watch_hero(k: float, at: Vector3, front: Vector3, free: float) -> Array:
 			_tall = _measure(_boss)
 	var from := front.rotated(Vector3.UP, lerpf(0.45, 0.1, k) * free)
 	var away := _tall * lerpf(2.0, 1.8, k) * _near
-	var look := at + Vector3.UP * _tall * 0.52 + from.cross(Vector3.UP) * away * -0.3
+	var look := at + Vector3.UP * _tall * 0.52 + from.cross(Vector3.UP) * away * 0.3
 	return [look + from * away - Vector3.UP * _tall * 0.16, look, 38.0]
 
 ## How high it reaches, unless its data says so.

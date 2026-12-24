@@ -62,7 +62,7 @@
 		"felt": {
 			"grass": "5aa57c",
 			"lip": "8fd0a4",
-			"patch": "4b9270",
+			"patch": "418762",
 			"tuft": "3f7f5a",
 			"path": "ecdcb4",
 			"soil": [
@@ -81,9 +81,9 @@
 			]
 		},
 		"walnut": {
-			"grass": "bd8a5c",
-			"lip": "e6b98a",
-			"patch": "a97749",
+			"grass": "93806f",
+			"lip": "c9b398",
+			"patch": "76655a",
 			"tuft": "6f9a5a",
 			"path": "f0e0bc",
 			"soil": [
@@ -102,9 +102,9 @@
 			]
 		},
 		"parchment": {
-			"grass": "dccb9c",
-			"lip": "f7ecc8",
-			"patch": "c6b684",
+			"grass": "cfcda4",
+			"lip": "efeccc",
+			"patch": "adad88",
 			"tuft": "8f9a5a",
 			"path": "8fb4c0",
 			"soil": [
@@ -125,7 +125,7 @@
 		"velvet": {
 			"grass": "8b7bb4",
 			"lip": "b9a9dc",
-			"patch": "7868a2",
+			"patch": "69598f",
 			"tuft": "5f7f8f",
 			"path": "efe0c0",
 			"soil": [
@@ -144,9 +144,9 @@
 			]
 		},
 		"coaster": {
-			"grass": "d6b184",
-			"lip": "f0d6ac",
-			"patch": "c79f70",
+			"grass": "b7ab90",
+			"lip": "e0d2b2",
+			"patch": "978c76",
 			"tuft": "7f9a5a",
 			"path": "f7ecd0",
 			"soil": [
@@ -168,7 +168,7 @@
 			"lip": "fff2d2",
 			"patch": "7fae9e",
 			"tuft": "8f9a6a",
-			"path": "cdb98a",
+			"path": "c4c2a8",
 			"soil": [
 				"7a4632",
 				"5c3428"
@@ -197,9 +197,9 @@
 			1.03
 		],
 		"warm": [
-			1.08,
+			1.05,
 			1.02,
-			0.92
+			0.95
 		],
 		"rim": [
 			1.14,
@@ -368,6 +368,7 @@
 		},
 		"t_baron": {
 			"name": "Baron Boardom",
+			"text": "He wrote the rules. In pencil.",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 2300,
 			"damage": 22,

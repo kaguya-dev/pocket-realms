@@ -59,7 +59,9 @@ func _mission(cls: String, weapon: String) -> void:
 	Net.host()
 	await wait(0.6)
 	Net.start_mission(0)
-	await wait(4.5)
+	while Net.world == null or Net.world.local_player() == null:
+		await get_tree().process_frame
+	await wait(4.0)
 	w = Net.world
 	me = w.local_player()
 	w.mission.set_physics_process(false)
@@ -147,12 +149,14 @@ func _ult(id: String) -> void:
 
 ## Everything drawn for the class, big and as small as it gets.
 func _icons() -> void:
+	HudIconStudio.prepare()
+	await wait(3.0)
 	var page := ColorRect.new()
 	page.color = Color("3f6f9e")
 	page.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(page)
 	var kind: Dictionary = GameData.classes().archer
-	var all := [["class", "archer"]] + kind.ultimates.keys().map(func(i): return ["ultimate", i]) + kind.perks.keys().slice(0, 6).map(func(i): return ["perk", i])
+	var all: Array = [["class", "archer"]] + kind.ultimates.keys().map(func(i): return ["ultimate", i]) + kind.perks.keys().slice(0, 6).map(func(i): return ["perk", i])
 	for step in kind.specs.values(): all += step.keys().map(func(i): return ["path", i])
 	all += [["item", "band_ball"], ["item", "rubber_bow"], ["item", "hanger_bow"], ["item", "crayon_staff"], ["item", "crate_cleaver"]]
 	for i in all.size():

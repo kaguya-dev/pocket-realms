@@ -565,6 +565,7 @@ func _add_enemy(id: int, kind: String, pos: Vector3, mark := 0) -> Enemy:
 	enemy.setup(id, kind, pos)
 	enemies[id] = enemy
 	add_child(enemy)
+	LobbyBook.note(kind, 0)
 	return enemy
 
 func _remove_enemy(id: int) -> void:
@@ -681,7 +682,8 @@ func _player_event(kind: String, player: Player, d: Array) -> void:
 				hud.hurt_flash()
 		"down":
 			Sound.play("down", player.global_position)
-			hud.toast(tr("%s needs winding up!") % Net.players[player.id].name)
+			if Net.players.size() > 1:
+				hud.toast(tr("%s needs winding up!") % Net.players[player.id].name)
 		"revive":
 			Sound.play("revive", player.global_position)
 			Fx.sparkle(self, player.global_position, Color("ffc53d"))
@@ -697,6 +699,7 @@ func _show_hit(enemy_id: int, damage: int, attacker: int, heavy: bool, killed: b
 	Fx.star(self, at + Vector3.UP * 1.1, 3.2 if loud else 1.2 if ults.is_calm(attacker) else 1.8, Color("ff7a45") if loud else Color("ffc53d"))
 	Sound.play("crit" if crit else "hit_heavy" if heavy else "hit", enemy.global_position, 1.0 if attacker == Net.my_id() else 0.4)
 	if killed:
+		LobbyBook.note(enemy.kind, 1)
 		if HitNumbers.wanted(attacker):
 			Fx.pop_text(self, at + Vector3.UP * 0.9, Fx.WORDS.pick_random(), Color("ff7eb0"), 84)
 		Fx.dust(self, enemy.global_position, Color("fff0d2"), 18, 0.6)
@@ -717,6 +720,8 @@ func _show_loot(pos: Vector3, drop: Dictionary) -> void:
 	for id in drop.consumables:
 		Pickup.launch(self, pos, "consumable", id, 0)
 	Profile.collect(drop)
+	for id in drop.consumables:
+		hud.explain(id)
 
 ## Ultra Gems fly to you like items do.
 func show_gems(many: int) -> void:

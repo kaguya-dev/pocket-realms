@@ -41,7 +41,9 @@ func _ready() -> void:
 	else:
 		while Net.world == null or not Net.world.local_player():
 			await get_tree().process_frame
-		await wait(3.0)
+		while Net.world.get_children().any(func(c): return c is GlobeIris):
+			await get_tree().process_frame
+		await wait(4.0)      # the name of the world has gone, too
 		if what == "photo":
 			Net.world.hud.toggle_pause()
 			await wait(0.6)
@@ -96,8 +98,10 @@ func _results() -> void:
 	world.mission.state.goals[0].merge({"done": true, "have": world.mission.state.goals[0].need}, true)
 	if party > 3:
 		Profile.run.opened = ["frozen"]
+	for i in party:
+		world.mission.state.awards[i] = Awards.SPARE.keys()[i]
+	world.mission.state.star = 0
 	if what == "guest":
-		world.mission.host_closing()
 		Net.active = false
 		world._on_mission_over(true)
 	else:

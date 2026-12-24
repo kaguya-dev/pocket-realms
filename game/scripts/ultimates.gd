@@ -13,7 +13,7 @@ const PARADE := 13.0         ## how far the soldiers march
 const TRACK := 26.0          ## how long the train's way is
 ## Seconds in which hits of an ultimate leave only small stars, so they don't bury what it looks like.
 const CALM := {"guard": 0.4, "guard_parade": 2.4, "guard_magnet": 1.4, "brawler": 3.0, "brawler_top": 6.2, "brawler_punch": 0.8, "tinker": 3.6,
-	"tinker_train": 2.2, "tinker_coil": 9.3, "puppet_curtain": 1.8, "puppet_strings": 0.5}
+	"tinker_train": 2.2, "tinker_coil": 9.3, "puppet_curtain": 1.8, "puppet_strings": 0.5, "archer": 2.0, "archer_pegs": 6.0}
 
 var world: Node
 var archer := ArcherUlts.new()

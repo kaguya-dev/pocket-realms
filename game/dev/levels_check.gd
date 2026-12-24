@@ -34,6 +34,17 @@ func _ready() -> void:
 	for i in 3000:
 		top = maxi(top, Loot.item(40, 0.0, {"level": 5}).level)
 	ok(top <= 10, "finds stay within five levels of you (%d)" % top)
+	var brute: Dictionary = GameData.enemies()["warrior"]
+	var taught := func(own: int) -> int: return Loot.from_enemy(brute, 40, {"level": own, "gold_find": 0.0}).xp
+	ok(taught.call(3) == Loot.from_enemy(brute, 8, {"level": 8, "gold_find": 0.0}).xp and taught.call(40) > taught.call(20), "foes far above you teach no more than five levels up")
+	d.level = 30
+	d.gold = 100000
+	var old_one := Loot.make("squire_blade", 2, 20)
+	d.bag.append(old_one)
+	var affix: float = old_one.affixes[0].value
+	var asked: int = Profile.raise_price(old_one)
+	ok(asked > 0 and Profile.raise(old_one.uid) and old_one.level == 30 and d.gold == 100000 - asked and old_one.affixes[0].value >= affix, "gold winds old gear up to your level (%d)" % asked)
+	ok(Profile.raise_price(old_one) == 0 and not Profile.raise(old_one.uid), "but no further")
 	d.level = 49
 	d.xp = Profile.xp_needed() - 1
 	Profile.begin_run()
@@ -44,7 +55,7 @@ func _ready() -> void:
 		var kind: Dictionary = GameData.classes()[cls]
 		for at in ["40", "50"]:
 			for id in kind.specs.get(at, {}):
-				ok(HudPathArt.new().has_method("_draw_path_" + id) and TranslationServer.get_translation_object("pt_BR").get_message(kind.specs[at][id].text) != "", "%s has a drawing and Portuguese" % id)
+				ok((HudPathArt.new().has_method("_draw_path_" + id) or HudArcherArt.new().has_method("_draw_path_" + id)) and TranslationServer.get_translation_object("pt_BR").get_message(kind.specs[at][id].text) != "", "%s has a drawing and Portuguese" % id)
 	d.level = 10
 	d.gold = 100000
 	d.bag = d.bag.slice(0, 6)
@@ -52,7 +63,7 @@ func _ready() -> void:
 	var one: Dictionary = Profile.buy_crates(10)
 	ok(one.items.size() == 10 and d.bag.size() == had + 10 and d.gold == 100000 - 9 * Profile.mystery_price(), "ten crates cost as much as nine")
 	var sold := Profile.buy_crates(10, 1)
-	ok(sold.items.size() + sold.sold == 10 and sold.items.all(func(i): return i.rarity > 1 or Profile.better(i)), "plain and polished finds are sold right away (%d)" % sold.sold)
+	ok(sold.items.size() + sold.sold == 10 and sold.items.all(func(i): return i.rarity > 1 or Profile.better(i) or Profile.later(i)), "plain and polished finds are sold right away (%d)" % sold.sold)
 	while d.bag.size() < Profile.bag_size() - 4:
 		d.bag.append(Loot.item(5))
 	var gold: int = d.gold

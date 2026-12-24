@@ -194,6 +194,9 @@ func _buttons() -> void:
 		var full := Charge.full(kind, me.haste())
 		_clear()
 		Autopilot.hold("attack", true)
+		if me.charge.keeps_on():
+			await _keeps_on(kind)
+			continue
 		await wait(full + me.moves[0].time + 0.7)
 		ok(me.charge.active() and me.charge.time > full, "%s: held with nobody near, it waits, ready" % kind)
 		foe = _dummy(Vector3(0, 0, 2.4))
@@ -220,6 +223,30 @@ func _buttons() -> void:
 	await wait(0.6)
 	me.aim_override = Vector3.ZERO
 
+## A weapon that shoots goes on shooting while the button is down; letting go when it glows is the big move.
+func _keeps_on(kind: String) -> void:
+	var foe := _dummy(Vector3(0, 0, 4.0))
+	var hits := 0
+	var hp: float = foe.hp
+	while me.charge.time < me.charge.ready_at() + 0.15:
+		await get_tree().physics_frame
+		hits += int(foe.hp < hp - 1.0)
+		hp = foe.hp
+	ok(hits >= 3, "%s: held, it keeps shooting (%d hits)" % [kind, hits])
+	Autopilot.hold("attack", false)
+	while me.charge.active(): await get_tree().physics_frame
+	var step := me._combo_step
+	hp = foe.hp
+	await wait(1.2)
+	ok(step == Charge.SKILL and foe.hp < hp, "%s: let go when it glows, it does the big move" % kind)
+	# On the host: shooting meanwhile makes winding up take twice as long, for everybody.
+	var full := Charge.full(kind, w._haste(s))
+	for longer: float in [1.2, 2.05]:
+		w.skills.host_charge(1, true)
+		s.charge_since = w.now() - full * longer
+		w.skills.host_move(1, 0)
+		ok((w.skills.host_move(1, Charge.SKILL)[0] == Charge.SKILL) == (longer > 2.0), "%s: shooting and wound up for %.1f times as long" % [kind, longer])
+
 func _perks() -> void:
 	var far := Vector3(0, 0, 9.0)
 	var perfect := func() -> float: return await _ask(Charge.PERFECT, Charge.drawn(w._haste(s)) + 0.05, far)
@@ -242,9 +269,14 @@ func _perks() -> void:
 	w.skills.host_charge(1, true)
 	s.charge_since = w.now() - Charge.drawn(w._haste(s)) - 0.05
 	w.host_attack(1, Charge.PERFECT, s.pos, 0.0)
-	await wait(0.9)
+	var hits := 0
+	var hp: float = row[0].hp
+	for i in 54:
+		await get_tree().physics_frame
+		hits += int(row[0].hp < hp - 1.0)      # not what rounding on the way to other PCs does
+		hp = row[0].hp
 	ok(_lost(row[2]) > 0.0 and _lost(row[3]) == 0.0, "a skewer goes through two into the third")
-	ok(_lost(row[0]) > _lost(row[2]) * 1.15, "a second dart follows (%d, %d)" % [_lost(row[0]), _lost(row[2])])
+	ok(hits == 2, "a second dart follows (%d hits)" % hits)
 	await _late_paths()
 
 func _late_paths() -> void:

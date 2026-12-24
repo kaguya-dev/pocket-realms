@@ -6,6 +6,8 @@ const YAW := PI / 4.0
 const PITCH := deg_to_rad(-41.0)
 const DISTANCE := 17.5
 const FOV := 38.0
+const STEPS := {"near": -3.0, "normal": 0.0, "far": 4.0}     ## metres the setting "cam_far" adds
+const FOLLOWS := {"soft": 8.0, "tight": 24.0}                ## "cam_follow": how fast it catches up
 const BAR := 0.15         ## the boss's health bar covers this share of the screen, from the top
 const SLIDE := 3.6        ## never further than this, or your own toy would sit too low
 
@@ -22,6 +24,11 @@ var _focus := Vector3.ZERO
 var _last := Vector3.ZERO
 var _lead := Vector3.ZERO
 var _shake := 0.0
+var _sways := true        ## these four come from the settings
+var _ahead := 1.0
+var _follows := 8.0
+var _stands := 0.0        ## how much further away than usual
+var _step := 0.0          ## on its way there
 var _kick := 0.0          # zoom punch, springs back
 var _kick_speed := 0.0
 var _roll := 0.0
@@ -35,11 +42,16 @@ func _ready() -> void:
 	_lens.dof_blur_near_transition = 5.0
 	_lens.dof_blur_amount = 0.075
 	attributes = _lens
-	Settings.changed.connect(_show_blur)
-	_show_blur()
+	Settings.changed.connect(_read_settings)
+	_read_settings()
+	_step = _stands
 	snap()
 
-func _show_blur() -> void:
+func _read_settings() -> void:
+	_sways = Settings.get_value("cam_sway")
+	_ahead = Settings.get_value("cam_lead")
+	_follows = FOLLOWS[Settings.get_value("cam_follow")]
+	_stands = STEPS[Settings.get_value("cam_far")]
 	_lens.dof_blur_far_enabled = Settings.get_value("blur")
 	_lens.dof_blur_near_enabled = Settings.get_value("blur")
 
@@ -87,7 +99,8 @@ func shake(amount: float) -> void:
 		Rumble.buzz(amount * 1.8, 0.12 + amount * 0.4)
 
 func punch(amount: float) -> void:
-	_kick_speed += amount * Settings.get_value("shake")
+	if _sways:
+		_kick_speed += amount
 
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
@@ -100,15 +113,16 @@ func _process(delta: float) -> void:
 			speed = Vector3.ZERO
 		_still = _still + delta if speed.length() < 0.3 else 0.0
 		# Look a little ahead of where you run, and toward where you point.
-		var want := speed * 0.2 + target.aim_hint * 1.1
+		var want := (speed * 0.2 + target.aim_hint * 1.1) * _ahead
 		_lead = _lead.lerp(want, 1.0 - exp(-3.0 * delta))
 		pos.y = maxf(pos.y, -2.5)
-		_focus = _focus.lerp(pos + _lead, 1.0 - exp(-8.0 * delta))
+		_focus = _focus.lerp(pos + _lead, 1.0 - exp(-_follows * delta))
 		var sideways := speed.dot(Vector3.RIGHT.rotated(Vector3.UP, YAW))
-		_roll = lerpf(_roll, -sideways * 0.0042 * Settings.get_value("shake"), 1.0 - exp(-4.0 * delta))
+		_roll = lerpf(_roll, -sideways * 0.0042 * float(_sways), 1.0 - exp(-4.0 * delta))
 		RenderingServer.global_shader_parameter_set("hero_pos", target.global_position)
 	_pulled = lerpf(_pulled, pull_back, 1.0 - exp(-2.0 * delta))
 	_slide = lerpf(_slide, maxf(_slide_for(_boss, _boss_tall), _slide_for(_guest, _guest_tall)), 1.0 - exp(-3.0 * delta))
+	_step = lerpf(_step, _stands, 1.0 - exp(-4.0 * delta))
 	_kick_speed += (-_kick * 260.0 - _kick_speed * 20.0) * delta
 	_kick += _kick_speed * delta
 	_shake = move_toward(_shake, 0.0, delta * 1.6)
@@ -128,8 +142,8 @@ func _slide_for(what: Variant, tall: float) -> float:
 	return clampf(from_middle - half * (1.0 - 2.0 * BAR), 0.0, SLIDE)
 
 func _place() -> void:
-	var idle_zoom := smoothstep(4.0, 9.0, _still) * 4.0
-	var distance := DISTANCE - _kick - idle_zoom + _intro * 48.0 + _pulled + _room
+	var idle_zoom := smoothstep(4.0, 9.0, _still) * 4.0 * float(_sways)
+	var distance := DISTANCE - _kick - idle_zoom + _intro * 48.0 + _step + _pulled + _room
 	fov = FOV
 	rotation = Vector3(PITCH - _intro * 0.35, YAW + _intro * 0.9, _roll)
 	position = _focus + Vector3.UP * 1.1 + basis.z * distance + basis.y * maxf(_slide, _room * 0.22)

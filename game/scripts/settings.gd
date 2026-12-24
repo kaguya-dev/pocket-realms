@@ -20,14 +20,14 @@ const ON_PHONE := {"low": {"scale": 0.6}, "medium": {"scale": 0.75}, "high": {"s
 const CHOICES := {"preset": ["low", "medium", "high", "custom"], "shadows": [0, 1, 2], "smoothing": [0, 1, 2, 3],
 	"fps_limit": [0, 30, 60, 120, 144, -1], "language": ["en", "pt_BR"], "world": GameData.WORLDS,
 	"pointer_size": ["small", "normal", "large"], "scenes": ["full", "short", "off"], "numbers": ["all", "mine", "off"], "name_tags": ["always", "calm", "off"],
-	"subtitles": ["small", "normal", "large"], "attack_mode": ["hold", "tap"], "aim_help": ["off", "pad", "always"], "moves_by": ["mouse", "keys"], "crate_sell": ["off", "plain", "polished"], "crate_show": ["on", "off"]}      ## fps_limit: 0 = like the screen, -1 = none
+	"subtitles": ["small", "normal", "large"], "attack_mode": ["hold", "tap"], "aim_help": ["off", "pad", "always"], "moves_by": ["mouse", "keys"], "cam_far": ["near", "normal", "far"], "cam_follow": ["soft", "tight"], "crate_sell": ["off", "plain", "polished"], "crate_show": ["on", "off"]}      ## fps_limit: 0 = like the screen, -1 = none
 const RANGES := {"scale": [0.5, 1.0], "scenery": [0.0, 1.0], "effects": [0.25, 1.0], "music": [0.0, 1.0], "sfx": [0.0, 1.0], "menu_sounds": [0.0, 1.0], "surroundings": [0.0, 1.0],
-	"shake": [0.0, 1.0], "brightness": [0.7, 1.4], "vibration": [0.0, 1.0]}
+	"shake": [0.0, 1.0], "cam_lead": [0.0, 1.0], "brightness": [0.7, 1.4], "vibration": [0.0, 1.0]}
 const VOLUMES := ["music", "sfx", "menu_sounds", "surroundings"]
 const LETTERS := {"small": 0.8, "normal": 1.0, "large": 1.4}      ## "subtitles"
 ## What may be shown to others in a bug report. "learned" and "world" say what somebody does, not what went wrong.
 const SHARED := ["preset", "scale", "shadows", "smoothing", "blur", "scenery", "effects", "fps_limit", "vsync", "fullscreen", "brightness", "language", "ui_size", "scenes",
-	"numbers", "name_tags", "shake", "flashes", "patterns", "attack_mode", "aim_help", "moves_by"]
+	"numbers", "name_tags", "shake", "flashes", "patterns", "attack_mode", "aim_help", "moves_by", "cam_far", "cam_follow", "cam_lead", "cam_sway"]
 const BACKGROUND_FPS := 60
 const RESTING_FPS := 30      ## a phone lying in the menus, to save its battery
 const RESTS_AFTER := 5.0     ## seconds without a touch
@@ -89,7 +89,7 @@ func set_value(key: String, value: Variant) -> void:
 func _defaults() -> Dictionary:
 	var out := {"v": 1, "preset": _fitting_preset() if _keep else "high", "fps_limit": 60 if Handheld.is_phone() else 0, "vsync": true, "fullscreen": false, "show_fps": false, "pointer_size": "normal",
 		"music": 0.7, "sfx": 0.9, "world": GameData.WORLDS[0], "scenes": "full", "menu_sounds": 0.9, "surroundings": 0.9,
-		"shake": 1.0, "flashes": true, "numbers": "all", "name_tags": "calm", "subtitles": "normal", "patterns": false, "brightness": 1.0,
+		"shake": 1.0, "cam_sway": true, "cam_lead": 1.0, "cam_far": "normal", "cam_follow": "soft", "flashes": true, "numbers": "all", "name_tags": "calm", "subtitles": "normal", "patterns": false, "brightness": 1.0,
 		"attack_mode": "hold", "aim_help": "pad", "moves_by": "mouse", "crate_sell": "off", "crate_show": "on", "vibration": 0.7, "keys": KeyMap.clean({}), "learned": [], "language": "pt_BR" if _keep and OS.get_locale().begins_with("pt") else "en"}
 	out.merge(_preset(out.preset))
 	out.ui_size = "large" if Handheld.is_phone() else "normal"

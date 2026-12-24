@@ -285,6 +285,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		Net.submit_together.rpc_id(1)
 	elif event.is_action_pressed("ultimate") and ult >= 1.0 and not is_down() and is_on_floor():
 		Net.submit_ultimate.rpc_id(1, global_position, _aim_offset("ultimate"))
+	elif event.is_action_pressed("ultimate") and ult < 1.0 and not is_down():
+		get_parent().hud.ultimate.not_yet()
 	for i in GameData.BELT.size():
 		if event.is_action_pressed("belt_%d" % (i + 1)):
 			_use_consumable(GameData.BELT[i], "belt_%d" % (i + 1))

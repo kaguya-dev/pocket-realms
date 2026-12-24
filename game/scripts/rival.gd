@@ -98,7 +98,7 @@ func _steal_chest(next: int) -> bool:
 func _caught(pos: Vector3) -> void:
 	_say("caught")
 	world.tally.add(mission._nearest(pos), "chests")
-	mission._in(0.4, func(): world.host_give_loot(pos + Vector3.UP * 0.5, func(stats): return Loot.from_chest(world.level, stats.gold_find)))
+	mission._in(0.4, func(): world.host_give_loot(pos + Vector3.UP * 0.5, func(stats): return Loot.from_chest(world.level, stats)))
 
 ## He got away with it. The chest waits at the rest stop, and only the coins are left in it.
 func host_escaped() -> void:
@@ -115,7 +115,7 @@ func _open_left() -> void:
 	mission._send()
 	mission._show_state(false)
 	Net.world_event.rpc("mission_rival", ["found"])
-	mission._in(0.4, func(): world.host_give_loot(spot + Vector3.UP * 0.5, func(stats): return {"gold": Loot.from_chest(world.level, stats.gold_find).gold, "xp": 0, "items": [], "consumables": []}))
+	mission._in(0.4, func(): world.host_give_loot(spot + Vector3.UP * 0.5, func(stats): return {"gold": Loot.from_chest(world.level, stats).gold, "xp": 0, "items": [], "consumables": []}))
 
 # --- Host: the bridge ---
 

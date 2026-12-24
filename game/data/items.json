@@ -70,6 +70,8 @@
     "magician_hat": {"name": "Magician's Top Hat", "slot": "hat", "wears": "top_hat", "base": {"focus": 0.1, "cooldown": 0.05}, "text": "Gadgets hit harder and return sooner."},
     "cozy_beanie": {"name": "Cosy Beanie", "slot": "hat", "wears": "beanie", "base": {"max_hp": 18, "ward": 0.04}, "text": "Knitted by somebody who worries about you."},
     "sun_hat": {"name": "Sharp Straw Hat", "slot": "hat", "wears": "straw", "base": {"crit": 0.08}, "text": "Keeps the sun out of your aim."},
-    "chef_hat": {"name": "Chef's Hat", "slot": "hat", "wears": "chef", "base": {"healing": 0.15, "max_hp": 8}, "text": "Everything heals better with a pinch of salt."}
+    "chef_hat": {"name": "Chef's Hat", "slot": "hat", "wears": "chef", "base": {"healing": 0.15, "max_hp": 8}, "text": "Everything heals better with a pinch of salt."},
+    "market_leek": {"name": "Crunchy Leek", "slot": "weapon", "moves": "sword", "model": "leek", "base": {"healing": 0.08, "lifesteal": 0.015}, "text": "Fresh from the market. Makes a fine soup afterwards."},
+    "trusty_towel": {"name": "Trusty Towel", "slot": "charm", "base": {"max_hp": 12, "ward": 0.05}, "text": "Dries, wraps, waves and shields. Pack it first."}
   }
 }

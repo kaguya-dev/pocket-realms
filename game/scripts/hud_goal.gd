@@ -13,6 +13,7 @@ var _big := false
 var _move: Tween
 var lowered := 0.0         ## how far to hang below the boss bar
 var under_boss := false
+var _was_under := false
 var _hidden := true
 
 func _init() -> void:
@@ -37,7 +38,9 @@ func show_state(state: Dictionary, quiet: bool) -> void:
 	var stages := int(state.get("stages", 0))
 	if state.get("waiting") != null:      # that gets its own tag; the goal itself has not changed
 		text = _text
-	if text != _text or stage != _stage or stages != _stages:
+	var covered := under_boss and not _was_under and not _hidden      # a boss bar came down over the sign
+	_was_under = under_boss
+	if text != _text or stage != _stage or stages != _stages or covered:
 		_text = text
 		_stage = stage
 		_stages = stages

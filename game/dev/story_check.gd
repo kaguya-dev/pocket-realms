@@ -1,6 +1,6 @@
 extends "res://dev/missions_check.gd"
 ## Development only: the script, who sees which scene and when, Snatchet's tricks and the duel. One PC, no window.
-##   LIMIT=170 tools/run --headless res://dev/story_check.tscn -- --autopilot=none --port=43100
+##   LIMIT=290 tools/run --headless res://dev/story_check.tscn -- --autopilot= --port=43100
 ## Friends, and somebody who comes back, are in story_party_check.
 
 func _ready() -> void:
@@ -16,6 +16,10 @@ func _ready() -> void:
 	await _quiet()
 	Story.forced = true
 	await _scenes()
+	await _order("full")
+	await _order("short")
+	await _order("off")
+	await _cut_short()
 	await _chest_caught()
 	await _chest_away()
 	await _bridge()
@@ -26,6 +30,13 @@ func _ready() -> void:
 	get_tree().quit(1 if failures else 0)
 
 func film() -> Cinema: return Cinema.running if Cinema.is_on() else null
+
+## As if the host had held the button.
+func skip() -> void:
+	if film().skip_asked.is_valid():
+		film().skip_asked.call()
+	else:
+		film().finish(true)
 
 func forget(pages := []) -> void: Profile.account.scenes = pages.duplicate()
 
@@ -102,7 +113,7 @@ func _quiet() -> void:
 	ok(m.rival.trick == "", "other tests meet no thief")
 	await to_arena()
 	await until("and get their boss at once", func(): return m.state.boss != -1, 4.0)
-	ok(film() == null, "without a film")
+	ok(m.scenes.on == "", "without a scene")
 
 func to_arena() -> void:
 	m.state.next = m.plan.arena
@@ -126,16 +137,17 @@ func _scenes() -> void:
 	w.host_fell(1)
 	ok(s.hp == before, "nobody can be hurt meanwhile")
 	await wait(StoryScenes.HOLD + 0.6)
-	film().finish(true)
-	await until("skipped: the boss comes", func(): return m.state.boss != -1 and m.scenes.on == "", 4.0)
-	ok(me().controls_enabled and film() == null, "and you can move again")
+	skip()
+	await until("skipped: the boss comes", func(): return m.state.boss != -1 and m.scenes.on == "", 6.0)
+	await until("and you can move again", func(): return me().controls_enabled and film() == null and not m.films.holding(), 8.0)
 	ok(Story.seen("before_forest") and not Story.seen("after_forest"), "it is in the book now")
 	safe()
 	await wait(4.0)
 	w.enemies[m.state.boss]._host_die()
-	await until("the scene after him", func(): return film() != null and m.scenes.on == "after_forest", 12.0)
+	await until("the scene after him", func(): return film() != null and m.scenes.on == "after_forest", 16.0)
+	ok(not w.enemies[m.state.boss].visible, "he has left the stage")
 	ok(not w.over, "the results wait")
-	film().finish(true)
+	skip()
 	await until("then the results", func(): return w.over, 4.0)
 	ok(Story.has_piece("forest") and Story.pieces() == 1, "one piece")
 	ok(not Story.needs_main_boss("forest") and Story.needs_main_boss("haunted"), "now any boss may come here")
@@ -143,7 +155,7 @@ func _scenes() -> void:
 	Net.mission.boss = "boss"
 	await to_arena()
 	await until("the second time he comes at once", func(): return m.state.boss != -1, 4.0)
-	ok(film() == null, "without a film")
+	ok(m.scenes.on == "", "without a scene")
 	Settings._data.scenes = "off"
 	forget(["opening"])
 	await _again(0, {"rival": "none"})
@@ -151,6 +163,50 @@ func _scenes() -> void:
 	await until("with scenes off, too", func(): return m.state.boss != -1, 4.0)
 	ok(film() == null and Story.seen("before_forest"), "but the book has it")
 	Settings._data.scenes = "full"
+
+## Nothing is skipped: every part comes once, in its order, and nobody is hurt before the fight or after it.
+func _order(how: String) -> void:
+	Settings._data.scenes = how
+	forget(["opening"])
+	await _again(0, {"rival": "none"})
+	var seen := []
+	var watch := func():
+		var now: String = "results" if w.over else m.scenes.on if m.scenes.on != "" else m.state.film.kind if m.films.holding() and not m.state.film.over else "fight" if m.state.boss != -1 and not m.films.holding() else ""
+		if now != "" and (seen.is_empty() or seen[-1] != now):
+			seen.append(now)
+	get_tree().process_frame.connect(watch)
+	await to_arena()
+	await until("%s: the fight begins" % how, func(): return seen.has("fight"), 30.0)
+	ok(film() == null and me().controls_enabled, "with your hands free")
+	w.enemies[m.state.boss]._host_die()
+	var s: Dictionary = w.sheets[1]
+	s.safe_until = 0.0
+	var before: float = s.hp
+	var end := Time.get_ticks_msec() + 45000
+	while Time.get_ticks_msec() < end:
+		w.host_hurt_player(1, 5.0)
+		await wait(0.2)
+		if seen.has("results"):
+			break
+	get_tree().process_frame.disconnect(watch)
+	ok(s.hp >= before, "nobody is hurt after it")
+	var wanted := ["entrance", "fight", "defeat", "results"] if how == "off" else ["before_forest", "entrance", "fight", "defeat", "after_forest", "results"]
+	ok(seen == wanted, "%s: %s" % [how, " > ".join(seen)])
+	ok(Story.has_piece("forest"), "and the piece is yours")
+	await wait(0.6)
+	ok(film() == null and is_equal_approx(Engine.time_scale, 1.0), "nothing goes on behind the results")
+	Settings._data.scenes = "full"
+
+## Everybody goes home in the middle of a scene.
+func _cut_short() -> void:
+	forget(["opening"])
+	await _again(0, {"rival": "none"})
+	await to_arena()
+	await until("a scene again", func(): return m.scenes.on != "" and film() != null, 4.0)
+	Net.return_to_lobby()
+	await until("gone in the middle of it", func(): return Net.world == null and Net.phase == "lobby" and film() == null, 8.0)
+	await wait(1.0)
+	ok(Net.world == null and Net.phase == "lobby", "and no boss follows")
 
 # --- Snatchet --------------------------------------------------------------------------------------------------
 
@@ -236,7 +292,7 @@ func _duel() -> void:
 		await wait(0.1)
 	ok(m.scenes.on == "duel" and m.state.fight == LevelPlan.FIGHTS, "after the last wave the room stays shut")
 	await wait(0.6)
-	film().finish(true)
+	skip()
 	await until("he fights", func(): return m.state.rival.duel != -1, 3.0)
 	var foe: Enemy = m.rival.foe
 	await wait(1.6)
@@ -256,7 +312,7 @@ func _duel() -> void:
 	foe.host_damage(9999.0, Vector3.ZERO)
 	await until("beaten: he has something to say", func(): return m.scenes.on == "duel_after" and film() != null, 6.0)
 	ok(m.state.rival.duel == -1, "his health is off the screen")
-	film().finish(true)
+	skip()
 	await until("the way to the rest stop is open", func(): return m.state.fight == -1 and m.state.next == m.plan.rest, 3.0)
 	ok(Story.seen("duel_after") and not Story.duel_due(), "one duel is enough")
 
@@ -271,7 +327,7 @@ func _lobby() -> void:
 	await wait(0.5)
 	popup_first.call()
 	await until("the key is whole: the last scene", func(): return film() != null and not lobby.stage.visible, 6.0)
-	film().finish(true)
+	skip()
 	await until("and the lobby is back", func(): return lobby.stage.visible and lobby._main.visible and Story.seen("cliffhanger"), 3.0)
 	lobby.popup(StoryBook.new(lobby))
 	await wait(0.3)
@@ -280,5 +336,5 @@ func _lobby() -> void:
 	lobby.watch("after_haunted")
 	await until("and shows a scene again", func(): return film() != null, 3.0)
 	await wait(0.5)
-	film().finish(true)
+	skip()
 	await until("then comes back", func(): return lobby._popup is StoryBook and lobby.stage.visible, 3.0)
