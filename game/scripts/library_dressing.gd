@@ -183,10 +183,10 @@ func _paper_fir(kit: LevelKit, green: Color) -> void:
 		for i in folds:
 			var a := TAU * i / folds
 			var tip := Vector3(0, row[1] + row[2] * 1.25, 0)
-			var out := Vector3(sin(a), 0, cos(a)) * r + Vector3.UP * row[1]
+			var out: Vector3 = Vector3(sin(a), 0, cos(a)) * r + Vector3.UP * row[1]
 			for side: float in [-1.0, 1.0]:
 				var b := a + side * PI / folds
-				var inner := Vector3(sin(b), 0, cos(b)) * r * 0.66 + Vector3.UP * (row[1] + 0.06)
+				var inner: Vector3 = Vector3(sin(b), 0, cos(b)) * r * 0.66 + Vector3.UP * (row[1] + 0.06)
 				kit.tri(tip, out, inner, green.lightened(0.17) if side > 0.0 else green.darkened(0.04), out)
 				kit.tri(Vector3(0, row[1] + 0.09, 0), out, inner, green.darkened(0.3), Vector3.DOWN)
 
