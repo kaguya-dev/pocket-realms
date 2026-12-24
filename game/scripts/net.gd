@@ -389,7 +389,7 @@ func finish_mission(victory: bool) -> void:
 @rpc("authority", "call_local", "reliable")
 func _mission_over(victory: bool, again := false, counts := {}) -> void:
 	if victory and not again:
-		Profile.won(mission.world, int(mission.difficulty), mission.boss)
+		Profile.won(mission.world, int(mission.difficulty), mission.get("boss", ""))
 	if not again:
 		Profile.note_feats(Tally.clean(counts), victory, mission.world, int(mission.difficulty))
 	Profile.save(true)
