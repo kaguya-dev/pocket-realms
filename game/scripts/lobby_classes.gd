@@ -63,7 +63,10 @@ func _init() -> void:
 
 ## Three pictures; the one you point at, press or focus is explained below them.
 func _ready() -> void:
-	_later.visible = get_viewport_rect().size.y >= 640.0
+	var short := get_viewport_rect().size.y < 640.0
+	_later.visible = not short
+	if short:
+		_perk_text.custom_minimum_size.y = 24
 
 func _ultimate() -> Control:
 	var sheet := LobbyKit.paper(Color("ffe39a"), 8)
