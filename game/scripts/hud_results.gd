@@ -68,7 +68,7 @@ func _fit() -> void:
 	_verdict.visible = _center.size.y > 600.0
 	if _scroll == null:
 		return
-	_grid.columns = clampi(int((wide - 100.0) / (CELL + 8.0)), 1, _prizes.size())
+	_grid.columns = clampi(int((wide - 100.0) / (CELL + 8.0)), 1, maxi(_prizes.size(), 1))
 	var need := _scroll.get_child(0).get_combined_minimum_size() as Vector2
 	var rest := _card.get_combined_minimum_size().y - _scroll.get_combined_minimum_size().y
 	_scroll.custom_minimum_size = Vector2(need.x + 14.0, minf(need.y, clampf(_center.size.y - rest - 22.0, 110.0, 330.0)))
@@ -102,6 +102,9 @@ func _score_row() -> Control:
 	row.add_child(_gold)
 	_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_badge)
+	if Profile.run.gems > 0:
+		row.add_child(IconView.new("gem", "", 52))
+		row.add_child(UiKit.sign_text("+%d" % Profile.run.gems, 34, Color("8ff0ff")))
 	var col := LobbyKit.column(3)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_child(_xp_note)
@@ -126,7 +129,6 @@ func _add_prizes() -> void:
 		_prizes.append(_prize(IconView.new("consumable", id, 72), GameData.consumables()[id].name, "x%d" % Profile.run.consumables[id], UiKit.SAND))
 	if _prizes.is_empty():
 		_col.add_child(_centred("No items this time. Chests and big enemies carry the best ones.", UiKit.BODY, UiKit.MUTED))
-		return
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -138,7 +140,12 @@ func _add_prizes() -> void:
 	margin.add_theme_constant_override("margin_top", 6)
 	margin.add_theme_constant_override("margin_left", 16)
 	margin.add_theme_constant_override("margin_right", 16)
-	margin.add_child(_grid)
+	var medals := HudMedals.new(Net.world.mission.state if Net.world else {})
+	var inside := LobbyKit.column(12)
+	inside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inside.add_child(medals)
+	inside.add_child(LobbyKit.centered(_grid))
+	margin.add_child(inside)
 	_scroll.add_child(margin)
 	_style_bar(_scroll.get_v_scroll_bar())
 	margin.minimum_size_changed.connect(_fit)

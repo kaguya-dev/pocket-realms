@@ -3,7 +3,7 @@ extends Button
 ## A snow globe on the shelf, drawn by hand: one glance tells you which world it is.
 ## Everything is drawn around the middle of the ball, for a ball of radius 40.
 
-const NIGHT := {"forest": "bfe6ea", "haunted": "5b4a86", "future": "27365f"}      ## the air inside
+const NIGHT := {"forest": "bfe6ea", "haunted": "5b4a86", "future": "27365f", "frozen": "a9cdf2", "desert": "ffdf9e"}      ## the air inside
 
 var world_id := ""
 var chosen := false:
@@ -11,6 +11,11 @@ var chosen := false:
 		if chosen != value:
 			chosen = value
 			_grow_to(1.0 if chosen else 0.0)
+var locked := false:
+	set(value):
+		if locked != value:
+			locked = value
+			queue_redraw()
 var _grown := 0.0          ## 0 = waiting on the shelf, 1 = picked
 
 func _init(id: String) -> void:
@@ -34,7 +39,8 @@ func _set_grown(value: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var zoom := lerpf(0.98, 1.24, _grown) * minf(size.y / 140.0, 1.0)
+	z_index = 1 if chosen else 0      # the picked one may cover the edges of its neighbours
+	var zoom := lerpf(0.98, 1.2, _grown) * minf(size.y / 140.0, size.x / 86.0)
 	var stand := Vector2(size.x / 2.0, size.y - 5.0)            # where it touches the plank
 	var put := Transform2D(0.0, Vector2.ONE * zoom, 0.0, stand - Vector2(0, 58) * zoom)
 	draw_set_transform_matrix(put)
@@ -57,13 +63,19 @@ func _draw() -> void:
 	match world_id:
 		"haunted": _haunted(ci)
 		"future": _future(ci)
+		"frozen": _frozen(ci)
+		"desert": _desert(ci)
 		_: _forest(ci)
 	for i in 9:         # snow
 		var a := i * 2.4
 		HudArt.disc(ci, Vector2.from_angle(a) * (12.0 + i * 2.6), 1.3, Color(1, 1, 1, 0.8))
 	draw_arc(Vector2.ZERO, 33, PI * 1.62, PI * 1.86, 12, Color(1, 1, 1, 0.85), 4.5, true)
 	draw_arc(Vector2.ZERO, 33, PI * 1.92, PI * 1.95, 4, Color(1, 1, 1, 0.85), 4.5, true)
-	if disabled and not chosen:
+	if locked:
+		HudArt.fill(ci, ball, Color(UiKit.INK, 0.55))
+		LobbyGlyph.paint(self, "lock", Rect2(-21, -22, 42, 42), UiKit.INK)
+		LobbyGlyph.paint(self, "lock", Rect2(-17, -19, 34, 34), UiKit.GOLD)
+	elif disabled and not chosen:
 		HudArt.fill(ci, HudArt.grown(ball, 3.5), Color(UiKit.INK, 0.4))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
@@ -113,3 +125,31 @@ func _future(ci: RID) -> void:
 	HudArt.fill_inside(ci, HudArt.ellipse(Vector2(5, -7), 7, 18), PackedVector2Array([Vector2(-5, -30), Vector2(15, -30), Vector2(15, -16), Vector2(-5, -16)]), Color("ff5fa8"))
 	HudArt.disc(ci, Vector2(5, -8), 4.2, UiKit.INK)
 	HudArt.disc(ci, Vector2(5, -8), 2.8, Color("7dfff0"))
+
+## A music box on ice, with its dancer.
+func _frozen(ci: RID) -> void:
+	_island(ci, "f4fbff", "7fa6d8")
+	for pine in [[-19.0, 9.0], [21.0, 7.0]]:
+		_shape(ci, [Vector2(pine[0], -14), Vector2(pine[0] + pine[1], 10), Vector2(pine[0] - pine[1], 10)], "4f8fb0")
+		_shape(ci, [Vector2(pine[0], -14), Vector2(pine[0] + pine[1] * 0.42, -4), Vector2(pine[0] - pine[1] * 0.42, -4)], "f4fbff")
+	HudArt.fill(ci, HudArt.rounded(Rect2(-12, 2, 25, 11), 3), Color("d9628f"))
+	HudArt.fill(ci, HudArt.rounded(Rect2(-13, 0, 27, 5), 2), Color("ffc53d"))
+	_shape(ci, [Vector2(0.5, -13), Vector2(9, -4), Vector2(-8, -4)], "ffb3d1")
+	draw_line(Vector2(0.5, -5), Vector2(0.5, 1), Color("ffe0c8"), 2.4, true)
+	draw_polyline(PackedVector2Array([Vector2(-7, -21), Vector2(0.5, -13), Vector2(8, -21)]), Color("ffe0c8"), 2.2, true)
+	HudArt.disc(ci, Vector2(0.5, -17.5), 4.0, Color("ffe0c8"))
+	HudArt.disc(ci, Vector2(0.5, -22), 2.2, Color("8a4b2f"))
+
+## A bucket castle in the sand, and the bucket.
+func _desert(ci: RID) -> void:
+	HudArt.disc(ci, Vector2(-15, -20), 7, Color("ff9a3d"))
+	_island(ci, "f6cf7a", "c98545")
+	for tower in [[-19.0, -6.0, 11.0], [6.0, -6.0, 11.0], [-7.0, -15.0, 12.0]]:
+		HudArt.fill(ci, PackedVector2Array([Vector2(tower[0] + 1.5, tower[1]), Vector2(tower[0] + tower[2] - 1.5, tower[1]), Vector2(tower[0] + tower[2], 12), Vector2(tower[0], 12)]), Color("e8ae58"))
+		for i in 3:
+			HudArt.fill(ci, HudArt.rounded(Rect2(tower[0] + 0.6 + i * (tower[2] - 1.2) / 3.0, tower[1] - 3.0, tower[2] / 4.0, 4.5), 0.6), Color("d99743"))
+	HudArt.fill(ci, HudArt.ellipse(Vector2(-1, 9), 3.0, 5.0), Color("8a5230"))
+	draw_line(Vector2(-1, -18), Vector2(-1, -29), UiKit.INK, 1.8, true)
+	_shape(ci, [Vector2(-1, -29), Vector2(9, -26), Vector2(-1, -22.5)], "ff6b52")
+	_shape(ci, [Vector2(17, 2), Vector2(28, 2), Vector2(26, 13), Vector2(19, 13)], "3f8fe0")
+	HudArt.fill(ci, HudArt.rounded(Rect2(16, 0, 13, 3.4), 1.5), Color("8cc4ff"))

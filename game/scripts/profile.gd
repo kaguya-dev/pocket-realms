@@ -608,11 +608,12 @@ func buy_cosmetic(part: String, choice: String) -> bool:
 	save()
 	return true
 
+const OPENERS := ["forest", "haunted", "future"]      ## the worlds whose bosses or secrets open the others
+
 func is_unlocked(world_id: String) -> bool:
-	var needs: Array = ["forest", "haunted", "future"]
 	match GameData.world(world_id).get("unlock", ""):
-		"bosses": return needs.all(func(w): return int(account.beaten.get(w, 0)) > 0)
-		"secrets": return needs.all(func(w): return w in account.secrets)
+		"bosses": return OPENERS.all(func(w): return int(account.beaten.get(w, 0)) > 0)
+		"secrets": return OPENERS.all(func(w): return w in account.secrets)
 	return true
 
 ## Called on every PC when a mission is won. The first win of each world and difficulty pays gems.

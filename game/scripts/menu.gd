@@ -403,25 +403,31 @@ func _show_games() -> void:
 			at = child.get_index()
 	LobbyKit.clear(_game_list)
 	_found.count = Net.games.size()
-	_again.visible = Net.games.has(str(Profile.account.last_host.get("ip", "")))
+	_again.visible = _can_join(Net.games.get(str(Profile.account.last_host.get("ip", "")), {}))
 	if Net.games.is_empty():
 		_game_list.add_child(LobbyKit.wrapped(UiKit.label("Looking for games on your Wi-Fi…", UiKit.BODY, UiKit.MUTED)))
 	for ip in Net.games:
 		var game: Dictionary = Net.games[ip]
 		var away: bool = game.get("phase", "lobby") == "mission"
-		var state := LobbyKit.t("%d of %d, on a mission" if away else "%d of %d, in the workshop") % [game.players, game.max]
+		var state := LobbyKit.t("%d of %d, in the workshop") % [game.players, game.max]
 		if game.v != Net.PROTOCOL:
 			state = "Another version. Update to match"
+		elif away:
+			state = "Your party is on a mission. Hop back in!" if Net.is_waiting(game) else "On a mission. Join when they are back in the lobby"
 		elif game.players >= game.max:
 			state = "Full"
 		var b := _two_lines(LobbyKit.t("%s's party") % game.name, UiKit.BUTTON, state, UiKit.SAND)
 		b.custom_minimum_size.y = 68
-		b.disabled = game.players >= game.max or game.v != Net.PROTOCOL
+		b.disabled = not _can_join(game)
 		b.pressed.connect(join.bind(ip))
 		_game_list.add_child(b)
 	if at >= 0:
 		var next := _game_list.get_child(mini(at, _game_list.get_child_count() - 1))
 		(next if next is Button else _join_back).grab_focus()
+
+## Only those who started a mission can return to it.
+func _can_join(game: Dictionary) -> bool:
+	return game.get("v") == Net.PROTOCOL and (Net.is_waiting(game) if game.get("phase", "lobby") == "mission" else game.players < game.max)
 
 func _set_status(text: String, _bad := false) -> void:
 	_status.text = text
