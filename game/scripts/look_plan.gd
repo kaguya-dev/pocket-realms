@@ -62,13 +62,15 @@ func _init(loadout: Dictionary) -> void:
 	_color(look, armor)
 	if not hat.is_empty():
 		dyes[6] = Color(GEAR[hat.id][hat.rarity])
+	if loadout.get("golden", false):
+		_gild()
 	_face(look)
 	_clothes(look, armor)
 	_back(look, armor)
 	if not charm.is_empty():
 		_charm(charm, armor)
 	key_shape = look.key
-	sparkles = hat.get("rarity", 0) == 3 or armor.get("rarity", 0) == 3 or charm.get("rarity", 0) == 3 or loadout.equip.get("weapon", {}).get("rarity", 0) == 3
+	sparkles = sparkles or hat.get("rarity", 0) == 3 or armor.get("rarity", 0) == 3 or charm.get("rarity", 0) == 3 or loadout.equip.get("weapon", {}).get("rarity", 0) == 3
 
 ## A palette for LookParts slots: fixed, skin, hair, top, legs, boots, hat, cape, extra (ears and ribbons), trim, gear, (face), worn on the face, neck, back.
 static func palette() -> PackedColorArray:
@@ -88,6 +90,12 @@ func _color(look: Dictionary, armor: Dictionary) -> void:
 	if not armor.is_empty():
 		dyes[9] = TRIM[armor.rarity]
 		dyes[10] = Color(GEAR[armor.id][armor.rarity])
+
+## A Golden Toy: everything gleams in shades of gold, and only the eyes keep their colour.
+func _gild() -> void:
+	for i in range(1, dyes.size()):
+		dyes[i] = [Color("ffdf7a"), Color("ffc53d"), Color("f0a832"), Color("e09a2a")][i % 4]
+	sparkles = true
 
 func _face(look: Dictionary) -> void:
 	if not look.beard in ["none", "stubble"]:       # stubble is painted; see LookLife

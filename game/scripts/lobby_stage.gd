@@ -106,7 +106,7 @@ static func toy_key(loadout: Dictionary) -> String:
 	var worn := []
 	for slot in Profile.SLOTS:
 		worn.append([loadout.equip[slot].get("id"), loadout.equip[slot].get("rarity")])
-	return str(loadout["class"], loadout.look, worn)
+	return str(loadout["class"], loadout.look, worn, loadout.get("golden", false))
 
 func _show_toy(slot: int, loadout: Dictionary) -> void:
 	var key := toy_key(loadout)
