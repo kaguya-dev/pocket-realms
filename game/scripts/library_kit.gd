@@ -40,8 +40,7 @@ static func book(kit: LevelKit, size: Vector3, pos: Vector3, turn: Basis, color:
 
 ## The same book on its feet, its spine toward +Z. `size` is thickness (x), height (y) and depth (z).
 static func upright(kit: LevelKit, size: Vector3, pos: Vector3, turn: Basis, color: Color) -> LevelKit:
-	var stand := Basis(Vector3.UP, Vector3.FORWARD, Vector3.LEFT)        # thickness to x, height to y, spine to +z
-	stand = Basis(Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, -1, 0))
+	var stand := Basis(Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, -1, 0))        # thickness to x, height to y, spine to +z
 	return book(kit, Vector3(size.z, size.x, size.y), pos + turn * Vector3(-size.x * 0.5, size.y * 0.5, 0), turn * stand, color)
 
 ## A loose sheet of paper lying flat, with a few lines nobody can read.

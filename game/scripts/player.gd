@@ -371,7 +371,7 @@ func _physics_process(delta: float) -> void:
 			flat = Vector3.ZERO
 			_lunge = Vector3.ZERO
 	else:
-		var pace := top_speed() * Weather.value("heroes") * Weather.push(wish) * charge.slow()
+		var pace := top_speed() * Weather.value("heroes") * Weather.push(wish) * LibraryBlot.pace(global_position) * charge.slow()
 		flat = flat.limit_length(maxf(pace, top_speed())).move_toward(wish * pace, ACCEL * grip * delta)
 		if charge.active() and Charge.skill(weapon).has("bolt"):
 			var aim := _aim_direction()
