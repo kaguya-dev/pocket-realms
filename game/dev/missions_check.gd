@@ -113,6 +113,9 @@ func _locks() -> void:
 	for id in ["frozen", "desert"]:
 		Profile.won(id, 0)
 	ok(Net.may_enter("table") and Profile.run.opened == ["frozen", "desert", "table"], "their bosses open it")
+	ok(not Net.may_enter("library"), "the library waits for the game table")
+	Profile.won("table", 0)
+	ok(Net.may_enter("library") and Profile.run.opened[-1] == "library", "its boss opens the library")
 	Profile._path = ""
 	DirAccess.remove_absolute("user://missions_check.json")
 	ok(Net._rule("nonsense") == "" and Net._rule(7) == "" and Net._rule("dark") == "dark", "only real house rules count")
