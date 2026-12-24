@@ -606,7 +606,7 @@ func _mark_fir(pos: Vector3) -> void:
 		_storey(kit, rows[r][0], rows[r][1], rows[r][2], PINE.lightened(0.03 * r), r * 0.4, 10)
 		for i in 10:
 			var a := TAU * i / 10.0 + r * 0.4
-			var tip := LevelPlan.toward(a) * rows[r][1] * 0.97 + Vector3.UP * (rows[r][0] - 0.2)
+			var tip: Vector3 = LevelPlan.toward(a) * rows[r][1] * 0.97 + Vector3.UP * (rows[r][0] - 0.2)
 			if (i + r) % 2:
 				kit.ball(0.17, tip + Vector3.DOWN * 0.12, [VELVET, BRASS, Color("5fa8e8"), Color("ffd6ea")][(i / 2 + r) % 4], 8)
 			else:

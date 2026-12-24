@@ -2,7 +2,7 @@ extends Node
 ## Development only: a headless check of what is special in Frozen Music Box: the beat, the frozen
 ## puddles, the melody, the hidden clock, and a boss who is tied up at awkward moments. Enemies in
 ## general: foe_check with --world=frozen.
-##   LIMIT=60 tools/run --headless res://dev/frozen_check.tscn -- --autopilot= --port=N --world=frozen
+##   LIMIT=110 tools/run --headless res://dev/frozen_check.tscn -- --autopilot= --port=N --world=frozen
 
 const SEEDS := 40
 
@@ -12,6 +12,12 @@ var failures := 0
 func _ready() -> void:
 	await get_tree().process_frame
 	get_tree().current_scene = null
+	for file in DirAccess.get_files_at("res://scripts"):
+		if file.begins_with("frozen_") and file.ends_with(".gd") and not load("res://scripts/" + file).can_instantiate():
+			check(false, "%s loads" % file)
+	if failures:
+		get_tree().quit(1)
+		return
 	_places()
 	Net.host()
 	await wait(0.3)
@@ -60,7 +66,7 @@ func _places() -> void:
 	var ponds := []
 	var bad := 0
 	for i in SEEDS:
-		var plan := LevelPlan.new(i * 4177 + 5, GameData.world("frozen"))
+		var plan := LevelPlan.new(i * 4177 + 5, false, "frozen")
 		var clock := FrozenClock.place(plan, i * 4177 + 5)
 		if clock.pos != Vector3.INF:
 			var island: Dictionary = plan.islands[clock.island]
@@ -128,7 +134,8 @@ func _melody() -> void:
 			check(foe.tied_until > world.now() + 1.0, "all five freeze the enemies")
 			await until(func(): return foe.state == Enemy.State.STAGGER, 0.5)
 			check(foe.state == Enemy.State.STAGGER and foe._plan.is_empty(), "a frozen enemy drops what it was doing")
-			check(await until(func(): return not foe._plan.is_empty(), 12.0), "and starts again later")
+			_stand(foe.global_position + (home - foe.global_position).normalized() * 2.5)
+			check(await until(func(): return not foe._plan.is_empty(), 12.0), "and starts again later (%s, %.1f m away)" % [foe.state, foe.global_position.distance_to(me().global_position)])
 		else:
 			check(foe.tied_until < world.now(), "a missed note freezes nobody")
 		foe.gone = true
@@ -150,7 +157,7 @@ func _on_the_beat() -> void:
 			for node in get_tree().get_nodes_in_group("foe_things"):
 				if node is FoeMark and not node._done and not seen.has(node):
 					seen[node] = true
-					var off := wrapf(FrozenBeat.time(world) + node._seconds - node._age, -0.5 * FrozenBeat.BEAT, 0.5 * FrozenBeat.BEAT)
+					var off := wrapf(FrozenBeat.time(world) + node._time - node._age, -0.5 * FrozenBeat.BEAT, 0.5 * FrozenBeat.BEAT)
 					worst[0] = maxf(worst[0], absf(off))
 			return seen.size() >= 3, 14.0)
 		check(seen.size() >= 1 and worst[0] < 0.06, "%s strikes on the beat (%d marks, %.3f s off at most)" % [kind, seen.size(), worst[0]])
@@ -163,6 +170,7 @@ func _on_the_beat() -> void:
 func _boss_in_ropes() -> void:
 	var home: Vector3 = world.realm.plan.boss_spot
 	_stand(home + Vector3(0, 0, 6))
+	Engine.time_scale = 3.0
 	var boss = world.spawn_enemy("i_maestro", home)
 	await wait(1.0)
 	boss.tied_until = world.now() + 1.0

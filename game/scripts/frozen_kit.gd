@@ -26,7 +26,7 @@ func gem(rows: Array, sides: int, color: Color, pos := Vector3.ZERO, turn := Vec
 			var ring := []
 			for c: Array in [[i, s], [i, s + 1], [i + 1, s + 1], [i + 1, s]]:
 				var row: Array = rows[c[0]]
-				var a := TAU * c[1] / sides
+				var a: float = TAU * c[1] / sides
 				ring.append(place * Vector3(sin(a) * row[0], row[1], cos(a) * row[0]))
 			var tone: Color = rows[i][2] if rows[i].size() > 2 else color
 			tone = tone.lightened(0.1) if (s + i) % 2 else tone
