@@ -259,7 +259,7 @@
 			"name": "Bookworm",
 			"scene": "res://assets/enemies/Skeleton_Minion.glb",
 			"hp": 38,
-			"damage": 12,
+			"damage": 11,
 			"speed": 4.4,
 			"knockback": 1.0,
 			"gold": [
@@ -283,7 +283,7 @@
 			"name": "Paper Squadron",
 			"scene": "res://assets/enemies/Skeleton_Rogue.glb",
 			"hp": 30,
-			"damage": 13,
+			"damage": 12,
 			"speed": 5.0,
 			"knockback": 1.4,
 			"gold": [
@@ -307,7 +307,7 @@
 			"name": "Blotty",
 			"scene": "res://assets/enemies/Skeleton_Mage.glb",
 			"hp": 34,
-			"damage": 14,
+			"damage": 13,
 			"speed": 3.2,
 			"knockback": 1.2,
 			"gold": [
@@ -331,7 +331,7 @@
 			"name": "Lashmark",
 			"scene": "res://assets/enemies/Skeleton_Mage.glb",
 			"hp": 32,
-			"damage": 15,
+			"damage": 14,
 			"speed": 3.8,
 			"knockback": 1.2,
 			"gold": [
@@ -355,7 +355,7 @@
 			"name": "Sir Volume",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 146,
-			"damage": 22,
+			"damage": 20,
 			"speed": 2.8,
 			"knockback": 0.35,
 			"gold": [
@@ -380,7 +380,7 @@
 			"text": "Quiet, please. The whole globe. Thank you.",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 2400,
-			"damage": 23,
+			"damage": 21,
 			"speed": 3.0,
 			"knockback": 0.0,
 			"gold": [
@@ -446,7 +446,7 @@
 			"name": "Overdue Worm",
 			"scene": "res://assets/enemies/Skeleton_Minion.glb",
 			"hp": 27,
-			"damage": 11,
+			"damage": 10,
 			"speed": 4.4,
 			"knockback": 1.0,
 			"gold": [
