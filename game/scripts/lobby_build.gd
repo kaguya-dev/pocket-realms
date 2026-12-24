@@ -54,7 +54,7 @@ func build_page() -> void:
 	stack.add_child(tree)
 	totals.setup(self, short)
 	add_child(totals)
-	totals.set_anchors_preset(Control.PRESET_FULL_RECT)
+	totals.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for changed: Signal in [resized, _frame.resized]:
 		changed.connect(_place_totals)
 	show_tab("perks")
@@ -121,7 +121,7 @@ func show_tab(id: String) -> void:
 	# On the Totals page the tray shrinks to the cards and tabs, and the toy stands in the open space below.
 	_frame.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if id == "sum" else Control.PRESET_FULL_RECT)
 	refresh()
-	if visible:
+	if lobby.page == "build" and lobby._pages.get("build") == self:
 		placed()
 		lobby._fill_footer()
 

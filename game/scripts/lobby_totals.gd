@@ -74,7 +74,7 @@ func _group(id: String, words: String, stats: Array) -> Control:
 
 func _gear_button(slot: String) -> Button:
 	var b := LobbyKit.button("", UiKit.SAND)
-	b.custom_minimum_size = Vector2.ONE * (62.0 if LobbyKit.tap() > 44.0 else 72.0)
+	b.custom_minimum_size = Vector2.ONE * LobbyKit.tap(72 if LobbyKit.tap() < 50.0 else 44)
 	b.pressed.connect(func(): _open(slot))
 	return b
 
@@ -108,8 +108,8 @@ func place(low: float) -> void:
 	for i in gear.size():
 		var here := i < worn
 		var many := worn if here else gear.size() - worn
-		var step := minf((size.y - low - 16.0) / many, side + 26.0)
-		var top := low + 8.0 + (size.y - low - 16.0 - step * many + step - side) / 2.0
+		var step := minf((size.y - low - 4.0) / many, side + 26.0)
+		var top := low + 3.0 + (size.y - low - 4.0 - step * many + step - side) / 2.0
 		_put(gear.values()[i], Rect2(from + 14.0 if here else to - side - 14.0, top + (i if here else i - worn) * step, side, side))
 	_put(_threads, Rect2(from, low, to - from, size.y - low))
 	_note.place(Rect2(from + 10.0, low, to - from - 20.0, size.y - low - 6.0))

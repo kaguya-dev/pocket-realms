@@ -112,6 +112,7 @@ func add(id: String) -> void:
 		Sound.play("perk")
 
 func take_back(id: String) -> void:
+	explain(id)
 	var before := Profile.talent(id)
 	Profile.change_talent(id, -1)
 	if nodes.has(id) and Profile.talent(id) == before:
@@ -159,7 +160,7 @@ class Patch extends LobbyKit.Felt:
 	var _drawn := 0.0
 
 	func _init(the_tree: LobbyTree, the_branch: String) -> void:
-		super(Color(COLORS.get(the_branch, "5a4a7c")), 10)
+		super(Color(COLORS.get(the_branch, "5a4a7c")), 9)
 		tree = the_tree
 		branch = the_branch
 		_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -193,7 +194,7 @@ class Patch extends LobbyKit.Felt:
 						child.queue_free()
 		_rows = Stats.rows(cls, branch).duplicate(true)
 		if branch == "class" and _rows:
-			add_theme_stylebox_override("panel", UiKit.block(Color(GameData.classes()[cls].color).darkened(0.52), 16, 10, 4))
+			add_theme_stylebox_override("panel", UiKit.block(Color(GameData.classes()[cls].color).darkened(0.52), 16, 9, 4))
 			_rows[-1].insert(1, cls)      # the ultimate you start with stands between the two others
 		var tall := _head()
 		for i in _rows.size():
@@ -202,7 +203,7 @@ class Patch extends LobbyKit.Felt:
 				_board.add_child(knob)
 				tree.nodes[id] = knob
 			tall += _row_tall(i)
-		_board.custom_minimum_size = Vector2(228, tall)
+		_board.custom_minimum_size = Vector2(210, tall)
 		_place()
 
 	func _row_tall(i: int) -> float: return Knob.TALL + (20.0 if branch == "class" and i == _rows.size() - 1 else 0.0)
@@ -286,11 +287,12 @@ class Patch extends LobbyKit.Felt:
 ## A round button sewn on: the perk's picture, a ring with a piece for every point, and its name.
 class Knob extends Button:
 	const DISC := 62.0
-	const TALL := 88.0
+	const TALL := 84.0
 	var tree: LobbyTree
 	var id := ""
 	var ultimate := false
 	var disc := Control.new()
+	var _most := 1            # points it can take
 	var _icon: IconView
 	var _label: Label
 	var _since := 0            # when it became the one on the card
@@ -300,6 +302,7 @@ class Knob extends Button:
 		tree = the_tree
 		id = the_id
 		ultimate = is_ultimate_row
+		_most = 1 if ultimate else int(Stats.perks(Profile.data["class"])[id].max)
 		for state in ["normal", "hover", "pressed", "disabled", "hover_pressed", "focus"]:
 			add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		button_mask = MOUSE_BUTTON_MASK_LEFT
@@ -378,20 +381,19 @@ class Knob extends Button:
 		disc.draw_circle(c + Vector2(0, 3), r, UiKit.INK, true, -1, true)
 		disc.draw_circle(c, r, UiKit.INK, true, -1, true)
 		disc.draw_circle(c, r - 3.0, UiKit.GOLD if _used() else Color("4c3d63"), true, -1, true)
-		var most: int = 1 if ultimate else Stats.perks(Profile.data["class"])[id].max
-		var have: int = most if id == Profile.data["class"] else Profile.talent(id)
+		var have: int = _most if id == Profile.data["class"] else Profile.talent(id)
 		if not _used():
-			var gap := 0.0 if most == 1 else 0.13
-			for i in most:
-				var start := -PI / 2.0 + TAU * i / most + gap / 2.0
-				disc.draw_arc(c, r - 5.0, start, start + TAU / most - gap, 24, UiKit.GOLD if i < have else Color("7d6b99"), 4.5, true)
+			var gap := 0.0 if _most == 1 else 0.13
+			for i in _most:
+				var start := -PI / 2.0 + TAU * i / _most + gap / 2.0
+				disc.draw_arc(c, r - 5.0, start, start + TAU / _most - gap, 24, UiKit.GOLD if i < have else Color("7d6b99"), 4.5, true)
 		disc.draw_circle(c, r - 8.5, UiKit.INK, true, -1, true)
 
 	func _draw_marks(on: Control) -> void:
 		if id == Profile.data["class"] or not ultimate:
 			var have := Profile.talent(id)
 			if have > 0:
-				HudArt.text(on, "%d/%d" % [have, Stats.perks(Profile.data["class"])[id].max], Vector2(DISC / 2.0, DISC - 5.0), UiKit.SMALL, UiKit.GOLD)
+				HudArt.text(on, "%d/%d" % [have, _most], Vector2(DISC / 2.0, DISC - 5.0), UiKit.SMALL, UiKit.GOLD)
 		elif Profile.talent(id) == 0:
 			on.draw_circle(Vector2(DISC - 7.0, 11.0), 11.0, UiKit.INK, true, -1, true)
 			LobbyGlyph.paint(on, "lock", Rect2(DISC - 13.0, 4.5, 12.0, 12.0), UiKit.CREAM)
@@ -433,7 +435,7 @@ class Card extends PanelContainer:
 		words.add_child(_count)
 		_text = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL if short else UiKit.BODY))
 		_text.add_theme_constant_override("line_spacing", -3)
-		stack.add_child(_text)
+		(stack if short else words).add_child(_text)
 		stack.add_child(LobbyKit.space())
 		_why = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL, LobbyKit.BAD))
 		_why.add_theme_constant_override("line_spacing", -3)
@@ -467,6 +469,7 @@ class Card extends PanelContainer:
 		var info: Dictionary = GameData.ultimate(id) if ult else Stats.perks(cls)[id]
 		_name.text = info.name
 		_text.text = info.text
+		_text.add_theme_font_size_override("font_size", UiKit.SMALL if _short or LobbyKit.t(info.text).length() > 90 else UiKit.BODY)
 		var have := Profile.talent(id)
 		var why := "full" if id == cls else Profile.why_not(id)
 		var used: bool = ult and Profile.build().ult == id
