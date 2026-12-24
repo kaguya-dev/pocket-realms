@@ -6,7 +6,7 @@ extends Node
 ## Every button clicks by itself. Give it the meta "sfx" to use another sound, or "" for silence.
 
 const FOLDER := "res://assets/audio/"
-const TRACKS := ["menu", "forest", "haunted", "future", "boss"]
+const TRACKS := ["menu", "forest", "haunted", "future", "boss", "frozen", "frozen_boss"]
 ## name: [seconds before it may start again, how many may overlap, random pitch, versions]
 const SOUNDS := {
 	"hit": [0.09, 2, 0.05, 4], "hit_heavy": [0.12, 1, 0.04, 2], "crit": [0.15, 1, 0.0, 1], "foe_die": [0.12, 2, 0.05, 3],
@@ -26,6 +26,8 @@ const SOUNDS := {
 	"ui_buy": [0.08, 1, 0.0, 1], "ui_sell": [0.08, 1, 0.0, 1], "ui_ready": [0.1, 1, 0.0, 1], "ui_error": [0.15, 1, 0.0, 1], "ui_start": [0.3, 1, 0.0, 1],
 	"room_wait": [0.3, 1, 0.0, 1], "room_start": [0.5, 1, 0.0, 1], "map_open": [0.1, 1, 0.0, 1], "map_close": [0.1, 1, 0.0, 1],
 	"perk": [0.2, 1, 0.0, 1], "class_pick": [0.15, 1, 0.0, 1],
+	"frost_note_1": [0.2, 1, 0.0, 1], "frost_note_2": [0.2, 1, 0.0, 1], "frost_note_3": [0.2, 1, 0.0, 1], "frost_note_4": [0.2, 1, 0.0, 1],
+	"frost_note_5": [0.2, 1, 0.0, 1], "frost_all": [1.0, 1, 0.0, 1], "frost_pipe": [1.2, 1, 0.03, 1],
 }
 ## Things that happen all the time are silent on purpose; what you see is enough.
 const SILENT := ["swing", "swing_heavy", "step", "dodge", "land", "bolt", "bomb_tick", "foe_spawn", "foe_windup", "foe_shoot", "ui_hover"]
@@ -243,6 +245,15 @@ func music(track: String) -> void:
 func prepare_music(track: String) -> void:
 	if track in TRACKS:
 		Toy.kept(FOLDER + "music_" + track + ".ogg")
+
+## Which tune plays, and how far into it we are (-1 = none). Frozen Music Box keeps time with it.
+func tune() -> String: return _track
+
+func tune_time() -> float:
+	return _decks[_deck].get_playback_position() + AudioServer.get_time_since_last_mix() if _track != "" and _decks[_deck].playing else -1.0
+
+func tune_from(seconds: float) -> void:
+	_decks[_deck].seek(seconds)
 
 func _fade(deck: int, db: float, seconds: float) -> void:
 	if _deck_tweens[deck]:

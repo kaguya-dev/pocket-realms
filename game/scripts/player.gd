@@ -55,6 +55,7 @@ var _tag: Label3D
 var _leap_time := 0.0
 var _leap := Vector3.ZERO
 var _shove := Vector3.ZERO
+var grip := 1.0             ## below 1 on ice: how much hold the feet have (see frozen_twist.gd)
 var _bubble: MeshInstance3D
 var _step_sound := 0.0
 
@@ -335,7 +336,7 @@ func _physics_process(delta: float) -> void:
 			flat = Vector3.ZERO
 			_lunge = Vector3.ZERO
 	else:
-		flat = flat.limit_length(top_speed()).move_toward(wish * top_speed(), ACCEL * delta)
+		flat = flat.limit_length(top_speed()).move_toward(wish * top_speed(), ACCEL * grip * delta)
 		if wish.length() > 0.1:
 			visual.rotation.y = lerp_angle(visual.rotation.y, atan2(wish.x, wish.z), 1.0 - exp(-18.0 * delta))
 	if _shove.length() > 0.5:
