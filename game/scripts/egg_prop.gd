@@ -46,6 +46,8 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if egg.kind in EggLibrary.KINDS:
+		EggLibrary.animate(self, _time, delta)
 	match egg.kind:
 		"tea":
 			for i in parts.flames.size():
@@ -135,6 +137,7 @@ func _shake(amount := 0.12) -> void:
 
 ## One hit, one roll or one quiet second closer.
 func step(by: int) -> void:
+	EggLibrary.step(self, by)
 	match egg.kind:
 		"spoon": thing.create_tween().tween_property(thing, "position:y", by * 0.07, 0.3).set_trans(Tween.TRANS_BACK)
 		"fishing":
@@ -153,8 +156,8 @@ func step(by: int) -> void:
 			_shake()
 			thing.create_tween().tween_property(thing, "position:y", by * 0.1, 0.2)
 			Fx.dust(get_parent(), global_position, Color("e8c98a") if egg.kind == "bottle" else Color("fff0d2"), 8, 0.3)
-		"screen":
-			_shake()
+		"screen", "shortcut":
+			_shake(0.12 if egg.kind == "screen" else 0.03)
 			Fx.star(get_parent(), world.bent(global_position) + Vector3.UP * 1.5, 1.2, UiKit.CREAM)
 
 ## Walks there and sits down again.
@@ -186,6 +189,7 @@ func finish(instant: bool) -> void:
 	var over := Vector3.UP * 1.2
 	if not instant and egg.kind not in ["stage", "die"]:
 		Fx.sparkle(get_parent(), at + Vector3.UP * 0.5, UiKit.GOLD)
+	EggLibrary.finish(self, instant, world.bent(at) + Vector3.UP * 2.4)
 	match egg.kind:
 		"spoon":
 			if instant:
@@ -208,7 +212,7 @@ func finish(instant: bool) -> void:
 				Fx.pop_text(get_parent(), world.bent(at) + over, "100%!", UiKit.GOLD, 84)
 				_shake()
 		"mint": EggModels.tape(thing, 3)
-		"fishing", "piece", "bottle":
+		"fishing", "piece", "bottle", "shelf":
 			var catch_: Node3D = parts.catch
 			catch_.visible = true
 			if instant:

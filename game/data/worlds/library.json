@@ -2,8 +2,8 @@
 	"name": "The Whispering Stacks",
 	"text": "Tiptoe through the biggest library in any snow globe, and find out who keeps saying shhh.",
 	"boss": "l_keeper",
-	"music": "table",
-	"boss_music": "table_boss",
+	"music": "library",
+	"boss_music": "library_boss",
 	"accent": "4fae8c",
 	"main": [
 		"leather",

@@ -93,7 +93,7 @@ func _rows(sheet: String) -> Array:
 			for id: String in ["", "felt_vest", "button_mail", "acorn_plate", "ribbon_cloak", "patchwork_robe"]:
 				for pose in ["run", "run2", "run", "chop", "spin", "dodge", "lie", "jump"]:
 					out.append(["%s %s" % [id, pose], toy({"legs": "mage", "cape": "knight" if id == "" else "none"}, {"armor": item(id, 2) if id else {}, "weapon": item("tin_sword", 1)}), pose, yaw if out.size() % 8 != 2 else yaw + 160])
-		"forest", "haunted", "future", "frozen", "desert", "table":       # what a world sells: front, side and back on three bodies
+		"forest", "haunted", "future", "frozen", "desert", "table", "library":       # what a world sells: front, side and back on three bodies
 			for part in GameData.looks().parts:
 				for choice: Array in GameData.looks().parts[part]:
 					if choice.size() > 2 and choice[2].world == sheet:

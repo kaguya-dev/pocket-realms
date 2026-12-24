@@ -4,7 +4,7 @@ extends Node
 ## Parts: forest haunted future frozen desert table (before and after each is found) emotes wheel note items stickers lobby title
 ## On a phone: SIZE=2400x1080 ... --large --touch. In Portuguese: --portuguese
 
-const PARTS := ["forest", "haunted", "future", "frozen", "desert", "table", "emotes", "wheel", "note", "items", "stickers", "lobby", "title"]
+const PARTS := ["forest", "haunted", "future", "frozen", "desert", "table", "library", "emotes", "wheel", "note", "items", "stickers", "lobby", "title"]
 
 var _dir := "/tmp"
 var _only := ""
@@ -223,6 +223,9 @@ func _lobby() -> void:
 	lobby._popup._tell("f_spoon")
 	await wait(0.2)
 	await shot("album_forest", true)
+	lobby._popup.show_page("library")
+	await wait(0.4)
+	await shot("album_library")
 	lobby._popup.show_page("rest")
 	await wait(0.2)
 	await shot("album_rest", true)

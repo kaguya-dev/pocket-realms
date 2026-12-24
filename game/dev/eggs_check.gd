@@ -5,7 +5,7 @@ extends Node
 ## Part "party" starts a guest of its own, kills it, and lets it come back in the middle of the mission.
 
 const SEEDS := 60
-const PARTS := ["data", "places", "forest", "haunted", "future", "frozen", "desert", "table", "die", "walk", "emotes", "album", "book", "items", "title", "lobby", "party"]
+const PARTS := ["data", "places", "forest", "haunted", "future", "frozen", "desert", "table", "library", "die", "walk", "emotes", "album", "book", "items", "title", "lobby", "party"]
 
 var failures := 0
 var _only := ""
