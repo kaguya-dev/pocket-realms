@@ -1,0 +1,461 @@
+{
+	"name": "Dicey Heights",
+	"text": "Climb the biggest game table there is and beat Baron Boardom. Nobody ever has. He says.",
+	"boss": "t_baron",
+	"music": "table",
+	"boss_music": "table_boss",
+	"accent": "e8b04a",
+	"main": [
+		"felt",
+		"walnut",
+		"parchment",
+		"velvet"
+	],
+	"rest": [
+		"coaster",
+		"felt"
+	],
+	"arena": "board",
+	"rooms": {
+		"rest": "Snack Break",
+		"arena": "The Baron's Board",
+		"side": "Drawer of Lost Pieces"
+	},
+	"kinds": {
+		"m": "t_pawn",
+		"r": "t_card",
+		"d": "t_cup",
+		"w": "t_book",
+		"t": "t_glass"
+	},
+	"landmarks": {
+		"dicetower": {
+			"name": "Dice Tower",
+			"size": 2.8
+		},
+		"cards": {
+			"name": "House of Cards",
+			"size": 2.8
+		},
+		"box": {
+			"name": "Box With No Lid",
+			"size": 2.9
+		},
+		"glass": {
+			"name": "The Slow Hourglass",
+			"size": 2.3
+		},
+		"dragon": {
+			"name": "Half-Painted Dragon",
+			"size": 2.8
+		},
+		"scores": {
+			"name": "The Disputed Score",
+			"size": 2.6
+		},
+		"puzzle": {
+			"name": "Puzzle With a Hole",
+			"size": 2.7
+		}
+	},
+	"palettes": {
+		"felt": {
+			"grass": "5aa57c",
+			"lip": "8fd0a4",
+			"patch": "4b9270",
+			"tuft": "3f7f5a",
+			"path": "ecdcb4",
+			"soil": [
+				"8a5138",
+				"6f3f30"
+			],
+			"leaves": [
+				"3f8f5e",
+				"4a78b8",
+				"e0b04a",
+				"3f8f5e"
+			],
+			"flowers": [
+				"fff2d8",
+				"f0c85a"
+			]
+		},
+		"walnut": {
+			"grass": "bd8a5c",
+			"lip": "e6b98a",
+			"patch": "a97749",
+			"tuft": "6f9a5a",
+			"path": "f0e0bc",
+			"soil": [
+				"7a4632",
+				"603628"
+			],
+			"leaves": [
+				"3f8f5e",
+				"9a5a9e",
+				"4a78b8",
+				"3f8f5e"
+			],
+			"flowers": [
+				"fff2d8",
+				"7fc4d8"
+			]
+		},
+		"parchment": {
+			"grass": "dccb9c",
+			"lip": "f7ecc8",
+			"patch": "c6b684",
+			"tuft": "8f9a5a",
+			"path": "8fb4c0",
+			"soil": [
+				"a9714a",
+				"87543a"
+			],
+			"leaves": [
+				"4a78b8",
+				"3f8f5e",
+				"e0b04a",
+				"3f8f5e"
+			],
+			"flowers": [
+				"7fb8d8",
+				"b07fc0"
+			]
+		},
+		"velvet": {
+			"grass": "8b7bb4",
+			"lip": "b9a9dc",
+			"patch": "7868a2",
+			"tuft": "5f7f8f",
+			"path": "efe0c0",
+			"soil": [
+				"5b4170",
+				"483358"
+			],
+			"leaves": [
+				"3f8f5e",
+				"e0b04a",
+				"4a78b8",
+				"3f8f5e"
+			],
+			"flowers": [
+				"fff2d8",
+				"f0c85a"
+			]
+		},
+		"coaster": {
+			"grass": "d6b184",
+			"lip": "f0d6ac",
+			"patch": "c79f70",
+			"tuft": "7f9a5a",
+			"path": "f7ecd0",
+			"soil": [
+				"8f5f42",
+				"744a36"
+			],
+			"leaves": [
+				"3f8f5e",
+				"e0b04a",
+				"4a78b8"
+			],
+			"flowers": [
+				"fff2d8",
+				"9fd0a0"
+			]
+		},
+		"board": {
+			"grass": "e9dbb6",
+			"lip": "fff2d2",
+			"patch": "7fae9e",
+			"tuft": "8f9a6a",
+			"path": "cdb98a",
+			"soil": [
+				"7a4632",
+				"5c3428"
+			],
+			"leaves": [
+				"3f8f5e",
+				"4a78b8"
+			],
+			"flowers": [
+				"fff2d8",
+				"f0c85a"
+			]
+		}
+	},
+	"ground": {
+		"style": "board",
+		"rock": [
+			"7a4a38",
+			"643c34",
+			"50304a",
+			"3c2540"
+		],
+		"cool": [
+			0.93,
+			0.95,
+			1.03
+		],
+		"warm": [
+			1.08,
+			1.02,
+			0.92
+		],
+		"rim": [
+			1.14,
+			1.11,
+			1.04
+		],
+		"shade": [
+			0.56,
+			0.5,
+			0.62
+		],
+		"glow": [
+			1.36,
+			1.2,
+			0.92
+		]
+	},
+	"gate": {
+		"foot": "6b3f30",
+		"light": "fff2d8",
+		"stripe": "3f5f94",
+		"cap": "e8b04a",
+		"ball": "fff2d8"
+	},
+	"shrine": {
+		"foot": "6b3f30",
+		"step": "f3e2ba",
+		"top": "3f5f94",
+		"key": "ffc53d"
+	},
+	"crate_dust": [
+		"5f86c0",
+		"dba868",
+		"a86a44"
+	],
+	"chest": {
+		"plain": "3f5f94",
+		"grand": "8a4a86",
+		"trim": "ffd45a"
+	},
+	"scripts": {
+		"dressing": "res://scripts/table_dressing.gd",
+		"sky": "res://scripts/table_sky.gd",
+		"twist": "res://scripts/table_twist.gd"
+	},
+	"foes": {
+		"t_pawn": {
+			"name": "Pushy Pawn",
+			"scene": "res://assets/enemies/Skeleton_Minion.glb",
+			"hp": 36,
+			"damage": 11,
+			"speed": 4.4,
+			"knockback": 1.0,
+			"gold": [
+				2,
+				4
+			],
+			"xp": 7,
+			"item_chance": 0.03,
+			"consumable_chance": 0.04,
+			"script": "res://scripts/table_pawn.gd",
+			"look": {
+				"size": 0.95,
+				"key": "ffd23f",
+				"cloth": "8a4a86"
+			},
+			"dress": "res://scripts/table_pawn_look.gd",
+			"resist": "",
+			"weak": ""
+		},
+		"t_card": {
+			"name": "Card Shark",
+			"scene": "res://assets/enemies/Skeleton_Rogue.glb",
+			"hp": 29,
+			"damage": 12,
+			"speed": 5.3,
+			"knockback": 1.1,
+			"gold": [
+				2,
+				6
+			],
+			"xp": 9,
+			"item_chance": 0.05,
+			"consumable_chance": 0.05,
+			"script": "res://scripts/table_card.gd",
+			"look": {
+				"size": 0.95,
+				"key": "ffd23f",
+				"cloth": "8a4a86"
+			},
+			"dress": "res://scripts/table_card_look.gd",
+			"resist": "magic",
+			"weak": "phys"
+		},
+		"t_cup": {
+			"name": "Rattlecup",
+			"scene": "res://assets/enemies/Skeleton_Mage.glb",
+			"hp": 32,
+			"damage": 13,
+			"speed": 3.2,
+			"knockback": 1.2,
+			"gold": [
+				3,
+				7
+			],
+			"xp": 11,
+			"item_chance": 0.06,
+			"consumable_chance": 0.08,
+			"script": "res://scripts/table_cup.gd",
+			"look": {
+				"size": 1.0,
+				"key": "ffd23f",
+				"cloth": "8a4a86"
+			},
+			"dress": "res://scripts/table_cup_look.gd",
+			"resist": "phys",
+			"weak": "magic"
+		},
+		"t_glass": {
+			"name": "Minute Minder",
+			"scene": "res://assets/enemies/Skeleton_Mage.glb",
+			"hp": 30,
+			"damage": 14,
+			"speed": 3.4,
+			"knockback": 1.2,
+			"gold": [
+				3,
+				7
+			],
+			"xp": 11,
+			"item_chance": 0.06,
+			"consumable_chance": 0.08,
+			"script": "res://scripts/table_glass.gd",
+			"look": {
+				"size": 1.0,
+				"key": "ffd23f",
+				"cloth": "8a4a86"
+			},
+			"dress": "res://scripts/table_glass_look.gd",
+			"resist": "",
+			"weak": "phys"
+		},
+		"t_book": {
+			"name": "Grumpy Rulebook",
+			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
+			"hp": 138,
+			"damage": 21,
+			"speed": 2.8,
+			"knockback": 0.35,
+			"gold": [
+				8,
+				15
+			],
+			"xp": 26,
+			"item_chance": 0.22,
+			"consumable_chance": 0.15,
+			"script": "res://scripts/table_book.gd",
+			"look": {
+				"size": 1.35,
+				"key": "ffd23f",
+				"cloth": "8a4a86"
+			},
+			"dress": "res://scripts/table_book_look.gd",
+			"resist": "magic",
+			"weak": "phys"
+		},
+		"t_baron": {
+			"name": "Baron Boardom",
+			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
+			"hp": 2300,
+			"damage": 22,
+			"speed": 3.0,
+			"knockback": 0.0,
+			"gold": [
+				75,
+				110
+			],
+			"xp": 165,
+			"item_chance": 0,
+			"consumable_chance": 1,
+			"script": "res://scripts/table_baron.gd",
+			"look": {
+				"size": 2.0,
+				"key": "ffc53d",
+				"cloth": "8a4a86"
+			},
+			"dress": "res://scripts/table_baron_look.gd",
+			"resist": "",
+			"weak": "",
+			"sure_items": 2,
+			"shouts": [
+				"NEW RULES!",
+				"MY TABLE, MY RULES!"
+			],
+			"tired": "SKIP A TURN!",
+			"moves": [
+				[
+					"spade",
+					"roll",
+					"spade",
+					"squares",
+					"crumble"
+				],
+				[
+					"squares",
+					"recruit",
+					"spade",
+					"roll",
+					"clock",
+					"crumble"
+				],
+				[
+					"roll",
+					"squares",
+					"clock",
+					"spade",
+					"recruit",
+					"squares",
+					"crumble"
+				]
+			],
+			"fair": [
+				"spade",
+				"roll",
+				"clock"
+			]
+		},
+		"t_recruit": {
+			"name": "Recruit",
+			"scene": "res://assets/enemies/Skeleton_Minion.glb",
+			"hp": 26,
+			"damage": 10,
+			"speed": 4.4,
+			"knockback": 1.0,
+			"gold": [
+				0,
+				1
+			],
+			"xp": 1,
+			"item_chance": 0,
+			"consumable_chance": 0.02,
+			"script": "res://scripts/table_pawn.gd",
+			"look": {
+				"size": 0.8,
+				"key": "ffd23f",
+				"cloth": "8a4a86"
+			},
+			"dress": "res://scripts/table_pawn_look.gd",
+			"resist": "",
+			"weak": ""
+		}
+	},
+	"tier": 5,
+	"unlock": "bosses",
+	"needs": [
+		"frozen",
+		"desert"
+	]
+}

@@ -1,0 +1,4 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://dev/archer_peek.gd" id="1"]
+[node name="ArcherPeek" type="Node"]
+script = ExtResource("1")

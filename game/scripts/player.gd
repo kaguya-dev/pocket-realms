@@ -19,6 +19,8 @@ const MOMENTUM := 4
 const PUPPETS := 8
 const CONCERT := 16
 const MARCH := 32
+const RHYTHM := 64          ## three bits: how many perfect shots in a row
+const RHYTHM_ALL := RHYTHM * 7
 
 var id := 0
 var slot := 0
@@ -33,6 +35,9 @@ var ult_id := ""             ## which of the class's ultimates
 var revive := 0.0            ## 0..1 while a friend winds you back up
 var stats := {}              ## see Stats.compute
 var moves: Array = []        ## the weapon's combo
+var weapon := "sword"        ## what kind it is: a key of "moves" in combat.json
+var charge := Charge.new(self)
+var rules: Array = []        ## what the class paths change, see Perks.path
 var abilities: Array = []    ## two gadget ids
 var ability_wait: Array[float] = [0.0, 0.0]    ## seconds until each gadget is ready
 var state := State.IDLE
@@ -48,12 +53,12 @@ var _dodge_time := 0.0
 var _dodge_dir := Vector3.FORWARD
 var _attack_time := 0.0
 var _attack_buffered := false
+var _goes_on := false        ## with the setting "attack_mode" on "tap": attacking until the next press
 var _combo_step := 0
 var _combo_window := 0.0
 var _lunge := Vector3.ZERO
 var _safe_pos := Vector3.ZERO
 var _send_timer := 0.0
-var _tag: Label3D
 var _leap_time := 0.0
 var _leap := Vector3.ZERO
 var _shove := Vector3.ZERO
@@ -86,7 +91,9 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	max_hp = stats.max_hp
 	hp = max_hp
 	abilities = info.loadout.abilities
-	moves = GameData.combat().moves[GameData.items()[info.loadout.equip.weapon.id].moves]
+	weapon = GameData.items()[info.loadout.equip.weapon.id].moves
+	moves = GameData.combat().moves[weapon]
+	rules = Stats.specs(info.loadout).map(func(s): return s.get("rule", ""))
 	add_child(visual)
 	visual.setup_hero(info.loadout)
 	_build_bubble()
@@ -107,19 +114,8 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ring)
 
-	var tag := Label3D.new()
-	tag.text = info.name
-	tag.font = UiKit.title_font()
-	tag.modulate = color.lightened(0.45)
-	tag.outline_modulate = UiKit.INK
-	tag.font_size = 44
-	tag.outline_size = 16
-	tag.pixel_size = 0.0075
-	_tag = tag
-	tag.position.y = 2.95
-	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	tag.no_depth_test = true
-	add_child(tag)
+	if not is_local:
+		add_child(NameTag.new(self, info.name, color, visual.top()))
 
 func _bring_pet(loadout: Dictionary) -> void:
 	var pet := Pet.of(loadout)
@@ -172,22 +168,28 @@ func bounce_to(spot: Vector3, time: float) -> void:
 		_leap = (spot - global_position) * Vector3(1, 0, 1) / time
 		velocity.y = GRAVITY * time / 2.0
 
-## Holds a weapon that shoots.
-func _shoots() -> bool: return moves[0].has("bolt")
+func has_rule(rule: String) -> bool: return rule in rules
 
 func haste() -> float:
-	return 1.0 + stats.haste + (0.5 if buffs & OVERWIND else 0.0) + (0.2 if buffs & CONCERT else 0.0) + (0.2 if buffs & MARCH else 0.0)
+	return 1.0 + stats.haste + (0.5 if buffs & OVERWIND else 0.0) + (0.2 if buffs & CONCERT else 0.0) + (0.2 if buffs & MARCH else 0.0) + ArcherRules.RHYTHM * ((buffs & RHYTHM_ALL) / RHYTHM)
 
 func top_speed() -> float:
 	return SPEED * (1.0 + stats.speed + (0.35 if buffs & OVERWIND else 0.0) + (0.3 if buffs & CANDY else 0.0) + (0.25 if buffs & CONCERT else 0.0))
 
 func play_attack(step: int) -> void:
+	if step == Charge.SKILL or not charge.keeps_on():
+		charge.show(false)
+	if step == Charge.SKILL:
+		SkillFx.show(self, weapon)
+		return
 	var move: Dictionary = moves[clampi(step, 0, moves.size() - 1)]
 	var fast := haste()
 	var heavy: bool = move.get("heavy", false)
 	visual.once(move.anim, move.time * 1.15 / fast)
 	visual.squash(-0.9 if heavy else -0.5)
 	Sound.play("swing_heavy" if heavy else "swing", global_position)
+	if weapon == "bow" and step == Charge.PERFECT:
+		ArcherBow.twang(self)
 	if not move.has("bolt"):
 		Fx.slash(self, visual.rotation.y, move.range * (1.0 + stats.range), move.arc, step % 2 == 1, move.windup / fast, heavy)
 
@@ -248,7 +250,9 @@ func _set_state(new_state: int) -> void:
 			Fx.dust(get_parent(), global_position)
 			Sound.play("dodge", global_position)
 		State.FALL, State.LEAP: visual.loop("Jump_Idle")
-		State.DOWN: visual.loop("Lie_Idle")
+		State.DOWN:
+			charge.show(false)
+			visual.loop("Lie_Idle")
 
 func _process(_delta: float) -> void:
 	if state == State.RUN:
@@ -260,9 +264,6 @@ func _process(_delta: float) -> void:
 		_interp.apply(self, visual)
 	else:
 		_update_aim_hint()
-	var cam := get_viewport().get_camera_3d() as GameCamera
-	if cam:
-		_tag.position.y = 2.95 - Toy.drop(global_position, cam._focus)
 
 func _update_aim_hint() -> void:
 	aim_hint = Vector3.ZERO
@@ -275,25 +276,34 @@ func _update_aim_hint() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_local or not controls_enabled or (event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION):
 		return
-	if event.is_action_pressed("attack") and not EmoteWheel.takes_clicks():
+	if event.is_action_pressed("attack") and not EmoteWheel.takes_clicks() and Settings.get_value("attack_mode") != "tap":
 		_attack_buffered = true
 	for i in 2:
 		if event.is_action_pressed("ability_%d" % (i + 1)):
 			_use_ability(i)
-	if event.is_action_pressed("ultimate") and ult >= 1.0 and not is_down() and is_on_floor():
+	if get_parent().finisher.wants(event):
+		Net.submit_together.rpc_id(1)
+	elif event.is_action_pressed("ultimate") and ult >= 1.0 and not is_down() and is_on_floor():
 		Net.submit_ultimate.rpc_id(1, global_position, _aim_offset("ultimate"))
 	for i in GameData.BELT.size():
 		if event.is_action_pressed("belt_%d" % (i + 1)):
 			_use_consumable(GameData.BELT[i], "belt_%d" % (i + 1))
 
+## Gadgets are ready sooner; slot -1 means both.
+func wind_gadgets(slot: int, seconds: float) -> void:
+	for i in ability_wait.size():
+		if slot in [-1, i]:
+			ability_wait[i] = maxf(ability_wait[i] - seconds, 0.0)
+
 func _use_ability(slot: int) -> void:
 	var kind: Dictionary = GameData.abilities()[abilities[slot]]
 	if ability_wait[slot] > 0.0 or is_down() or _leap_time > 0.0 or not is_on_floor():
 		return
-	ability_wait[slot] = kind.cooldown * (1.0 - stats.cooldown)
-	var aim := _aim_offset("ability_%d" % (slot + 1))
+	ability_wait[slot] = kind.cooldown * (1.0 - stats.cooldown) * Weather.value("gadgets")
+	var aim := _move_offset("ability_%d" % (slot + 1)) if kind.get("moves", false) else _aim_offset("ability_%d" % (slot + 1))
 	visual.rotation.y = atan2(aim.x, aim.z)
 	_attack_time = 0.0
+	charge.cancel()
 	Net.submit_ability.rpc_id(1, slot, global_position, visual.rotation.y, aim)
 	if abilities[slot] == "leap":
 		_leap_time = LEAP_TIME
@@ -312,8 +322,11 @@ func _physics_process(delta: float) -> void:
 	if can_act:
 		stick = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var wish := Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW)
-	if can_act and (InputMode.is_touch() or _shoots()) and Input.is_action_pressed("attack") and not EmoteWheel.takes_clicks():
-		_attack_buffered = true      # held down, a ranged weapon keeps shooting. So does any weapon under a thumb
+	var pressed := can_act and Input.is_action_just_pressed("attack") and not EmoteWheel.takes_clicks()
+	var tapping: bool = Settings.get_value("attack_mode") == "tap"
+	_goes_on = tapping and can_act and _goes_on != pressed
+	if pressed and (_goes_on or InputMode.is_mouse() and not tapping):
+		_attack_buffered = true      # asked here as well, so nothing on the display can ever swallow a blow
 	dodge_cooldown = maxf(dodge_cooldown - delta, 0.0)
 	for i in 2:
 		ability_wait[i] = maxf(ability_wait[i] - delta, 0.0)
@@ -330,11 +343,19 @@ func _physics_process(delta: float) -> void:
 		_dodge_dir = wish.normalized() if wish.length() > 0.1 else visual.basis.z
 		visual.rotation.y = atan2(_dodge_dir.x, _dodge_dir.z)
 		_attack_time = 0.0      # a dodge cancels an attack
+		charge.dodged()
 		_attack_buffered = false
 		_lunge = Vector3.ZERO
-	elif _dodge_time <= 0.0 and _attack_time <= 0.0 and is_on_floor():
-		if _attack_buffered and can_act and _leap_time <= 0.0:
-			_start_attack()
+	if not can_act or _dodge_time > 0.0 or _leap_time > 0.0:
+		charge.cancel()
+	elif _attack_time > 0.0:
+		charge.tick(delta)
+	elif is_on_floor():
+		var step := charge.step(delta, _attack_buffered, _holds_on())
+		if charge.active():
+			_attack_buffered = false
+		if step != Charge.NOT_YET:
+			_start_attack(step)
 
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	if _dodge_time > 0.0:
@@ -350,8 +371,12 @@ func _physics_process(delta: float) -> void:
 			flat = Vector3.ZERO
 			_lunge = Vector3.ZERO
 	else:
-		flat = flat.limit_length(top_speed()).move_toward(wish * top_speed(), ACCEL * grip * delta)
-		if wish.length() > 0.1:
+		var pace := top_speed() * Weather.value("heroes") * Weather.push(wish) * charge.slow()
+		flat = flat.limit_length(maxf(pace, top_speed())).move_toward(wish * pace, ACCEL * grip * delta)
+		if charge.active() and Charge.skill(weapon).has("bolt"):
+			var aim := _aim_direction()
+			visual.rotation.y = lerp_angle(visual.rotation.y, atan2(aim.x, aim.z), 1.0 - exp(-22.0 * delta))
+		elif wish.length() > 0.1:
 			visual.rotation.y = lerp_angle(visual.rotation.y, atan2(wish.x, wish.z), 1.0 - exp(-18.0 * delta))
 	if _shove.length() > 0.5:
 		# Being thrown never carries you off an edge either.
@@ -382,16 +407,25 @@ func _physics_process(delta: float) -> void:
 		_send_timer = fmod(_send_timer, SEND_RATE)
 		Net.submit_state.rpc_id(1, global_position, visual.rotation.y, state)
 
-func _start_attack() -> void:
+## Whether the attack button counts as held, see Charge. For hands that can't hold a button, one press
+## starts and the next one lets go.
+func _holds_on() -> bool:
+	if EmoteWheel.takes_clicks():
+		return false
+	return _goes_on if Settings.get_value("attack_mode") == "tap" else Input.is_action_pressed("attack")
+
+func _start_attack(step := Charge.PLAIN) -> void:
 	_attack_buffered = false
-	var combo := moves
 	var fast := haste()
-	_combo_step = (_combo_step + 1) % combo.size() if _combo_window > 0.0 else 0
-	var move: Dictionary = combo[_combo_step]
+	if step == Charge.SKILL or Charge.is_bow(weapon):
+		_combo_step = step
+	else:
+		_combo_step = (_combo_step + 1) % moves.size() if _combo_window > 0.0 else 0
+	var move: Dictionary = Charge.skill(weapon) if step == Charge.SKILL else moves[_combo_step]
 	_attack_time = move.time / fast
-	_combo_window = move.time + 0.35
+	_combo_window = move.time + 0.35 if step != Charge.SKILL else 0.0
 	# Shots go to the mouse; swings follow your feet.
-	var aim := _aim_direction() if move.has("bolt") else _swing_direction()
+	var aim := _aim_direction() if move.has("bolt") else _move_offset("attack").normalized() if move.get("moves", false) else _swing_direction()
 	visual.rotation.y = atan2(aim.x, aim.z)
 	_lunge = aim * move.lunge
 	play_attack(_combo_step)
@@ -402,14 +436,23 @@ func _swing_direction() -> Vector3:
 		return aim_override.normalized()
 	var stick := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if stick.length() > 0.1:
-		return Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW).normalized()
-	return visual.basis.z
+		return AimHelp.improve(self, "swing", Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW)).normalized()
+	return AimHelp.improve(self, "swing", visual.basis.z).normalized()
 
 func _aim_direction() -> Vector3:
 	return _aim_offset("attack").normalized()
 
+## Where something takes you that carries your toy along: like _aim_offset, or the way you walk if you
+## chose that in the settings. Standing still, it is the way you look.
+func _move_offset(action: String) -> Vector3:
+	if aim_override != Vector3.ZERO or not InputMode.is_mouse() or Settings.get_value("moves_by") != "keys":
+		return _aim_offset(action)
+	return _swing_direction() * 6.0
+
 ## From the player to where they point: the mouse, a finger, or a few steps ahead on a gamepad.
-func _aim_offset(action: String) -> Vector3:
+func _aim_offset(action: String) -> Vector3: return AimHelp.improve(self, action, _pointed_at(action))
+
+func _pointed_at(action: String) -> Vector3:
 	if aim_override != Vector3.ZERO:
 		return aim_override
 	if InputMode.is_touch() and touch_aim.is_valid():

@@ -50,7 +50,7 @@ func _ready() -> void:
 	for i in DOTS:
 		var dot := MeshInstance3D.new()
 		dot.mesh = _dot()
-		dot.material_override = Toy.shared_flat(Color.WHITE)
+		dot.material_override = FoeMark.paint()
 		dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(dot)
 		_dots.append(dot)

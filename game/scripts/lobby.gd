@@ -37,6 +37,8 @@ var _heard := false            # a guest knows what the host picked
 var _shelf: LobbyShelf
 var _switch: Button            # "Change toy", under your own plate
 var _emote: Button             # and the emotes beside it
+var _book: Button              # and the story so far
+var _photo: Button             # and the photo mode
 var _wheel: EmoteWheel
 var _trophies: TrophyDoor
 var _view: TrophyView          # standing in front of the cabinet
@@ -66,6 +68,7 @@ func _ready() -> void:
 		_ask_until_told()
 	_show_gains()
 	add_child(TradeDesk.new(self))
+	_end_act()
 
 ## What takes a moment is made while the iris is closed.
 func _load() -> void:
@@ -114,11 +117,13 @@ func _focus_page() -> void:
 func change_character() -> void:
 	if _shelf:
 		return
+	Iris.melt(self)
 	stage.visible = false
 	_main.visible = false
 	var before := Profile.data
 	_shelf = LobbyShelf.new()
 	_shelf.done.connect(func():
+		Iris.melt(self)
 		_shelf = null
 		stage.visible = true
 		_main.visible = true
@@ -143,6 +148,30 @@ func show_trophies() -> void:
 			_trophies.grab_focus(true))
 	_root.add_child(_view)
 	Handheld.keep_safe(_view)
+
+## Shows a page of the story book, then the book again.
+func watch(scene: String) -> void:
+	await StoryScenes.show_page(self, scene, [stage, _main])
+	if is_inside_tree():
+		popup(StoryBook.new(self))
+
+## The key is whole: that has consequences, once everything else has been looked at.
+func _end_act() -> void:
+	if not Story.cliffhanger_due():
+		return
+	await get_tree().create_timer(1.5).timeout
+	while is_inside_tree() and (_popup or _shelf or _view):
+		await get_tree().process_frame
+	if is_inside_tree():
+		StoryScenes.tell(self, "cliffhanger", [stage, _main])
+
+func take_photo() -> void:
+	_layer.visible = false
+	var photo := PhotoMode.in_lobby(stage)
+	photo.closed.connect(func():
+		_layer.visible = true
+		_focus_page.call_deferred())
+	add_child(photo)
 
 func start() -> void:
 	Profile.data.difficulty = difficulty
@@ -210,6 +239,7 @@ func _wanted() -> Array: return [TranslationServer.get_locale(), LobbyKit.tap(),
 func _check_made() -> void:
 	if not is_inside_tree() or _made_for == _wanted() or _popup or _shelf or _view:
 		return
+	Iris.melt(self)
 	var shown := page
 	page = ""
 	_root.queue_free()
@@ -463,7 +493,10 @@ func _build_beam() -> void:
 	line.add_child(_gems)
 	line.add_child(LobbyKit.space())
 	var settings := LobbyKit.sign_button("cog", UiKit.SAND, press, "Settings")
-	settings.pressed.connect(func(): popup(LobbyPopup.settings()))
+	settings.pressed.connect(func():
+		var sign := LobbyPopup.settings()
+		sign.closed.connect(_changed)      # the gadgets page names keys
+		popup(sign))
 	var door := LobbyKit.sign_button("door", UiKit.SAND, press, "Leave the party")
 	door.pressed.connect(_ask_leave)
 	for b in [settings, door]:
@@ -526,6 +559,14 @@ func _build_plates() -> void:
 	picture.draw.connect(func(): EmoteArt.face(picture, "wave", picture.size / 2.0 - Vector2(0, 2), picture.size.y * 0.36))
 	_emote.pressed.connect(func(): _wheel.show_wheel(_emote.position + _emote.size / 2.0))
 	_main.add_child(_emote)
+	_book = LobbyKit.sign_button("book", UiKit.CREAM, maxf(LobbyKit.tap(), 48.0), "Story book")
+	_book.custom_minimum_size = _emote.custom_minimum_size
+	_book.pressed.connect(func(): popup(StoryBook.new(self)))
+	_main.add_child(_book)
+	_photo = LobbyKit.sign_button("camera", UiKit.CREAM, maxf(LobbyKit.tap(), 48.0), "Photo mode")
+	_photo.custom_minimum_size = _emote.custom_minimum_size
+	_photo.pressed.connect(take_photo)
+	_main.add_child(_photo)
 	_refresh_plates()
 
 func _refresh_plates() -> void:
@@ -543,6 +584,7 @@ func _refresh_plates() -> void:
 			label.clip_text = small
 		p.word.size_flags_horizontal = Control.SIZE_EXPAND_FILL if small else Control.SIZE_FILL
 		p.name.add_theme_font_size_override("font_size", 18 if small else 21)
+		p.word.add_theme_font_size_override("font_size", UiKit.SMALL if small else 17)
 		p.plate.reset_size()
 		var style := UiKit.block(LobbyKit.PAPER if by_slot.has(slot) else Color("d9c19a"), 12, 8, 7)
 		if by_slot.has(slot):
@@ -557,8 +599,10 @@ func _refresh_plates() -> void:
 			p.sign.color = Color("b87a00") if id == 1 else LobbyKit.GOOD
 			var level: int = Profile.data.level if id == Net.my_id() else int(who.loadout.level)
 			var line := "Level %d" if small else "Level %d, host" if id == 1 else "Level %d, ready" if who.ready else "Level %d"
-			p.word.text = "Trying it on" if id == Net.my_id() and stage.is_trying() else LobbyKit.t(line) % level
-			p.kind.visible = true
+			var trying: bool = id == Net.my_id() and stage.is_trying()
+			p.word.text = "Trying it on" if trying else LobbyKit.t(line) % level
+			p.sign.visible = p.sign.visible and not (trying and small)
+			p.kind.visible = not stage.is_wide() and not (trying and small)      # words need the room, and the toy shows its class
 			p.kind.kind = LobbyClasses.SIGNS.get(who.loadout["class"], "shield")
 			p.kind.color = Color(GameData.classes().get(who.loadout["class"], GameData.classes().guard).color).darkened(0.4)
 		else:
@@ -583,6 +627,9 @@ func _place_plates() -> void:
 		for p in _plates:
 			p.plate.visible = false
 		_switch.visible = false
+		_emote.visible = false
+		_book.visible = false
+		_photo.visible = false
 		return
 	var floor: float = _root.size.y - (12.0 if LobbyKit.touch() else 48.0)      # the keys stand below
 	for slot in _plates.size():
@@ -601,6 +648,10 @@ func _place_plates() -> void:
 
 			_emote.visible = _switch.visible
 			_emote.position = _switch.position + Vector2(_switch.size.x + 6, 0)
+			_book.visible = page == "play"
+			_book.position = _emote.position + Vector2(_emote.size.x + 6, 0)
+			_photo.visible = page == "play"
+			_photo.position = _book.position + Vector2(_book.size.x + 6, 0)
 
 func _toy_of(id: int) -> CharacterVisual:
 	return stage.toy(int(Net.players[id].slot)) if Net.players.has(id) else null

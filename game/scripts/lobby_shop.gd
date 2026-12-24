@@ -13,6 +13,8 @@ static var _hooted := -HOOT_EVERY
 
 var stall: ShopStall
 var _spots := {}                 # key -> {button, tag}
+var _many := 1                # mystery crates at once
+var _choices := {}            # the buttons on the crate's card
 var _picked := ""
 var _side := LobbyKit.column(10)
 var _tabs: LobbyKit.Chips
@@ -354,7 +356,7 @@ func _fill_card() -> void:
 	elif _picked == "pocket":
 		_card_pocket()
 	elif _picked == "crate":
-		_card_crate(false, Profile.mystery_price())
+		_card_crate(false, Profile.crates_price(_many))
 	else:
 		_card_offer(_offer(_picked))
 	_why.visible = _why.text != ""
@@ -422,10 +424,42 @@ func _card_pocket() -> void:
 	else:
 		_buy.visible = false
 
+## How many at once, and what should happen without asking.
+func _crate_choices() -> void:
+	var line := LobbyKit.Chips.new([["1", "x1"], ["5", "x5"], ["10", "x10"]], str(_many), 21, true)
+	line.picked.connect(func(id):
+		_many = int(id)
+		_fill_card()
+		_after_choice("many", id))
+	_about.add_child(line)
+	_choices = {"many": line}
+	if _many == 10:
+		_about.add_child(LobbyKit.wrapped(UiKit.label("Ten for the price of nine.", UiKit.SMALL, LobbyKit.GOOD)))
+	for one in [["crate_sell", "Sell right away", {"off": "Nothing", "plain": "Plain", "polished": "Up to Polished"}], ["crate_show", "Shake the crate", {"on": "Yes", "off": "Skip it"}]]:
+		var now: String = Settings.get_value(one[0])
+		var b := LobbyKit.button("%s: %s" % [LobbyKit.t(one[1]), LobbyKit.t(one[2][now])], UiKit.SAND if now == one[2].keys()[0] else UiKit.GOLD, UiKit.SMALL, "ui_hover")
+		b.custom_minimum_size.y = LobbyKit.tap(40)
+		b.pressed.connect(func():
+			var all: Array = one[2].keys()
+			Settings.set_value(one[0], all[(all.find(now) + 1) % all.size()])
+			_fill_card()
+			_after_choice(one[0], ""))
+		_about.add_child(b)
+		_choices[one[0]] = b
+	if Settings.get_value("crate_sell") != "off":
+		_about.add_child(LobbyKit.wrapped(UiKit.label("What is better than yours always stays.", UiKit.SMALL, UiKit.MUTED)))
+
+## The card was made anew, so the finger goes back to where it was.
+func _after_choice(what: String, id: String) -> void:
+	var b: Button = _choices.many.buttons[id] if what == "many" else _choices[what]
+	b.grab_focus.call_deferred(true)
+
 func _card_crate(golden: bool, price: int, sold := false) -> void:
 	_heading("Golden crate" if golden else "Mystery crate", null, "Always Gilded or better" if golden else "")
 	_say("Nobody knows what is inside, but it shines through the cracks." if golden else "One item near your level. It could even be a Masterwork.")
-	_offer_for(price, "sold" if sold else "bag" if Profile.data.bag.size() >= Profile.bag_size() else "", "Open")
+	if not golden:
+		_crate_choices()
+	_offer_for(price, "sold" if sold else "bag" if Profile.data.bag.size() + (1 if golden else _many) > Profile.bag_size() else "", "Open")
 
 func _card_offer(deal: Dictionary) -> void:
 	if deal.is_empty():
@@ -500,11 +534,11 @@ func _buy_picked() -> void:
 	elif _picked == "pocket":
 		_settle(Profile.buy_pocket())
 	elif _picked == "crate":
-		var item := Profile.buy_mystery_item()
-		if item.is_empty():
+		var found := Profile.buy_crates(_many, ["off", "plain", "polished"].find(Settings.get_value("crate_sell")) - 1)
+		if found.is_empty():
 			_settle(false)
 		else:
-			_open_crate(item, false)
+			_open_crate(found.items[0] if found.items.size() == 1 and _many == 1 else {}, false, found)
 	else:
 		var deal := _offer(_picked)
 		if Offers.why_not(deal) != "":
@@ -527,7 +561,13 @@ func _settle(paid: bool) -> void:
 
 # --- The crate -----------------------------------------------------------------------------------------------------------------
 
-func _open_crate(item: Dictionary, golden: bool) -> void:
+## `found` is what Profile.buy_crates gave, when it wasn't just one thing.
+func _open_crate(item: Dictionary, golden: bool, found := {}) -> void:
+	var best: int = item.get("rarity", found.get("items", []).reduce(func(most, one): return maxi(most, int(one.rarity)), 0))
+	if Settings.get_value("crate_show") == "off" and not golden:
+		Sound.play("ui_buy")
+		_reveal(item, found)
+		return
 	_skip.visible = true
 	_skip.grab_focus(true)
 	_side.visible = false
@@ -537,7 +577,7 @@ func _open_crate(item: Dictionary, golden: bool) -> void:
 	Sound.play("ui_buy")
 	if golden:
 		stall.show_good(_picked, Vector3.ZERO, null)
-	await stall.open_crate(int(item.rarity), golden)
+	await stall.open_crate(best, golden)
 	if not is_inside_tree():
 		return
 	_skip.visible = false
@@ -547,7 +587,10 @@ func _open_crate(item: Dictionary, golden: bool) -> void:
 		_spots[key].button.visible = not stall.at_mirror
 	if not visible:          # left while it was shaking; the thing is in the bag all the same
 		return
-	var box := Reveal.new(item)
+	_reveal(item, found)
+
+func _reveal(item: Dictionary, found: Dictionary) -> void:
+	var box: LobbyPopup = Reveal.new(item) if item else Haul.new(found, func(): if visible and _picked == "crate": _buy_picked())
 	lobby.popup(box)
 	box.closed.connect(func():
 		if visible:
@@ -592,6 +635,53 @@ class Reveal extends LobbyPopup:
 		for line in GearLines.rows(_item, Profile.equipped(LobbyItems.slot_of(_item))):
 			body.add_child(line)
 		buttons([["Into the bag", UiKit.SAND, "ui_back", null], ["Equip", UiKit.TEAL, "ui_equip", func(): Profile.equip(_item.uid)]])
+
+## Everything that was in several crates, best first. Pressing a thing says what it is.
+class Haul extends LobbyPopup:
+	var cells: Array = []
+	var _found: Dictionary
+	var _again: Callable
+	var _what := LobbyKit.wrapped(LobbyKit.title("", 21))
+	var _grade := UiKit.label("", UiKit.SMALL)
+
+	func _init(found: Dictionary, again: Callable) -> void:
+		super("What was inside", 470)
+		_found = found
+		_again = again
+
+	func _ready() -> void:
+		var items := LobbyItems.sorted(_found.items)
+		Sound.play("item_rare" if items and items[0].rarity >= 2 else "item")
+		var grid := GridContainer.new()
+		grid.columns = 5
+		grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		grid.add_theme_constant_override("h_separation", 12)
+		grid.add_theme_constant_override("v_separation", 12)
+		body.add_child(grid)
+		for item in items:
+			var cell := LobbyItems.Cell.new(item, 70)
+			cell.mark(false, Profile.better(item))
+			cell.pressed.connect(_tell.bind(cell))
+			grid.add_child(cell)
+			cells.append(cell)
+			UiKit.pop_in(cell, 0.04 * cells.size())
+		for label: Label in [_what, _grade]:
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			body.add_child(label)
+		if _found.sold > 0:
+			var sold := LobbyKit.wrapped(UiKit.label(LobbyKit.t("%d sold right away for %d gold.") % [_found.sold, _found.gold], UiKit.BODY, UiKit.MUTED))
+			sold.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			body.add_child(sold)
+		if cells:
+			_tell(cells[0])
+		buttons([["Into the bag", UiKit.TEAL, "ui_back", null], ["Again", UiKit.GOLD, "ui_hover", _again]])
+
+	func _tell(chosen: LobbyItems.Cell) -> void:
+		for cell in cells:
+			cell.chosen = cell == chosen
+		_what.text = GameData.items()[chosen.item.id].name
+		_grade.text = LobbyItems.grade(chosen.item)
+		_grade.add_theme_color_override("font_color", LobbyItems.rarity_ink(chosen.item))
 
 ## Slowly turning rays behind a new item.
 class Rays extends Control:

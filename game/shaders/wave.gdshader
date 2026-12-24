@@ -6,7 +6,10 @@ global uniform vec3 bend_center;
 global uniform float bend_amount;
 uniform float radius = 1.0;
 uniform float height = 0.5;
+uniform float stripes = 0.0;          // ink bars across the ridge, for players who can't tell the colours apart
+varying float turn;
 void vertex() {
+	turn = atan(VERTEX.x, VERTEX.z);
 	vec3 spot = VERTEX * max(radius + UV.x, 0.0);
 	spot.y = UV.y < 0.0 ? 0.05 : UV.y * height;
 	spot = (MODEL_MATRIX * vec4(spot, 1.0)).xyz;
@@ -14,4 +17,7 @@ void vertex() {
 	spot.y -= dot(d, d) * bend_amount;
 	VERTEX = (VIEW_MATRIX * vec4(spot, 1.0)).xyz;
 }
-void fragment() { ALBEDO = COLOR.rgb; }
+void fragment() {
+	float band = step(0.7, fract(turn * max(floor(radius * 3.0), 6.0) / 6.2831853));
+	ALBEDO = mix(COLOR.rgb, vec3(0.04, 0.015, 0.05), band * stripes);
+}

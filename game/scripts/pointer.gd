@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## The game's own mouse pointer. Some desktops hide the system one while you type, and WASD is typing,
 ## so the game draws it: a wind-up arrow in menus, a glove over buttons, an aim ring in missions.
-## Gone while a gamepad or fingers are used (InputMode).
+## Gone while a gamepad or fingers are used (InputMode), and during films.
 
 const SIZES := {"small": 0.9, "normal": 1.2, "large": 1.7}
 const ABOVE_ALL := 2000            ## popups and tooltips sit on layer 1024
@@ -13,6 +13,8 @@ var _pixel := Vector2.ZERO         ## where the last mouse event was, in window 
 var _early := Vector2.ZERO         ## where the screen said the mouse was when this frame began
 var _holding := false              ## dragging something that isn't a control
 var _squash: Tween
+var _told := ""                    ## the last state that went to the log
+var _lines := 0
 var _drawn := DisplayServer.get_name() != "headless"
 
 ## Where the mouse points, as the last mouse event told it. (Asking the window goes wrong when
@@ -69,9 +71,18 @@ func _process(_delta: float) -> void:
 	var mode := Input.MOUSE_MODE_HIDDEN if ours else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != mode:
 		Input.mouse_mode = mode
-	art.visible = ours and InputMode.is_mouse()
+	art.visible = ours and InputMode.is_mouse() and not Cinema.is_on()
+	_note()
 	if art.visible:
 		art.show_kind(_kind(), _tint())
+
+## The mouse sometimes stops on some desktops. The game's log then tells what it believed at that moment.
+func _note() -> void:
+	var state := "inside=%s focus=%s using=%s" % [_inside, get_window().has_focus(), InputMode.Kind.keys()[InputMode.now]]
+	if state != _told and _lines < 300:
+		_told = state
+		_lines += 1
+		print("Pointer at %d s: %s" % [Time.get_ticks_msec() / 1000, state])
 
 func _kind() -> String:
 	if _aiming():
