@@ -145,7 +145,7 @@ func _choose(cls: String) -> void:
 
 func _edited() -> void:
 	_own_look = true
-	_editor.show_look(_look, _editor.note)
+	_editor.show_look(_look, _editor.notes)
 	_tell()
 
 func _tell() -> void:

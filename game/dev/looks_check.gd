@@ -120,14 +120,14 @@ static func posed(part: String, skin: Skin, skeleton: Skeleton3D) -> Dictionary:
 	return {"v": v, "n": n}
 
 ## How much of a boot's outside lies under the cloth of a leg, 0..1.
-static func covered(boot: String, cloth: Array, skin: Skin, skeleton: Skeleton3D) -> float:
+static func covered(boot: String, cloth: Array, skin: Skin, skeleton: Skeleton3D, wider := 0.0) -> float:
 	var faces := PackedVector3Array()
 	for part: String in cloth:
 		var m: Dictionary = LookParts.all().models[part]
 		var at := posed(part, skin, skeleton)
 		for i in range(0, m.i.size(), 3):
 			if floori(m.c[m.i[i]].a * 255.0) == 4:
-				for k in 3: faces.append(at.v[m.i[i + k]])
+				for k in 3: faces.append(at.v[m.i[i + k]] + at.n[m.i[i + k]] * wider)
 	var net := TriangleMesh.new()
 	if not net.create_from_faces(faces):
 		return 0.0
@@ -138,12 +138,22 @@ static func covered(boot: String, cloth: Array, skin: Skin, skeleton: Skeleton3D
 	for i in m.v.size():
 		if floori(m.c[i].a * 255.0) == 5:
 			all += 1
-			if not net.intersect_segment(at.v[i] + at.n[i] * 0.006, at.v[i] + at.n[i] * 0.05).is_empty():
+			# Leaving the cloth from within means that this spot is inside the leg.
+			var hit := net.intersect_segment(at.v[i] + at.n[i] * 0.004, at.v[i] + at.n[i] * 0.16)
+			if hit.is_empty():
+				continue
+			var f: int = hit.face_index * 3
+			if (faces[f + 2] - faces[f]).cross(faces[f + 1] - faces[f]).dot(at.n[i]) > 0.0:
 				under += 1
 	return float(under) / all
 
 func _boots() -> void:
 	var worst := {}
+	var control := _toy({"legs": "mage"})
+	control.anim.play("Idle")
+	control.anim.seek(0.4, true)
+	_ok(covered("leg_left_mage", ["leg_left_mage"], LookBody.skin(Loadout.default_look(), control._skeleton), control._skeleton, 0.06) > 0.08, "trousers over the boots are noticed")
+	control.free()
 	for legs: Array in GameData.looks().parts.legs:
 		for shape: Array in GameData.looks().parts.shape:
 			var visual := _toy({"legs": legs[0], "shape": shape[0]})
@@ -159,4 +169,5 @@ func _boots() -> void:
 						worst[id] = maxf(worst.get(id, 0.0), hidden)
 			visual.free()
 	for id in worst:
+		_ok(worst[id] < 0.05, "%s: the leg covers %.1f%% of the boot" % [id, worst[id] * 100.0])
 		if _loud: print("%s: %.1f%% of the boot is under the leg" % [id, worst[id] * 100.0])
