@@ -8,6 +8,8 @@ var _badge := HudBadge.new(Profile.data.level, 42.0)
 var _tape := HudTape.new(206, 17)
 var _buffs := {}           # bit -> IconView
 
+var _band := IconView.new("path", "trapper", 34)      ## Archer: the next roll leaves a rubber band
+
 func _init(info: Dictionary) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var color := GameData.SLOT_COLORS[info.slot]
@@ -34,6 +36,8 @@ func _init(info: Dictionary) -> void:
 		icon.visible = false
 		_buffs[buff[0]] = icon
 		top.add_child(icon)
+	_band.visible = false
+	top.add_child(_band)
 	col.add_child(top)
 	col.add_child(_hearts)
 	_tape.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -48,6 +52,10 @@ func show_player(me: Player) -> void:
 	_portrait.ring = me.revive if me.is_down() else 1.0 - me.dodge_cooldown / Player.DODGE_COOLDOWN
 	_badge.number = Profile.data.level
 	_tape.part = lerpf(_tape.part, Profile.data.xp / float(Profile.xp_needed()), 0.12)
+	var ready := me.cls == "archer" and me.band_wait <= 0.0 and not me.is_down()
+	if ready and not _band.visible:
+		HudArt.bounce(_band, 1.4)
+	_band.visible = ready
 	for bit: int in _buffs:
 		var icon: IconView = _buffs[bit]
 		var on := me.buffs & bit != 0

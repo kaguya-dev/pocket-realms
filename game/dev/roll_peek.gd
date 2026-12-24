@@ -9,7 +9,10 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--dir="): dir = arg.get_slice("=", 1)
 		if arg == "--portuguese": TranslationServer.set_locale("pt_BR")
-	Profile.data = Profile.fresh("guard")
+	var cls := "guard"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--class="): cls = arg.get_slice("=", 1)
+	Profile.data = Profile.fresh(cls)
 	Settings.set_value("learned", [])
 	Net.host()
 	await get_tree().create_timer(1.0).timeout
@@ -33,4 +36,6 @@ func _ready() -> void:
 	get_viewport().get_texture().get_image().save_png("%s/close_a.png" % dir)
 	await get_tree().create_timer(0.5).timeout
 	get_viewport().get_texture().get_image().save_png("%s/close_b.png" % dir)
+	await get_tree().create_timer(5.0).timeout
+	get_viewport().get_texture().get_image().save_png("%s/rested.png" % dir)
 	get_tree().quit()

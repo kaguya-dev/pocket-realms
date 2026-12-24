@@ -157,7 +157,7 @@
   "archer": {
     "name": "Elastic Archer",
     "color": "5fd08a",
-    "text": "Keeps a distance and shoots in rhythm. Every dodge leaves a rubber band that trips enemies.",
+    "text": "Keeps a distance and shoots in rhythm. Every six seconds a dodge leaves a rubber band that trips enemies.",
     "favorite": "bow",
     "stats": {"phys": 0.05, "crit": 0.04, "speed": 0.03},
     "weapons": ["rubber_bow", "rubber_bow", "tin_sword"],

@@ -57,6 +57,7 @@ var _dodge_speed := DODGE_SPEED
 var roll_row := 0            ## rolls in a row, this one included. A close call clears it
 var _since_roll := INF
 var _dots: RollDots
+var band_wait := 0.0         ## Archer: seconds until a roll leaves the next rubber band
 var _attack_time := 0.0
 var _attack_buffered := false
 var _goes_on := false        ## with the setting "attack_mode" on "tap": attacking until the next press
@@ -344,6 +345,7 @@ func _physics_process(delta: float) -> void:
 	_combo_window = maxf(_combo_window - delta, 0.0)
 	_dodge_time = maxf(_dodge_time - delta, 0.0)
 	_since_roll += delta
+	band_wait = maxf(band_wait - delta, 0.0)
 	_lunge = _lunge.move_toward(Vector3.ZERO, 40.0 * delta)
 
 	if can_act and Input.is_action_just_pressed("dodge") and _leap_time <= 0.0 and dodge_cooldown <= 0.0 and is_on_floor():
@@ -427,6 +429,8 @@ func _count_roll(wish: Vector3) -> void:
 		_dots = RollDots.new()
 		add_child(_dots)
 	_dots.show_row(roll_row)
+	if band_wait <= 0.0:
+		band_wait = ArcherRules.BAND_REST * (0.5 if has_rule("trapper") else 1.0)
 	Diary.write("roll", [roll_row])
 
 func clear_rolls() -> void:
