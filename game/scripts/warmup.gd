@@ -18,6 +18,8 @@ static func mission(world: Node3D) -> void:
 	var cam := tree.root.get_camera_3d()
 	stage.global_position = cam.global_position - cam.global_basis.z * 14.0
 	_foes(stage, world.realm.plan.world)
+	if world.realm.plan.world.boss in GameData.variants():
+		BossBits.warm(stage)
 	Sound.prepare_music(world.realm.plan.world.boss_music)
 	_effects(stage)
 	_visitors(stage)
@@ -51,8 +53,8 @@ static func _foes(stage: Node3D, plan: Dictionary) -> void:
 			var look: Object = load(data.dress).new(visual)       # foes and bosses built in code
 			if look.has_method("hang"):
 				look.hang(visual)
-		elif kind == "boss":
-			BossLook.new(visual).set_ghost(true)
+			if look is BossLook:
+				look.set_ghost(true)
 		visual.loop("Idle_Combat")
 	var bar := MeshInstance3D.new()
 	bar.mesh = QuadMesh.new()

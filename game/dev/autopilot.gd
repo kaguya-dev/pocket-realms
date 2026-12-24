@@ -9,6 +9,7 @@ var active := false
 var role := ""
 var shots := ""
 var world_id := ""        ## --world=haunted plays every mission there
+var boss_id := ""         ## --boss=b_chef makes that one wait at the end
 var hero := 0
 var party := 4            ## how many the host waits for
 var called := "Player"
@@ -19,6 +20,7 @@ func _enter_tree() -> void:
 		var value := arg.get_slice("=", 1)
 		if arg.begins_with("--autopilot="): role = value
 		elif arg.begins_with("--world="): world_id = value
+		elif arg.begins_with("--boss="): boss_id = value
 		elif arg.begins_with("--shots="): shots = value
 		elif arg.begins_with("--name="): called = value
 		elif arg.begins_with("--party="): party = int(value)

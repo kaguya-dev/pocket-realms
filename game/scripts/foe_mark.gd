@@ -29,12 +29,12 @@ func _init(shape: String, a: float, b: float, seconds: float) -> void:
 func _ready() -> void:
 	position.y += 0.07
 	var frame := MeshInstance3D.new()
-	# Circles and fans come in a few sizes, so they are kept. Every lane has its own length.
+	# Circles and fans come in a few sizes, so they are kept. Lanes have their own length, but squares repeat.
 	var key := [_shape, _a, _b]
 	var made: Array = _made.get(key, [])
 	if made.is_empty():
 		made = _build()
-		if _shape != "lane":
+		if _shape != "lane" or _a == _b:
 			_made[key] = made
 	frame.mesh = made[0]
 	frame.material_override = Toy.shared_flat(Color.WHITE)

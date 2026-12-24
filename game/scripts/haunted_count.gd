@@ -20,6 +20,8 @@ const MOVES := [
 ## Everything here is announced on the floor: whoever walks off the marks is never hit.
 const FAIR := ["cape", "drop", "web", "mirror"]
 
+const CLOSE := ["cape", "flutter", "clap"]     ## moves he comes near for
+
 static var _volleys := 0
 
 var home := Vector3.ZERO
@@ -54,7 +56,7 @@ func setup(enemy_id: int, enemy_kind: String, spawn: Vector3) -> void:
 func _build_visual() -> void:
 	visual.setup(data.scene, [], Color(look.key))
 	visual.scale = Vector3.ONE * float(look.size)
-	_parts = HauntedCountLook.new(visual)
+	_parts = Toy.kept(data.dress).new(visual)
 	_parts.hang(self)
 	visual.rotation.y = GameCamera.YAW
 	visual.loop("Jump_Idle")
@@ -325,9 +327,10 @@ func _host_move(delta: float) -> Vector3:
 	var to := _to_target()
 	_face(to, delta, 4.0)
 	if _rest <= 0.0:
-		var move: String = MOVES[phase][_next % MOVES[phase].size()]
+		var moves: Array = data.get("moves", MOVES)[phase]
+		var move: String = moves[_next % moves.size()]
 		# He glides up to you for the cape, but not forever.
-		if move == "cape" and to.length() > 4.5 and _too_far < 2.5:
+		if move in CLOSE and to.length() > 4.5 and _too_far < 2.5:
 			_too_far += delta
 			return _walk(to, data.speed * (1.3 + 0.2 * phase), delta)
 		_too_far = 0.0

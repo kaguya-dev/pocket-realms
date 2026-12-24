@@ -30,7 +30,7 @@ void fragment() {
 			if (keep < dither) discard;
 		}
 	}
-	vec3 c = tint.rgb * pow(COLOR.rgb, vec3(2.2));
+	vec3 c = tint.rgb * pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	float edge = 1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 	vec3 deep = c * vec3(0.52, 0.74, 0.95);
 	c = mix(deep, mix(c, vec3(0.86, 0.97, 1.0), 0.6), smoothstep(0.1, 0.85, edge));

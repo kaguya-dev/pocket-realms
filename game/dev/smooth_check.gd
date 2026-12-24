@@ -247,7 +247,7 @@ func _boss() -> void:
 	while boss._safe:
 		await get_tree().process_frame
 	var moves := {}
-	for list: Array in ([BOSS_MOVES] if boss.kind == "boss" else boss.MOVES):
+	for list: Array in ([BOSS_MOVES] if boss.kind == "boss" else boss.data.get("moves", boss.MOVES)):
 		for move in list:
 			moves[move] = true
 	for move: String in moves:

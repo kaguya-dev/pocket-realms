@@ -101,7 +101,7 @@ func delete_character(slot: int) -> void:
 
 func _blank() -> Dictionary:
 	return {"v": VERSION, "current": 0, "characters": [null, null, null, null, null], "last_host": {}, "volume": {"music": 0.7, "sfx": 0.9},
-		"gems": 0, "cosmetics": [], "beaten": {}, "secrets": [], "trades": TRADES, "token": "", "trading": {}, "trade_log": {}}
+		"gems": 0, "cosmetics": [], "beaten": {}, "secrets": [], "bosses": [], "trades": TRADES, "token": "", "trading": {}, "trade_log": {}}
 
 func _load() -> void:
 	account = _blank()
@@ -195,6 +195,7 @@ func _whole_account() -> void:
 	account.trades = clampi(int(account.trades), 0, TRADES)
 	account.cosmetics = account.cosmetics.filter(func(c): return c is String)
 	account.secrets = account.secrets.filter(func(w): return w is String)
+	account.bosses = account.bosses.filter(func(b): return b is String)
 	for ticket in account.trading.keys():
 		var half: Variant = account.trading[ticket]
 		if not half is Dictionary or not half.get("uid") is String or not half.get("host") is String or Loadout.any_item(half.get("got")).is_empty():
@@ -702,8 +703,9 @@ func is_unlocked(world_id: String) -> bool:
 		"secrets": return OPENERS.all(func(w): return w in account.secrets)
 	return true
 
-## Called on every PC when a mission is won. The first win of each world and difficulty pays gems.
-func won(world_id: String, difficulty: int) -> void:
+## Called on every PC when a mission is won. The first win of each world and difficulty pays gems,
+## and so does the first win against each variant of a boss.
+func won(world_id: String, difficulty: int, boss := "") -> void:
 	var shut := _shut_worlds()
 	data.wins += 1
 	data.best = maxi(data.best, difficulty + 1)
@@ -712,6 +714,9 @@ func won(world_id: String, difficulty: int) -> void:
 	for step in range(before, difficulty + 1):
 		add_gems(3 + step)
 	account.beaten[world_id] = maxi(before, difficulty + 1)
+	if GameData.variants().has(boss) and not boss in account.bosses:
+		account.bosses.append(boss)
+		add_gems(1)
 	_note_opened(shut)
 
 func _shut_worlds() -> Array: return GameData.WORLDS.filter(func(w): return not is_unlocked(w))

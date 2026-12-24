@@ -29,27 +29,41 @@ func _init(visual: CharacterVisual) -> void:
 	visual._body.add_child(toy)
 	var mat := HauntedKit.paint(visual, 0.045, 0.06)
 	var ice := FrozenKit.ice(visual, 0.3)
-	box = HauntedKit.put(toy, HauntedKit.once("maestro_box", _music_box), mat)
+	box = HauntedKit.put(toy, _shape("box"), mat)
 	toy.add_child(upper)
 	upper.position.y = SEAT
-	HauntedKit.put(upper, HauntedKit.once("maestro_body", _body), mat)
+	HauntedKit.put(upper, _shape("body"), mat)
 	upper.add_child(head)
-	head.position = Vector3(0, 1.28, 0.12)
-	HauntedKit.put(head, HauntedKit.once("maestro_head", _face), mat)
+	head.position = _spot("head")
+	HauntedKit.put(head, _shape("head"), mat)
 	_eyes = HauntedKit.paint(visual, 0.0, 0.3)
-	HauntedKit.put(head, HauntedKit.once("maestro_eyes", _stare), _eyes, Vector3.ZERO, false)
-	_lids = HauntedKit.put(head, HauntedKit.once("maestro_lids", _asleep), mat, Vector3.ZERO, false)
+	HauntedKit.put(head, _shape("eyes"), _eyes, Vector3.ZERO, false)
+	_lids = HauntedKit.put(head, _shape("lids"), mat, Vector3.ZERO, false)
 	_lids.visible = false
-	_lines.append(FrozenKit.piece("maestro_tusks", head, _tusks, ice, Vector3.ZERO, 0.035).get_child(0))
+	_add_more(mat, ice)
 	for side: float in [-1.0, 1.0]:
 		var arm := Node3D.new()
-		arm.position = Vector3(side * 0.68, 0.98, 0.1)
+		arm.position = _spot("arm") * Vector3(side, 1, 1)
 		upper.add_child(arm)
-		HauntedKit.put(arm, HauntedKit.once("maestro_arm", _arm), mat)
+		HauntedKit.put(arm, _shape("arm"), mat)
 		_arms.append(arm)
-	baton = FrozenKit.piece("maestro_baton", _arms[0], _stick, ice, Vector3(0, -0.72, 0.1), 0.03)
-	_lines.append(baton.get_child(0))
-	HauntedKit.move_key(visual, upper, Vector3(0, 0.78, -0.98), Vector3.ZERO, 1.7)
+	baton = _put_baton(_arms[0], mat, ice)
+	HauntedKit.move_key(visual, upper, _spot("key"), Vector3.ZERO, 1.7)
+
+## What the variants of this boss change: their parts, and where they sit.
+func _shape(part: String) -> Mesh:
+	return HauntedKit.once("maestro_" + part, {"box": _music_box, "body": _body, "head": _face, "eyes": _stare, "lids": _asleep, "arm": _arm}[part])
+
+func _spot(part: String) -> Vector3:
+	return {"head": Vector3(0, 1.28, 0.12), "arm": Vector3(0.68, 0.98, 0.1), "key": Vector3(0, 0.78, -0.98)}[part]
+
+func _add_more(_mat: Material, ice: Material) -> void:
+	_lines.append(FrozenKit.piece("maestro_tusks", head, _tusks, ice, Vector3.ZERO, 0.035).get_child(0))
+
+func _put_baton(hand: Node3D, _mat: Material, ice: Material) -> MeshInstance3D:
+	var stick := FrozenKit.piece("maestro_baton", hand, _stick, ice, Vector3(0, -0.72, 0.1), 0.03)
+	_lines.append(stick.get_child(0))
+	return stick
 
 func rest() -> void:
 	strike("")

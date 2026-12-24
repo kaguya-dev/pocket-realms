@@ -38,14 +38,17 @@ func _ready() -> void:
 	Engine.time_scale = 10.0
 	Engine.max_fps = 0
 	Engine.max_physics_steps_per_frame = 30
+	await _all()
+	print("DONE failures=%d" % failures)
+	get_tree().quit(1 if failures else 0)
+
+func _all() -> void:
 	for kind: String in world.realm.plan.world.kinds.values():
 		await _hits_a_standing_player(kind)
 		await _misses_a_moving_player(kind)
 	await _nobody_falls()
 	await _boss()
 	await _fair_boss()
-	print("DONE failures=%d" % failures)
-	get_tree().quit(1 if failures else 0)
 
 func check(ok: bool, what: String) -> void:
 	print("%s  %s   [%d s played]" % ["PASS" if ok else "FAIL", what, _time])
@@ -172,7 +175,7 @@ func _boss() -> void:
 			_walk = Callable()
 			return
 		var start := _time
-		var size: int = boss.MOVES[phase].size()
+		var size: int = boss.data.get("moves", boss.MOVES)[phase].size()
 		check(await until(func():
 			moves[boss.state] = true
 			return boss._next >= size and boss._plan.is_empty(), 80.0), "he plays all %d moves in %d s" % [size, _time - start])
@@ -197,7 +200,7 @@ func _fair_boss() -> void:
 		await until(func(): return not boss._safe, 6.0)
 		sheet().merge({"hp": sheet().stats.max_hp, "down": false, "safe_until": 0.0}, true)
 		boss.phase = phase
-		for move: String in boss.FAIR:
+		for move: String in boss.data.get("fair", boss.FAIR):
 			for again in 3:
 				boss._drop_plan()
 				boss._rest = 1e6

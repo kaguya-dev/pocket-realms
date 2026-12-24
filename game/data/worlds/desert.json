@@ -1,252 +1,256 @@
 {
 	"name": "Sandbox Desert",
-	"text": "Cross the spooky hollow, find Count Cobweb and cut his strings.",
-	"boss": "d_count",
-	"music": "haunted",
+	"text": "Cross the great sandbox, find Sir Sandalot and flatten his castle.",
+	"boss": "d_knight",
+	"music": "desert",
 	"boss_music": "boss",
-	"accent": "ff8f3a",
+	"accent": "ffb03a",
 	"main": [
-		"midnight",
-		"witchmoss",
-		"harvest",
-		"moonstone"
+		"dune",
+		"terracotta",
+		"shore",
+		"rosesand"
 	],
 	"rest": [
-		"candle",
-		"midnight"
+		"oasis",
+		"dune"
 	],
-	"arena": "eclipse",
+	"arena": "sandpit",
 	"rooms": {
-		"rest": "Candlelight Rest",
-		"arena": "Midnight Stage",
-		"side": "Trick-or-Treat Nook"
+		"rest": "Oasis Rest",
+		"arena": "The Big Sandpit",
+		"side": "Buried Toy Nook"
 	},
 	"kinds": {
-		"m": "d_ghost",
-		"r": "d_jack",
-		"d": "d_witch",
-		"w": "d_bear"
+		"m": "d_crab",
+		"r": "d_snake",
+		"d": "d_cactus",
+		"w": "d_camel"
 	},
 	"landmarks": {
-		"dollhouse": {
-			"name": "Crooked Dollhouse",
-			"size": 2.8
-		},
-		"jack": {
-			"name": "Grinning Jack",
-			"size": 2.7
-		},
-		"graveyard": {
-			"name": "Sleepy Graveyard",
+		"castle": {
+			"name": "Bucket Castle",
 			"size": 2.9
 		},
-		"cauldron": {
-			"name": "Bubbling Cauldron",
-			"size": 2.4
+		"pyramid": {
+			"name": "Building Block Pyramid",
+			"size": 2.9
 		},
-		"clock": {
-			"name": "Thirteen O'Clock",
-			"size": 1.9
+		"spade": {
+			"name": "Forgotten Bucket",
+			"size": 2.6
 		},
-		"carousel": {
-			"name": "Ghost Carousel",
-			"size": 3.0
+		"truck": {
+			"name": "Buried Truck",
+			"size": 2.8
+		},
+		"duck": {
+			"name": "Stranded Duck",
+			"size": 2.6
+		},
+		"dino": {
+			"name": "Dino Dig",
+			"size": 2.9
+		},
+		"mill": {
+			"name": "Sand Mill",
+			"size": 2.3
 		}
 	},
 	"palettes": {
-		"midnight": {
-			"grass": "6e61a8",
-			"lip": "9b8ad4",
-			"patch": "8072b8",
-			"tuft": "8f80c4",
-			"path": "b6a0ac",
+		"dune": {
+			"grass": "ecc06e",
+			"lip": "ffe2a0",
+			"patch": "e2ae58",
+			"tuft": "b9a24a",
+			"path": "d8965a",
 			"soil": [
-				"6d5296",
-				"573f80"
+				"d98f4e",
+				"c2733f"
 			],
 			"leaves": [
-				"f07a2a",
-				"2fa592",
-				"8f66d0",
-				"f07a2a"
+				"22a99c",
+				"f2694a",
+				"7fae48",
+				"22a99c"
 			],
 			"flowers": [
-				"ffd0f0",
-				"8fe0ff"
+				"ff7f6a",
+				"fff3d9"
 			]
 		},
-		"witchmoss": {
-			"grass": "3a8078",
-			"lip": "74c4a8",
-			"patch": "529680",
-			"tuft": "74c0a4",
-			"path": "bcb098",
+		"terracotta": {
+			"grass": "d98a5a",
+			"lip": "f6b684",
+			"patch": "cc774a",
+			"tuft": "a98c46",
+			"path": "f0c68c",
 			"soil": [
-				"5f6a94",
-				"4c4f80"
+				"b8553a",
+				"9c4234"
 			],
 			"leaves": [
-				"8f66d0",
-				"f07a2a",
-				"cc5c98",
-				"8f66d0"
+				"22a99c",
+				"5cc4a4",
+				"f7b035",
+				"22a99c"
 			],
 			"flowers": [
-				"d8ffb0",
-				"ffc0ea"
+				"7fe0d0",
+				"fff0c8"
 			]
 		},
-		"harvest": {
-			"grass": "94743e",
-			"lip": "d8a85c",
-			"patch": "a88444",
-			"tuft": "d4a852",
-			"path": "ccb494",
+		"shore": {
+			"grass": "e6cf98",
+			"lip": "fff0c4",
+			"patch": "9fd0b4",
+			"tuft": "6fae8a",
+			"path": "d3a066",
 			"soil": [
-				"8a5a6e",
-				"6c4668"
+				"4fb0a4",
+				"3a8f90"
 			],
 			"leaves": [
-				"f07a2a",
-				"8f66d0",
-				"f09a30",
-				"2fa592"
+				"f2694a",
+				"22a99c",
+				"f7b035",
+				"7fae48"
 			],
 			"flowers": [
-				"fff0c0",
-				"c8a0ff"
+				"ff8f7a",
+				"ffffff"
 			]
 		},
-		"moonstone": {
-			"grass": "54719c",
-			"lip": "90b0d8",
-			"patch": "6885ae",
-			"tuft": "86a6d0",
-			"path": "beb6ba",
+		"rosesand": {
+			"grass": "e8a98c",
+			"lip": "ffd2b4",
+			"patch": "dc9678",
+			"tuft": "b09a5c",
+			"path": "f3d29c",
 			"soil": [
-				"62609c",
-				"4c4884"
+				"c8685a",
+				"a94f50"
 			],
 			"leaves": [
-				"cc5c98",
-				"f07a2a",
-				"2fa592",
-				"8f66d0"
+				"22a99c",
+				"f7b035",
+				"7fae48",
+				"f2694a"
 			],
 			"flowers": [
-				"ffffff",
-				"ffd88a"
+				"ffe08a",
+				"8fe6da"
 			]
 		},
-		"candle": {
-			"grass": "8a5c88",
-			"lip": "cc92bc",
-			"patch": "9c6e94",
-			"tuft": "c088b4",
-			"path": "c8a48c",
+		"oasis": {
+			"grass": "a9c46a",
+			"lip": "dfe89c",
+			"patch": "8fb558",
+			"tuft": "6f9c48",
+			"path": "ecc583",
 			"soil": [
-				"7a5490",
-				"634278"
+				"d08a4c",
+				"b86c40"
 			],
 			"leaves": [
-				"f07a2a",
-				"f0a030",
-				"8f66d0"
+				"22a99c",
+				"7fae48",
+				"f2694a"
 			],
 			"flowers": [
-				"ffe0a0",
-				"ffb0d8"
+				"ff8f7a",
+				"ffe28a"
 			]
 		},
-		"eclipse": {
-			"grass": "56497e",
-			"lip": "9680cc",
-			"patch": "67588f",
-			"tuft": "8373b4",
-			"path": "8ab49e",
+		"sandpit": {
+			"grass": "f0c878",
+			"lip": "ffe6ac",
+			"patch": "e4b562",
+			"tuft": "c0a24e",
+			"path": "e2a262",
 			"soil": [
-				"5c4690",
-				"483678"
+				"2fa79c",
+				"21857f"
 			],
 			"leaves": [
-				"f07a2a",
-				"8f66d0",
-				"2fa592"
+				"22a99c",
+				"f2694a"
 			],
 			"flowers": [
-				"9affd0",
-				"ffd0f0"
+				"ff8f7a",
+				"fff3d9"
 			]
 		}
 	},
 	"ground": {
+		"style": "sand",
 		"rock": [
-			"7a5a94",
-			"644a88",
-			"4e3c78",
-			"3a2f68"
+			"c06a48",
+			"a4523f",
+			"8a4242",
+			"6e3646"
 		],
 		"cool": [
-			0.84,
-			0.92,
-			1.08
+			0.93,
+			0.94,
+			1.0
 		],
 		"warm": [
-			1.06,
-			1.0,
-			0.98
+			1.07,
+			1.02,
+			0.93
 		],
 		"rim": [
-			1.18,
-			1.2,
-			1.24
+			1.14,
+			1.13,
+			1.08
 		],
 		"shade": [
-			0.42,
-			0.4,
-			0.72
+			0.62,
+			0.52,
+			0.62
 		],
 		"glow": [
-			1.95,
-			1.4,
-			0.85
+			1.3,
+			1.18,
+			0.95
 		]
 	},
 	"gate": {
-		"foot": "5d5288",
-		"light": "f3e6d8",
-		"stripe": "8a62d0",
-		"cap": "ffb52e",
-		"ball": "ff8a2e"
+		"foot": "b8553a",
+		"light": "fff0d2",
+		"stripe": "22a99c",
+		"cap": "f7b035",
+		"ball": "f2694a"
 	},
 	"shrine": {
-		"foot": "5d5288",
-		"step": "cfc0e0",
-		"top": "8a62d0",
-		"key": "ffb52e"
+		"foot": "b8553a",
+		"step": "f6dca8",
+		"top": "22a99c",
+		"key": "ffc53d"
 	},
 	"crate_dust": [
-		"b98a6a",
-		"a8785e",
-		"ff9a5c"
+		"e8a860",
+		"22a99c",
+		"f2694a"
 	],
 	"chest": {
-		"plain": "8a5ad8",
-		"grand": "ff7a2e",
+		"plain": "22a99c",
+		"grand": "f2694a",
 		"trim": "ffd45a"
 	},
 	"scripts": {
-		"dressing": "res://scripts/haunted_dressing.gd",
-		"sky": "res://scripts/haunted_sky.gd",
-		"twist": "res://scripts/haunted_twist.gd"
+		"dressing": "res://scripts/desert_dressing.gd",
+		"sky": "res://scripts/desert_sky.gd",
+		"twist": "res://scripts/desert_twist.gd"
 	},
 	"foes": {
-		"d_ghost": {
-			"name": "Bedsheet",
+		"d_crab": {
+			"name": "Bucket Crab",
 			"scene": "res://assets/enemies/Skeleton_Minion.glb",
 			"hp": 34,
-			"damage": 8,
-			"speed": 4.2,
+			"damage": 10,
+			"speed": 4.4,
 			"knockback": 1.0,
 			"gold": [
 				1,
@@ -255,22 +259,22 @@
 			"xp": 6,
 			"item_chance": 0.03,
 			"consumable_chance": 0.04,
-			"script": "res://scripts/haunted_ghost.gd",
+			"script": "res://scripts/desert_crab.gd",
 			"look": {
 				"size": 0.95,
-				"key": "ff7eb0",
-				"cloth": "9a5cf0"
+				"key": "ffd23f",
+				"cloth": "22a99c"
 			},
-			"dress": "res://scripts/haunted_ghost_look.gd",
-			"resist": "phys",
-			"weak": "magic"
+			"dress": "res://scripts/desert_crab_look.gd",
+			"resist": "magic",
+			"weak": "phys"
 		},
-		"d_jack": {
-			"name": "Jack Lantern",
+		"d_snake": {
+			"name": "Wigglesnake",
 			"scene": "res://assets/enemies/Skeleton_Rogue.glb",
 			"hp": 28,
-			"damage": 9,
-			"speed": 5.4,
+			"damage": 11,
+			"speed": 5.2,
 			"knockback": 1.1,
 			"gold": [
 				2,
@@ -279,21 +283,21 @@
 			"xp": 8,
 			"item_chance": 0.05,
 			"consumable_chance": 0.05,
-			"script": "res://scripts/haunted_jack.gd",
+			"script": "res://scripts/desert_snake.gd",
 			"look": {
 				"size": 0.95,
-				"key": "ffd23f",
-				"cloth": "9a5cf0"
+				"key": "f2694a",
+				"cloth": "22a99c"
 			},
-			"dress": "res://scripts/haunted_jack_look.gd",
+			"dress": "res://scripts/desert_snake_look.gd",
 			"resist": "",
 			"weak": ""
 		},
-		"d_witch": {
-			"name": "Sweetwitch",
+		"d_cactus": {
+			"name": "Pricklepot",
 			"scene": "res://assets/enemies/Skeleton_Mage.glb",
 			"hp": 30,
-			"damage": 10,
+			"damage": 12,
 			"speed": 3.2,
 			"knockback": 1.2,
 			"gold": [
@@ -303,21 +307,21 @@
 			"xp": 10,
 			"item_chance": 0.06,
 			"consumable_chance": 0.08,
-			"script": "res://scripts/haunted_witch.gd",
+			"script": "res://scripts/desert_cactus.gd",
 			"look": {
 				"size": 1.0,
-				"key": "b9e35a",
-				"cloth": "9a5cf0"
+				"key": "ff8fc0",
+				"cloth": "22a99c"
 			},
-			"dress": "res://scripts/haunted_witch_look.gd",
-			"resist": "magic",
-			"weak": "phys"
+			"dress": "res://scripts/desert_cactus_look.gd",
+			"resist": "phys",
+			"weak": "magic"
 		},
-		"d_bear": {
-			"name": "Mummy Bear",
+		"d_camel": {
+			"name": "Rocking Camel",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 130,
-			"damage": 18,
+			"damage": 20,
 			"speed": 2.9,
 			"knockback": 0.35,
 			"gold": [
@@ -327,21 +331,21 @@
 			"xp": 24,
 			"item_chance": 0.22,
 			"consumable_chance": 0.15,
-			"script": "res://scripts/haunted_bear.gd",
+			"script": "res://scripts/desert_camel.gd",
 			"look": {
-				"size": 1.5,
-				"key": "5fd0e8",
-				"cloth": "9a5cf0"
+				"size": 1.35,
+				"key": "5fd0c4",
+				"cloth": "22a99c"
 			},
-			"dress": "res://scripts/haunted_bear_look.gd",
+			"dress": "res://scripts/desert_camel_look.gd",
 			"resist": "phys",
 			"weak": "magic"
 		},
-		"d_count": {
-			"name": "Count Cobweb",
+		"d_knight": {
+			"name": "Sir Sandalot",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 2200,
-			"damage": 20,
+			"damage": 21,
 			"speed": 3.0,
 			"knockback": 0.0,
 			"gold": [
@@ -351,14 +355,38 @@
 			"xp": 150,
 			"item_chance": 0,
 			"consumable_chance": 1,
-			"sure_items": 2,
-			"script": "res://scripts/haunted_count.gd",
+			"script": "res://scripts/desert_knight.gd",
 			"look": {
-				"size": 2.05,
+				"size": 2.0,
 				"key": "ffc53d",
-				"cloth": "9a5cf0"
+				"cloth": "22a99c"
 			},
-			"dress": "res://scripts/haunted_count_look.gd",
+			"dress": "res://scripts/desert_knight_look.gd",
+			"resist": "",
+			"weak": "",
+			"sure_items": 2
+		},
+		"d_tower": {
+			"name": "Sand Turret",
+			"scene": "res://assets/enemies/Skeleton_Minion.glb",
+			"hp": 60,
+			"damage": 11,
+			"speed": 0.0,
+			"knockback": 0.0,
+			"gold": [
+				0,
+				0
+			],
+			"xp": 0,
+			"item_chance": 0,
+			"consumable_chance": 0,
+			"script": "res://scripts/desert_tower.gd",
+			"look": {
+				"size": 1.2,
+				"key": "ffc53d",
+				"cloth": "22a99c"
+			},
+			"dress": "res://scripts/desert_tower_look.gd",
 			"resist": "",
 			"weak": ""
 		}

@@ -29,7 +29,7 @@ var DISCOVERY_PORT := 24566
 
 var players := {}            ## peer id -> {name, slot, ready, loadout}
 var phase := "lobby"         ## "lobby" or "mission"
-var mission := {"seed": 7, "difficulty": 0, "world": "forest", "level": 1, "modifier": "", "run": 0}   ## level: of the enemies, run: a number that is only this mission's
+var mission := {"seed": 7, "difficulty": 0, "world": "forest", "level": 1, "modifier": "", "run": 0, "boss": "boss"}   ## level: of the enemies, run: a number that is only this mission's, boss: which of the world's bosses waits
 var games := {}              ## ip -> {name, players, max, v, seen}
 var world: Node = null       ## the running World, or null (always null in the lobby)
 var active := false
@@ -293,6 +293,7 @@ func _set_phase(new_phase: String, new_mission: Dictionary) -> void:
 	mission = {"seed": int(new_mission.get("seed", 7)), "difficulty": clampi(int(new_mission.get("difficulty", 0)), 0, GameData.DIFFICULTIES.size() - 1),
 		"world": new_mission.world if new_mission.get("world") in GameData.WORLDS else "forest",
 		"level": Loadout._int(new_mission.get("level"), 1, 40), "modifier": _rule(new_mission.get("modifier")), "run": Loadout._int(new_mission.get("run"), 0, 1 << 30)}
+	mission.boss = GameData.known_boss(mission.world, new_mission.get("boss"))
 	if active:
 		_enter_phase()
 
@@ -355,6 +356,9 @@ func start_mission(difficulty: int, world_id := "forest", modifier := "") -> voi
 	_sync_players.rpc(players)
 	mission = {"seed": randi() % 100000, "difficulty": clampi(difficulty, 0, GameData.DIFFICULTIES.size() - 1),
 		"world": Autopilot.world_id if Autopilot.world_id != "" else world_id if may_enter(world_id) else "forest", "modifier": _rule(modifier), "run": randi_range(1, 1 << 30)}
+	mission.boss = GameData.pick_boss(mission.world, mission.seed, int(Profile.account.beaten.get(mission.world, 0)) > 0)
+	if Autopilot.boss_id != "":
+		mission.boss = GameData.known_boss(mission.world, Autopilot.boss_id)
 	mission.level = GameData.enemy_level(mission.world, mission.difficulty, party_level())
 	comeback.began()
 	phase = "mission"
@@ -385,7 +389,7 @@ func finish_mission(victory: bool) -> void:
 @rpc("authority", "call_local", "reliable")
 func _mission_over(victory: bool, again := false, counts := {}) -> void:
 	if victory and not again:
-		Profile.won(mission.world, int(mission.difficulty))
+		Profile.won(mission.world, int(mission.difficulty), mission.boss)
 	if not again:
 		Profile.note_feats(Tally.clean(counts), victory, mission.world, int(mission.difficulty))
 	Profile.save(true)

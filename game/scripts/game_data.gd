@@ -50,8 +50,32 @@ static func enemies() -> Dictionary:
 		var all: Dictionary = _load("enemies.json").duplicate()
 		for id in WORLDS:
 			all.merge(world(id).foes)
+		_add_variants(all)
 		_cache.foes = all
 	return _cache.foes
+
+## Other shapes of the bosses. Each one in bosses.json only says how it differs from the boss it comes "of".
+static func _add_variants(all: Dictionary) -> void:
+	for id: String in variants():
+		var info: Dictionary = all[variants()[id].of].duplicate(true)
+		info.merge(variants()[id], true)
+		all[id] = info
+
+static func variants() -> Dictionary: return _load("bosses.json")
+
+## Everyone who can wait at the end of this world, the original boss first.
+static func bosses(world_id: String) -> Array:
+	var first: String = world(world_id).boss
+	return [first] + variants().keys().filter(func(id): return variants()[id].of == first)
+
+## The first time it is always the original; once the host has beaten a world, the seed picks.
+static func pick_boss(world_id: String, the_seed: int, beaten: bool) -> String:
+	var all := bosses(world_id)
+	return all[the_seed % all.size()] if beaten else all[0]
+
+## Checks a boss that came over the network.
+static func known_boss(world_id: String, id: Variant) -> String:
+	return id if id is String and id in bosses(world_id) else bosses(world_id)[0]
 
 ## One of WORLDS: names, colours, rooms, enemies and scripts.
 static func world(id: String) -> Dictionary: return _load("worlds/%s.json" % (id if id in WORLDS else WORLDS[0]))

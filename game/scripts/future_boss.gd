@@ -14,6 +14,8 @@ const MOVES := [
 	["blocks", "sweep", "coins", "scan", "punch", "overheat"],
 ]
 
+const CENTRED := ["sweep", "bass"]
+
 var home := Vector3.ZERO
 var phase := 0
 var _next := 0
@@ -91,8 +93,8 @@ func on_show(what: String, d: Array) -> void:
 			toy.set_phase(d[0])
 			visual.flash(FutureToy.CREAM, 1.0)
 			visual.squash(1.8)
-			Fx.star(world, world.bent(global_position) + Vector3.UP * 3.0, 11.0, toy.PHASES[d[0]])
-			Fx.ring(world, global_position, 11.0, toy.PHASES[d[0]])
+			Fx.star(world, world.bent(global_position) + Vector3.UP * 3.0, 11.0, toy.phases[d[0]])
+			Fx.ring(world, global_position, 11.0, toy.phases[d[0]])
 			world.camera.shake(0.4)
 			Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 4.5, ["LEVEL 2!", "FINAL LEVEL!"][d[0] - 1], Color("ffc53d"), 150)
 		_: super(what, d)
@@ -207,11 +209,11 @@ func _host_move(delta: float) -> Vector3:
 	var to := _to_target()
 	_face(to, delta, 5.0)
 	if _rest <= 0.0:
-		var moves: Array = MOVES[phase]
+		var moves: Array = data.get("moves", MOVES)[phase]
 		var move: String = moves[_next % moves.size()]
 		# The turning lasers start from the middle, so it walks back there first.
 		var back := (home - global_position) * Vector3(1, 0, 1)
-		if move == "sweep" and back.length() > 0.8 and _walked < 3.0:
+		if move in CENTRED and back.length() > 0.8 and _walked < 3.0:
 			_walked += delta
 			return _walk(back, data.speed * 1.6, delta)
 		_walked = 0.0

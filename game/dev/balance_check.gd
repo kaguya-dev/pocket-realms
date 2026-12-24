@@ -138,6 +138,8 @@ func _escape(at: Vector3) -> Vector3:
 			if _seen[node.get_instance_id()] and not node._landed and node._wait - node._age < LATE and node.covers(at):
 				return _inward(at, at - node.global_position)
 			continue
+		if node is DesertGlare and node.is_hot() and ((at - node.global_position) * Vector3(1, 0, 1)).length() < DesertGlare.RADIUS + 1.0:
+			return _inward(at, at - node.global_position)
 		if mark == null or mark._done:
 			continue
 		var id := mark.get_instance_id()
