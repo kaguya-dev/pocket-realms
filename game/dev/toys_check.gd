@@ -279,6 +279,7 @@ func _lobby() -> void:
 	Net.leave()
 	await wait(1.2)
 	Profile.account.medals = {}
+	get_window().size = Vector2i(1280, 720)
 	Net.host()
 	await wait(1.5)
 	var lobby: Node = get_tree().current_scene
@@ -305,6 +306,14 @@ func _lobby() -> void:
 	ok(view != null and not lobby._main.visible and view._buttons.size() == bosses, "it opens close up")
 	var small := view._buttons.filter(func(b): return b.size.x < 48.0 or b.size.y < 48.0 or not view.get_rect().encloses(b.get_rect()) or b.get_rect().intersects(view._plate.get_rect()))
 	ok(small.is_empty(), "every place is big enough for a finger, on the screen and free of the plate (first: %s, plate %s)" % [view._buttons[0].get_rect(), view._plate.get_rect()])
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1600, 720), Vector2i(1024, 768), Vector2i(960, 540)]:
+		get_window().size = size
+		await wait(1.3)
+		var on := view.get_viewport_rect().size
+		var bad := view._buttons.filter(func(b): return b.size.x < 48.0 or b.size.y < 48.0 or not view.get_rect().encloses(b.get_rect()) or b.get_rect().intersects(view._plate.get_rect()))
+		ok(bad.is_empty(), "%s (%s): places %s, plate from %d" % [size, on, view._buttons[0].size, view._plate.position.y])
+	get_window().size = Vector2i(1280, 720)
+	await wait(0.5)
 	view._buttons[0].grab_focus()
 	await wait(0.2)
 	ok(shelf.chosen == 0, "the focus picks a figure")
@@ -338,6 +347,10 @@ func _lobby() -> void:
 		if get_viewport().get_visible_rect().has_point(on) and stage.life.at(on).get("node") == node:
 			hit += 1
 	ok(hit >= 5, "%d things on the bench react" % hit)
+	for size: Vector2i in [Vector2i(1024, 768), Vector2i(960, 540), Vector2i(1280, 720)]:
+		get_window().size = size
+		await wait(1.2)
+		print("%s: cabinet %s %s, page from %d" % [size, lobby._trophies.visible, lobby._trophies.get_rect(), lobby._root_width() - lobby._pages.play.covers()])
 	var pet := stage.pet(0)
 	await wait(0.6)
 	_click_at(stage.cam.unproject_position(pet.global_position + Vector3.UP * 0.35))

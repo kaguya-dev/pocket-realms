@@ -12,8 +12,8 @@ const WIDE_GAP := 2.4          ## with more than four they stand closer
 const WIDE_WIDTH := 15.4
 const EMPTY := Color("b08a62") ## a place nobody stands on keeps quiet
 
-const CABINET := Vector3(4.35, 2.92, -7.15)
-const CABINET_WIDTH := 5.4     ## it shrinks when there are more worlds than fit
+const CABINET := Vector3(4.12, 2.47, -7.15)
+const CABINET_WIDTH := 4.95    ## it shrinks when there are more worlds than fit
 
 var trophies := TrophyShelf.new()
 var day: LobbyDay
@@ -277,15 +277,15 @@ func _build_room() -> void:
 		_box(bar[0], bar[1], frame)
 	_box(Vector3(8.6, 0.3, 1.3), Vector3(-7.25, 1.2, -7.4), frame)
 	# Shelf with toys that wait for their turn.
-	_box(Vector3(14, 0.4, 2.0), Vector3(8.3, 2.7, -7.0), Color("b9713f"))
+	_box(Vector3(14, 0.4, 2.0), Vector3(8.3, 2.25, -7.0), Color("b9713f"))
 	for x: float in [2.2, 6.5, 13.0]:
-		_box(Vector3(0.35, 1.1, 1.5), Vector3(x, 2.1, -7.1), Color("8f5230"))
+		_box(Vector3(0.35, 1.1, 1.5), Vector3(x, 1.65, -7.1), Color("8f5230"))
 	trophies.position = CABINET
 	trophies.scale = Vector3.ONE * minf(1.0, CABINET_WIDTH / TrophyShelf.size().x)
 	add_child(trophies)
-	_blocks(Vector3(8.2, 2.9, -6.8), "TOY")
+	_blocks(Vector3(8.2, 2.45, -6.8), "TOY")
 	for i in 3:
-		_paint_pot(Vector3(12.3 + i * 1.25, 2.9, -6.9), [Color("ff6b52"), Color("ffc53d"), Color("22b5ad")][i])
+		_paint_pot(Vector3(12.3 + i * 1.25, 2.45, -6.9), [Color("ff6b52"), Color("ffc53d"), Color("22b5ad")][i])
 	# Tools on their pegs.
 	var x := 8.8
 	for tool in [["shield_round", 1.5, 0.0], ["sword_2handed", 1.25, PI], ["axe_2handed", 1.25, 0.0], ["shield_spikes", 1.5, 0.0]]:
@@ -319,9 +319,9 @@ func _build_bench() -> void:
 		_box(Vector3(13.1, 0.02, 0.03), Vector3(0, 0.08, -1.3 + i), Color("73c6a5"))
 	_spool(Vector3(-8.0, 0, -3.2), Color("ff7eb0"), 1.0)
 	_spool(Vector3(-9.6, 0, -1.6), Color("ffc53d"), 0.75)
-	_spool(Vector3(8.7, 0, -1.9), Color("6fc3ff"), 0.95)
+	_spool(Vector3(9.9, 0, -2.2), Color("6fc3ff"), 0.95)
 	_blocks(Vector3(-5.2, 0, -4.2), "PR")
-	_pencil_tin(Vector3(6.4, 0, -4.0))
+	_pencil_tin(Vector3(8.0, 0, -4.4))
 	_paint_pot(Vector3(9.6, 0, 0.2), Color("ff6b52"))
 	_paint_pot(Vector3(-8.4, 0, 0.6), Color("22b5ad"))
 	for b in [[Vector3(-7.2, 0.1, 2.6), "ffc53d"], [Vector3(7.4, 0.1, 2.3), "ff7eb0"], [Vector3(-2.7, 0.1, 3.4), "6fc3ff"], [Vector3(3.6, 0.1, 3.6), "ff6b52"]]:
