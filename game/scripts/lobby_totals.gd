@@ -9,7 +9,7 @@ const GADGETS := ["focus", "cooldown", "ult", "gold_find"]
 const TINTS := {"attack": Color("ff8a5c"), "defence": Color("5fb7f0"), "gadgets": Color("ffc53d")}
 
 var numbers := {}             ## stat, or "hit" -> Number
-var gear := {}                ## slot, "ability_0", "ability_1" or "ult" -> Button
+var gear := {}                ## worn on the left, used on the right: slot, "ability_0", "ability_1" or "ult" -> Button
 var _page: LobbyBuild
 var _boards := {}             # "left" | "right" -> board
 var _groups := {}             # group -> {box, stats}
@@ -74,7 +74,7 @@ func _group(id: String, words: String, stats: Array) -> Control:
 
 func _gear_button(slot: String) -> Button:
 	var b := LobbyKit.button("", UiKit.SAND)
-	b.custom_minimum_size = Vector2.ONE * LobbyKit.tap(70)
+	b.custom_minimum_size = Vector2.ONE * (62.0 if LobbyKit.tap() > 44.0 else 72.0)
 	b.pressed.connect(func(): _open(slot))
 	return b
 
@@ -104,12 +104,13 @@ func place(low: float) -> void:
 	var from := x + wide
 	var to := _page.width - wide
 	var side: float = gear.weapon.custom_minimum_size.x
-	var step := minf((size.y - low - 24.0) / 3.0, side + 34.0)
-	var top := low + 12.0 + maxf(0.0, (size.y - low - 24.0 - step * 3.0) * 0.35)
-	var i := 0
-	for slot in gear:
-		_put(gear[slot], Rect2(from + 14.0 if i < 3 else to - side - 14.0, top + (i % 3) * step, side, side))
-		i += 1
+	var worn := Profile.SLOTS.size()
+	for i in gear.size():
+		var here := i < worn
+		var many := worn if here else gear.size() - worn
+		var step := minf((size.y - low - 16.0) / many, side + 26.0)
+		var top := low + 8.0 + (size.y - low - 16.0 - step * many + step - side) / 2.0
+		_put(gear.values()[i], Rect2(from + 14.0 if here else to - side - 14.0, top + (i if here else i - worn) * step, side, side))
 	_put(_threads, Rect2(from, low, to - from, size.y - low))
 	_note.place(Rect2(from + 10.0, low, to - from - 20.0, size.y - low - 6.0))
 

@@ -73,7 +73,7 @@ func _build_card(i: int) -> Control:
 	first.add_child(label)
 	var change := LobbyKit.row(5)
 	first.add_child(change)
-	var icons := LobbyKit.row(4)
+	var icons := LobbyKit.row(1)
 	inside.add_child(icons)
 	_builds.append({"button": b, "name": label, "icons": icons, "change": change})
 	return b
@@ -219,11 +219,11 @@ func _refresh_card(i: int) -> void:
 	LobbyKit.recolor(card.button, UiKit.GOLD if i == Profile.data.build else UiKit.SAND)
 	card.name.text = shown_name(i)
 	LobbyKit.clear(card.icons)
-	var side := 28 if is_short() else 32
+	var side := 26 if is_short() else 28      # four worn things, two gadgets and an ultimate
 	for slot in Profile.SLOTS:
 		card.icons.add_child(LobbyItems.icon(Profile.find(build.equip.get(slot, "")), side))
 	for id in build.abilities:
-		card.icons.add_child(LobbyKit.centered(IconView.new("ability", id, side - 2)))
+		card.icons.add_child(LobbyKit.centered(IconView.new("ability", id, side - 1)))
 	if GameData.ult_class(build.ult) != "":
 		card.icons.add_child(LobbyKit.centered(IconView.new("ultimate", build.ult, side)))
 	_compare(card, i)

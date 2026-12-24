@@ -218,7 +218,7 @@ class Patch extends LobbyKit.Felt:
 		var spare := maxf(0.0, _board.size.y - _board.custom_minimum_size.y) / maxf(_rows.size(), 1.0)
 		var y := _head() + spare * 0.5
 		for i in _rows.size():
-			var cell := wide / _rows[i].size()
+			var cell: float = wide / _rows[i].size()
 			for k in _rows[i].size():
 				var knob: Knob = tree.nodes[_rows[i][k]]
 				knob.position = Vector2(cell * k, y)

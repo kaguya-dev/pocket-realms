@@ -4,6 +4,8 @@ extends Node
 ##   LIMIT=60 tools/peek res://dev/build_peek.tscn -- --autopilot=none --port=43020 --dir=/abs/dir
 ## Options: --only=perks,paths,gadgets,sum,look,classes  --class=guard,maker  --level=1,12,30  --locale=pt_BR  --large
 
+const HATS := {"guard": "tin_helmet", "brawler": "bear_hood", "tinker": "star_hat", "puppet": "sun_hat", "maker": "chef_hat"}
+
 var _dir := "/tmp"
 var _only: PackedStringArray
 var _classes: Array = GameData.classes().keys()
@@ -103,12 +105,12 @@ static func dress(cls: String, level: int) -> void:
 	hero.gold = level * level * 12
 	if level > 1:
 		var weapon: String = GameData.classes()[cls].weapons[0]
-		var worn := [Loot.make(weapon, 2, level), Loot.make("ribbon_cloak" if level < 20 else "acorn_plate", 2, level), Loot.make("tiny_top" if level < 20 else "marble_heart", 1, level)]
+		var worn := [Loot.make(weapon, 2, level), Loot.make(HATS[cls], 2, level), Loot.make("ribbon_cloak" if level < 20 else "acorn_plate", 2, level), Loot.make("tiny_top" if level < 20 else "marble_heart", 1, level)]
 		hero.bag.append_array(worn)
-		for i in 3:
+		for i in 4:
 			hero.builds[0].equip[Profile.SLOTS[i]] = worn[i].uid
-		hero.builds[1].equip.charm = worn[2].uid
-		hero.builds[2].equip.armor = worn[1].uid
+		hero.builds[1].equip.charm = worn[3].uid
+		hero.builds[2].equip.armor = worn[2].uid
 		hero.builds[2].name = "Wobbly Thumper"
 		hero.branches = ["body"] if level < 20 else ["body", "tricks"]
 		hero.gadgets = {"whirl": 3, "leap": 1} if level < 20 else {"whirl": 3, "bomb": 3, "bubble": 2}

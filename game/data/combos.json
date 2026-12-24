@@ -1,0 +1,11 @@
+{
+  "fire_whirl": {"name": "Fire Whirl", "of": ["whirl", "bomb"], "does": "blast", "radius": 5.0, "damage": 20, "times": 5, "every": 0.25, "color": "ff7a45"},
+  "bubble_burst": {"name": "Bubble Burst", "of": ["leap", "bubble"], "does": "blast", "radius": 6.0, "damage": 55, "times": 1, "every": 0.1, "shield": 25, "color": "9fe8e0"},
+  "boom_box": {"name": "Boom Box", "of": ["bomb", "music_box"], "does": "blast", "radius": 4.5, "damage": 24, "times": 4, "every": 0.5, "color": "ff7eb0"},
+  "twin_tornado": {"name": "Twin Tornado", "of": ["overwind", "whirl"], "does": "pull", "radius": 7.0, "damage": 11, "times": 8, "every": 0.2, "color": "4fb8ff"},
+  "dance_party": {"name": "Dance Party", "of": ["overwind", "music_box"], "does": "march", "radius": 8.0, "seconds": 7.0, "color": "ffc53d"},
+  "soap_trap": {"name": "Soap Trap", "of": ["bubble", "bomb"], "does": "tie", "radius": 5.5, "damage": 20, "seconds": 3.0, "color": "c8a0ff"},
+  "double_drop": {"name": "Double Drop", "of": ["leap", "leap"], "does": "blast", "radius": 7.0, "damage": 70, "times": 1, "every": 0.1, "color": "7fd65a"},
+  "live_fortress": {"name": "Electric Fortress", "of": ["guard", "magic"], "does": "zap", "radius": 8.0, "damage": 22, "times": 14, "every": 0.5, "color": "6fe3ff"},
+  "show_time": {"name": "Showtime", "of": ["phys", "magic"], "does": "blast", "radius": 8.0, "damage": 45, "times": 3, "every": 0.45, "color": "ffd740"}
+}
