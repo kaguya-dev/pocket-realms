@@ -23,6 +23,9 @@ var _goal := HudGoal.new()
 var _waiting: HudWaiting
 var _boss := HudBoss.new()
 var _down := HudDown.new()
+var goals := HudGoals.new()
+var _spot: HudSpot
+var _thumb_note: Control        # what thumbs can do, until it leaves
 var _pointers: HudPointers
 var _items_shown := 0
 var _bag_told := false
@@ -35,6 +38,7 @@ var _touch: TouchControls              # only while fingers are used
 var ultimate: HudUltimate
 var mini: HudMiniMap
 var big: HudBigMap
+var emotes: EmoteWheel
 var _map_wait := 0.0
 var _aim_hint: Label
 ## Where the maps get their rooms. A dev scene may put a made-up map here.
@@ -59,6 +63,8 @@ func setup(the_world: Node) -> void:
 	big = HudBigMap.new(world)
 	_frame.add_child(big)
 	_build_corners()
+	_spot = HudSpot.new(world)
+	_frame.add_child(_spot)
 	_waiting = HudWaiting.new(world)
 	for part: Control in [_waiting, _goal, _boss]:
 		_frame.add_child(part)
@@ -66,6 +72,8 @@ func setup(the_world: Node) -> void:
 		part.anchor_right = 0.5
 	pause_menu.closed.connect(toggle_pause)
 	root.add_child(pause_menu)
+	emotes = EmoteWheel.new(_toy_of, _can_emote, _stands_still)
+	_frame.add_child(emotes)
 	_build_hints()
 	add_to_group("input_mode")
 	HudIconStudio.prepare()
@@ -108,6 +116,7 @@ func _build_corners() -> void:
 	_right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, int(EDGE))
 	_right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_right.add_child(_build_purse())
+	_right.add_child(goals)
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toasts.add_theme_constant_override("separation", 12)
 	_right.add_child(_toasts)
@@ -166,6 +175,7 @@ func input_mode_changed() -> void:
 	if InputMode.is_touch():
 		_touch = TouchControls.new(self)
 		_frame.add_child(_touch)
+		_frame.move_child(emotes, -1)      # hears a finger before the buttons under the wheel do
 	else:
 		_touch.queue_free()
 	var buttons: Array = belt + gadgets + [ultimate]
@@ -223,6 +233,18 @@ func fit_touch(ult_at: Vector2, ult_radius: float) -> void:
 		part.reparent(_feed, false)
 	_feed.position = Vector2((ult_at.x - ult_radius - 14.0 if beside else _frame.size.x - EDGE) - _feed.size.x, 212.0)
 
+## Under the purse. With thumbs in the way it moves over to the toasts, and onto the big map.
+func _place_goals() -> void:
+	var home: Control = _right if not _touch else _frame if big.unrolled else _feed
+	if goals.get_parent() != home:
+		goals.reparent(home, false)
+		home.move_child(goals, {_feed: 0, _right: 1, _frame: -1}[home])
+		goals.z_index = 21 if home == _frame else 0      # the big map is at 20 there
+	if home == _frame:
+		goals.position = Vector2(36.0, _frame.size.y - goals.size.y - 36.0)
+	if _spot.visible and is_instance_valid(_thumb_note):
+		_thumb_note.visible = false
+
 func _shift_signs(by: float) -> void:
 	for part: Control in [_waiting, _goal, _boss]:
 		part.offset_left = by
@@ -254,7 +276,7 @@ func _build_hints() -> void:
 		_aim_hint = UiKit.label(_aim_words(), 17, UiKit.CORAL.lerp(UiKit.INK, 0.35))
 		_aim_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(_aim_hint)
-	for pair in [["move", "Move"], ["gadgets", "Gadgets"], ["attack", "Attack"], ["belt", "Belt"], ["dodge", "Dodge"], ["map", "Map"], ["ultimate", "Ultimate"], ["pause", "Menu"]]:
+	for pair in [["move", "Move"], ["gadgets", "Gadgets"], ["attack", "Attack"], ["belt", "Belt"], ["dodge", "Dodge"], ["map", "Map"], ["ultimate", "Ultimate"], ["emote", "Emotes"], ["pause", "Menu"]]:
 		var cap := HudKeycap.new(pair[0], 15)
 		cap.size_flags_horizontal = Control.SIZE_SHRINK_END
 		grid.add_child(cap)
@@ -276,6 +298,7 @@ func _build_touch_hints() -> void:
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(line)
 	_frame.add_child(note)
+	_thumb_note = note
 	note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	note.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	note.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -317,6 +340,11 @@ func refresh_party() -> void:
 		else:
 			_friends.add_child(HudFriend.new(id, Net.players[id]))
 	_fit_friends()
+	# The Spare Key is only for playing alone.
+	if belt:
+		belt[GameData.BELT.find("spare_key")].visible = Net.players.size() < 2
+		if _touch:
+			_touch.arrange()
 	UltCut.prepare(self)
 
 ## A long list shrinks, so it ends above the map, or above the left thumb.
@@ -338,6 +366,10 @@ func _process(delta: float) -> void:
 	_goal.under_boss = _boss.active
 	_goal.show_state(state, int(state.get("boss", -1)) != -1)
 	_waiting.show_state(null if big.unrolled else state.get("waiting"), str(state.get("text", "")), mini.map, _goal.bottom() + 16.0)
+	goals.full = _touch == null and _frame.size.y > 600.0 or big.unrolled
+	goals.show_goals(state.get("goals", []))
+	_place_goals()
+	_spot.show_spot(big.unrolled or pause_menu.visible or state.get("waiting") != null)
 	_count_gold(delta)
 	_refresh_map(delta)
 	while _items_shown < Profile.run.items.size():
@@ -429,6 +461,10 @@ func toast(text: String) -> void:
 	UiKit.pop_in(tag)
 	_leave(tag, 3.5)
 
+func show_last_words(words: String, who: String) -> void:
+	if not _results:
+		_frame.add_child(HudWords.new(words, who))
+
 func hurt_flash() -> void:
 	_hurt.modulate.a = 1.0
 	create_tween().tween_property(_hurt, "modulate:a", 0.0, 0.6)
@@ -455,7 +491,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			toggle_pause()
 
 ## Something to click covers the mission, so the mouse is a pointer and not an aim.
-func has_menu() -> bool: return pause_menu.visible or _results != null or big.unrolled
+func has_menu() -> bool: return pause_menu.visible or _results != null or big.unrolled or emotes.open
+
+# --- Emotes ----------------------------------------------------------------------------
+
+func _toy_of(id: int) -> CharacterVisual:
+	return world.players[id].visual if world.players.has(id) else null
+
+func _can_emote() -> bool:
+	var me: Player = world.local_player()
+	return me != null and not me.is_down() and not (pause_menu.visible or _results != null or big.unrolled)
+
+func _stands_still() -> bool:
+	var me: Player = world.local_player()
+	return me != null and me.state == Player.State.IDLE
 
 func show_results(victory: bool) -> void:
 	if _results:

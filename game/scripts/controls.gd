@@ -22,6 +22,7 @@ func _enter_tree() -> void:
 	_add("aim_down", [_axis(JOY_AXIS_RIGHT_Y, 1)])
 	for i in 4:
 		_add("belt_%d" % (i + 1), [_key((KEY_1 + i) as Key), _pad([JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT][i])])
+	_add("emote", [_key(KEY_G), _pad(JOY_BUTTON_LEFT_SHOULDER), _pad(JOY_BUTTON_LEFT_STICK)])      # see EmoteWheel
 	_add("pause", [_key(KEY_ESCAPE), _pad(JOY_BUTTON_START)])
 	# Godot's own menu actions know the D-pad and the stick, but no gamepad buttons.
 	InputMap.action_add_event("ui_accept", _pad(JOY_BUTTON_A))

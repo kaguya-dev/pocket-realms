@@ -5,6 +5,8 @@ extends LobbyPage
 const WORDS := ["Gentle toys. Lovely for a first trip.", "A fair fight with a few surprises.", "Bring a build you trust.",
 	"Stick together, or else.", "Every spring wound far too tight."]
 
+const LOCKS := {"bosses": "Beat the boss of each of these worlds first.", "secrets": "Find the secret in each of these worlds first."}
+
 var _heading: Label
 var _globes := {}              ## world id -> LobbyGlobeButton
 var _name: Label
@@ -14,6 +16,9 @@ var _stars: Array[LobbyGlyph] = []
 var _easier: Button
 var _harder: Button
 var _hint: Label
+var _rule: Button             ## the house rule
+var _rule_name: Label
+var _rule_sign := RulePopup.Token.new("", 34)
 var _who: Label               ## who is ready, once friends are here
 var _big: Button
 var _warned := false
@@ -30,14 +35,15 @@ func build_page() -> void:
 	stack.add_child(words)
 	_name = UiKit.sign_text("", 28, UiKit.GOLD)
 	_about = LobbyKit.wrapped(UiKit.label("", 17, UiKit.CREAM))
-	_about.custom_minimum_size.y = 44
+	_about.custom_minimum_size.y = 0 if is_short() else 44
 	for l: Label in [_name, _about]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		words.add_child(l)
 	stack.add_child(LobbyKit.space())
 	stack.add_child(_difficulty())
+	stack.add_child(_house_rule())
 	_hint = LobbyKit.wrapped(UiKit.label("", 17, UiKit.CREAM))
-	_hint.custom_minimum_size.y = 44
+	_hint.custom_minimum_size.y = 0 if is_short() else 44
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(_hint)
@@ -57,8 +63,12 @@ func _shelf() -> Control:
 	shelf.add_child(line)
 	for id in GameData.WORLDS:
 		var globe := LobbyGlobeButton.new(id)
-		globe.custom_minimum_size.y = 96 if is_short() else 140
-		globe.pressed.connect(func(): lobby.choose_world(id))
+		globe.custom_minimum_size.y = 74 if is_short() else 124
+		globe.pressed.connect(func():
+			if Net.may_enter(id):
+				lobby.choose_world(id)
+			else:
+				_tell_locked(id))
 		line.add_child(globe)
 		_globes[id] = globe
 	var plank := PanelContainer.new()
@@ -93,6 +103,38 @@ func _difficulty() -> Control:
 		strip.add_child(part)
 	return strip
 
+func _house_rule() -> Control:
+	_rule = LobbyKit.button("", UiKit.SAND)
+	_rule.custom_minimum_size.y = LobbyKit.tap(48)
+	_rule.pressed.connect(func(): lobby.popup(RulePopup.new(lobby.modifier, lobby.choose_modifier)))
+	var line := LobbyKit.row(8)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_child(LobbyKit.centered(_rule_sign))
+	_rule_name = LobbyKit.title("", 20)
+	_rule_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(_rule_name)
+	LobbyKit.fill(_rule, line, Vector4(8, 3, 8, 8))
+	return _rule
+
+## What a locked globe still needs, one line for each.
+func _tell_locked(id: String) -> void:
+	var box := LobbyPopup.new("Still locked")
+	var by: String = GameData.world(id).unlock
+	box.body.add_child(LobbyKit.centered(LobbyKit.title(GameData.world(id).name, 26)))
+	var why := LobbyKit.wrapped(UiKit.label(LOCKS[by], 20))
+	why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.body.add_child(why)
+	var list := LobbyKit.column(6)
+	box.body.add_child(LobbyKit.centered(list))
+	for need: String in Profile.OPENERS:
+		var done: bool = need in Profile.account.secrets if by == "secrets" else int(Profile.account.beaten.get(need, 0)) > 0
+		var line := LobbyKit.row(10)
+		line.add_child(LobbyKit.centered(HudGoals.Box.new("check" if done else "", LobbyKit.GOOD, 26)))
+		line.add_child(UiKit.label(GameData.world(need).name, 20))
+		list.add_child(line)
+	box.buttons([["OK", UiKit.TEAL, "ui_back", null]])
+	lobby.popup(box)
+
 func _step(by: int) -> void:
 	lobby.choose_difficulty(clampi(lobby.difficulty + by, 0, GameData.DIFFICULTIES.size() - 1))
 
@@ -124,17 +166,25 @@ func refresh() -> void:
 		one.disabled = not host
 		one.focus_mode = Control.FOCUS_ALL if host else Control.FOCUS_NONE
 		one.chosen = id == lobby.world_id
+		one.locked = host and not Net.may_enter(id)
 	_name.text = world.name
 	_about.text = world.text
 	_level.text = GameData.DIFFICULTIES[chosen]
 	for i in _stars.size():
 		_stars[i].color = UiKit.INK if i <= chosen else Color(UiKit.INK, 0.18)
+	var rule := Modifiers.info(lobby.modifier)
+	_rule_sign.id = lobby.modifier
+	_rule_name.text = LobbyKit.t("House rule: %s") % LobbyKit.t(rule.name) if rule else LobbyKit.t("House rule: none")
+	_rule.tooltip_text = "%s\n%s" % [LobbyKit.t(rule.text), LobbyKit.t(rule.reward)] if rule else ""
+	_rule.disabled = not host
+	_rule.focus_mode = Control.FOCUS_ALL if host else Control.FOCUS_NONE
+	_rule.visible = host or not rule.is_empty()
 	_easier.visible = host
 	_harder.visible = host
 	for arrow in [[_easier, chosen > 0], [_harder, chosen < GameData.DIFFICULTIES.size() - 1]]:
 		LobbyKit.enable(arrow[0], arrow[1])
 		arrow[0].modulate.a = 1.0 if arrow[1] else 0.4
-	_hint.text = LobbyKit.t(WORDS[chosen]) + "\n" + LobbyKit.t("Enemies: level %d") % GameData.enemy_level(lobby.world_id, chosen, Net.party_level())
+	_hint.text = ("" if is_short() else LobbyKit.t(WORDS[chosen]) + "\n") + LobbyKit.t("Enemies: level %d") % GameData.enemy_level(lobby.world_id, chosen, Net.party_level())
 	if Net.players.size() > 1:
 		_hint.text += " · " + LobbyKit.t("For %d players") % Net.players.size()
 	elif chosen == lobby.fitting_difficulty():

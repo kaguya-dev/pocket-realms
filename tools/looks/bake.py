@@ -5,7 +5,7 @@
    Needs numpy, Pillow and the Godot in .tools"""
 import os, subprocess, sys
 import model
-import charms, clothes, extras, face, hair, hats, outfits  # noqa: F401  (they register their recipes)
+import charms, clothes, extras, face, hair, hats, outfits, worlds  # noqa: F401  (they register their recipes)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 RAW = os.path.join(ROOT, "game/assets/looks/parts.raw")

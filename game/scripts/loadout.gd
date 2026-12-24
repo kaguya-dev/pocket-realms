@@ -35,9 +35,11 @@ static func look(raw: Variant) -> Dictionary:
 		for part in out:
 			if part == "hide":
 				continue
+			# Glasses, scarves and backpacks used to share one colour with the ears.
+			var from: String = "extra_color" if part in ["face_color", "neck_color", "back_color"] and not raw.has(part) else part
 			var choices: Array = GameData.looks().parts[part] if GameData.looks().parts.has(part) else GameData.looks().colors[GameData.looks().color_slots[part]]
-			if raw.get(part) is String and choices.any(func(c): return c[0] == raw[part]):
-				out[part] = raw[part]
+			if raw.get(from) is String and choices.any(func(c): return c[0] == raw[from]):
+				out[part] = raw[from]
 		if raw.get("hide") is Dictionary:
 			for slot in out.hide:
 				out.hide[slot] = raw.hide.get(slot) is bool and raw.hide[slot]
@@ -47,7 +49,7 @@ static func default_look() -> Dictionary:
 	return {"hair": "short", "beard": "none", "eyes": "dots", "mood": "calm", "top": "knight", "legs": "knight", "hat": "none", "cape": "none",
 		"face": "none", "neck": "none", "back": "none", "horns": "none", "key": "classic", "height": "regular", "shape": "regular", "head_size": "regular",
 		"skin": "peach", "hair_color": "brown", "top_color": "own", "legs_color": "own", "boots_color": "own", "hat_color": "own", "cape_color": "own",
-		"extra_color": "own", "key_color": "brass", "hide": {"hat": false, "armor": false, "charm": false}}
+		"face_color": "own", "neck_color": "own", "back_color": "own", "extra_color": "own", "key_color": "brass", "hide": {"hat": false, "armor": false, "charm": false}}
 
 static func _int(value: Variant, low: int, high: int) -> int:
 	return clampi(int(value), low, high) if value is int or (value is float and is_finite(value)) else clampi(0, low, high)
@@ -56,6 +58,12 @@ static func _int(value: Variant, low: int, high: int) -> int:
 static func _top(stat: String) -> float:
 	var rules := GameData.item_rules()
 	return rules.affixes.get(stat, rules.old_affixes.get(stat, [0.0, 0.0]))[1] * 2.2
+
+## The same for a thing that may go in any place, or {}.
+static func any_item(raw: Variant) -> Dictionary:
+	if not raw is Dictionary or not raw.get("id") is String or not GameData.items().has(raw.id):
+		return {}
+	return _item(raw, GameData.items()[raw.id].slot)
 
 static func _item(raw: Variant, slot: String) -> Dictionary:
 	if not raw is Dictionary or not raw.get("id") is String or not GameData.items().has(raw.id) or GameData.items()[raw.id].slot != slot:

@@ -27,7 +27,12 @@ func _ready() -> void:
 	Net.start_mission(0)
 	await get_tree().create_timer(0.5).timeout
 	world = Net.world
+	world.mission.queue_free()
 	world.mission = Quiet.new()
+	world.mission.plan = world.realm.plan
+	for part: Node in [world.mission.goals, world.mission.spots, world.mission.surprises, world.mission.hands]:
+		part.set("mission", world.mission)
+		part.set("world", world)
 	world.add_child(world.mission)
 	_build_floor()
 	Engine.time_scale = 10.0

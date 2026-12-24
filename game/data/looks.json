@@ -6,13 +6,20 @@
     "mood": [["calm", "Calm"], ["happy", "Happy"], ["grumpy", "Grumpy"], ["surprised", "Surprised"], ["cheeky", "Cheeky"]],
     "top": [["knight", "Tin coat"], ["barbarian", "Fur vest"], ["mage", "Star robe"], ["rogue", "Forest tunic"]],
     "legs": [["knight", "Tin boots"], ["barbarian", "Fur boots"], ["mage", "Tall boots"], ["rogue", "Soft boots"]],
-    "hat": [["none", "None"], ["knight", "Helmet"], ["barbarian", "Bear hood"], ["mage", "Wizard hat"], ["top_hat", "Top hat"], ["beanie", "Beanie"], ["crown", "Paper crown"], ["cap", "Propeller cap"], ["straw", "Straw hat"], ["chef", "Chef's hat"]],
-    "cape": [["none", "None"], ["knight", "Royal cape"], ["barbarian", "Fur cape"], ["mage", "Star cape"], ["rogue", "Travel cloak"]],
-    "face": [["none", "None"], ["round_glasses", "Round glasses"], ["square_glasses", "Square glasses"], ["monocle", "Monocle"], ["eye_patch", "Eye patch"], ["mask", "Party mask"]],
-    "neck": [["none", "None"], ["scarf", "Scarf"], ["bow_tie", "Bow tie"], ["bell", "Bell"], ["ruff", "Ruffled collar"]],
-    "back": [["none", "None"], ["backpack", "Backpack"], ["quiver", "Quiver"], ["wings", "Paper wings"], ["balloon", "Balloon"]],
-    "horns": [["none", "None"], ["ram", "Ram horns"], ["antlers", "Antlers"], ["bunny", "Bunny ears"], ["antenna", "Antenna"]],
-    "key": [["classic", "Classic"], ["heart", "Heart"], ["star", "Star"], ["clover", "Clover"], ["cog", "Cog"]],
+    "hat": [["none", "None"], ["knight", "Helmet"], ["barbarian", "Bear hood"], ["mage", "Wizard hat"], ["top_hat", "Top hat"], ["beanie", "Beanie"], ["crown", "Paper crown"], ["cap", "Propeller cap"], ["straw", "Straw hat"], ["chef", "Chef's hat"],
+      ["mushroom", "Toadstool", {"world": "forest", "gems": 14}], ["pumpkin", "Pumpkin head", {"world": "haunted", "gems": 16}], ["dish", "Space dish", {"world": "future", "gems": 15}], ["igloo", "Igloo", {"world": "frozen", "gems": 17}], ["sandcastle", "Sandcastle", {"world": "desert", "gems": 19}]],
+    "cape": [["none", "None"], ["knight", "Royal cape"], ["barbarian", "Fur cape"], ["mage", "Star cape"], ["rogue", "Travel cloak"],
+      ["bat", "Bat cape", {"world": "haunted", "gems": 20}], ["frost", "Frost cape", {"world": "frozen", "gems": 21}]],
+    "face": [["none", "None"], ["round_glasses", "Round glasses"], ["square_glasses", "Square glasses"], ["monocle", "Monocle"], ["eye_patch", "Eye patch"], ["mask", "Party mask"],
+      ["bat_glasses", "Bat glasses", {"world": "haunted", "gems": 9}], ["visor", "Pixel visor", {"world": "future", "gems": 12}], ["snorkel", "Snorkel", {"world": "desert", "gems": 13}]],
+    "neck": [["none", "None"], ["scarf", "Scarf"], ["bow_tie", "Bow tie"], ["bell", "Bell"], ["ruff", "Ruffled collar"],
+      ["leaves", "Leaf collar", {"world": "forest", "gems": 8}], ["headphones", "Headphones", {"world": "future", "gems": 10}], ["float", "Duck float", {"world": "desert", "gems": 16}]],
+    "back": [["none", "None"], ["backpack", "Backpack"], ["quiver", "Quiver"], ["wings", "Paper wings"], ["balloon", "Balloon"],
+      ["snail", "Snail shell", {"world": "forest", "gems": 18}], ["ghost", "Little ghost", {"world": "haunted", "gems": 24}], ["jetpack", "Jetpack", {"world": "future", "gems": 25}], ["music_box", "Music box", {"world": "frozen", "gems": 23}], ["spade", "Spade and rake", {"world": "desert", "gems": 12}]],
+    "horns": [["none", "None"], ["ram", "Ram horns"], ["antlers", "Antlers"], ["bunny", "Bunny ears"], ["antenna", "Antenna"],
+      ["sprout", "Sprout", {"world": "forest", "gems": 6}], ["candles", "Candles", {"world": "haunted", "gems": 11}], ["earmuffs", "Earmuffs", {"world": "frozen", "gems": 8}], ["cactus", "Cactus", {"world": "desert", "gems": 7}]],
+    "key": [["classic", "Classic"], ["heart", "Heart"], ["star", "Star"], ["clover", "Clover"], ["cog", "Cog"],
+      ["acorn", "Acorn", {"world": "forest", "gems": 10}], ["bolt", "Lightning", {"world": "future", "gems": 7}], ["snowflake", "Snowflake", {"world": "frozen", "gems": 9}]],
     "height": [["short", "Little"], ["regular", "Regular"], ["tall", "Tall"]],
     "shape": [["slim", "Slim"], ["regular", "Regular"], ["chunky", "Chunky"]],
     "head_size": [["small", "Small"], ["regular", "Regular"], ["big", "Big"]]
@@ -23,5 +30,5 @@
     "cloth": [["own", "Original", ""], ["cream", "Cream", "f3e2bd"], ["red", "Red", "d9433f"], ["coral", "Coral", "ff8a5c"], ["honey", "Honey", "f3b13c"], ["moss", "Moss", "6fae3f"], ["forest", "Forest", "2f7d55"], ["teal", "Teal", "2bb8ae"], ["ocean", "Ocean", "3a78d6"], ["navy", "Navy", "2f3f78"], ["grape", "Grape", "8450c8"], ["rose", "Rose", "ee6fa3"], ["chocolate", "Chocolate", "7a4a30"], ["charcoal", "Charcoal", "453b52"]],
     "key": [["brass", "Brass", "ffc53d"], ["bubblegum", "Bubblegum", "ff7eb0"], ["mint", "Mint", "7fe0b8"], ["sky", "Sky", "6fc3ff"], ["ruby", "Ruby", "ff5a4d"], ["silver", "Silver", "d5dbe6"], ["violet", "Violet", "a77bff"]]
   },
-  "color_slots": {"skin": "skin", "hair_color": "hair", "top_color": "cloth", "legs_color": "cloth", "boots_color": "cloth", "hat_color": "cloth", "cape_color": "cloth", "extra_color": "cloth", "key_color": "key"}
+  "color_slots": {"skin": "skin", "hair_color": "hair", "top_color": "cloth", "legs_color": "cloth", "boots_color": "cloth", "hat_color": "cloth", "cape_color": "cloth", "face_color": "cloth", "neck_color": "cloth", "back_color": "cloth", "extra_color": "cloth", "key_color": "key"}
 }

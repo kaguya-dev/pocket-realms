@@ -4,7 +4,7 @@ extends Node3D
 
 const BEAM := 74.0             ## how tall the wooden beam with the tags is
 ## width and felt colour of each page
-const PAGES := {"play": [400.0, "3b7f6e"], "gear": [844.0, "3f6f9e"], "build": [844.0, "6d4f9a"], "look": [540.0, "b04f78"], "shop": [844.0, "2f7d5b"]}
+const PAGES := {"play": [440.0, "3b7f6e"], "gear": [844.0, "3f6f9e"], "build": [844.0, "6d4f9a"], "look": [572.0, "b04f78"], "shop": [844.0, "2f7d5b"]}
 const TABS := [["play", "Play", "play", "ff6b52"], ["gear", "Gear", "shield", "3f8fe0"], ["build", "Build", "cog", "9a63d8"],
 	["look", "Look", "hat", "f0709f"], ["shop", "Shop", "bag", "2f9e6a"]]
 
@@ -14,6 +14,7 @@ const PAGE_KEYS := {"keep": [KEY_F, JOY_BUTTON_Y], "tidy": [KEY_T, JOY_BUTTON_X]
 var stage := LobbyStage.new()
 var difficulty := 0            ## the host's choice; guests are told
 var world_id := ""             ## the snow globe the host picked; guests are told
+var modifier := ""             ## the house rule the host picked (see Modifiers); guests are told
 var page := ""
 
 var _layer: CanvasLayer
@@ -27,6 +28,7 @@ var _popup: LobbyPopup
 var _notes := LobbyKit.column(4)
 var _gold: Label
 var _gold_shown := 0.0
+var _gems: Label
 var _level: Label
 var _xp: XpBar
 var _dirty := false
@@ -34,6 +36,8 @@ var _told := []                # guests whose lobby is ready for our messages
 var _heard := false            # a guest knows what the host picked
 var _shelf: LobbyShelf
 var _switch: Button            # "Change toy", under your own plate
+var _emote: Button             # and the emotes beside it
+var _wheel: EmoteWheel
 var _made_for := []            # language and size the screen was made for
 var _footer := MarginContainer.new()
 
@@ -47,6 +51,7 @@ func _ready() -> void:
 	if Net.is_host():
 		Net.mission.world = Globes.last_chosen()      # friends who join get it with their welcome
 	world_id = Net.mission.world
+	modifier = Net.mission.get("modifier", "")
 	stage.show_world(world_id, false)
 	Net.players_changed.connect(_changed)
 	Profile.changed.connect(_changed)
@@ -58,6 +63,7 @@ func _ready() -> void:
 	if not Net.is_host() and Net.active:
 		_ask_until_told()
 	_show_gains()
+	add_child(TradeDesk.new(self))
 
 # --- For the pages and the test bot --------------------------------------------------
 
@@ -89,7 +95,7 @@ func open_page(id: String) -> void:
 func _fill_footer() -> void:
 	LobbyKit.clear(_footer)
 	var prompts: Array = _pages[page].prompts()
-	_footer.add_child(LobbyKit.footer(prompts + [["back", "Leave" if page == "play" else "Back"]]))
+	_footer.add_child(LobbyKit.footer(prompts + [["lobby_emote", "Emotes"], ["back", "Leave" if page == "play" else "Back"]]))
 
 func _focus_page() -> void:
 	var first: Control = _pages[page].first_focus()
@@ -118,25 +124,30 @@ func change_character() -> void:
 func start() -> void:
 	Profile.data.difficulty = difficulty
 	Profile.save()
-	Net.start_mission(difficulty, world_id)
+	Net.start_mission(difficulty, world_id, modifier)
 
 func choose_difficulty(value: int) -> void:
 	difficulty = value
 	_tell_friends()
 
 func choose_world(id: String) -> void:
-	if not Net.is_host() or not id in GameData.WORLDS or id == world_id:
+	if not Net.is_host() or not Net.may_enter(id) or id == world_id:
 		return
 	world_id = id
 	Net.mission.world = id
 	Settings.set_value("world", id)
 	_tell_friends()
 
+func choose_modifier(id: String) -> void:
+	modifier = Net._rule(id)
+	Net.mission.modifier = modifier
+	_tell_friends()
+
 func _tell_friends() -> void:
 	_changed()
 	for id in _told:
 		if Net.players.has(id):
-			_tell_choice.rpc_id(id, difficulty, world_id)
+			_tell_choice.rpc_id(id, difficulty, world_id, modifier)
 
 ## The hardest choice whose enemies are about your own level.
 func fitting_difficulty() -> int:
@@ -212,13 +223,14 @@ func _ask_choice() -> void:
 	if Net.is_host() and Net.players.has(id):
 		if not id in _told:
 			_told.append(id)
-		_tell_choice.rpc_id(id, difficulty, world_id)
+		_tell_choice.rpc_id(id, difficulty, world_id, modifier)
 
 @rpc("authority", "call_remote", "reliable")
-func _tell_choice(value: int, world: String) -> void:
+func _tell_choice(value: int, world: String, rule := "") -> void:
 	_heard = true
 	difficulty = clampi(value, 0, GameData.DIFFICULTIES.size() - 1)
 	world_id = world if world in GameData.WORLDS else GameData.WORLDS[0]
+	modifier = Net._rule(rule)
 	_changed()
 
 # --- Input ---------------------------------------------------------------------------
@@ -236,7 +248,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _popup == null and _page_key(event):
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT and page != "play":
-		stage.turn(event.relative.x * 0.012)
+		_pages[page].turn_toy(event.relative.x * 0.012)
 	elif _popup == null and get_viewport().gui_get_focus_owner() == null and _is_steering(event):
 		# The focused thing was hidden or sold: start again from the page's main control.
 		var first: Control = _pages[page].first_focus()
@@ -304,16 +316,17 @@ func _process(delta: float) -> void:
 	var gold: float = Profile.data.gold
 	_gold_shown = move_toward(_gold_shown, gold, maxf(40.0, absf(gold - _gold_shown) * 6.0) * delta)
 	_gold.text = str(roundi(_gold_shown))
+	_gems.text = str(int(Profile.account.gems))
 	_level.text = str(Profile.data.level)
 	_xp.show_xp(Profile.data.xp, Profile.xp_needed())
 	_place_plates()
-	_footer.visible = not LobbyKit.touch() and (page == "play" or _footer.size.x < _root_width() - _pages[page].width - 24.0)
+	_footer.visible = not LobbyKit.touch() and (page == "play" or _footer.size.x < _root_width() - _pages[page].covers() - 24.0)
 	_xp.visible = not _is_narrow()
 
 ## Numbers on the tags: something waits for you there.
 func _refresh_badges() -> void:
 	_tags.gear.count = LobbyItems.slots_to_improve()
-	_tags.build.count = maxi(Profile.talent_points_free(), 0)
+	_tags.build.count = maxi(Profile.talent_points_free(), 0) + Profile.paths_waiting().size()
 
 ## Too narrow for everything: signs have to do where there were words.
 func _is_narrow() -> bool: return _root_width() < 1200.0
@@ -342,6 +355,8 @@ func _build_ui() -> void:
 	_make_pages(_trays)
 	_build_beam()
 	_main.add_child(_footer)
+	_wheel = EmoteWheel.new(_toy_of, func(): return _popup == null and _shelf == null, func(): return true, true)
+	_main.add_child(_wheel)
 	_footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_footer.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_footer.offset_left = 20
@@ -351,7 +366,8 @@ func _build_ui() -> void:
 	_root.resized.connect(func():
 		_check_made.call_deferred()
 		if page != "":
-			stage.view(page != "play", 1.0 - (_pages[page].width + 24.0) / _root_width()))
+			stage.view(page != "play", 1.0 - (_pages[page].width + 24.0) / _root_width())
+			_pages[page].placed())
 
 ## One page a frame, so entering the lobby stays smooth. Opening one that isn't there yet makes it at once.
 func _make_pages(trays: Control) -> void:
@@ -409,6 +425,9 @@ func _build_beam() -> void:
 	line.add_child(LobbyKit.centered(IconView.new("gold", "", 34)))
 	_gold = UiKit.sign_text("0", 28, UiKit.GOLD)
 	line.add_child(_gold)
+	_gems = UiKit.sign_text("0", 28, Color("8ff5ea"))
+	line.add_child(LobbyKit.centered(IconView.new("gem", "", 34)))
+	line.add_child(_gems)
 	line.add_child(LobbyKit.space())
 	var settings := LobbyKit.sign_button("cog", UiKit.SAND, press, "Settings")
 	settings.pressed.connect(func(): popup(LobbyPopup.settings()))
@@ -463,6 +482,14 @@ func _build_plates() -> void:
 	_switch.custom_minimum_size.y = LobbyKit.tap()
 	_switch.pressed.connect(change_character)
 	_main.add_child(_switch)
+	_emote = LobbyKit.button("", UiKit.CREAM, 18)
+	_emote.tooltip_text = "Emotes"
+	_emote.custom_minimum_size = Vector2(maxf(LobbyKit.tap(), 48.0), LobbyKit.tap())
+	var picture := Control.new()
+	LobbyKit.fill(_emote, picture, Vector4.ZERO)
+	picture.draw.connect(func(): EmoteArt.face(picture, "wave", picture.size / 2.0 - Vector2(0, 2), picture.size.y * 0.36))
+	_emote.pressed.connect(func(): _wheel.show_wheel(_emote.position + _emote.size / 2.0))
+	_main.add_child(_emote)
 	_refresh_plates()
 
 func _refresh_plates() -> void:
@@ -474,7 +501,7 @@ func _refresh_plates() -> void:
 	var small := _is_narrow() or stage.is_wide()
 	for slot in Net.MAX_PLAYERS:
 		var p: Dictionary = _plates[slot]
-		p.plate.custom_minimum_size.x = (_root_width() - _pages.play.width - 24.0) / 6.0 - 8.0 if stage.is_wide() else 138.0 if _is_narrow() else 176.0
+		p.plate.custom_minimum_size.x = (_root_width() - PAGES.play[0] - 24.0) / 6.0 - 8.0 if stage.is_wide() else 138.0 if _is_narrow() else 176.0
 		for label: Label in [p.name, p.word]:
 			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if small else TextServer.OVERRUN_NO_TRIMMING
 			label.clip_text = small
@@ -512,7 +539,12 @@ func _address() -> String:
 	return ips[0] if ips else LobbyKit.t("No network")
 
 func _place_plates() -> void:
-	var open: float = _root_width() - _pages[page].width - 24.0
+	var open: float = _root_width() - _pages[page].covers() - 24.0
+	if not _pages[page].uses_bench():
+		for p in _plates:
+			p.plate.visible = false
+		_switch.visible = false
+		return
 	var floor: float = _root.size.y - (12.0 if LobbyKit.touch() else 48.0)      # the keys stand below
 	for slot in _plates.size():
 		var plate: Control = _plates[slot].plate
@@ -528,6 +560,12 @@ func _place_plates() -> void:
 			_switch.position.x = maxf(8.0, plate.position.x + (plate.size.x - _switch.size.x) / 2)
 			_switch.position.y = plate.position.y + plate.size.y + 8 if page == "play" else minf(at.y, floor - _switch.size.y) - _main.position.y
 
+			_emote.visible = _switch.visible
+			_emote.position = _switch.position + Vector2(_switch.size.x + 6, 0)
+
+func _toy_of(id: int) -> CharacterVisual:
+	return stage.toy(int(Net.players[id].slot)) if Net.players.has(id) else null
+
 # --- What the last mission brought ---------------------------------------------------
 
 func _show_gains() -> void:
@@ -535,14 +573,19 @@ func _show_gains() -> void:
 	Profile.begin_run()
 	if run.get("seen", false):      # the results screen has shown it all
 		return
-	if run.gold == 0 and run.xp == 0 and run.items.is_empty():
+	if run.gold == 0 and run.xp == 0 and run.items.is_empty() and run.get("gems", 0) == 0:
 		return
 	var box := LobbyPopup.new("Back at the workshop", 560)
 	var sums := LobbyKit.row(26)
 	sums.alignment = BoxContainer.ALIGNMENT_CENTER
 	sums.add_child(LobbyKit.price(run.gold, 34))
 	sums.add_child(LobbyKit.title(LobbyKit.t("%d XP") % run.xp, 34))
+	if run.get("gems", 0) > 0:
+		sums.add_child(IconView.new("gem", "", 46))
+		sums.add_child(LobbyKit.title("+%d" % run.gems, 34))
 	box.body.add_child(sums)
+	for id in run.get("opened", []):
+		box.body.add_child(HudMedals._opened(id))
 	if Profile.data.level > run.level_before:
 		var up := UiKit.sign_text(LobbyKit.t("Level %d!") % Profile.data.level, 32, UiKit.GOLD)
 		up.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

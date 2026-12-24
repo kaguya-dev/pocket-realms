@@ -36,6 +36,13 @@ const HAIR_BACK := {"curly": 0.09, "bob": 0.05, "spiky": 0.05}
 const ARMOR_BACK := {"felt_vest": 0.05, "button_mail": 0.05, "acorn_plate": 0.10, "ribbon_cloak": 0.13, "patchwork_robe": 0.06}
 ## How much a cape is widened to fall over bulky armour: across, and away from the back.
 const CAPE_ROOM := {"felt_vest": Vector2(1.08, 1.22), "button_mail": Vector2(1.12, 1.36), "acorn_plate": Vector2(1.16, 1.42), "patchwork_robe": Vector2(1.22, 1.62)}
+## The shape of the glass in front of the eyes (see look_face.gdshaderinc), and its tint while nobody chose another.
+const GLASS := {"round_glasses": [1, ""], "square_glasses": [2, ""], "monocle": [3, ""], "bat_glasses": [4, "ffb03d"], "snorkel": [5, "8fe0f0"]}
+const WIDE_HATS := ["mage", "top_hat", "straw", "chef", "mushroom", "pumpkin", "igloo", "sandcastle", "dish"]     ## no room for a tube beside them
+## Things on the back: how far they push the key out, the strap that holds them ("" for what floats), and how much lower the key sits.
+const BACKS := {"backpack": [0.30, "backpack"], "quiver": [0.0, "quiver"], "wings": [0.0, "wings"], "balloon": [0.0, ""], "snail": [0.50, "backpack", 0.14], "ghost": [0.0, ""],
+	"jetpack": [0.28, "backpack"], "music_box": [0.34, "backpack", 0.27], "spade": [0.17, "quiver"]}
+const ON_TOP := ["sprout", "candles", "cactus"]     ## stand on whatever hat is under them
 const CHARM_SPOT := {"": Vector3(0.40, 0.56, 0.15), "button_mail": Vector3(0.46, 0.60, 0.17), "acorn_plate": Vector3(0.50, 0.60, 0.18), "patchwork_robe": Vector3(0.55, 0.62, 0.27)}
 
 var parts: Array[String] = ["head"]
@@ -44,8 +51,10 @@ var dyes := PackedColorArray()
 var key_shape := ""
 var key_size := 1.0
 var key_back := 0.0             ## how far the key moves out to clear what is under it
+var key_low := 0.0             ## how much lower the key sits
 var spins := false              ## wears the propeller
 var sparkles := false
+var glass := Color(0, 0, 0, 0)   ## the tint of glasses, see look_face.gdshaderinc
 
 func _init(loadout: Dictionary) -> void:
 	var look: Dictionary = loadout.look
@@ -69,10 +78,10 @@ func _init(loadout: Dictionary) -> void:
 	key_shape = look.key
 	sparkles = sparkles or hat.get("rarity", 0) == 3 or armor.get("rarity", 0) == 3 or charm.get("rarity", 0) == 3 or loadout.equip.get("weapon", {}).get("rarity", 0) == 3
 
-## A palette for LookParts slots: fixed, skin, hair, top, legs, boots, hat, cape, extra, trim, gear.
+## A palette for LookParts slots: fixed, skin, hair, top, legs, boots, hat, cape, extra (ears and ribbons), trim, gear, (face), worn on the face, neck, back.
 static func palette() -> PackedColorArray:
 	var out := PackedColorArray()
-	out.resize(11)
+	out.resize(15)
 	out.fill(Color(1, 1, 1, 0))
 	return out
 
@@ -80,7 +89,7 @@ func _color(look: Dictionary, armor: Dictionary) -> void:
 	dyes = palette()
 	dyes[1] = GameData.look_color("skin", look.skin)
 	dyes[2] = GameData.look_color("hair", look.hair_color)
-	var slots := {3: "top_color", 4: "legs_color", 5: "boots_color", 6: "hat_color", 7: "cape_color", 8: "extra_color"}
+	var slots := {3: "top_color", 4: "legs_color", 5: "boots_color", 6: "hat_color", 7: "cape_color", 8: "extra_color", 12: "face_color", 13: "neck_color", 14: "back_color"}
 	for slot: int in slots:
 		if look[slots[slot]] != "own":
 			dyes[slot] = GameData.look_color("cloth", look[slots[slot]])
@@ -104,15 +113,40 @@ func _face(look: Dictionary) -> void:
 		spins = look.hat == "cap"
 	if look.face != "none":
 		parts.append("face_" + look.face)
+		if look.face == "snorkel" and not look.hat in WIDE_HATS:
+			parts.append("face_snorkel_tube")
+		if GLASS.has(look.face) and (dyes[12].a > 0.5 or GLASS[look.face][1] != ""):
+			glass = Color(dyes[12] if dyes[12].a > 0.5 else Color(GLASS[look.face][1]), GLASS[look.face][0])
 	if look.horns != "none":
 		var horns: String = "horns_" + look.horns
 		parts.append(horns)
-		if look.horns != "ram" and HORN_LIFT.has(look.hat):
-			moved[horns] = Transform3D(Basis(), Vector3(0, HORN_LIFT[look.hat], 0))
+		if look.horns == "earmuffs" and look.hat == "none":
+			parts.append("horns_earmuffs_band")
+		var lift: float = _top_of(look) if look.horns in ON_TOP else 0.0 if look.horns in ["ram", "earmuffs"] else HORN_LIFT.get(look.hat, 0.0)
+		if lift > 0.0:
+			moved[horns] = Transform3D(Basis(), Vector3(0, lift, 0))
+
+static var _tops := {}
+## How much higher than a bare head the hat or the hair is, where these horns stand.
+func _top_of(look: Dictionary) -> float:
+	var under: String = "hat_" + look.hat
+	if look.hat in ["none", "crown"]:       # a crown is open
+		under = "hair_" + _hair(look)
+		if look.hair == "none":
+			return 0.0
+	var horns: String = look.horns
+	var id := under + horns
+	if not _tops.has(id):
+		var top := 0.0
+		for v: Vector3 in LookParts.all().models[under].v:
+			if Vector2(absf(v.x) - (0.0 if horns == "sprout" else 0.22), v.z).length() < 0.09:
+				top = maxf(top, v.y)
+		_tops[id] = maxf(top - 2.17, 0.0)
+	return _tops[id]
 
 ## Which cut of the hair fits: under a brim, inside a crown, or away from things on the back.
 func _hair(look: Dictionary) -> String:
-	var tucked: String = "_tucked" if look.hair == "long" and look.back in ["backpack", "quiver", "wings"] else ""
+	var tucked: String = "_tucked" if look.hair == "long" and BACKS.get(look.back, [0, ""])[1] != "" else ""
 	return look.hair + tucked + {"none": "", "crown": "_crown"}.get(look.hat, "_hat")
 
 func _clothes(look: Dictionary, armor: Dictionary) -> void:
@@ -146,22 +180,22 @@ func _back(look: Dictionary, armor: Dictionary) -> void:
 			moved[cape] = Transform3D(Basis.from_scale(Vector3(room.x, 1.0, room.y)), Vector3(0, 0.02, -0.02))
 			out += 0.03
 		out += 0.06
-	if look.back in ["quiver", "backpack"] and look.hat != "knight":
+	if BACKS.get(look.back, [0, ""])[1] in ["quiver", "backpack"] and look.hat != "knight":
 		out += HAIR_BACK.get(look.hair, 0.0)
 	if look.back != "none":
 		parts.append("back_" + look.back)
 		if out > 0.0:
 			moved["back_" + look.back] = Transform3D(Basis(), Vector3(0, 0, -out))
-		if look.back != "balloon":
+		if BACKS[look.back][1] != "":
 			# Straps stay on the chest, only wider over thick clothes, and never cut through a cape.
-			var strap: String = "strap_" + look.back + ("_front" if parts.has("cape_" + look.cape) else "")
+			var strap: String = "strap_" + BACKS[look.back][1] + ("_front" if parts.has("cape_" + look.cape) else "")
 			parts.append(strap)
 			if not armor.is_empty():
 				var wide: float = 1.04 + ARMOR_BACK[armor.id] * 1.4
 				moved[strap] = Transform3D(Basis.from_scale(Vector3(1.04, 1.0, wide)), Vector3(0, 0.02, 0))
 		key_size = 0.8              # leaves a view of what is worn under it
-		if look.back == "backpack":
-			out += 0.30
+		out += BACKS[look.back][0]
+		key_low = BACKS[look.back][2] if BACKS[look.back].size() > 2 else 0.0
 	key_back = out
 
 func _charm(charm: Dictionary, armor: Dictionary) -> void:

@@ -4,7 +4,7 @@ extends Control
 ## Better items sit on fancier tokens: square, eight-sided, flower, then a sunburst. The studs
 ## along the bottom count the same thing, so rarity never depends on colour alone.
 
-var kind := "item"       ## "item" | "ability" | "consumable" | "gold" | "class" | "ultimate" | "perk" | "path" | "stat"
+var kind := "item"       ## "item" | "ability" | "consumable" | "gold" | "gem" | "class" | "ultimate" | "perk" | "path" | "stat"
 var id := ""
 var rarity := 0
 
@@ -47,8 +47,8 @@ func _draw() -> void:
 		var side := s * 0.86
 		draw_texture_rect(HudIconStudio.photo(id), Rect2(c - Vector2.ONE * side / 2.0, Vector2.ONE * side), false)
 	else:
-		var art := "gold" if kind == "gold" else "weapon" if _is_weapon() else HudPathArt.of_stat(id) if kind == "stat" else kind + "_" + id if kind in ["class", "ultimate", "perk", "path"] else id
-		var reach: float = s * {"gold": 0.5, "stat": 0.44, "ability": 0.315, "class": 0.31, "ultimate": 0.34}.get(kind, 0.33)
+		var art := kind if kind in ["gold", "gem"] else "weapon" if _is_weapon() else HudPathArt.of_stat(id) if kind == "stat" else kind + "_" + id if kind in ["class", "ultimate", "perk", "path"] else id
+		var reach: float = s * {"gold": 0.5, "gem": 0.46, "stat": 0.44, "ability": 0.315, "class": 0.31, "ultimate": 0.34}.get(kind, 0.33)
 		for part in HudIconArt.parts(art):
 			HudArt.fill(ci, HudArt.moved(part[0], c, reach), part[1])
 	if kind == "item":

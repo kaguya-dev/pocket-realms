@@ -20,6 +20,7 @@ static func mission(world: Node3D) -> void:
 	_foes(stage, world.realm.plan.world)
 	Sound.prepare_music(world.realm.plan.world.boss_music)
 	_effects(stage)
+	_visitors(stage)
 	if world.twist and world.twist.has_method("warm"):
 		world.twist.warm(stage)        # what only this world's foes and tricks use
 	for i in FRAMES:
@@ -58,6 +59,21 @@ static func _foes(stage: Node3D, plan: Dictionary) -> void:
 	bar.material_override = ShaderMaterial.new()
 	bar.material_override.shader = preload("res://shaders/health_bar.gdshader")
 	stage.add_child(bar)
+
+## Champions, helpers and surprises: they may turn up in any world.
+static func _visitors(stage: Node3D) -> void:
+	if int(Net.mission.difficulty) >= 2:
+		Champion.warm(stage)
+	for i in 4:
+		Surprises.present(stage, i)
+	for who in GameData.helpers().keys() + ["piggy"]:
+		var visual := CharacterVisual.new()
+		stage.add_child(visual)
+		visual.setup("res://assets/enemies/Skeleton_Minion.glb", [], UiKit.GOLD)
+		if who == "piggy":
+			PiggyLook.new(visual)
+		else:
+			HelperLook.new(visual, who)
 
 static func _effects(stage: Node3D) -> void:
 	var at := stage.global_position

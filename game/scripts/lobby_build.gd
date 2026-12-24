@@ -1,29 +1,30 @@
 class_name LobbyBuild
 extends LobbyPage
-## Three saved builds, and what is in the chosen one: perks, gadgets, and what it all adds up to.
+## Three saved builds, and what is in the chosen one: the skill tree, class paths, gadgets, and what it
+## all adds up to. This script has the cards and tabs; every tab has a script of its own.
 
-const KEYS := ["Q", "E"]
+const TABS := [["perks", "Perks"], ["paths", "Class path"], ["gadgets", "Gadgets"], ["sum", "Totals"]]
 
-var _builds: Array = []       # {button, name, icons}
+var tree := LobbyTree.new()
+var paths := LobbyPaths.new()
+var gadgets := LobbyGadgets.new()
+var totals := LobbyTotals.new()
+var tab := ""
+var _builds: Array = []       # {button, name, icons, change}
 var _pencil: Button
-var _sockets: Array = []      # {button, icon, name}
-var _gadgets := {}            # id -> {button, lock, inside}
-var _perks := {}              # id -> {count, minus, plus, max}
-var _perks_of := ""           # the class the rows were made for
-var _own_list := LobbyKit.column(8)
-var _shared_list := LobbyKit.column(8)
-var _lists := {}              # tab -> what it shows
 var _tabs: LobbyKit.Chips
-var _scroll := ScrollContainer.new()
-var _totals := {}             # stat -> Label
-var _slot := 0                # gadget slot being filled
-var _points: Label
+var _badges := {}             # tab -> Badge
+var _frame: Control
+var _window := ScrollContainer.new()
+var _line: Label              # beside the tabs: points left, or what comes next
 var _reset: Button
-var _ult_name: Label
-var _ult_text: Label
+var _ult: Button
+var _golden: Button
 
 func build_page() -> void:
-	var stack := LobbyKit.column(5 if is_short() else 10)
+	_frame = tray.get_parent()
+	var short := is_short()
+	var stack := LobbyKit.column(6 if short else 10)
 	tray.add_child(stack)
 	var top := LobbyKit.row(8)
 	stack.add_child(top)
@@ -33,18 +34,30 @@ func build_page() -> void:
 	_pencil.pressed.connect(func(): lobby.popup(Rename.new()))
 	top.add_child(_pencil)
 	stack.add_child(_tab_row())
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.follow_focus = true
-	stack.add_child(_scroll)
-	var inset := MarginContainer.new()      # room for rings and for buttons that swell
-	for side in [["left", 6], ["top", 6], ["right", 12], ["bottom", 6]]:
-		inset.add_theme_constant_override("margin_" + side[0], side[1])
-	LobbyKit.grow(inset)
-	_scroll.add_child(inset)
-	_lists = {"perks": _perk_side(), "gadgets": _gadget_side(), "sum": _totals_tape()}
-	for key in _lists:
-		inset.add_child(_lists[key])
+	# Class paths and gadgets only move when the screen is too short for them. The tree has a window of its own.
+	_window.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_window.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_window.follow_focus = true
+	_window.clip_contents = short      # rings and buttons that swell may reach outside when all of it fits
+	stack.add_child(_window)
+	var both := MarginContainer.new()
+	LobbyKit.grow(both)
+	both.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if short:
+		for side in ["left", "top", "right", "bottom"]:
+			both.add_theme_constant_override("margin_" + side, 6)
+	_window.add_child(both)
+	paths.setup(lobby, short)
+	gadgets.setup(self, short)
+	both.add_child(paths)
+	both.add_child(gadgets)
+	tree.setup(lobby, short)
+	stack.add_child(tree)
+	totals.setup(self, short)
+	add_child(totals)
+	totals.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for changed: Signal in [resized, _frame.resized]:
+		changed.connect(_place_totals)
 	show_tab("perks")
 
 func _build_card(i: int) -> Control:
@@ -54,37 +67,96 @@ func _build_card(i: int) -> Control:
 	b.pressed.connect(func(): Profile.use_build(i))
 	var inside := LobbyKit.column(-1 if is_short() else 1)
 	inside.alignment = BoxContainer.ALIGNMENT_CENTER
-	LobbyKit.fill(b, inside, Vector4(12, 3, 8, 9))
-	var label := LobbyKit.as_is(LobbyKit.trimmed(LobbyKit.title("", 20)))
-	inside.add_child(label)
-	var icons := LobbyKit.row(4)
+	LobbyKit.fill(b, inside, Vector4(12, 3, 10, 9))
+	var first := LobbyKit.row(6)
+	inside.add_child(first)
+	var label := LobbyKit.as_is(LobbyKit.trimmed(LobbyKit.title("", 19)))
+	first.add_child(label)
+	var change := LobbyKit.row(5)
+	first.add_child(change)
+	var icons := LobbyKit.row(1)
 	inside.add_child(icons)
-	_builds.append({"button": b, "name": label, "icons": icons})
+	_builds.append({"button": b, "name": label, "icons": icons, "change": change})
 	return b
 
 func _tab_row() -> Control:
 	var row := LobbyKit.row(10)
-	_tabs = LobbyKit.Chips.new([["perks", "Perks"], ["gadgets", "Gadgets"], ["sum", "Totals"]], "perks", 20)
+	_tabs = LobbyKit.Chips.new(TABS, "perks", 19)
 	for id in _tabs.buttons:
-		_tabs.buttons[id].custom_minimum_size.x = 116
+		_tabs.buttons[id].custom_minimum_size.x = 96
+		_badges[id] = LobbyKit.badge(_tabs.buttons[id])
+		_badges[id].position += Vector2(6, -4)
 	_tabs.picked.connect(show_tab)
 	row.add_child(_tabs)
-	_points = LobbyKit.trimmed(UiKit.sign_text("", 24, UiKit.GOLD))
-	_points.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_points.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_points)
-	_reset = LobbyKit.SignedButton.new("turn", "Reset", UiKit.SAND, 20)
+	_line = LobbyKit.trimmed(UiKit.sign_text("", 18, UiKit.GOLD))
+	_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_line)
+	_reset = LobbyKit.SignedButton.new("turn", "Reset", UiKit.SAND, 19)
 	_reset.pressed.connect(_ask_reset)
 	row.add_child(_reset)
+	_ult = LobbyKit.button("", UiKit.GOLD, 18)
+	_ult.custom_minimum_size = Vector2(150, LobbyKit.tap())
+	_ult.tooltip_text = "Choose your ultimate"
+	LobbyKit.grow(_ult)
+	_ult.pressed.connect(pick_ultimate)
+	row.add_child(_ult)
+	_golden = LobbyKit.button("", UiKit.SAND, 18)
+	_golden.custom_minimum_size = Vector2(80, LobbyKit.tap())
+	_golden.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_golden.tooltip_text = "Golden Toy"
+	_golden.pressed.connect(func(): lobby.popup(LobbyMastery.new()))
+	row.add_child(_golden)
 	return row
 
 func show_tab(id: String) -> void:
+	tab = id
 	_tabs.chosen = id
-	_scroll.scroll_vertical = 0
-	for key in _lists:
-		_lists[key].visible = key == id
-	_points.modulate.a = 1.0 if id == "perks" else 0.0
+	_window.scroll_vertical = 0
+	_window.visible = id in ["paths", "gadgets"]
+	paths.visible = id == "paths"
+	gadgets.visible = id == "gadgets"
+	tree.visible = id == "perks"
+	totals.visible = id == "sum"
 	_reset.visible = id == "perks"
+	_ult.visible = id == "gadgets"
+	_line.visible = id != "gadgets"
+	# On the Totals page the tray shrinks to the cards and tabs, and the toy stands in the open space below.
+	_frame.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if id == "sum" else Control.PRESET_FULL_RECT)
+	refresh()
+	if lobby.page == "build" and lobby._pages.get("build") == self:
+		placed()
+		lobby._fill_footer()
+
+func _place_totals() -> void:
+	if tab == "sum":
+		totals.place(_frame.get_combined_minimum_size().y)
+		if visible:
+			_show_toy()
+
+## The camera follows: beside the tray, or between the two boards.
+func placed() -> void:
+	if tab == "sum":
+		_place_totals()
+	else:
+		lobby.stage.view(true, 1.0 - (width + 24.0) / get_viewport_rect().size.x)
+
+func _show_toy() -> void:
+	var room := totals.toy_room()
+	lobby.stage.view_between(room.x, room.y)
+
+func opened() -> void:
+	if tab == "sum":
+		placed()
+
+func covers() -> float: return get_viewport_rect().size.x if tab == "sum" else width
+
+## Which ultimate this build uses. One that isn't known yet leads to where it is learned.
+func pick_ultimate() -> void:
+	lobby.popup(LobbyUltPicker.new(func(id: String):
+		show_tab("perks")
+		tree.explain(id)
+		tree.first_focus().grab_focus.call_deferred(true)))
 
 func _ask_reset() -> void:
 	var box := LobbyPopup.new("Take every point back?")
@@ -94,205 +166,67 @@ func _ask_reset() -> void:
 	box.buttons([["Not now", UiKit.SAND, "ui_back", null], ["Reset", UiKit.CORAL, "ui_back", Profile.reset_talents]])
 	lobby.popup(box)
 
-# --- Perks: your class on the left, for everyone on the right --------------------------
-
-func _perk_side() -> Control:
-	var halves := LobbyKit.row(14)
-	for half in [["Your class", _own_list], ["For every class", _shared_list]]:
-		var side := LobbyKit.column(6)
-		LobbyKit.grow(side)
-		side.custom_minimum_size.x = 100
-		side.size_flags_stretch_ratio = 1.0
-		side.add_child(heading(half[0], 20))
-		side.add_child(half[1])
-		halves.add_child(side)
-	for id in Stats.SHARED:
-		_shared_list.add_child(_perk_row(id, Stats.SHARED[id]))
-	return halves
-
-func _perk_row(id: String, perk: Dictionary) -> Control:
-	var sheet := LobbyKit.paper(LobbyKit.PAPER, 5)
-	var row := LobbyKit.row(8)
-	sheet.add_child(row)
-	var minus := LobbyKit.sign_button("minus", UiKit.SAND, 44, "One point less", "ui_back")
-	var plus := LobbyKit.sign_button("plus", UiKit.SAND, 44, "One point more", "perk")
-	minus.pressed.connect(func(): Profile.change_talent(id, -1))
-	plus.pressed.connect(func(): Profile.change_talent(id, 1))
-	var words := LobbyKit.column(-1)
-	LobbyKit.grow(words)
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	var first := LobbyKit.row(6)
-	first.add_child(LobbyKit.trimmed(LobbyKit.title(perk.name, 18)))
-	var count := LobbyKit.title("", 18)
-	first.add_child(count)
-	words.add_child(first)
-	var text := LobbyKit.wrapped(UiKit.label(perk.text, UiKit.SMALL))
-	text.add_theme_constant_override("line_spacing", -3)
-	words.add_child(text)
-	for part in [minus, words, plus]:
-		if part is Button:
-			part.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(part)
-	_perks[id] = {"count": count, "minus": minus, "plus": plus, "max": int(perk.max)}
-	return sheet
-
-## The class can change while the lobby is open, when you switch toys.
-func _fit_class() -> void:
-	var cls: String = Profile.data["class"]
-	if cls == _perks_of:
-		return
-	_perks_of = cls
-	LobbyKit.clear(_own_list)
-	for id in _perks.keys():
-		if not Stats.SHARED.has(id):
-			_perks.erase(id)
-	var kind: Dictionary = GameData.classes().get(cls, {})
-	for id in kind.get("perks", {}):
-		_own_list.add_child(_perk_row(id, kind.perks[id]))
-	_ult_name.text = GameData.ultimate(Profile.build().ult).name if kind else ""
-	_ult_text.text = GameData.ultimate(Profile.build().ult).text if kind else ""
-
-# --- Gadgets: two pockets on the left, what fits in them on the right ------------------
-
-func _gadget_side() -> Control:
-	var halves := LobbyKit.row(14)
-	var left := LobbyKit.column(8)
-	left.custom_minimum_size.x = 252
-	halves.add_child(left)
-	for i in 2:
-		left.add_child(_socket(i))
-	var prize := LobbyKit.paper(Color("ffe39a"), 10)
-	left.add_child(prize)
-	var words := LobbyKit.column(0)
-	prize.add_child(words)
-	var top := LobbyKit.row(8)
-	words.add_child(top)
-	_ult_name = LobbyKit.trimmed(LobbyKit.title("", 19))
-	top.add_child(_ult_name)
-	top.add_child(LobbyKit.centered(HudKeycap.new("ultimate", UiKit.SMALL)))
-	_ult_text = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL))
-	_ult_text.add_theme_constant_override("line_spacing", -2)
-	words.add_child(_ult_text)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	LobbyKit.grow(grid)
-	halves.add_child(grid)
-	for id in GameData.abilities():
-		grid.add_child(_gadget_card(id, GameData.abilities()[id]))
-	return halves
-
-func _socket(i: int) -> Control:
-	var b := LobbyKit.button("", UiKit.SAND)
-	b.custom_minimum_size.y = 70
-	b.pressed.connect(func(): _slot = i; refresh())
-	var line := LobbyKit.row(8)
-	var icon := CenterContainer.new()
-	line.add_child(icon)
-	var words := LobbyKit.column(-2)
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	LobbyKit.grow(words)
-	line.add_child(words)
-	words.add_child(UiKit.label(LobbyKit.t("Gadget %d") % (i + 1) if InputMode.is_touch() else LobbyKit.t("Gadget on %s") % HudKeycap.label("ability_%d" % (i + 1)), UiKit.SMALL))
-	var label := LobbyKit.trimmed(LobbyKit.title("", 18))
-	words.add_child(label)
-	LobbyKit.fill(b, line, Vector4(10, 3, 6, 8))
-	_sockets.append({"button": b, "icon": icon, "name": label})
-	return b
-
-func _gadget_card(id: String, kind: Dictionary) -> Control:
-	var b := LobbyKit.button("", UiKit.SAND, 20, "ui_equip")
-	b.custom_minimum_size = Vector2(100, 86 if is_short() else 104)
-	LobbyKit.grow(b)
-	var inside := LobbyKit.row(8)
-	inside.add_child(LobbyKit.centered(IconView.new("ability", id, 48)))
-	var words := LobbyKit.column(0)
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	LobbyKit.grow(words)
-	inside.add_child(words)
-	words.add_child(LobbyKit.trimmed(LobbyKit.title(kind.name, 18)))
-	var text := LobbyKit.wrapped(UiKit.label(kind.text, UiKit.SMALL))
-	text.add_theme_constant_override("line_spacing", -3)
-	words.add_child(text)
-	LobbyKit.fill(b, inside, Vector4(8, 3, 8, 9))
-	var lock := LobbyKit.row(6)
-	lock.alignment = BoxContainer.ALIGNMENT_CENTER
-	lock.add_child(LobbyGlyph.new("lock", 22, UiKit.CREAM))
-	lock.add_child(LobbyKit.centered(UiKit.sign_text(LobbyKit.t("Level %d") % kind.level, 20)))
-	LobbyKit.fill(b, lock, Vector4(3, 3, 3, 9))
-	b.pressed.connect(_choose.bind(id))
-	_gadgets[id] = {"button": b, "lock": lock, "inside": inside}
-	return b
-
-func _choose(id: String) -> void:
-	if GameData.abilities()[id].level > Profile.data.level:
-		LobbyKit.wiggle(_gadgets[id].button)
-	else:
-		Profile.set_ability(_slot, id)
-
-# --- Totals ----------------------------------------------------------------------------
-
-func _totals_tape() -> Control:
-	var tape := LobbyKit.paper(Color("ffe39a"), 14)
-	var sums := GridContainer.new()
-	sums.columns = 2
-	sums.add_theme_constant_override("h_separation", 36)
-	sums.add_theme_constant_override("v_separation", 4)
-	tape.add_child(sums)
-	for stat in Stats.NAMES:
-		var entry := LobbyItems.stat_line(GameData.item_rules().stats[stat].name, 18)
-		LobbyKit.grow(entry)
-		var value := LobbyKit.title("", 19)
-		entry.add_child(value)
-		sums.add_child(entry)
-		_totals[stat] = value
-	return tape
-
 # --- Showing the build -----------------------------------------------------------------
 
 func first_focus() -> Control: return _builds[Profile.data.build].button
 
+func prompts() -> Array: return [["tidy", "Take a point back"]] if tab == "perks" else []
+
+func shortcut(what: String) -> bool:
+	if what != "tidy" or tab != "perks":
+		return false
+	tree.take_back(tree.shown)
+	return true
+
 func refresh() -> void:
-	_fit_class()
 	for i in _builds.size():
 		_refresh_card(i)
-	_refresh_gadgets()
 	var free := Profile.talent_points_free()
-	_points.text = _next_point() if free <= 0 else LobbyKit.t("1 point to spend") if free == 1 else LobbyKit.t("%d points to spend") % free
-	LobbyKit.enable(_reset, free < Profile.data.level - 1)
-	for id in _perks:
-		var row: Dictionary = _perks[id]
-		var now := Profile.talent(id)
-		row.count.text = "%d/%d" % [now, row.max]
-		row.count.modulate.a = 1.0 if now > 0 else 0.75
-		_allow(row.minus, now > 0)
-		_allow(row.plus, free > 0 and now < row.max)
-	var total := Stats.compute(Profile.loadout())
-	for stat in _totals:
-		_totals[stat].text = str(roundi(total[stat])) if stat == "max_hp" else LobbyItems.amount(stat, total[stat])
-		_totals[stat].get_parent().modulate.a = 1.0 if absf(total[stat]) > 0.004 else 0.5
+	var waiting := Profile.paths_waiting().size()
+	_badges.perks.count = maxi(free, 0)
+	_badges.paths.count = waiting
+	match tab:
+		"perks":
+			tree.refresh()
+			_line.text = ("" if LobbyKit.large() else _next_point()) if free <= 0 else LobbyKit.t("1 point left") if free == 1 else LobbyKit.t("%d points left") % free
+			LobbyKit.enable(_reset, free < Profile.data.level - 1)
+		"paths":
+			paths.refresh()
+			_line.text = LobbyPaths.coming_up()
+		"gadgets":
+			gadgets.refresh()
+			_refresh_ult()
+		"sum":
+			totals.refresh()
+			_line.text = ""
+	_refresh_golden()
+
+## A crown, and how many of the feats are done.
+func _refresh_golden() -> void:
+	for child in _golden.get_children():
+		_golden.remove_child(child)
+		child.queue_free()
+	var done := LobbyMastery.done_count()
+	var all := Mastery.list(Profile.data["class"]).size()
+	var line := LobbyKit.row(5)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_child(LobbyGlyph.new("crown", 22, Color("b87a00")))
+	line.add_child(LobbyKit.centered(LobbyKit.title("%d/%d" % [done, all], 18)))
+	LobbyKit.fill(_golden, line, Vector4(6, 2, 6, 8))
+	LobbyKit.recolor(_golden, UiKit.GOLD if done == all else UiKit.SAND)
+
+func _refresh_ult() -> void:
+	for child in _ult.get_children():
+		_ult.remove_child(child)
+		child.queue_free()
+	var id: String = Profile.build().ult
+	var line := LobbyKit.row(8)
+	line.add_child(LobbyKit.centered(IconView.new("ultimate", id, 34)))
+	line.add_child(LobbyKit.trimmed(LobbyKit.title(GameData.ultimate(id).name if GameData.ult_class(id) != "" else "", 18)))
+	line.add_child(LobbyKit.centered(HudKeycap.new("ultimate", UiKit.SMALL)))
+	LobbyKit.fill(_ult, line, Vector4(8, 2, 10, 8))
 
 func _next_point() -> String: return LobbyKit.t("Next point at level %d") % (Profile.data.level + 1) if Profile.data.level < 30 else ""
-
-func _allow(b: Button, on: bool) -> void:
-	b.disabled = not on
-	b.modulate.a = 1.0 if on else 0.35
-
-func _refresh_gadgets() -> void:
-	var chosen: Array = Profile.build().abilities
-	for i in 2:
-		LobbyKit.clear(_sockets[i].icon)
-		_sockets[i].icon.add_child(IconView.new("ability", chosen[i], 46))
-		_sockets[i].name.text = GameData.abilities()[chosen[i]].name
-		LobbyKit.recolor(_sockets[i].button, UiKit.GOLD if i == _slot else UiKit.SAND)
-	for id in _gadgets:
-		var locked: bool = GameData.abilities()[id].level > Profile.data.level
-		var g: Dictionary = _gadgets[id]
-		g.lock.visible = locked
-		g.inside.modulate.a = 0.25 if locked else 1.0
-		g.button.set_meta("sfx", "ui_error" if locked else "ui_equip")
-		LobbyKit.recolor(g.button, Color("b39a86") if locked else UiKit.GOLD if chosen[_slot] == id else UiKit.SAND)
 
 ## A build you never named is called after its number, in your language.
 static func shown_name(i: int) -> String:
@@ -305,11 +239,37 @@ func _refresh_card(i: int) -> void:
 	LobbyKit.recolor(card.button, UiKit.GOLD if i == Profile.data.build else UiKit.SAND)
 	card.name.text = shown_name(i)
 	LobbyKit.clear(card.icons)
+	var side := 26 if is_short() else 28      # four worn things, two gadgets and an ultimate
 	for slot in Profile.SLOTS:
-		card.icons.add_child(LobbyItems.icon(Profile.find(build.equip.get(slot, "")), 30 if is_short() else 34))
+		card.icons.add_child(LobbyItems.icon(Profile.find(build.equip.get(slot, "")), side))
 	for id in build.abilities:
-		card.icons.add_child(LobbyKit.centered(IconView.new("ability", id, 28 if is_short() else 32)))
+		card.icons.add_child(LobbyKit.centered(IconView.new("ability", id, side - 1)))
+	if GameData.ult_class(build.ult) != "":
+		card.icons.add_child(LobbyKit.centered(IconView.new("ultimate", build.ult, side)))
+	_compare(card, i)
 	LobbyKit.ignore_mouse(card.icons)
+	LobbyKit.ignore_mouse(card.change)
+
+## Arrows for what this build does better or worse than the one in use.
+func _compare(card: Dictionary, i: int) -> void:
+	LobbyKit.clear(card.change)
+	card.button.tooltip_text = ""
+	if i == Profile.data.build:
+		card.change.add_child(LobbyGlyph.new("check", 20, LobbyKit.GOOD))
+		return
+	var to := LobbySums.loadout_of(i)
+	var change := LobbySums.change(Profile.loadout(), to)
+	var told := []
+	for what in [["hit", Stats.compute(to).type, "Damage"], ["max_hp", "max_hp", "Health"], ["guard", "armor", "Protection"]]:
+		if not change.has(what[0]):
+			continue
+		var by: float = change[what[0]]
+		var pair := LobbyKit.row(0)
+		pair.add_child(LobbyKit.centered(IconView.new("stat", what[1], 22)))
+		pair.add_child(LobbyGlyph.new("up" if by > 0.0 else "down", 14, LobbyKit.GOOD if by > 0.0 else LobbyKit.BAD))
+		card.change.add_child(pair)
+		told.append("%s %s" % [LobbyKit.t(what[2]), "%+d" % roundi(by) if what[0] == "max_hp" else "%+d%%" % roundi(by * 100.0)])
+	card.button.tooltip_text = "\n".join(told)
 
 ## A sign of its own, because a phone's keyboard needs the room.
 class Rename extends LobbyPopup:

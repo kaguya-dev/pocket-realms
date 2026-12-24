@@ -1,12 +1,12 @@
 extends Node
 ## Development only: photographs sheets of toys, to judge clothes and faces by eye.
 ##   tools/peek res://dev/look_peek.tscn -- --autopilot=none --port=25700 --dir=/abs/dir
-##     --sheet=hair,faces,hats,accessories,bodies,colors,armor,charms,weapons,random,back,run,poses
+##     --sheet=hair,faces,hats,accessories,bodies,colors,armor,charms,weapons,random,back,run,boots, or a world
 ##     --view=close|game   --yaw=20   --seed=1   --pick=text (only labels containing it)
 
 const SIZE := Vector2i(1760, 1080)
 const POSES := {"idle": ["Idle", 0.4], "run": ["Running_A", 0.12], "run2": ["Running_A", 0.44], "chop": ["1H_Melee_Attack_Chop", 0.45], "spin": ["2H_Melee_Attack_Spin", 0.5],
-	"dodge": ["Dodge_Forward", 0.2], "lie": ["Lie_Idle", 0.3], "cheer": ["Cheer", 0.6], "cast": ["Spellcast_Raise", 0.6], "jump": ["Jump_Idle", 0.2]}
+	"dodge": ["Dodge_Forward", 0.2], "lie": ["Lie_Idle", 0.3], "cheer": ["Cheer", 0.6], "cast": ["Spellcast_Raise", 0.6], "jump": ["Jump_Idle", 0.2], "walk": ["Walking_A", 0.1], "walk2": ["Walking_A", 0.5], "sit": ["Sit_Floor_Idle", 0.3]}
 
 var _args := {"sheet": "random", "dir": "/tmp", "view": "close", "yaw": "20", "seed": "1", "pick": "", "drag": "0"}
 var _view := SubViewport.new()
@@ -93,6 +93,24 @@ func _rows(sheet: String) -> Array:
 			for id: String in ["", "felt_vest", "button_mail", "acorn_plate", "ribbon_cloak", "patchwork_robe"]:
 				for pose in ["run", "run2", "run", "chop", "spin", "dodge", "lie", "jump"]:
 					out.append(["%s %s" % [id, pose], toy({"legs": "mage", "cape": "knight" if id == "" else "none"}, {"armor": item(id, 2) if id else {}, "weapon": item("tin_sword", 1)}), pose, yaw if out.size() % 8 != 2 else yaw + 160])
+		"forest", "haunted", "future", "frozen", "desert":       # what a world sells: front, side and back on three bodies
+			for part in GameData.looks().parts:
+				for choice: Array in GameData.looks().parts[part]:
+					if choice.size() > 2 and choice[2].world == sheet:
+						for i in 6:
+							var body: Dictionary = [{"hair": "short"}, {"hair": "long", "shape": "slim", "height": "tall", "top": "rogue"}, {"hair": "curly", "shape": "chunky", "height": "short", "top": "barbarian"}][i / 2]
+							var equip := {} if i < 4 else {"armor": item("acorn_plate", 1)}
+							out.append(["%s %d" % [choice[0], i], toy(body.merged({part: choice[0]}, true), equip), "idle", [15.0, 100.0, 195.0, -35.0, 150.0, 25.0][i]])
+		"boots":
+			for legs in _ids("legs"):
+				for shape in ["slim", "chunky"]:
+					for pose in ["idle", "walk", "walk2", "run", "run2", "dodge", "sit"]:
+						out.append(["%s %s" % [legs, pose], toy({"legs": legs, "shape": shape, "legs_color": "ocean", "boots_color": "red", "top": ["knight", "mage"][out.size() % 2]}, {"armor": item("felt_vest", 1)} if shape == "slim" else {}), pose, yaw])
+		"gear_hats":
+			for id: String in GameData.items():
+				if GameData.items()[id].slot == "hat":
+					for rarity in [0, 1, 2, 3]:
+						out.append(["%s %d" % [id, rarity], toy({"hair": "short", "top": "rogue"}, {"hat": item(id, rarity)}), "idle", 20])
 		"charms":
 			for id: String in GameData.items():
 				if GameData.items()[id].slot == "charm":

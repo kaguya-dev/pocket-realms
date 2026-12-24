@@ -45,7 +45,7 @@ func _ready() -> void:
 	await _click(tr("Build"))
 	await _shot("build")
 	var points := Profile.talent_points_free()
-	await _click("", lobby._pages.build._perks.values()[0].plus)
+	await _click("", lobby._pages.build.tree.nodes.values()[0])
 	_expect(points > 0 and Profile.talent_points_free() == points - 1, "one press spends a point")
 	await _shot("perk")
 	await _click(tr("Play"))

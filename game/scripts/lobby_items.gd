@@ -110,6 +110,7 @@ class Cell extends Button:
 	var _sign := LobbyGlyph.new("check", 16, Color.WHITE)
 	var _lock := Panel.new()
 	var _dot := Panel.new()
+	var _swapped := Panel.new()          ## came from a friend, so it can't be traded again
 
 	func _init(the_item: Dictionary, side: float) -> void:
 		item = the_item
@@ -128,6 +129,8 @@ class Cell extends Button:
 		LobbyKit.fill(_corner, _sign, Vector4(5, 4, 5, 6))
 		_put(_lock, Vector2(-4, side - 24), 28, UiKit.GOLD)
 		LobbyKit.fill(_lock, LobbyGlyph.new("lock", 16), Vector4(5, 4, 5, 6))
+		_put(_swapped, Vector2(side - 22, -4), 26, Color("8f7fe0"))
+		LobbyKit.fill(_swapped, LobbyGlyph.new("swap", 14, Color.WHITE), Vector4(5, 4, 5, 6))
 		_put(_dot, Vector2(0, side - 18), 18, UiKit.CORAL)
 		UiKit.juice(self)
 
@@ -143,7 +146,8 @@ class Cell extends Button:
 		better = stronger_one and not worn
 		_corner.visible = worn or better
 		_sign.kind = "check" if worn else "up"
-		_lock.visible = Profile.is_kept(item)
+		_lock.visible = Profile.is_kept(item) or Profile.is_promised(item.uid)
+		_swapped.visible = item.get("traded", false)
 		fresh = Profile.is_new(item)
 		_dot.visible = fresh and not _lock.visible
 

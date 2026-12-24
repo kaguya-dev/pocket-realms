@@ -5,8 +5,10 @@ extends Node
 ##   ... --case=orphan      the host is killed or leaves, in the lobby and in every world
 ##   ... --case=badline     a guest with 100 ms delay each way, uneven, and 5% of all packets lost
 ##                          (--good leaves the line alone, to compare)
+##   ... --case=emotes      host and guest see each other's emotes, in the lobby and on a mission
 ##   ... --case=flood       a guest that sends nonsense
 
+const TOKEN := "00112233445566778899aabbccddeeff"      ## the save of the guest who comes back again and again
 const BAD_PORT := 7          ## added to the port
 
 var role := "host"
@@ -14,7 +16,9 @@ var case := "party"
 var worlds := ["forest", "haunted", "future"]
 var failures := 0
 var view := {}               ## what the guest sees, a few times a second
+var views := {}              ## peer id -> the same, for more than one guest
 var heard := 0               ## when that last came
+var emotes := []             ## [who, which] of every emote seen on this PC
 var felt := {}               ## slot -> {feeling: true}: every face seen on this PC
 var _send := 0.0
 var _pids: Array[int] = []
@@ -25,6 +29,7 @@ func _ready() -> void:
 		if arg.begins_with("--role="): role = value
 		elif arg.begins_with("--case="): case = value
 		elif arg.begins_with("--worlds="): worlds = Array(value.split(","))
+	Net.emoted.connect(func(id, which): emotes.append([id, which]))
 	await get_tree().process_frame
 	get_tree().current_scene = null      # so changing scenes keeps this script alive
 	if role == "guest":
@@ -81,7 +86,7 @@ func _process(delta: float) -> void:
 		see.rpc_id(1, _my_view())
 
 func _my_view() -> Dictionary:
-	var out := {"scene": scene(), "phase": Net.phase, "players": Net.players.size(), "felt": felt}
+	var out := {"scene": scene(), "phase": Net.phase, "players": Net.players.size(), "felt": felt, "emotes": emotes, "leak": "token" in var_to_str(Net.players) or var_to_str(Net.players).contains(Profile.account.token)}
 	if out.scene == "Lobby":
 		out.world = get_tree().current_scene.world_id
 	if Net.world and Net.world.local_player():
@@ -89,12 +94,13 @@ func _my_view() -> Dictionary:
 		var me: Player = w.local_player()
 		out.merge({"world": w.realm.world_id, "pos": me.global_position, "hp": me.hp, "max": me.max_hp, "down": me.is_down(), "over": w.over, "foes": w.living_enemies(),
 			"state": w.mission.state, "speed": me.velocity.length(), "awake": me.controls_enabled, "wisps": w.twist._wisps.filter(is_instance_valid).size() if w.twist and "_wisps" in w.twist else 0,
-			"toys": w.players.values().map(func(p): return [p.slot, p.is_visible_in_tree(), p.global_position]), "gold": Profile.run.gold})
+			"toys": w.players.values().map(func(p): return [p.slot, p.is_visible_in_tree(), p.global_position]), "gold": Profile.run.gold, "wins": Profile.data.wins, "purse": Profile.data.gold, "helper": w.mission.helper.global_position if is_instance_valid(w.mission.helper) else null, "ult": me.ult, "results": w.hud._results != null})
 	return out
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func see(what: Dictionary) -> void:
 	view = what
+	views[multiplayer.get_remote_sender_id()] = what
 	heard = Time.get_ticks_msec()
 
 var _echoes: Array = []
@@ -112,12 +118,21 @@ func _be_guest() -> void:
 		line.open(port + BAD_PORT, port)
 		Net.PORT = port + BAD_PORT
 	Net.my_name = "Guest"
-	Net.join_failed.connect(func(why): print("[guest] ", why); get_tree().quit())
+	Profile.account.token = TOKEN
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--token="): Profile.account.token = arg.get_slice("=", 1)
+	Net.join_failed.connect(func(why): print("[guest] ", why); _write_down(why); get_tree().quit())
 	Net.join("127.0.0.1")
 	while true:       # an orphan must not stay behind
 		await wait(3.0)
 		if not Net.active and Net._join_timer <= 0.0:
 			get_tree().quit()
+
+## Where the host of this check can read why somebody wasn't let in.
+static func note_of(token: String) -> String: return "user://refused_%s.txt" % token
+
+func _write_down(why: String) -> void:
+	FileAccess.open(note_of(Profile.account.token), FileAccess.WRITE).store_string(why)
 
 @rpc("authority", "call_remote", "reliable")
 func order(what: String, data: Array) -> void:
@@ -127,12 +142,14 @@ func order(what: String, data: Array) -> void:
 		"go":
 			me.global_position = data[0]
 			me.velocity = Vector3.ZERO
+		"rich": Profile.data.gold = data[0]
 		"press": Input.action_press(data[0])
 		"release": Input.action_release(data[0])
 		"swing":
 			var foe := Autopilot.nearest_foe()
 			if foe:
 				await Autopilot.swing(foe)
+		"emote": Net.submit_emote.rpc_id(1, data[0])
 		"flood": _send_nonsense()
 		"echo": echo.rpc_id(1, data[0])
 
@@ -152,7 +169,10 @@ func _send_nonsense() -> void:
 		Net.submit_ultimate.rpc_id(1, bad, bad)
 		Net.submit_consumable.rpc_id(1, "firecracker", bad, bad)
 		Net.submit_consumable.rpc_id(1, "nonsense".repeat(50000), bad, bad)
+	for which in [-1, 99, 0, 0, 0, 0]:
+		Net.submit_emote.rpc_id(1, which)
 	# Only the host may say these.
+	Net.show_emote.rpc_id(1, 1, 99)
 	for kind in ["twist_moon", "twist_caught", "mission_pull", "foe_wave", "ult", "loot", "hit"]:
 		Net.world_event.rpc_id(1, kind, [])
 		Net.world_event.rpc_id(1, kind, ["x", {}, null, 9999999])
@@ -162,6 +182,9 @@ func _send_nonsense() -> void:
 	Net._mission_over.rpc_id(1, true)
 	Net.snapshot.rpc_id(1, PackedFloat32Array([0, NAN]), PackedFloat32Array([1]))
 	Net.world_ready.rpc_id(1)
+	for n in 20:
+		Net.wave_back.rpc_id(1)
+		Net.submit_coins.rpc_id(1, [-1, 0, 99999999][n % 3], [-50, 999999999, 0][n % 3])
 	if scene() == "Lobby":
 		get_tree().current_scene._tell_choice.rpc_id(1, 99, "../../x")
 		get_tree().current_scene._ask_choice.rpc_id(1)
@@ -206,6 +229,23 @@ func same_view() -> bool:
 	var s: Dictionary = Net.world.mission.state
 	return view.state.fight == s.fight and view.state.closed == s.closed and view.foes == Net.world.living_enemies() and view.toys.size() == Net.world.players.size() \
 		and view.toys.all(func(t): return t[1]) and view.awake and Net.world.mission.plan.inside(maxi(s.fight, 0), view.pos, -1.0) if s.fight >= 0 else true
+
+func _emotes() -> void:
+	await _open()
+	await invite("lobby")
+	await _trade_emotes("lobby", 1)
+	get_tree().current_scene.start()
+	await until("both are on a mission", func(): return view.get("scene") == "World" and view.has("state") and Net.world != null, 25.0)
+	await wait(1.0)
+	await _trade_emotes("mission", 3)
+
+func _trade_emotes(where: String, which: int) -> void:
+	tell("emote", [which])
+	await until("%s: the guest's emote reaches both" % where, func(): return [other(), which] in emotes and [other(), which] in view.get("emotes", []), 5.0)
+	var toy: CharacterVisual = Net.world.players[other()].visual if Net.world else get_tree().current_scene._toy_of(other())
+	ok(toy.emote != null, "%s: the guest's toy plays it on the host's screen" % where)
+	Net.submit_emote.rpc_id(1, which + 1)
+	await until("%s: the host's emote reaches the guest" % where, func(): return [1, which + 1] in view.get("emotes", []), 5.0)
 
 func _party() -> void:
 	await _open()
@@ -262,7 +302,9 @@ func _one_mission(id: String) -> void:
 	tell("leave")
 	await until("a fallen guest who leaves is gone at once", func(): return w.sheets.size() == 1 and w.players.size() == 1, 3.0)
 	guest = await invite("fight again")
-	await until("back in the same party, standing", func(): return same_view() and not view.down)
+	await until("back in the same party, and still down", func(): return same_view() and view.down)
+	w._host_revive(other(), 1.0)
+	await until("until somebody helps", func(): return not view.down)
 	if id == "haunted":
 		w.twist._wait = 0.0
 		await until("the moon hides for both", func(): return view.wisps > 0 and w.twist._wisps.size() > 0)

@@ -365,6 +365,16 @@ def perk(k):
 def class_pick(k):
     return mix((0, 0.5, felt(220)), (0, 0.9, run("G4+D5 B4", 0.1, 0.06, 0.055)))
 
+@sfx(-40, 0.62)
+def tic_hoot(k):
+    """The shopkeeper is pleased: two round, breathy hoots, far away in her felt."""
+    def hoo(note, dur):
+        t = secs(dur)
+        f = hz(note) * (1 + 0.03 * np.exp(-t / 0.05) - 0.03 * t / dur)
+        tone = np.sin(2 * np.pi * np.cumsum(f) / SR)
+        return tone * np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 1.5
+    return mix((0, 0.7, hoo("E4", 0.17)), (0.23, 1, hoo("D4", 0.33)))
+
 
 # --- The toy box: music --------------------------------------------------------------
 

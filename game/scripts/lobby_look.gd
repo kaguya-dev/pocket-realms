@@ -17,8 +17,18 @@ func build_page() -> void:
 		Profile.data.look.merge(changes, true)
 		Profile.save())
 	_editor.framed.connect(_frame)
+	_editor.sells = true
+	_editor.wanted.connect(func(part: String, id: String): lobby.stage.try_look({part: id} if part != "" else {}))
+	_editor.shop.connect(_go_shopping)
 
 func opened() -> void: (func(): _editor.open_group(_editor.group)).call_deferred()
+
+func closed() -> void: lobby.stage.try_look({})
+
+## To the mirror in the shop, where this look can be bought.
+func _go_shopping(part: String, id: String) -> void:
+	lobby.open_page("shop")
+	lobby._pages.shop.show_look(part, id)
 
 func first_focus() -> Control: return _editor.first_focus()
 
@@ -30,8 +40,9 @@ func _frame(part: String, back: bool) -> void:
 		_editor.turned(back)
 
 func refresh() -> void:
-	var vest := Profile.equipped("armor")
-	var covered := ""
-	if not vest.is_empty() and not Profile.data.look.hide.armor:
-		covered = LobbyKit.t("Covered by your %s. Hide it in Gear.") % LobbyKit.t(GameData.items()[vest.id].name)
+	var covered := {}
+	for slot in ["hat", "armor"]:
+		var worn := Profile.equipped(slot)
+		if not worn.is_empty() and not Profile.data.look.hide[slot]:
+			covered[slot] = LobbyKit.t("Covered by your %s. Hide it in Gear.") % LobbyKit.t(GameData.items()[worn.id].name)
 	_editor.show_look(Profile.data.look, covered)

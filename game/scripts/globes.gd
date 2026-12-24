@@ -10,7 +10,8 @@ var _kept := {}            ## world id -> {realm, leaves: [material, its wind], 
 
 ## The world the host picked last, on this PC.
 static func last_chosen() -> String:
-	return Autopilot.world_id if Autopilot.world_id != "" else Settings.get_value("world")
+	var last: String = Settings.get_value("world")
+	return Autopilot.world_id if Autopilot.world_id != "" else last if Net.may_enter(last) else GameData.WORLDS[0]
 
 ## Shows a world at this place. `small` is for globes on a table: without wind or real lamps,
 ## which are made for full-size worlds.

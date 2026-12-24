@@ -1,5 +1,5 @@
 extends Node
-## Development only: fakes HUD states and saves a picture. --state=icons|perks|play|map|wait|boss|down|help|win|lose|guest|pause --out=/abs.png [--long]
+## Development only: fakes HUD states and saves a picture. --state=icons|perks|play|map|wait|boss|down|help|emotes|win|lose|guest|pause --out=/abs.png [--long]
 var state := "play"
 var out := ""
 
@@ -120,6 +120,18 @@ func _mission() -> void:
 		if state == "down":
 			world.sheets[3].pos = Vector3(30, 0, 0)
 		await wait(1.6)
+		await shot()
+		return
+	if state == "emotes":
+		for id in world.players:
+			Net.show_emote(id, [1, 0, 6, 2][id - 1])
+		world.hud.emotes.show_wheel()
+		world.hud.emotes.chosen = 1
+		world.hud.emotes._from = world.hud.emotes.get_local_mouse_position()
+		await wait(0.9)
+		await shot("_early")
+		world.hud.emotes.close()
+		await wait(0.8)
 		await shot()
 		return
 	if state == "pad":

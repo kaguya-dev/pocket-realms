@@ -24,6 +24,7 @@ var _facing := 0.0
 var _look_back := false
 var _free := 0.67
 var _trying := {}         ## an item from the bag shown on your toy before you equip it
+var _trying_look := {}    ## the same for a part of its look: {part: choice}
 var _time := 0.0
 
 func _ready() -> void:
@@ -80,13 +81,27 @@ func _my_loadout() -> Dictionary:
 		var slot := LobbyItems.slot_of(_trying)
 		mine.equip[slot] = _trying
 		mine.look.hide[slot] = false
+	for part in _trying_look:
+		mine.look[part] = _trying_look[part]
+		if part == "hat":
+			mine.look.hide.hat = true      # or the one from your gear would cover it
 	return mine
+
+## Dresses your toy in a look that isn't yours yet. {} ends it.
+func try_look(changes: Dictionary) -> void:
+	if changes != _trying_look:
+		_trying_look = changes
+		if _toys.has(_me):
+			_show_toy(_me, _my_loadout())
 
 ## Dresses your toy in something from the bag, just to look. {} ends it.
 func try_on(item: Dictionary) -> void:
 	_trying = item
 	if _toys.has(_me):
 		_show_toy(_me, _my_loadout())
+
+## The toy on a stand, or null.
+func toy(slot: int) -> CharacterVisual: return _toys[slot].visual if _toys.has(slot) else null
 
 func is_trying() -> bool: return not _trying.is_empty()
 
@@ -148,6 +163,12 @@ func view(close: bool, free: float) -> void:
 ## Shows one part of your toy; see LobbyCamera.FRAMES.
 func frame(part: String) -> void:
 	cam.view(LobbyCamera.on_toy(spot(_me) + Vector3.UP * STAND, part, _free))
+
+## Your toy alone in the middle, between two heights of the screen (0 is the top, 1 the bottom).
+func view_between(top: float, bottom: float) -> void:
+	var tall := 2.95 / maxf(bottom - top, 0.2)
+	var feet := spot(_me) + Vector3.UP * STAND
+	cam.view({"focus": feet + Vector3.UP * (1.2 + ((top + bottom) / 2.0 - 0.5) * tall), "height": tall, "lift": 0.15 * tall, "free": 1.0})
 
 func _process(delta: float) -> void:
 	_time += delta
