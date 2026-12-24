@@ -47,7 +47,7 @@ func _dive() -> void:
 		[DIVE + RUN + 0.6 + COIL, func():
 			_show_state(State.STAGGER)
 			_tell("dizzy", [1.4])],
-		[DIVE + RUN + 2.0 + COIL, func(): _end_turn(randf_range(1.0, 2.0))],
+		[DIVE + RUN + 2.0 + COIL, func(): _end_turn(randf_range(0.5, 1.2))],
 	])
 
 func _run_under() -> void:

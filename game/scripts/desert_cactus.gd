@@ -48,13 +48,13 @@ func _cast(to: Vector3) -> void:
 	visual.rotation.y = atan2(to.x, to.z)
 	if _lob_next:
 		_tell("swing", [WINDUP])
-		_start_plan([[WINDUP, _throw_blossoms], [WINDUP + 1.0, func(): _end_turn(randf_range(1.6, 2.4))]])
+		_start_plan([[WINDUP, _throw_blossoms], [WINDUP + 1.0, func(): _end_turn(randf_range(1.0, 1.7))]])
 	else:
 		_tell("puff", [WINDUP + 0.45])
 		_start_plan([
 			[WINDUP, _burst.bind(0.0)],
 			[WINDUP + 0.45, _burst.bind(0.5)],
-			[WINDUP + 1.3, func(): _end_turn(randf_range(1.6, 2.4))],
+			[WINDUP + 1.3, func(): _end_turn(randf_range(1.0, 1.7))],
 		])
 	_lob_next = not _lob_next
 

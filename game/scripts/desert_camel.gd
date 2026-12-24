@@ -45,7 +45,7 @@ func _host_move(delta: float) -> Vector3:
 	_hop_wait = maxf(_hop_wait - delta, 0.0)
 	var to := _to_target()
 	if _hop_wait <= 0.0 and to.length() > 3.6 and to.length() < 9.0 and _ask_turn():
-		_hop_wait = randf_range(5.0, 8.0)
+		_hop_wait = randf_range(3.5, 6.0)
 		_start_plan([[0.0, _aim_hop.bind(0.0, 0)]])
 		return Vector3.ZERO
 	return super(delta)
