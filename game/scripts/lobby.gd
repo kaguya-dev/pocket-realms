@@ -139,7 +139,8 @@ func show_trophies() -> void:
 		_view = null
 		_main.visible = true
 		_changed()
-		_trophies.grab_focus.call_deferred(true))
+		if _trophies.is_visible_in_tree():
+			_trophies.grab_focus(true))
 	_root.add_child(_view)
 	Handheld.keep_safe(_view)
 
