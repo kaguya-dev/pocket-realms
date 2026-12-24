@@ -112,6 +112,14 @@ static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void
 			on.draw_arc(at.call(12, 12), 8.0 * unit, -0.3, PI * 1.35, 28, tint, 3.8 * unit, true)
 			shape.call([[2, 9], [8, 1.5], [12, 9.5]])
 		"back": line.call([[14, 4], [6, 12], [14, 20]], 4.6)
+		"swap":
+			line.call([[4, 8], [15, 8]], 3.6)
+			shape.call([[14, 3], [21.5, 8], [14, 13]])
+			line.call([[20, 16], [9, 16]], 3.6)
+			shape.call([[10, 11], [2.5, 16], [10, 21]])
+		"hammer":
+			line.call([[5, 21], [13, 10]], 4.0)
+			shape.call([[8, 5], [13, 1.5], [21.5, 8.5], [17, 13.5]])
 		"key":
 			on.draw_arc(at.call(6.5, 8), 4.2 * unit, 0, TAU, 24, tint, 3.4 * unit, true)
 			on.draw_arc(at.call(17.5, 8), 4.2 * unit, 0, TAU, 24, tint, 3.4 * unit, true)

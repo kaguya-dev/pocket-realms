@@ -179,7 +179,7 @@ func open_crate(rarity: int, golden: bool) -> void:
 		var after := 0.0
 		var hold := 0.75 + 0.25 * rarity
 		while after < hold and not _hurry and is_inside_tree():
-			_shine(lerpf(1.7, 0.9, after / hold), to + Vector3(0, 1.0, 0.4), 1.0 + after)
+			_shine(lerpf(1.15, 0.7, after / hold), to + Vector3(0, 1.0, 0.4), 1.0 + after)
 			await get_tree().process_frame
 			after += get_process_delta_time()
 	for bit in _flying:

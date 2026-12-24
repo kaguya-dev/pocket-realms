@@ -56,10 +56,10 @@ func _shoot(key: String) -> void:
 	sun.rotation_degrees = Vector3(-30, 30, 0)
 	sun.light_color = Color("fff0d0")
 	view.add_child(sun)
-	var frame: Array = LobbyCamera.FRAMES[FRAMES.get(part, "whole")] if not part in BEHIND else [1.15, 4.0]
+	var frame: Array = LobbyCamera.FRAMES[FRAMES.get(part, "whole")] if not part in BEHIND else [1.2, 4.2]
 	var cam := Camera3D.new()
 	cam.fov = 26.0
-	cam.position = Vector3(0, frame[0], frame[1] * 0.86 / 2.0 / tan(deg_to_rad(13.0)))
+	cam.position = Vector3(0, frame[0], frame[1] * 0.62 / 2.0 / tan(deg_to_rad(13.0)))
 	var env := Environment.new()
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("b8aef0")

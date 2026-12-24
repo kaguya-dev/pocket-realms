@@ -44,7 +44,7 @@ func _fill_bag() -> void:
 	Profile.account.gems = 14
 	var ids: Array = GameData.items().keys()
 	for i in 40:
-		d.bag.append(Loot.make(ids[i * 7 % ids.size()], [0, 1, 0, 2, 1, 3][i % 6], 6 + i % 9))
+		d.bag.append(Loot.make(ids[i * 5 % ids.size()], [0, 1, 0, 2, 1, 3][i % 6], 6 + i % 9))
 	d.bag.append(Loot.make("ribbon_cloak", 1, 11))
 	d.bag.append(Loot.make("ribbon_cloak", 1, 9))
 	for entry in [["armor", "button_mail", 2, 11], ["charm", "ruby_gear", 1, 10], ["hat", "tin_helmet", 1, 9]]:
@@ -119,6 +119,78 @@ func _mirror() -> void:
 		if i in [1, 4]:
 			await _shot("mirror_%d" % i)
 
-func _gear() -> void: pass
-func _fuse() -> void: pass
-func _trade() -> void: pass
+func _bag_page() -> LobbyGear:
+	if lobby.page != "gear":
+		lobby.open_page("gear")
+		await _wait(1.6)
+	return lobby._pages.gear
+
+func _item(id: String) -> Dictionary: return Profile.data.bag.filter(func(i): return i.id == id and not Profile.is_equipped_anywhere(i.uid))[0]
+
+func _gear() -> void:
+	var gear := await _bag_page()
+	gear._scroll.scroll_vertical = 0
+	await _shot("gear")
+	for id in ["acorn_plate", "spark_wand", "star_hat"]:
+		gear.pick(_item(id).uid)
+		await _wait(0.9)
+		await _shot("gear_" + id)
+	gear.pick(Profile.equipped("weapon").uid)
+	await _wait(0.5)
+	await _shot("gear_worn")
+
+func _fuse() -> void:
+	var gear := await _bag_page()
+	gear.show_corner("bench")
+	await _wait(0.5)
+	await _shot("fuse")
+	gear.bench.pick("ribbon_cloak:1")
+	await _wait(0.4)
+	await _shot("fuse_pair")
+	gear.bench._fuse()
+	await _wait(0.72)
+	await _shot("fuse_knock")
+	await _wait(1.8)
+	await _shot("fuse_done")
+
+func _trade() -> void:
+	for i in 2:
+		Net.players[i + 2] = {"name": ["Maximilianoooo", "Bia"][i], "slot": i + 1, "ready": false, "loadout": Loadout.clean({"class": ["brawler", "tinker"][i], "level": 11 + i})}
+	Net.players_changed.emit()
+	var gear := await _bag_page()
+	gear.show_corner("swap")
+	await _wait(0.6)
+	await _shot("trade_friends")
+	var view := {"with": 3, "name": "Bia", "asked": true, "open": false, "mine": {}, "theirs": {}, "yes": false, "they_yes": false, "closing": false}
+	Trade.show_deal(view)
+	await _wait(0.6)
+	await _shot("trade_asked")
+	view.asked = false
+	view.open = true
+	Trade.show_deal(view)
+	await _wait(0.6)
+	await _shot("trade_table")
+	view.theirs = Loot.make("star_hat", 2, 12)
+	Trade.show_deal(view)
+	var fair: Array = Profile.data.bag.filter(func(i): return Profile.can_trade(i) and Profile.fair_trade(i, view.theirs))
+	var other: Array = Profile.data.bag.filter(func(i): return Profile.can_trade(i) and i.rarity == 1)
+	lobby._popup._press(Profile.equipped("armor").uid)
+	await _wait(0.4)
+	await _shot("trade_why")
+	view.mine = Trade._clean(other[0])
+	Trade.show_deal(view)
+	lobby._popup._said = ""
+	lobby._popup.refresh()
+	await _wait(0.4)
+	await _shot("trade_unfair")
+	view.mine = Trade._clean(fair[0])
+	view.they_yes = true
+	Trade.show_deal(view)
+	await _wait(0.7)
+	await _shot("trade_agree")
+	var got: Dictionary = view.theirs.duplicate()
+	got["traded"] = true
+	Profile.data.bag.append(got)
+	Trade.ended("done", "Bia")
+	await _wait(0.9)
+	await _shot("trade_done")
