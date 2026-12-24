@@ -25,6 +25,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 	var tuned: Dictionary = raw.gadgets if raw.get("gadgets") is Dictionary else {}
 	for id in GameData.abilities():
 		out.gadgets[id] = _int(tuned.get(id), 0, Profile.GADGET_PRICES.size())
+	out.golden = raw.get("golden") is bool and raw.golden
 	return out
 
 ## A complete look: unknown or missing choices fall back to defaults. Also used for old saves.
