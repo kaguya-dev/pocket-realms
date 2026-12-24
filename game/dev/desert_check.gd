@@ -1,6 +1,6 @@
 extends "res://dev/foe_check.gd"
 ## Development only: what only Sandbox Desert has. foe_check covers the rest of its enemies.
-##   LIMIT=200 tools/run --headless res://dev/desert_check.tscn -- --autopilot= --port=N --world=desert
+##   LIMIT=400 tools/run --headless res://dev/desert_check.tscn -- --autopilot= --port=N --world=desert
 
 func _all() -> void:
 	_clock_everywhere()
@@ -9,6 +9,7 @@ func _all() -> void:
 	await _towers()
 	await _glare()
 	await _crumble()
+	await _many_clods()
 
 func wait(seconds: float) -> void: await until(func(): return false, seconds)
 
@@ -151,3 +152,28 @@ func _crumble() -> void:
 	world.host_strike(boss, 1e6, 1, Vector3.ZERO)
 	await wait(1.5)
 	check(boss.phase == 1 and boss._deep < 0.1 and not boss._ghost, "a new phase brings him out of the sand")
+
+## Where the clods fall is chance, so three tries, as in foe_check, are too few to trust. And they
+## fly fast: in steps ten times too long, as elsewhere in this check, one lands up to 1.8 m past its mark.
+func _many_clods() -> void:
+	Engine.physics_ticks_per_second = 600
+	Engine.max_physics_steps_per_frame = 60
+	await _reset(CENTER + Vector3(0, 0, 7))
+	var boss: Enemy = world.spawn_enemy("d_knight", CENTER)
+	await until(func(): return not boss._safe, 6.0)
+	boss.phase = 2
+	var dry := 0
+	for i in 60:
+		boss._drop_plan()
+		boss._rest = 1e6
+		await until(func(): return get_tree().get_nodes_in_group("foe_things").is_empty(), 5.0)
+		me().global_position = CENTER + Vector3(0, 0.1, 6).rotated(Vector3.UP, randf() * TAU)
+		await wait(0.2)
+		sheet().merge({"hp": sheet().stats.max_hp, "down": false, "safe_until": 0.0}, true)
+		_walk = _leave_marks
+		boss._choose_target()
+		boss._do_clods()
+		await until(func(): return boss._plan.is_empty(), 20.0)
+		_walk = Callable()
+		dry += int(sheet().hp >= sheet().stats.max_hp)
+	check(dry == 60, "the last phase's clods miss a player who leaves (%d of 60)" % dry)
