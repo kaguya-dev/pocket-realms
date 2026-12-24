@@ -5,7 +5,7 @@ extends Node
 signal photo_taken(key: String)
 
 const SIZE := 176
-const FRAMES := {"hat": "hat", "horns": "hat", "hair": "head", "beard": "head", "face": "head", "eyes": "head", "neck": "head", "top": "body", "legs": "legs"}
+const FRAMES := {"hat": "hat", "horns": "hat", "hair": "head", "beard": "head", "face": "head", "eyes": "head", "mood": "head", "neck": "head", "top": "body", "legs": "legs"}
 const BEHIND := ["cape", "back", "key"]
 
 static var _photos := {}

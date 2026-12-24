@@ -136,6 +136,8 @@ func open_group(id: String) -> void:
 
 func open_part(part: String) -> void:
 	_part[group] = part
+	if _chips.has(group):
+		_chips[group].chosen = part
 	_let_go()
 	_show_part()
 	framed.emit(FRAMES.get(part, "whole"), part in BACKS)
@@ -303,7 +305,7 @@ func _swatches(slot: String) -> Control:
 class Tile extends Button:
 	## Where in the photograph to look: left, top and side, as shares of it.
 	const CUTS := {"hat": [0.12, 0.13, 0.76], "horns": [0.18, 0.2, 0.64], "hair": [0.2, 0.22, 0.6], "beard": [0.27, 0.34, 0.46], "eyes": [0.27, 0.32, 0.46], "mood": [0.27, 0.34, 0.46],
-		"face": [0.27, 0.32, 0.46], "neck": [0.25, 0.46, 0.5]}
+		"face": [0.27, 0.32, 0.46], "neck": [0.25, 0.46, 0.5], "legs": [0.22, 0.4, 0.55], "key": [0.24, 0.3, 0.42]}
 	var chosen := false:
 		set(value): chosen = value; queue_redraw()
 	var owned := true:
