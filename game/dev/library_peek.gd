@@ -1,6 +1,6 @@
 extends "res://dev/desert_peek.gd"
-## Development only: pictures of The Whispering Stacks' islands, enemies, boss, giant die and stopped clock.
-##   tools/peek res://dev/library_peek.tscn -- --autopilot=none --port=N --world=library --out=/abs/dir --what=look|marks|close|play|boss|twist|clock|globe [--moves=spade,roll,squares,recruit,clock,crumble,die]
+## Development only: pictures of The Whispering Stacks' islands, enemies, boss, pop-up book and stopped clock.
+##   tools/peek res://dev/library_peek.tscn -- --autopilot=none --port=N --world=library --out=/abs/dir --what=all|look|marks|close|play|boss|twist|clock|globe [--moves=spade,roll,squares,recruit,clock,crumble,die]
 ## What a guest sees: --what=host headless and --what=guest in a window, both on the same --port.
 
 ## Every island as the game shows it.
@@ -28,7 +28,7 @@ func _marks() -> void:
 	cam.make_current()
 	var dressing: LevelDressing = load(world.realm.plan.world.scripts.dressing).new(world.realm, 5)
 	for id: String in world.realm.plan.world.landmarks:
-		LevelKit.new().lathe([[7.0, -0.4, TableKit.FELT], [7.0, 0.0, TableKit.FELT], [0.0, 0.0, TableKit.FELT]], 24).node(world, stage)
+		LevelKit.new().lathe([[7.0, -0.4, LibraryKit.TEAL], [7.0, 0.0, LibraryKit.TEAL], [0.0, 0.0, LibraryKit.TEAL]], 24).node(world, stage)
 		dressing.call("_mark_" + id, stage)
 		me.global_position = stage        # the world curves away from it
 		cam.global_position = stage + LevelPlan.toward(GameCamera.YAW) * 14.0 + Vector3.UP * 9.0
@@ -38,25 +38,23 @@ func _marks() -> void:
 		stage.x += 40.0
 
 func _twist() -> void:
-	for kind in ["t_pawn", "t_pawn", "t_card", "t_book"]:
+	var twist: Node = world.twist
+	for kind in ["l_worm", "l_worm", "l_ribbon", "l_tome"]:
 		world.spawn_enemy(kind, home + Vector3(randf_range(-4, 4), 0.1, randf_range(-4, 1)))
 	await wait(1.5)
-	world.twist._wait = 0.0
-	await wait(0.3)
-	world.twist._number = 2
-	for i in 5:
-		await wait(0.45)
-		await shot("die_%d" % i)
-	world.local_player().global_position = world.twist._spots[0] + Vector3(1.2, 0.1, 0.4) if world.twist._spots else home
-	for i in 3:
-		await wait(0.35)
-		await shot("kick_%d" % i)
-	world.local_player().global_position = home + Vector3(0, 0.1, 5)
-	world.twist._number = 2
-	world.twist._due = 0.0
-	for i in 7:
-		await wait(0.35)
-		await shot("flip_%d" % i)
+	twist._wait = 0.0
+	await wait(0.1)
+	for i in 4:
+		await wait(0.5)
+		await shot("book_%d" % i)
+	world.local_player().global_position = twist._spot + Vector3(1.4, 0.1, 1.6)
+	for i in 6:
+		await wait(0.3)
+		await shot("open_%d" % i)
+	world.local_player().global_position = twist._spot - twist._way() * LibraryPopup.TAB + Vector3.UP * 0.1
+	for i in 9:
+		await wait(0.3)
+		await shot("shut_%d" % i)
 
 func _host() -> void:
 	for sheet in world.sheets.values(): sheet.safe_until = INF
@@ -79,3 +77,19 @@ func _host() -> void:
 	boss.phase = 2
 	boss.host_damage(1e6, Vector3.ZERO)
 	await wait(6.5)
+
+## Everything but the boss, in one turn of the queue.
+func _all() -> void:
+	await _look()
+	world.local_player().global_position = home + Vector3(0, 0.1, 5)
+	world.camera.snap()
+	await wait(0.4)
+	await _twist()
+	for foe in world.enemies.values(): world._remove_enemy(foe.id)
+	world.twist._wait = 1e6
+	world.local_player().global_position = home + Vector3(0, 0.1, 5)
+	await _play()
+	world.local_player().visible = true
+	await _close()
+	world.camera.make_current()
+	await _marks()
