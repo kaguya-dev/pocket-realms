@@ -283,6 +283,9 @@ func stop_at(point: Vector2) -> String:
 			best = id
 	return best
 
+## Where a globe is on the screen, for the test bots.
+func on_screen(id: String) -> Vector2: return lobby.stage.cam.unproject_position(_stops[id].middle())
+
 ## What no button wanted: a press on a globe goes there, dragging looks around.
 func hear(event: InputEvent) -> bool:
 	if event is InputEventMouseMotion and _drag != Vector2.INF and event.button_mask & MOUSE_BUTTON_MASK_LEFT:

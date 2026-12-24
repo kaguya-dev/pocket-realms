@@ -235,8 +235,14 @@ func _check_trees() -> void:
 
 func _pick_world() -> void:
 	var lobby := get_tree().current_scene
-	lobby._pages.play.globe(_expected_world()).pressed.emit()
-	await wait(1.4)
+	lobby._pages.play.map_button().pressed.emit()
+	await wait(0.8)
+	await shot("04_lobby_map")
+	lobby.map.press(_expected_world())
+	await wait(2.2)
+	await shot("04_lobby_map_there")
+	lobby.close_map()
+	await wait(0.6)
 	check(lobby.world_id == _expected_world() and lobby.stage.shown_world() == _expected_world(), "the picked globe is on the workbench")
 	await shot("04_lobby_world")
 
