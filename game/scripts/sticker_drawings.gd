@@ -148,8 +148,10 @@ func _draw_n_screen() -> void:
 	_solid(_box(-0.56, 0.74, 1.12, 0.16, 0.05), STEEL)
 	_solid(_box(-0.88, -0.78, 1.76, 1.34, 0.14), CREAM)
 	_flat(_box(-0.74, -0.64, 1.48, 1.04, 0.08), Color("38406b"))
-	_stroke([Vector2(-0.36, -0.1), Vector2(-0.22, -0.4), Vector2(-0.44, -0.4), Vector2(-0.36, -0.22), Vector2(-0.24, -0.26)], 0.08, Color("46e8f0"), 0.0)
-	_stroke([Vector2(0.04, -0.1), Vector2(0.18, -0.4), Vector2(-0.04, -0.4), Vector2(0.04, -0.22), Vector2(0.16, -0.26)], 0.08, Color("46e8f0"), 0.0)
+	for x: float in [-0.34, 0.04]:
+		_flat(_oval(x, -0.33, 0.13), Color("46e8f0"))
+		_stroke([Vector2(x + 0.1, -0.3), Vector2(x - 0.02, -0.06)], 0.08, Color("46e8f0"), 0.0)
+		_flat(_oval(x, -0.33, 0.055), Color("38406b"))
 	_stroke([Vector2(0.34, -0.1), Vector2(0.54, -0.44)], 0.07, Color("46e8f0"), 0.0)
 	_flat(_oval(0.34, -0.38, 0.06), Color("46e8f0"))
 	_flat(_oval(0.54, -0.14, 0.06), Color("46e8f0"))
@@ -275,7 +277,8 @@ func _draw_r_die() -> void:
 	for pair in [[0, 0], [1, 0], [2, 1], [1, 1], [3, 1], [3, 2], [4, 2], [5, 2], [5, 0]]:
 		_stroke([out[pair[0]], inner[pair[1]]], 0.05, INK, 0.0)
 	_stroke([Vector2(-0.24, -0.1), Vector2(-0.14, -0.18), Vector2(-0.06, -0.08), Vector2(-0.24, 0.16), Vector2(-0.04, 0.16)], 0.07, CREAM, 0.0)
-	_stroke([Vector2(0.14, -0.16), Vector2(0.06, 0.0), Vector2(0.14, 0.16), Vector2(0.22, 0.0), Vector2(0.14, -0.16)], 0.07, CREAM, 0.0)
+	_flat(_oval(0.13, 0.0, 0.11, 0.2), CREAM)
+	_flat(_oval(0.13, 0.0, 0.04, 0.12), Color("c77ab4"))
 
 func _draw_r_walk() -> void:
 	_solid(HudArt.wavy(Vector2(0.02, -0.02), 0.94, 11, 0.7, true), CORAL, 0.07, 0.0)
