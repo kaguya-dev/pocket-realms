@@ -197,6 +197,18 @@ def boss_phase(k):
 def boss_die(k):
     return mix((0, 0.8, felt(140, 0.05)), (0.08, 0.4, tap(420)), (0.15, 0.35, tap(350)), (0.24, 0.8, run("E4 G4 B4 E5", 0.09, 0.08, 0.09)))
 
+# Sandbox Desert.
+
+@sfx(-34, 0.35)
+def sand_spout(k):
+    """A soft push from below, then a few grains landing."""
+    return mix((0, 1, bend(180, 420, 0.22)), (0, 0.5, felt(175, 0.03)), (0.2, 0.25, tap(520, 0.01)), (0.26, 0.18, tap(470, 0.01)))
+
+@sfx(-32, 0.7)
+def sand_fall(k):
+    """A sandcastle that gives way: it sinks, and the last lumps follow."""
+    return mix((0, 0.9, bend(330, 170, 0.4)), (0.1, 0.8, felt(200, 0.035)), (0.26, 0.6, felt(175, 0.035)), (0.4, 0.3, tap(360, 0.014)), (0.5, 0.2, tap(310, 0.014)))
+
 # The level.
 
 @sfx(-34, 0.45)
@@ -707,6 +719,49 @@ def music_frozen_boss():
     return m, -33
 
 
+def oud(f, _hold):
+    """A soft gut string on a small wooden box: rounder than a guitar, with a short warm body."""
+    r = ring(f)
+    return modes([(f, 1, 0.42 * r), (2 * f, 0.26, 0.24 * r), (3 * f, 0.09, 0.14 * r), (4 * f, 0.025, 0.07 * r), (f * 0.5, 0.05, 0.08)], 0.011)
+
+
+def music_desert():
+    """A lazy stroll in D, 75 s, plucked: theme, answer, a flute over a low string, theme with both.
+    The F natural and C natural of the middle give it its late-afternoon colour."""
+    m = Tune(96, 4, 30, swing=0.14)
+    chords = "D D G D Bm G Em D  G D Em Bm G D Em D  Dm C Dm C G Dm  D D G D Bm G Em D".split()
+    theme = """D4:1.5 E4:0.5 F#4:1 A4:1 | B4:1.5 A4:0.5 F#4:2 | G4:1 B4:1 A4:1 G4:1 | F#4:3 r:1 |
+        B4:1.5 A4:0.5 F#4:1 D4:1 | E4:1 G4:1 B4:2 | A4:1.5 G4:0.5 E4:1 F#4:1 | D4:3 r:1"""
+    answer = """B4:1 D5:2 B4:1 | A4:1.5 F#4:0.5 A4:2 | G4:1 E4:1 G4:1 B4:1 | F#4:3 r:1 |
+        B4:1 D5:1 E5:1 D5:1 | A4:1.5 B4:0.5 A4:2 | G4:1 F#4:1 E4:1 G4:1 | D4:3 r:1"""
+    middle = "D5:3 C5:1 | G4:3 r:1 | A4:1 C5:1 D5:2 | E5:2 C5:2 | B4:2 A4:1 G4:1 | A4:3 r:1"
+    m.line(0, theme, oud, 0.42, 0.1, lead=True)
+    m.line(8, answer, oud, 0.42, 0.1, lead=True)
+    m.line(16, middle, whistle, 0.22, -0.1, lead=True)
+    m.line(22, theme, oud, 0.4, 0.1, lead=True)
+    m.line(22, theme, whistle, 0.055, -0.25)
+    for bar, name in enumerate(chords):
+        at = bar * 4
+        root = root_of(name, 40)
+        tones = voicing(name, 55)
+        # A camel's walk: long, short, long.
+        m.note(at, bass, root, 0.32, 0, 1.4, 0.08)
+        m.note(at + 2.5, bass, root + 7 - (12 if root > 45 else 0), 0.2, 0, 1.0, 0.08)
+        if 16 <= bar < 22:
+            for i, k in enumerate((0, 1, 2, 1)):
+                m.note(at + i, oud, tones[k], 0.13, 0.3)
+            for p in tones:
+                m.note(at, pad, p, 0.035, -0.2, 3.8, 0.3)
+        else:
+            # An answering strum, one string after the other; sparser the first time round.
+            for beat in ((1.5, 3) if bar >= 8 else (3,)):
+                for i, p in enumerate(tones):
+                    m.note(at + beat + i * 0.06, oud, p, 0.085, 0.3)
+        if bar >= 8 and bar % 2:
+            m.add(at + 3.5, felt(196, 0.03), 0.07, -0.3, 0.1)
+    return m, -35
+
+
 def music_boss():
     """Purposeful march in E minor, 80 s: engine starts, theme, variation, wide middle, a drop, variation again."""
     m = Tune(120, 4, 40)
@@ -744,7 +799,7 @@ def music_boss():
     return m, -32.5
 
 
-MUSIC = {"menu": music_menu, "forest": music_forest, "haunted": music_haunted, "future": music_future, "boss": music_boss,
+MUSIC = {"menu": music_menu, "forest": music_forest, "haunted": music_haunted, "future": music_future, "desert": music_desert, "boss": music_boss,
          "frozen": music_frozen, "frozen_boss": music_frozen_boss}
 
 
@@ -888,6 +943,7 @@ def check():
     size = sum(p.stat().st_size for p in OUT.iterdir() if p.suffix in (".wav", ".ogg"))
     print(f"total {size / 1e6:.2f} MB")
     if size > 6e6: bad.append("folder over 6 MB")
+    if size > 5.0e6: bad.append("folder over 5 MB")
     print("\n".join(bad) or "all good")
     return 1 if bad else 0
 
@@ -918,9 +974,10 @@ def check_music(name, x, fail):
     use = (freqs > 120) & (freqs < 1000)
     pitch = 69 + 12 * np.log2(freqs[use] / 440)
     share = np.bincount(np.round(pitch).astype(int) % 12, spec[use], 12)
-    scale = {"menu": "CDEFGAB", "forest": "GABCDE", "haunted": "ABCDEFG", "future": "DEGAB", "boss": "EGABCD",
+    scale = {"menu": "CDEFGAB", "forest": "GABCDE", "haunted": "ABCDEFG", "future": "DEGAB", "desert": "DEFGABC", "boss": "EGABCD",
              "frozen": "EGABCD", "frozen_boss": "EGABCD"}[name]
-    inside = [NAMES[n] for n in scale] + ([] if "F" in scale else [6])     # the others have F#
+    # The others have F#, and the desert has both.
+    inside = [NAMES[n] for n in scale] + ([] if name in ("menu", "haunted") else [6])
     print(f"    {share[inside].sum() / share.sum() * 100:.1f} % of the energy is in key")
     if share[inside].sum() / share.sum() < 0.9: fail("out of key")
     # Rough check that sections differ and nothing drops out.

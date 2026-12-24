@@ -16,6 +16,7 @@ var _solid := PackedVector3Array()
 var _image: Image
 var _edges := PackedFloat32Array()
 var _panels := false       ## ground.style "panels": smooth plates with seams and lit circuit lines
+var _ripples := false      ## ground.style "sand": the wind has drawn waves in it
 
 func _init(the_island: Dictionary, the_seed: int) -> void:
 	island = the_island
@@ -23,6 +24,7 @@ func _init(the_island: Dictionary, the_seed: int) -> void:
 	_noise.seed = the_seed + island.index
 	_noise.frequency = 0.09
 	_panels = island.ground.get("style", "") == "panels"
+	_ripples = island.ground.get("style", "") == "sand"
 
 func compute() -> void:
 	for i in 361:
@@ -187,6 +189,8 @@ func _paint() -> void:
 				dab = _plate_tone(px, pz) * (1.0 - worn)
 				light = light * (1.0 - 0.17 * _seam(px, pz) * (1.0 - worn * 0.45))
 			light = light * Color.WHITE.lerp(patch, dab)
+			if _ripples:
+				light = light * (1.0 + _ripple(px, pz, wobble) * (1.0 - worn))
 			light = light.lerp(bright, smoothstep(0.9, 1.0, out) * 0.7)
 			# A darker line where the path meets the grass.
 			light = light * (1.0 - 0.22 * smoothstep(0.05, 0.4, worn) * smoothstep(0.95, 0.6, worn))
@@ -204,6 +208,12 @@ func _paint() -> void:
 			data[i * 4 + 2] = clampi(int(light.b * 127.5), 0, 255)
 			data[i * 4 + 3] = clampi(int(worn * 235.0), 0, 255)
 	_image = Image.create_from_data(size, size, false, Image.FORMAT_RGBA8, data)
+
+## Waves in the sand, in patches: a soft shadow on one side of every crest and light on the other.
+func _ripple(x: float, z: float, wobble: float) -> float:
+	var here := smoothstep(-0.1, 0.25, _noise.get_noise_2d(x * 0.7 + 200.0, z * 0.7 - 70.0))
+	var wave := sin((x * 0.55 + z * 0.84) * 7.0 + _noise.get_noise_2d(x * 1.2, z * 1.2) * 9.0 + wobble * 1.5)
+	return here * (0.07 * smoothstep(0.2, 0.9, wave) - 0.1 * smoothstep(-0.3, -0.95, wave))
 
 const PLATE := 2.8         ## width of one floor plate, for the "panels" style
 

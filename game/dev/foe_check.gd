@@ -33,14 +33,17 @@ func _ready() -> void:
 	Engine.time_scale = 10.0
 	Engine.max_fps = 0
 	Engine.max_physics_steps_per_frame = 30
+	await _all()
+	print("DONE failures=%d" % failures)
+	get_tree().quit(1 if failures else 0)
+
+func _all() -> void:
 	for kind: String in world.realm.plan.world.kinds.values():
 		await _hits_a_standing_player(kind)
 		await _misses_a_moving_player(kind)
 	await _nobody_falls()
 	await _boss()
 	await _fair_boss()
-	print("DONE failures=%d" % failures)
-	get_tree().quit(1 if failures else 0)
 
 func check(ok: bool, what: String) -> void:
 	print("%s  %s   [%d s played]" % ["PASS" if ok else "FAIL", what, _time])
