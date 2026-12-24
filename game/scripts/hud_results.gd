@@ -13,7 +13,7 @@ var stage: ResultsStage
 var _card := Note.panel(Vector2(22, 36))
 var _col := LobbyKit.column(9)
 var _gold := UiKit.sign_text("+0", 34, UiKit.GOLD)
-var _tape := HudTape.new(150, 22)
+var _tape := HudTape.new(136, 22)
 var _badge := HudBadge.new(1, 50)
 var _xp_note := UiKit.label("", UiKit.SMALL, UiKit.MUTED)
 var _prizes: Array[Control] = []
@@ -140,18 +140,21 @@ func _add_title() -> void:
 		_col.add_child(_centred(_comfort(), UiKit.SMALL if _short else UiKit.BODY))
 
 func _add_score() -> void:
-	var row := LobbyKit.row(10)
+	var row := LobbyKit.row(6)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(IconView.new("gold", "", 48))
+	row.add_child(IconView.new("gold", "", 40))
 	row.add_child(_steady(_gold, "+%d" % Profile.run.gold, 34))
 	if Profile.run.gems > 0:
-		row.add_child(IconView.new("gem", "", 44))
+		row.add_child(IconView.new("gem", "", 36))
 		row.add_child(UiKit.sign_text("+%d" % Profile.run.gems, 32, Color("8ff0ff")))
 	_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_badge)
 	var col := LobbyKit.column(1)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	_xp_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART      # beside gems there is no room for one long line
+	_xp_note.custom_minimum_size.x = 136.0
+	_xp_note.add_theme_constant_override("line_spacing", -3)
 	col.add_child(_xp_note)
 	col.add_child(_tape)
 	row.add_child(col)
@@ -229,7 +232,7 @@ func _icon_spot(icon: IconView, stronger: bool) -> Control:
 	if stronger:
 		var up := Up.new()
 		icon.add_child(up)
-		up.position = Vector2(-10, -4)
+		up.position = Vector2(-10, 0)
 	return spot
 
 func _large_prize(icon: IconView, words: String, grade: String, tint: Color, stronger: bool) -> Control:

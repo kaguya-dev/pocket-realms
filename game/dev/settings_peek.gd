@@ -28,7 +28,7 @@ func _ready() -> void:
 	await _wait(0.2)
 	await _shot("graphics_end")
 	await _keys(sign)
-	for page in ["sound", "controls", "comfort"]:
+	for page in ["sound", "controls", "camera", "comfort"]:
 		sign.show_page(page)
 		await _wait(0.3)
 		await _shot(page)

@@ -89,11 +89,11 @@ func _strike_down() -> void:
 # --- Alone -------------------------------------------------------------------------------------------
 
 func _words() -> void:
-	var pt: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/pt/cinema.json"))
+	var pt := TranslationServer.get_translation_object("pt_BR")
 	var need: Array = BossFilms.MOODS.values() + PhotoMode.FRAMES + PhotoMode.EXTRA.values().map(func(e): return e[0]) + ["Hold to skip", "The host can skip this", "Photo mode", "Take the photo", "Saved in %s"]
 	for world in GameData.WORLDS:
 		need.append(GameData.enemies()[GameData.world(world).boss].get("text", "?"))
-	var missing := need.filter(func(t): return not pt.has(t))
+	var missing := need.filter(func(t): return pt.get_message(t) == "")
 	ok(missing.is_empty(), "all the words exist in Portuguese: %s" % [missing])
 
 func _alone() -> void:
@@ -247,6 +247,8 @@ func _sheets() -> void:
 	for i in 13:
 		Profile.collect({"gold": 23, "xp": 14, "items": [Loot.make(GameData.items().keys()[(i * 5) % 19], [3, 2, 1, 0, 0, 1][i % 6], 1 + i % 3)], "consumables": [GameData.BELT[i % 4]]})
 	w.mission.state.goals[0].done = true
+	Profile.run.gems = 10
+	Profile.data.level = Profile.run.level_before + 1      # the longest line of the sheet
 	var before := get_tree().root.size
 	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1024, 768), Vector2i(2400, 1080), Vector2i(1600, 720)]:
 		for large in [false, true]:

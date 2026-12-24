@@ -71,7 +71,7 @@ func _process(_delta: float) -> void:
 	var mode := Input.MOUSE_MODE_HIDDEN if ours else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != mode:
 		Input.mouse_mode = mode
-	art.visible = ours and InputMode.is_mouse() and not Cinema.is_on()
+	art.visible = ours and InputMode.is_mouse() and not OpeningLogo.showing and not Cinema.is_on()
 	_note()
 	if art.visible:
 		art.show_kind(_kind(), _tint())
@@ -96,7 +96,7 @@ func _kind() -> String:
 	return "hand" if usable else "arrow"
 
 func _aiming() -> bool:
-	return Net.world != null and Net.world.is_inside_tree() and not Net.world.hud.has_menu()
+	return Net.world != null and Net.world.is_inside_tree() and not Net.world.hud.has_menu() and not PhotoMode.is_open
 
 func _can_grab() -> bool:
 	var scene := get_tree().current_scene

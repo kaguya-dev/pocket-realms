@@ -13,6 +13,7 @@ const MOST := 24               ## stickers on one picture
 const FLY := 5.0               ## metres per second
 const TURN := 0.0045           ## radians per pixel
 
+static var is_open := false     ## the pointer is a hand and not an aim meanwhile
 static var folder := ""        ## tests save somewhere else
 
 var toys: Array[CharacterVisual] = []
@@ -91,6 +92,7 @@ func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _ready() -> void:
+	is_open = true
 	_look = middle
 	front = _yaw
 	_poses = [["", "As it was"]]
@@ -134,6 +136,7 @@ func close() -> void:
 	closed.emit()
 
 func _exit_tree() -> void:
+	is_open = false
 	for toy in _here():
 		if _kept.has(toy):
 			_strike(toy, "")

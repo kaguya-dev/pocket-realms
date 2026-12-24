@@ -85,7 +85,7 @@ func _try(what: String, changes: Dictionary, equip := {}) -> void:
 	for node: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
 		draws += node.mesh.get_surface_count() * 2
 		for i in node.mesh.get_surface_count():
-			triangles += (node.mesh as ArrayMesh).surface_get_array_index_len(i) / 3
+			triangles += _triangles(node.mesh.surface_get_arrays(i))
 	_ok(triangles > 3000, what + " is nearly empty")
 	_ok(draws <= 25, "%s takes %d draw calls" % [what, draws])
 	if triangles > _most:
@@ -117,3 +117,6 @@ func _time() -> void:
 			spent.append("%.1f ms" % ((Time.get_ticks_usec() - start) / 1000.0))
 			visual.free()
 		print("built in %s, again in %s" % spent)
+
+func _triangles(arrays: Array) -> int:
+	return (arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else arrays[Mesh.ARRAY_VERTEX]).size() / 3
