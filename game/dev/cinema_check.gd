@@ -25,6 +25,7 @@ func _cinema() -> void:
 	await _every_boss()
 	await _photos()
 	await _stages()
+	await _sheets()
 	if not "--alone" in OS.get_cmdline_user_args():
 		await _party()
 
@@ -238,6 +239,37 @@ func _stages() -> void:
 	tally.add(2, "healed", 300)
 	tally.add(2, "helped", 2)
 	ok(Awards.star(tally, [1, 2]) == 2 and Awards.star(tally, [1]) == 1 and Awards.star(Tally.new(), []) == 0, "helping counts, not only hitting")
+
+## The sheet on a normal, a 4:3 and a phone's screen, with what a good mission brings.
+func _sheets() -> void:
+	var w := Net.world
+	Profile.begin_run()
+	for i in 13:
+		Profile.collect({"gold": 23, "xp": 14, "items": [Loot.make(GameData.items().keys()[(i * 5) % 19], [3, 2, 1, 0, 0, 1][i % 6], 1 + i % 3)], "consumables": [GameData.BELT[i % 4]]})
+	w.mission.state.goals[0].done = true
+	var before := get_tree().root.size
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1024, 768), Vector2i(2400, 1080), Vector2i(1600, 720)]:
+		for large in [false, true]:
+			get_tree().root.size = size
+			Settings.set_value("ui_size", "large" if large else "normal")
+			await get_tree().process_frame
+			var sheet := HudResults.new(true, w.hud.stage)
+			w.hud.root.add_child(sheet)
+			for i in 14:
+				await get_tree().process_frame
+			sheet.skip()
+			await wait(0.8)
+			var screen := sheet.get_viewport_rect().size
+			var card := sheet._card.get_rect()
+			var room: float = sheet._scroll.size.y - sheet._inside.get_combined_minimum_size().y
+			ok(card.position.y >= 30.0 and card.end.y <= screen.y + 1.0 and card.end.x <= screen.x and room >= -1.0, "%s%s: the sheet fits without a scroll bar (screen %s, sheet %s, room %d)" % [size, " large" if large else "", screen, card, room])
+			sheet.queue_free()
+			await get_tree().process_frame
+			for plate in w.hud.stage.plates():
+				plate.free()
+			w.hud.stage._plates.clear()
+	get_tree().root.size = before
+	Settings.set_value("ui_size", "normal")
 
 # --- With friends ------------------------------------------------------------------------------------
 
