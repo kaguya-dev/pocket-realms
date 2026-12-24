@@ -14,7 +14,7 @@ signal notice(text: String)
 signal mission_over(victory: bool)
 signal emoted(id: int, which: int)       ## somebody shows an emote, in the workshop or on a mission
 
-const PROTOCOL := 5
+const PROTOCOL := 6
 const MAX_PLAYERS := 6
 const FAR_OUT := 5000.0        ## no level reaches this far
 const QUERY := "POCKET_REALMS?"

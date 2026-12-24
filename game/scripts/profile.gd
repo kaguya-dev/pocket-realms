@@ -6,7 +6,7 @@ extends Node
 signal changed                    ## anything about the current character
 signal levelled_up(level: int)
 
-const VERSION := 3
+const VERSION := 4
 const CHARACTERS := 5
 const BUILDS := 3
 const BAG_SIZE := 60               ## before any extra pockets, see bag_size()
@@ -101,7 +101,8 @@ func delete_character(slot: int) -> void:
 
 func _blank() -> Dictionary:
 	return {"v": VERSION, "current": 0, "characters": [null, null, null, null, null], "last_host": {}, "volume": {"music": 0.7, "sfx": 0.9},
-		"gems": 0, "cosmetics": [], "beaten": {}, "secrets": [], "bosses": [], "trades": TRADES, "token": "", "trading": {}, "trade_log": {}}
+		"gems": 0, "cosmetics": [], "beaten": {}, "secrets": [], "bosses": [], "trades": TRADES, "token": "", "trading": {}, "trade_log": {},
+		"stickers": [], "scenes": [], "met": {}, "medals": {}, "pets": []}
 
 func _load() -> void:
 	account = _blank()
@@ -187,6 +188,8 @@ func _upgrade(old: Dictionary, from: int) -> Dictionary:
 									open[branch] = true
 				hero.branches = open.keys()
 			return out
+		3:      # stickers, scenes, the collector's book, trophies and pets start empty
+			return old
 	return old
 
 ## Things that belong to every character, checked after loading.
@@ -196,6 +199,11 @@ func _whole_account() -> void:
 	account.cosmetics = account.cosmetics.filter(func(c): return c is String)
 	account.secrets = account.secrets.filter(func(w): return w is String)
 	account.bosses = account.bosses.filter(func(b): return b is String)
+	for list in ["stickers", "scenes", "pets"]:
+		account[list] = account[list].filter(func(x): return x is String)
+	for counts in ["met", "medals"]:
+		for id in account[counts].keys():
+			account[counts][id] = Loadout._int(account[counts][id], 0, 99999)
 	for ticket in account.trading.keys():
 		var half: Variant = account.trading[ticket]
 		if not half is Dictionary or not half.get("uid") is String or not half.get("host") is String or Loadout.any_item(half.get("got")).is_empty():
@@ -718,6 +726,26 @@ func won(world_id: String, difficulty: int, boss := "") -> void:
 		account.bosses.append(boss)
 		add_gems(1)
 	_note_opened(shut)
+
+## Something hidden was found. True the first time; the sticker album keeps it.
+func find_sticker(id: String) -> bool: return _once("stickers", id)
+
+## A scene of the story was seen, so the story book can show it again. True the first time.
+func saw_scene(id: String) -> bool: return _once("scenes", id)
+
+func _once(list: String, id: String) -> bool:
+	if id in account[list]:
+		return false
+	account[list].append(id)
+	save()
+	return true
+
+## The collector's book: enemies, bosses and items, by id. Saved with the mission, not on every hit.
+func met(id: String, many := 1) -> void: account.met[id] = int(account.met.get(id, 0)) + many
+
+## The trophy shelf: the highest difficulty (1 to 5) this boss was beaten on.
+func medal(boss: String, difficulty: int) -> void:
+	account.medals[boss] = maxi(int(account.medals.get(boss, 0)), difficulty + 1)
 
 func _shut_worlds() -> Array: return GameData.WORLDS.filter(func(w): return not is_unlocked(w))
 

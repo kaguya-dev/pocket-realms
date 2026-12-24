@@ -91,7 +91,8 @@ func _process(delta: float) -> void:
 	_kick_speed += (-_kick * 260.0 - _kick_speed * 20.0) * delta
 	_kick += _kick_speed * delta
 	_shake = move_toward(_shake, 0.0, delta * 1.6)
-	RenderingServer.global_shader_parameter_set("bend_center", _focus)
+	if not Cinema.is_on():      # a film bends the world around its own middle
+		RenderingServer.global_shader_parameter_set("bend_center", _focus)
 	_place()
 
 ## How far the camera moves up, in metres, so the top of the boss stays under the bar.

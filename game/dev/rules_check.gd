@@ -281,7 +281,7 @@ func _old_save() -> void:
 	ok(d.bag.size() == 1 and Profile.equipped("weapon").id == "squire_blade" and Profile.build().name == "Mine" and Profile.talent("might") == 2, "an old save keeps items and builds")
 	ok(d.look.top == "mage" and d.look.legs == "rogue" and d.look.top_color == "ocean" and d.look.key_color == "mint", "an old look becomes the closest new one")
 	ok(Profile.account.volume.sfx == 0.0 and Profile.account.last_host.name == "Leo", "an old save keeps its settings")
-	ok(Profile.needs_class() and _copies("before-v3") == 1 and Profile.data.branches == ["body"], "it is backed up, and asks for a class once")
+	ok(Profile.needs_class() and _copies("before-v4") == 1 and Profile.data.branches == ["body"], "it is backed up, and asks for a class once")
 	Profile.choose_class("puppet")
 	Profile._load()
 	ok(Profile.data["class"] == "puppet" and not Profile.needs_class() and Profile.data.gold == 635, "the converted save loads again")
