@@ -15,6 +15,7 @@ func _init() -> void:
 	super("Sticker album", 860.0)
 
 func _ready() -> void:
+	tabbed = true
 	(card.get_child(0).get_child(1) as Control).custom_minimum_size.x = minf(860.0, get_viewport_rect().size.x - 90.0)
 	_tabs = LobbyKit.Chips.new(Stickers.pages().map(func(p): return [p, GameData.eggs().pages[p].short]), "", 18, true)
 	for button: Button in _tabs.buttons.values():

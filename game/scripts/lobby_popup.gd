@@ -7,6 +7,7 @@ signal closed
 var body := LobbyKit.column(14)      ## put your content here; it scrolls when the screen is too short
 var bar := LobbyKit.row(12)          ## the buttons under it
 var card: PanelContainer
+var tabbed := false                  ## its tabs say enough, so a short screen can do without the heading
 var _window := ScrollContainer.new()
 var _behind: Control
 var _had_focus: Control
@@ -49,6 +50,8 @@ func _init(heading: String, width := 460.0, color := LobbyKit.OAK) -> void:
 func _fit() -> void:
 	if not is_inside_tree():
 		return
+	if tabbed:
+		card.get_child(0).get_child(0).visible = size.y >= 640.0
 	var need := body.get_combined_minimum_size().y
 	var rest := card.get_combined_minimum_size().y - _window.get_combined_minimum_size().y
 	var tall := minf(need, maxf(size.y - rest - 16.0, 80.0))

@@ -60,14 +60,17 @@ func _ready() -> void:
 		button.clip_text = _narrow
 	body.add_child(_tabs)
 	_tabs.picked.connect(show_page)
-	var tall := clampf(room.y - 330.0 - 2.0 * (LobbyKit.tap() - 44.0), 264.0, 400.0)
 	var line := LobbyKit.row(14)
 	body.add_child(line)
-	_scroll.custom_minimum_size = Vector2(0, tall)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.follow_focus = true
 	LobbyKit.grow(_scroll)
 	line.add_child(_scroll)
+	buttons([["Close", UiKit.TEAL, "ui_back", null]])
+	tabbed = true
+	size = room
+	_fit_list(_scroll, 400.0)      # the only thing that scrolls
+	var tall := _scroll.custom_minimum_size.y
 	_list.add_theme_constant_override("h_separation", 8)
 	_list.add_theme_constant_override("v_separation", 8)
 	LobbyKit.grow(_list)
@@ -77,7 +80,7 @@ func _ready() -> void:
 	line.add_child(side)
 	var facts := LobbyKit.column(2)
 	side.add_child(facts)
-	_view = TurningView.new(Vector2(200, tall - 134.0))
+	_view = TurningView.new(Vector2(200, maxf(tall - 134.0, 64.0)))
 	facts.add_child(_view)
 	_icon.custom_minimum_size = _view.custom_minimum_size
 	facts.add_child(_icon)
@@ -85,7 +88,6 @@ func _ready() -> void:
 	for label: Label in [_name, _count, _text]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		facts.add_child(label)
-	buttons([["Close", UiKit.TEAL, "ui_back", null]])
 	show_page(GameData.WORLDS[0])
 
 func _unhandled_input(event: InputEvent) -> void:
