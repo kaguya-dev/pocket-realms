@@ -14,8 +14,8 @@ hidden_screen() {
   env -u DISPLAY -u WAYLAND_DISPLAY XDG_CONFIG_HOME="$PLACE" XDG_CACHE_HOME="$PLACE" XDG_DATA_HOME="$PLACE" \
     systemd-run --user --scope --quiet --collect --slice=prtests.slice --unit="$UNIT" -p MemoryMax=1G -p RuntimeMaxSec=1800 \
     nice -n 19 dbus-run-session -- sh -c 'kwin_wayland --virtual --width '"${2%x*}"' --height '"${2#*x}"' --no-lockscreen --no-global-shortcuts --socket '"$SOCKET"' &
-      for i in $(seq 1 50); do [ -S "$XDG_RUNTIME_DIR/'"$SOCKET"'" ] && break; sleep 0.1; done
+      for i in $(seq 1 300); do [ -S "$XDG_RUNTIME_DIR/'"$SOCKET"'" ] && break; sleep 0.1; done
       WAYLAND_DISPLAY='"$SOCKET"' exec Xwayland :'"$1"' -geometry '"$2"' -noreset' >"$PLACE/log" 2>&1 9>&- &
-  for _ in $(seq 1 80); do [ -S "/tmp/.X11-unix/X$1" ] && return; sleep 0.1; done
+  for _ in $(seq 1 400); do [ -S "/tmp/.X11-unix/X$1" ] && return; sleep 0.1; done
   echo "The hidden screen did not start:"; tail -5 "$PLACE/log"; exit 1
 }
