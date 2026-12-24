@@ -1,7 +1,7 @@
 # Pocket Realms
 
 Co-op action RPG for 1-6 players on a local network, on Windows, Linux and Android. Wind-up toys explore worlds inside
-snow globes: a floating forest, a haunted hollow, a neon city in the clouds, and two more to unlock. Made with Godot 4.8, in English and Portuguese.
+snow globes: a floating forest, a haunted hollow, a neon city in the clouds, and four more to unlock. Made with Godot 4.8, in English and Portuguese.
 
 ![The lobby with a party](screenshots/lobby.png)
 
@@ -42,12 +42,17 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - `tools/make_audio.py`: regenerates every sound and tune
 - Headless checks: `tools/run --headless res://dev/<name>.tscn -- --autopilot=none` with
   `rules_check` (combat, classes, saving), `look_check` (every outfit), `looks_check` (cosmetics), `build_check` (Build and Look pages on every screen)
-  and `level_check` (24 level seeds). With `--autopilot=`: `foe_check` (enemies, boss), `bosses_check` (the 18 other bosses), `missions_check` (rules, goals,
-  surprises), `shop_check` (stall, fusing, swaps), `comeback_check` (rejoining), `emotes_check`, `frozen_check`, `desert_check` and `table_check`
+  and `level_check` (24 level seeds). With `--autopilot=`: `foe_check` (enemies, boss), `bosses_check` (every other boss), `missions_check` (rules, goals,
+  surprises), `shop_check` (stall, fusing, swaps), `comeback_check` (rejoining), `emotes_check`, `frozen_check`, `desert_check`, `table_check`,
+  `library_check`, `archer_check`, `story_check`, `eggs_check` (small jokes, album, book), `map_check` (the map of the worlds), `cinema_check` (boss films, stage), `toys_check`
+  (emotes, pets, trophies, lobby), `levels_check` and `luck_check`. `upgrade_check` loads a copy of an older save
 - `menus_check` (headless, `--autopilot=`): settings, keys, credits, tips, help and goals in a fight, hit numbers; without `--autopilot=` it checks that settings are saved.
   `menus_peek` (with `tools/peek`, `--logo`) photographs the logo, credits, keys, changes between screens and the warnings with patterns
 - `balance_check` (headless, `--autopilot=`): a middling player plays a whole mission alone, fast; compares worlds and difficulties
 
+- `sim_player_check` (headless, `--autopilot=`, `--fixed-fps 60`): test players with a person's reactions play missions or a whole career; `tools/sim/report.py`
+  compares them with the play diary (Settings, Game) of a real person
+- `tools/far <test>`: the same test on a second PC over SSH, see the file
 - `first_steps_peek` (with `tools/peek`): a newcomer's first quarter of an hour with a real mouse, one picture per step
 - `touch_peek` (with `tools/peek`): plays with real touch events. `--touch` forces touch controls on a PC,
   `--phone` the phone settings, `--safe=110,0,60,45` a notch, `--rendering-method mobile` the phone renderer,
@@ -74,8 +79,11 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - `lobby*.gd`, `menu.gd`, `hud*.gd`, `icon_view.gd`: interface; `shop_*.gd`, `offers.gd`, `trade.gd`: Tic's stall and swapping
 - `perks.gd`, `ultimates.gd`, `ult_*.gd`, `combos.gd`, `party_finisher.gd`, `mastery.gd`, `data/classes.json`: the classes
 - `modifiers.gd`, `goals.gd`, `surprises.gd`, `coin_spot*.gd`, `helper_bot.gd`, `comeback.gd`: what else happens in a mission
-- `haunted_*.gd`, `future_*.gd`, `frozen_*.gd`, `desert_*.gd`, `table_*.gd`, `data/worlds/`: the worlds; `boss_*.gd`, `data/bosses.json`: the other bosses
+- `haunted_*.gd`, `future_*.gd`, `frozen_*.gd`, `desert_*.gd`, `table_*.gd`, `library_*.gd`, `data/worlds/`: the worlds; `boss_*.gd`, `data/bosses.json`: the other bosses
 - `character_visual.gd`, `look_*.gd`: how characters and their gear look
+- `world_map.gd`, `map_*.gd`: choosing a world in the lobby. `story_*.gd`, `data/story.json`: act one. `boss_films.gd`, `cinema.gd`, `results_stage.gd`: films and the stage
+- `eggs.gd`, `egg_*.gd`, `sticker*.gd`, `data/eggs.json`, `lobby_book.gd`, `data/book.json`: small jokes, the album and the collector's book. A new enemy needs a line in `book.json`
+- `update_film.gd`, `data/news.json`: the film after an update; `tools/export` wants shots for every version
 - `words.gd`: Portuguese
 - `sound.gd`: effects and music
 - `settings.gd`, `settings_popup.gd`: everything a player can set, for this PC (`settings.json` beside the saves)
