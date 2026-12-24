@@ -15,6 +15,8 @@ uniform vec4 flash : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 uniform vec4 leaves : source_color = vec4(0.0);   // repaints green parts when a > 0
 uniform float dye = 0.0;            // hue shift for clothes, 0..1
 uniform bool see_through = false;   // dissolve when standing between the camera and the player
+uniform int peers = 0;              // the same for more toys than your own; see FinisherFx
+uniform vec3 peer_pos[8];
 uniform float bend = 1.0;
 uniform float sway = 0.0;
 uniform float rim = 0.55;
@@ -24,6 +26,11 @@ vec3 shift_hue(vec3 c, float by) {
 	const vec3 k = vec3(0.57735);
 	float a = by * TAU;
 	return max(c * cos(a) + cross(k, c) * sin(a) + k * dot(k, c) * (1.0 - cos(a)), vec3(0.0));
+}
+
+// How much stays of a spot that stands between the camera and a toy, both as the camera sees them.
+float hole(vec3 spot, vec3 toy, float from, float to) {
+	return spot.z > toy.z + 1.2 ? smoothstep(from, to, length(spot.xy * (toy.z / spot.z) - toy.xy)) : 1.0;
 }
 
 void vertex() {
@@ -40,9 +47,9 @@ void vertex() {
 void fragment() {
 	if (see_through && !IN_SHADOW_PASS) {
 		vec3 hero = (VIEW_MATRIX * vec4(hero_pos + vec3(0.0, 1.0, 0.0), 1.0)).xyz;
-		if (VERTEX.z > hero.z + 1.2) {
-			float gap = length(VERTEX.xy * (hero.z / VERTEX.z) - hero.xy);
-			float keep = smoothstep(1.6, 3.4, gap);
+		float keep = hole(VERTEX, hero, 1.6, 3.4);
+		for (int i = 0; i < peers; i++) keep = min(keep, hole(VERTEX, (VIEW_MATRIX * vec4(peer_pos[i], 1.0)).xyz, 1.1, 2.0));
+		if (keep < 1.0) {
 			float dither = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
 			if (keep < dither) discard;
 		}

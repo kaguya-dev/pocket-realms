@@ -75,6 +75,7 @@ class Curtain extends UltProp:
 	const SHUT := 0.32
 	const OPEN := 1.35
 	var _folds: Array[Node3D] = []
+	var _veil: ShaderMaterial      # the front folds, for the one who stands behind them
 	var _shadow: CharacterVisual
 	var _threads: Array[MeshInstance3D] = []
 	func build() -> void:
@@ -82,6 +83,11 @@ class Curtain extends UltProp:
 		add("curtain rail", _rail)
 		for i in FOLDS * 2:
 			_folds.append(add(["fold", i % 2], _fold.bind(i % 2)))
+		if yours:
+			_veil = ShaderMaterial.new()
+			_veil.shader = preload("res://shaders/veil.gdshader")
+			for i in FOLDS + 1:
+				(_folds[i] as MeshInstance3D).material_override = _veil
 		var holder := Node3D.new()
 		holder.top_level = true
 		add_child(holder)
@@ -108,7 +114,11 @@ class Curtain extends UltProp:
 			# Open, all folds hang bunched up at the back; shut, they reach round to the front.
 			var angle := lerpf(PI - 0.35 - half * 0.075, PI * (half + 0.5) / FOLDS, shut) * side
 			_folds[i].position = LevelPlan.toward(GameCamera.YAW + angle) * (1.44 + 0.06 * (half % 2))
-		player.visual.visible = shut < 0.97
+		# To the others you are gone; you yourself always see where you stand.
+		if yours:
+			_veil.set_shader_parameter("clear", shut)
+		else:
+			player.visual.visible = shut < 0.97
 		if past(OPEN, delta):
 			_shadow.get_parent().get_parent().hide()
 			_let_go()

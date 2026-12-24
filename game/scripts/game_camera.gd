@@ -16,6 +16,8 @@ var _room := 0.0          ## see step_back()
 var _boss: Node3D         ## while it stands far up the screen, the picture slides down to show its face
 var _boss_tall := 0.0
 var _slide := 0.0
+var _guest: Node3D        ## the same for something big that only visits; see step_back()
+var _guest_tall := 0.0
 var _focus := Vector3.ZERO
 var _last := Vector3.ZERO
 var _lead := Vector3.ZERO
@@ -68,8 +70,10 @@ func forget_boss() -> void:
 	_boss = null
 	pull_back = 0.0
 
-## Makes room for a moment for something big behind the party.
-func step_back(extra: float, seconds: float) -> void:
+## Makes room for a moment for something big behind the party, and keeps its head in the picture.
+func step_back(extra: float, seconds: float, guest: Node3D = null, tall := 0.0) -> void:
+	_guest = guest
+	_guest_tall = tall
 	var tw := create_tween()
 	tw.tween_property(self, "_room", extra, 0.6).set_trans(Tween.TRANS_SINE)
 	tw.tween_interval(maxf(seconds - 0.6, 0.0))
@@ -104,7 +108,7 @@ func _process(delta: float) -> void:
 		_roll = lerpf(_roll, -sideways * 0.0042 * Settings.get_value("shake"), 1.0 - exp(-4.0 * delta))
 		RenderingServer.global_shader_parameter_set("hero_pos", target.global_position)
 	_pulled = lerpf(_pulled, pull_back, 1.0 - exp(-2.0 * delta))
-	_slide = lerpf(_slide, _slide_for_boss(), 1.0 - exp(-3.0 * delta))
+	_slide = lerpf(_slide, maxf(_slide_for(_boss, _boss_tall), _slide_for(_guest, _guest_tall)), 1.0 - exp(-3.0 * delta))
 	_kick_speed += (-_kick * 260.0 - _kick_speed * 20.0) * delta
 	_kick += _kick_speed * delta
 	_shake = move_toward(_shake, 0.0, delta * 1.6)
@@ -112,11 +116,11 @@ func _process(delta: float) -> void:
 		RenderingServer.global_shader_parameter_set("bend_center", _focus)
 	_place()
 
-## How far the camera moves up, in metres, so the top of the boss stays under the bar.
-func _slide_for_boss() -> float:
-	if not is_instance_valid(_boss) or _intro > 0.05:
+## How far the camera moves up, in metres, so the top of something big stays under the bar.
+func _slide_for(what: Variant, tall: float) -> float:
+	if not is_instance_valid(what) or _intro > 0.05:
 		return 0.0
-	var top := _boss.global_position * Vector3(1, 0, 1) + Vector3.UP * _boss_tall
+	var top: Vector3 = what.global_position * Vector3(1, 0, 1) + Vector3.UP * tall
 	top.y -= Toy.drop(top, _focus)
 	var from_middle := (top - (_focus + Vector3.UP * 1.1)).dot(basis.y)
 	var depth := maxf((position - top).dot(basis.z), 1.0)
