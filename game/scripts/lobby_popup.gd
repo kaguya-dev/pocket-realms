@@ -101,7 +101,7 @@ func buttons(list: Array) -> Array[Button]:
 	if first.is_node_ready():
 		first.grab_focus.call_deferred(true)
 	else:
-		first.ready.connect(func(): first.grab_focus(true), CONNECT_DEFERRED)
+		first.ready.connect(first.grab_focus.bind(true), CONNECT_DEFERRED)      # not a lambda: the popup may be gone by then
 	return made
 
 static func settings() -> LobbyPopup: return SettingsPopup.new()
