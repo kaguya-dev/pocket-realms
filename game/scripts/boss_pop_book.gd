@@ -12,8 +12,8 @@ func _init(wait: float, empty: bool) -> void:
 
 func _ready() -> void:
 	var clay := BossPaper.clay()
-	var shut := HauntedKit.put(self, HauntedKit.once("l_shut", func(): return BossPaper.book(HauntedKit.new(), Vector3(2.5, 0.62, 3.2), BossPaper.GREEN, Vector3(0, 0.31, 0)).box(Vector3(1.3, 0.05, 1.3), BossPaper.BRASS, Vector3(0.1, 0.63, 0), Vector3(0, PI / 4.0, 0)).mesh()), clay, Vector3.UP * 9.0)
-	var open := HauntedKit.put(self, HauntedKit.once("l_open", _spread), clay)
+	var shut := HauntedKit.put(self, HauntedKit.once("lb_shut", func(): return BossPaper.book(HauntedKit.new(), Vector3(2.5, 0.62, 3.2), BossPaper.GREEN, Vector3(0, 0.31, 0)).box(Vector3(1.3, 0.05, 1.3), BossPaper.BRASS, Vector3(0.1, 0.63, 0), Vector3(0, PI / 4.0, 0)).mesh()), clay, Vector3.UP * 9.0)
+	var open := HauntedKit.put(self, HauntedKit.once("lb_open", _spread), clay)
 	open.visible = false
 	var tw := create_tween()
 	tw.tween_property(shut, "position:y", 0.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -26,7 +26,7 @@ func _ready() -> void:
 		open.scale = Vector3(0.45, 1, 1))
 	tw.tween_property(open, "scale", Vector3.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if not _empty:
-		var burst := HauntedKit.put(self, HauntedKit.once("l_burst", _burst), clay)
+		var burst := HauntedKit.put(self, HauntedKit.once("lb_burst", _burst), clay)
 		burst.scale = Vector3.ONE * 0.02
 		var pop := create_tween()
 		pop.tween_interval(_wait)

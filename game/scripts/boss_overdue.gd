@@ -43,7 +43,7 @@ func _show_late(player_id: int) -> void:
 	Fx.pop_text(world, world.bent(player.global_position) + Vector3.UP * 0.8, "LATE!", Color("ffd98a"), 92)
 	if player.has_node("Ticket"):
 		return
-	var ticket := HauntedKit.put(player, HauntedKit.once("l_ticket", BossOverdueLook.ticket), BossPaper.clay(), Vector3.UP * 2.75)
+	var ticket := HauntedKit.put(player, HauntedKit.once("lb_ticket", BossOverdueLook.ticket), BossPaper.clay(), Vector3.UP * 2.75)
 	ticket.name = "Ticket"
 	ticket.rotation.y = GameCamera.YAW
 	ticket.top_level = false

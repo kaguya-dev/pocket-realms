@@ -22,11 +22,11 @@ func _ready() -> void:
 	add_child(_hinge)
 	var wood := BossPaper.clay()
 	for side: float in [-1.0, 1.0]:
-		var rail := HauntedKit.put(_hinge, HauntedKit.once("l_rail", func(): return HauntedKit.new().box(Vector3(0.55, 1.0, 0.34), BossPaper.WALNUT, Vector3(0, 0.5, 0)).mesh()), wood, Vector3(side * (LibraryKeeper.BROAD - LibraryKeeper.RAIL) * 0.5, 0, 0))
+		var rail := HauntedKit.put(_hinge, HauntedKit.once("lb_rail", func(): return HauntedKit.new().box(Vector3(0.55, 1.0, 0.34), BossPaper.WALNUT, Vector3(0, 0.5, 0)).mesh()), wood, Vector3(side * (LibraryKeeper.BROAD - LibraryKeeper.RAIL) * 0.5, 0, 0))
 		rail.scale.y = _length
 	var on := _first
 	while on < _length - 0.5:
-		HauntedKit.put(_hinge, HauntedKit.once("l_rung", _rung), wood, Vector3(0, on, 0))
+		HauntedKit.put(_hinge, HauntedKit.once("lb_rung", _rung), wood, Vector3(0, on, 0))
 		on += LibraryKeeper.APART
 	_pose()
 

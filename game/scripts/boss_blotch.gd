@@ -11,6 +11,10 @@ func _init() -> void:
 	grit = BossPaper.SHINE
 	rubble = "land"
 
+func _build_visual() -> void:
+	super()
+	_heap.mesh = BossBlotchLook.puddle()
+
 func on_show(what: String, d: Array) -> void:
 	match what:
 		"blobs": FoeFx.add(world, id, BossBlobs.new(d[0], d[1]), Vector3.ZERO)

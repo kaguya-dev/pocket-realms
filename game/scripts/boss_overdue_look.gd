@@ -14,7 +14,7 @@ func _lift() -> float: return 0.95
 func _tilt() -> float: return -0.4
 
 func _cart() -> Mesh:
-	var kit := HauntedKit.new()
+	var kit := spring(HauntedKit.new(), 1.0, 1.85)
 	for x: float in [-0.74, 0.74]:
 		for z: float in [-0.48, 0.48]:
 			kit.tube(0.27, 0.27, 0.15, HauntedKit.INK, Vector3(x, 0.27, z), Vector3(0, 0, PI / 2.0)).tube(0.17, 0.17, 0.18, BRASS, Vector3(x, 0.27, z), Vector3(0, 0, PI / 2.0)).ball(0.06, BossPaper.WINE, Vector3(x * 1.13, 0.27, z))
@@ -110,7 +110,7 @@ static func ticket() -> Mesh:
 
 ## The lost book, on legs.
 static func lost_book() -> Mesh:
-	return HauntedKit.once("l_lost", func():
+	return HauntedKit.once("lb_lost", func():
 		var kit := HauntedKit.new()
 		BossPaper.book(kit, Vector3(0.8, 0.26, 1.0), BossPaper.WINE, Vector3(0, 0.82, 0), Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0)).get_euler())
 		for side: float in [-1.0, 1.0]:

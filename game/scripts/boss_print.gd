@@ -16,7 +16,7 @@ func _init(strokes: Array, wait: float) -> void:
 func _ready() -> void:
 	visible = _wait <= 0.0
 	for s in _strokes:
-		var node := HauntedKit.put(self, HauntedKit.once("l_dot", _dot) if s[0] == "circle" else HauntedKit.once("l_dash", _dash), _paint, s[1] * Vector3(1, 0, 1) + Vector3.UP * 0.065, false)
+		var node := HauntedKit.put(self, HauntedKit.once("lb_dot", _dot) if s[0] == "circle" else HauntedKit.once("lb_dash", _dash), _paint, s[1] * Vector3(1, 0, 1) + Vector3.UP * 0.065, false)
 		node.rotation.y = s[2] if s[0] == "lane" else randf() * TAU
 		node.scale = Vector3(s[3], 1, s[3]) if s[0] == "circle" else Vector3(s[4], 1, s[3])
 	var tw := create_tween()

@@ -16,7 +16,7 @@ func _init(length: float, wait: float, last: bool) -> void:
 	_last = last
 
 func _ready() -> void:
-	var cart := HauntedKit.put(self, HauntedKit.once("l_cart", _build), BossPaper.clay())
+	var cart := HauntedKit.put(self, HauntedKit.once("lb_cart", _build), BossPaper.clay())
 	cart.scale = Vector3.ONE * 0.05
 	var tw := create_tween()
 	tw.tween_property(cart, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

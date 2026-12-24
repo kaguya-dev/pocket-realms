@@ -23,6 +23,7 @@ func _glass() -> Mesh:
 		for z: float in [-0.74, 0.74]:
 			kit.tube(0.1, 0.1, 0.66, glass.lightened(0.35), Vector3(x, 0.42, z))
 	kit.tube(0.78, 0.62, 0.16, glass, Vector3(0, 0.8, 0)).ring(0.66, 0.1, glass.lightened(0.3), Vector3(0, 0.92, 0))
+	kit.tube(0.6, 0.4, 0.8, WET, Vector3(0, 1.25, 0))
 	kit.box(Vector3(0.86, 0.42, 0.06), PAPER, Vector3(0, 0.4, 0.8)).box(Vector3(0.94, 0.05, 0.07), BRASS, Vector3(0, 0.63, 0.8)).box(Vector3(0.94, 0.05, 0.07), BRASS, Vector3(0, 0.17, 0.8))
 	kit.ball(0.12, WET, Vector3(-0.12, 0.42, 0.83), Vector3(1.2, 1, 0.3)).ball(0.05, WET, Vector3(0.12, 0.34, 0.83), Vector3(1, 1, 0.4)).ball(0.035, WET, Vector3(0.22, 0.47, 0.83), Vector3(1, 1, 0.4))
 	# What ran over.
@@ -86,9 +87,20 @@ func _cork() -> Mesh:
 		kit.ball(0.05, Color("a8733f"), Vector3(0.13, sin(a) * 0.28, cos(a) * 0.28), Vector3(0.5, 1, 1.3))
 	return kit.ball(0.2, WET, Vector3(0.13, 0.05, 0.02), Vector3(0.25, 1, 1)).ball(0.08, WET, Vector3(0.13, -0.2, 0.18), Vector3(0.3, 1.2, 1)).mesh()
 
+## All of him, when he has melted. 1 m across at scale 1.
+static func puddle() -> Mesh:
+	return HauntedKit.once("lb_puddle", func():
+		var kit := HauntedKit.new().ball(1.0, WET, Vector3(0, -0.02, 0), Vector3(1, 0.26, 1))
+		for i in 9:
+			var a := i * TAU / 9.0
+			kit.ball(0.3 + 0.07 * sin(i * 2.3), WET, Vector3(sin(a) * 0.92, 0.0, cos(a) * 0.92), Vector3(1.2, 0.4, 1.2))
+		for i in 4:
+			kit.ball(0.17 - i * 0.02, WET.lightened(0.08), Vector3(sin(i * 1.9) * 0.45, 0.22, cos(i * 1.9) * 0.45)).ball(0.07, SHINE, Vector3(sin(i * 1.9) * 0.45 - 0.05, 0.34 - i * 0.015, cos(i * 1.9) * 0.45 + 0.05), Vector3(1.3, 0.6, 1))
+		return kit.mesh())
+
 ## What he was going to be.
 static func comma() -> Mesh:
-	return HauntedKit.once("l_comma", func():
+	return HauntedKit.once("lb_comma", func():
 		var kit := HauntedKit.new().ball(0.4, WET, Vector3(0, 0.72, 0)).ball(0.1, SHINE, Vector3(-0.16, 0.98, 0.18), Vector3(1.3, 0.7, 0.7))
 		for i in 6:
 			var v := i / 5.0

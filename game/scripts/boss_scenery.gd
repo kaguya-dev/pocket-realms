@@ -22,7 +22,7 @@ func _init(length: float, wide: float, look: int, wait: float) -> void:
 func _ready() -> void:
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.mesh = HauntedKit.once("l_scenery%d" % _look, _cutout.bind(_look))
+	multi.mesh = HauntedKit.once("lb_scenery%d" % _look, _cutout.bind(_look))
 	multi.instance_count = maxi(roundi(_length / PIECE), 1) * 2
 	_many.multimesh = multi
 	_many.material_override = BossPaper.clay()

@@ -23,7 +23,7 @@ static func _gable(kit: HauntedKit, wide: float, tall: float, color: Color, pos:
 
 ## The open book he lives in, with hedges, steps and a small paper audience.
 func _pages() -> Mesh:
-	var kit := HauntedKit.new()
+	var kit := spring(HauntedKit.new(), 0.9, 1.75, 0.2)
 	for side: float in [-1.0, 1.0]:
 		kit.box(Vector3(1.24, 0.1, 1.66), VELOUR, Vector3(side * 0.62, 0.1, 0), Vector3(0, 0, side * 0.08)).box(Vector3(1.14, 0.16, 1.52), PAPER, Vector3(side * 0.58, 0.21, 0), Vector3(0, 0, side * 0.08))
 		for i in 3:
@@ -128,7 +128,7 @@ func _moon() -> Mesh:
 
 ## The last page, folded well. It flies toward +Z.
 static func plane() -> Mesh:
-	return HauntedKit.once("l_plane", func():
+	return HauntedKit.once("lb_plane", func():
 		var kit := HauntedKit.new()
 		for side: float in [-1.0, 1.0]:
 			kit.tube(0.62, 0.0, 1.7, PAPER, Vector3(side * 0.34, 0.1, 0), Vector3(PI / 2.0, 0, side * 0.25), Vector3(1, 1, 0.05))
