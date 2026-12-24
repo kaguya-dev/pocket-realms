@@ -3,7 +3,7 @@ shader_type spatial;
 render_mode world_vertex_coords, cull_disabled;
 global uniform vec3 bend_center;
 global uniform float bend_amount;
-uniform vec4 dyes[11] : source_color;   // see LookParts slots; a = 0 keeps the original colour
+uniform vec4 dyes[15] : source_color;   // see LookParts slots; a = 0 keeps the original colour
 uniform vec4 flash : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 uniform vec3 drag = vec3(0.0);          // where loose cloth is blown to, in the world
 uniform float bend = 1.0;

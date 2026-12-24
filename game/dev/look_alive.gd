@@ -1,6 +1,6 @@
 extends Node
 ## Development only: a strip of pictures of toys living their lives, to judge faces and habits.
-##   tools/peek res://dev/look_alive.tscn -- --autopilot=none --port=37100 --out=/abs/file.png --show=faces|habits|run
+##   tools/peek res://dev/look_alive.tscn -- --autopilot=none --port=37100 --out=/abs/file.png --show=faces|habits|run|emotes
 
 var _args := {"show": "faces", "out": "/tmp/alive.png"}
 var _view := SubViewport.new()
@@ -43,6 +43,19 @@ func _ready() -> void:
 					toy.feel(feeling, 5.0)
 					toy.life._next_blink = 9.0
 				await _snap(0.5)
+		"emotes":       # nine rows, one emote each, seen from above like in a mission
+			cam.position = Vector3(0, 1.45, 0) + Vector3(0, 0.62, 0.78) * 20.0
+			cam.look_at(Vector3(0, 1.45, 0))
+			for id: String in Emotes.ids():
+				for i in 6:
+					_toys[i].rotation.y = [0.0, 0.5, -0.5, 0.0, 1.0, 2.6][i]
+					_toys[i].hold({"id": "tin_sword", "rarity": 1})
+					_toys[i].show_emote(id)
+				await _snap(1.0)
+				await _snap(0.55)
+				for toy in _toys:
+					toy.stop_emote()
+				await get_tree().create_timer(0.4).timeout
 		"blink":
 			for toy in _toys:
 				toy.life._next_blink = 0.0

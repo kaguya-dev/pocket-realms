@@ -62,6 +62,7 @@ func arrange() -> void:
 		var x := c.x - ATTACK * 0.5 - f * 1.22 - wide * 0.5 - (hud.belt.size() - 1 - i) * (wide + 8.0)
 		_place("belt_%d" % (i + 1), Vector2(x, size.y - wide * 0.5 - 14.0), wide / 2.0, hud.belt[i], HudBeltSlot.SIZE, hud.belt[i].id)
 	_place("pause", Vector2(size.x - 14 - 37, 14 + 37), 40.0, null)
+	_place("emote", Vector2(52, size.y - 50), 34.0, null)
 	_buttons.map = {"at": hud.mini.position + hud.mini.size / 2.0, "r": hud.mini.size.x / 2.0, "node": hud.mini, "throw": 0.0}
 	hud.fit_touch(_buttons.ultimate.at, _buttons.ultimate.r)
 	queue_redraw()
@@ -253,6 +254,8 @@ func _draw() -> void:
 	_draw_plate(ci, "attack", UiKit.CORAL)
 	_draw_plate(ci, "dodge", UiKit.TEAL)
 	_draw_plate(ci, "pause", UiKit.SAND)
+	_draw_plate(ci, "emote", UiKit.CREAM)
+	EmoteArt.face(self, "wave", _buttons.emote.at, _buttons.emote.r * 0.52)
 	var p: Vector2 = _buttons.pause.at
 	for side in [-9.0, 9.0]:
 		HudArt.fill(ci, HudArt.rounded(Rect2(p + Vector2(side - 5, -15), Vector2(10, 30)), 4), UiKit.INK)

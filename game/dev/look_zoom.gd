@@ -17,6 +17,11 @@ const CASTS := {
 		{"cape": "barbarian", "hair": "bob"}, {"cape": "knight", "hair": "long"}, {"hair": "pigtails", "back": "quiver"}],
 	"bodies": [{"shape": "chunky", "height": "short", "top": "knight", "cape": "knight"}, {"shape": "slim", "height": "tall", "top": "rogue", "legs": "rogue"}, {"shape": "chunky", "head_size": "big", "top": "mage", "legs": "mage", "neck": "bell"}, {"shape": "slim", "head_size": "small", "top": "barbarian", "legs": "barbarian", "neck": "ruff"}],
 	"gear": [["felt_vest", "tin_sword"], ["button_mail", "letter_openers"], ["acorn_plate", "toy_hatchet"], ["ribbon_cloak", "spark_wand"], ["patchwork_robe", "crayon_staff"], ["", "ruler_greatsword"]],
+	"new_hats": [{"hat": "mushroom", "hair": "long"}, {"hat": "pumpkin", "hair": "pigtails"}, {"hat": "dish", "hair": "bob"}, {"hat": "igloo", "hair": "curly"}, {"hat": "sandcastle", "hair": "ponytail", "horns": "cactus"}],
+	"new_heads": [{"face": "bat_glasses", "horns": "candles"}, {"face": "visor", "hair": "swept"}, {"face": "snorkel", "hair": "ponytail"}, {"horns": "sprout", "hair": "none"}, {"horns": "earmuffs", "hair": "bob"}, {"horns": "cactus", "hair": "curly"}],
+	"new_bodies": [{"neck": "leaves"}, {"neck": "headphones", "top": "rogue"}, {"neck": "float", "top": "mage"}, {"cape": "bat", "hair": "bob"}, {"cape": "frost", "hair": "swept"}],
+	"new_backs": [{"back": "snail", "hair": "bob"}, {"back": "ghost"}, {"back": "jetpack", "cape": "knight"}, {"back": "music_box", "hair": "long"}, {"back": "spade", "top": "rogue"}],
+	"new_keys": [{"key": "acorn"}, {"key": "bolt"}, {"key": "snowflake"}],
 	"eyes": [{"eyes": "dots"}, {"eyes": "round"}, {"eyes": "sleepy"}, {"eyes": "sharp"}, {"eyes": "sparkle"}, {"eyes": "button"}],
 	"face": [{"face": "round_glasses", "eyes": "round"}, {"face": "square_glasses"}, {"face": "monocle", "eyes": "sparkle"}, {"face": "eye_patch"}, {"face": "mask", "eyes": "sharp"}, {"beard": "long", "neck": "scarf"}, {"beard": "moustache"}, {"beard": "stubble"}]}
 

@@ -75,6 +75,22 @@ func _ready() -> void:
 		lobby.popup(LobbyShop.Reveal.new(Loot.make("ruler_greatsword", 3, 12)))
 		await _wait(1.8)
 		await _shot("reveal")
+	if _wants("emotes"):
+		if lobby._popup:
+			lobby._popup.close()
+		lobby.open_page("play")
+		await _wait(1.0)
+		await _shot("emote_button")
+		lobby._emote.pressed.emit()
+		lobby._wheel.chosen = 4
+		lobby._wheel._from = lobby._wheel.get_local_mouse_position()
+		await _wait(0.4)
+		await _shot("emote_wheel")
+		lobby._wheel.pick(-1)
+		for id in Net.players:
+			Net.show_emote(id, [0, 2, 6, 4, 7, 8][int(Net.players[id].slot)])
+		await _wait(1.0)
+		await _shot("emotes_shown")
 	if _wants("more"):
 		await _more(lobby)
 	if _wants("actions"):

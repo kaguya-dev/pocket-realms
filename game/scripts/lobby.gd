@@ -35,6 +35,8 @@ var _told := []                # guests whose lobby is ready for our messages
 var _heard := false            # a guest knows what the host picked
 var _shelf: LobbyShelf
 var _switch: Button            # "Change toy", under your own plate
+var _emote: Button             # and the emotes beside it
+var _wheel: EmoteWheel
 var _made_for := []            # language and size the screen was made for
 var _footer := MarginContainer.new()
 
@@ -91,7 +93,7 @@ func open_page(id: String) -> void:
 func _fill_footer() -> void:
 	LobbyKit.clear(_footer)
 	var prompts: Array = _pages[page].prompts()
-	_footer.add_child(LobbyKit.footer(prompts + [["back", "Leave" if page == "play" else "Back"]]))
+	_footer.add_child(LobbyKit.footer(prompts + [["lobby_emote", "Emotes"], ["back", "Leave" if page == "play" else "Back"]]))
 
 func _focus_page() -> void:
 	var first: Control = _pages[page].first_focus()
@@ -345,6 +347,8 @@ func _build_ui() -> void:
 	_make_pages(_trays)
 	_build_beam()
 	_main.add_child(_footer)
+	_wheel = EmoteWheel.new(_toy_of, func(): return _popup == null and _shelf == null, func(): return true, true)
+	_main.add_child(_wheel)
 	_footer.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_footer.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_footer.offset_left = 20
@@ -469,6 +473,14 @@ func _build_plates() -> void:
 	_switch.custom_minimum_size.y = LobbyKit.tap()
 	_switch.pressed.connect(change_character)
 	_main.add_child(_switch)
+	_emote = LobbyKit.button("", UiKit.CREAM, 18)
+	_emote.tooltip_text = "Emotes"
+	_emote.custom_minimum_size = Vector2(maxf(LobbyKit.tap(), 48.0), LobbyKit.tap())
+	var picture := Control.new()
+	LobbyKit.fill(_emote, picture, Vector4.ZERO)
+	picture.draw.connect(func(): EmoteArt.face(picture, "wave", picture.size / 2.0 - Vector2(0, 2), picture.size.y * 0.36))
+	_emote.pressed.connect(func(): _wheel.show_wheel(_emote.position + _emote.size / 2.0))
+	_main.add_child(_emote)
 	_refresh_plates()
 
 func _refresh_plates() -> void:
@@ -538,6 +550,12 @@ func _place_plates() -> void:
 			_switch.visible = page == "play" or at.x + _switch.size.x / 2 < open and not stage.is_trying()
 			_switch.position.x = maxf(8.0, plate.position.x + (plate.size.x - _switch.size.x) / 2)
 			_switch.position.y = plate.position.y + plate.size.y + 8 if page == "play" else minf(at.y, floor - _switch.size.y) - _main.position.y
+
+			_emote.visible = _switch.visible
+			_emote.position = _switch.position + Vector2(_switch.size.x + 6, 0)
+
+func _toy_of(id: int) -> CharacterVisual:
+	return stage.toy(int(Net.players[id].slot)) if Net.players.has(id) else null
 
 # --- What the last mission brought ---------------------------------------------------
 

@@ -5,6 +5,7 @@ extends Node
 ##   ... --case=orphan      the host is killed or leaves, in the lobby and in every world
 ##   ... --case=badline     a guest with 100 ms delay each way, uneven, and 5% of all packets lost
 ##                          (--good leaves the line alone, to compare)
+##   ... --case=emotes      host and guest see each other's emotes, in the lobby and on a mission
 ##   ... --case=flood       a guest that sends nonsense
 
 const BAD_PORT := 7          ## added to the port
@@ -15,6 +16,7 @@ var worlds := ["forest", "haunted", "future"]
 var failures := 0
 var view := {}               ## what the guest sees, a few times a second
 var heard := 0               ## when that last came
+var emotes := []             ## [who, which] of every emote seen on this PC
 var felt := {}               ## slot -> {feeling: true}: every face seen on this PC
 var _send := 0.0
 var _pids: Array[int] = []
@@ -25,6 +27,7 @@ func _ready() -> void:
 		if arg.begins_with("--role="): role = value
 		elif arg.begins_with("--case="): case = value
 		elif arg.begins_with("--worlds="): worlds = Array(value.split(","))
+	Net.emoted.connect(func(id, which): emotes.append([id, which]))
 	await get_tree().process_frame
 	get_tree().current_scene = null      # so changing scenes keeps this script alive
 	if role == "guest":
@@ -81,7 +84,7 @@ func _process(delta: float) -> void:
 		see.rpc_id(1, _my_view())
 
 func _my_view() -> Dictionary:
-	var out := {"scene": scene(), "phase": Net.phase, "players": Net.players.size(), "felt": felt}
+	var out := {"scene": scene(), "phase": Net.phase, "players": Net.players.size(), "felt": felt, "emotes": emotes}
 	if out.scene == "Lobby":
 		out.world = get_tree().current_scene.world_id
 	if Net.world and Net.world.local_player():
@@ -133,6 +136,7 @@ func order(what: String, data: Array) -> void:
 			var foe := Autopilot.nearest_foe()
 			if foe:
 				await Autopilot.swing(foe)
+		"emote": Net.submit_emote.rpc_id(1, data[0])
 		"flood": _send_nonsense()
 		"echo": echo.rpc_id(1, data[0])
 
@@ -152,7 +156,10 @@ func _send_nonsense() -> void:
 		Net.submit_ultimate.rpc_id(1, bad, bad)
 		Net.submit_consumable.rpc_id(1, "firecracker", bad, bad)
 		Net.submit_consumable.rpc_id(1, "nonsense".repeat(50000), bad, bad)
+	for which in [-1, 99, 0, 0, 0, 0]:
+		Net.submit_emote.rpc_id(1, which)
 	# Only the host may say these.
+	Net.show_emote.rpc_id(1, 1, 99)
 	for kind in ["twist_moon", "twist_caught", "mission_pull", "foe_wave", "ult", "loot", "hit"]:
 		Net.world_event.rpc_id(1, kind, [])
 		Net.world_event.rpc_id(1, kind, ["x", {}, null, 9999999])
@@ -206,6 +213,23 @@ func same_view() -> bool:
 	var s: Dictionary = Net.world.mission.state
 	return view.state.fight == s.fight and view.state.closed == s.closed and view.foes == Net.world.living_enemies() and view.toys.size() == Net.world.players.size() \
 		and view.toys.all(func(t): return t[1]) and view.awake and Net.world.mission.plan.inside(maxi(s.fight, 0), view.pos, -1.0) if s.fight >= 0 else true
+
+func _emotes() -> void:
+	await _open()
+	await invite("lobby")
+	await _trade_emotes("lobby", 1)
+	get_tree().current_scene.start()
+	await until("both are on a mission", func(): return view.get("scene") == "World" and view.has("state") and Net.world != null, 25.0)
+	await wait(1.0)
+	await _trade_emotes("mission", 3)
+
+func _trade_emotes(where: String, which: int) -> void:
+	tell("emote", [which])
+	await until("%s: the guest's emote reaches both" % where, func(): return [other(), which] in emotes and [other(), which] in view.get("emotes", []), 5.0)
+	var toy: CharacterVisual = Net.world.players[other()].visual if Net.world else get_tree().current_scene._toy_of(other())
+	ok(toy.emote != null, "%s: the guest's toy plays it on the host's screen" % where)
+	Net.submit_emote.rpc_id(1, which + 1)
+	await until("%s: the host's emote reaches the guest" % where, func(): return [1, which + 1] in view.get("emotes", []), 5.0)
 
 func _party() -> void:
 	await _open()
