@@ -12,8 +12,8 @@ extends Node
 signal changed                              ## `deal` is different now
 signal over(why: String, who: String)       ## it ended: see ENDS
 
-const ENDS := {"done": "", "no": "%s doesn't want to trade right now.", "none": "%s has no trades left until the next mission is won.",
-	"busy": "%s is trading with somebody else.", "left": "%s left, so nothing was swapped.", "stop": "%s stopped the trade.", "mission": "The mission starts, so nothing was swapped.",
+const ENDS := {"done": "", "no": "%s doesn't want to swap right now.", "none": "%s has no swaps left until the next mission is won.",
+	"busy": "%s is swapping with somebody else.", "left": "%s left, so nothing was swapped.", "stop": "%s stopped the swap.", "mission": "The mission starts, so nothing was swapped.",
 	"changed": "Something changed on the way, so nothing was swapped.", "half": "The connection broke at the last moment. Your thing is locked until you meet the same host again; then the swap is settled."}
 const PROMISE_LIMIT := 10000                ## ms to answer when the host asks for a promise
 const ASK_AGAIN := 4000                     ## ms before somebody who said no can be asked again
