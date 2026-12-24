@@ -1,6 +1,6 @@
 extends Node
 ## Development only: pictures of Frozen Music Box: its enemies, its boss, its twist and the clock.
-##   tools/peek res://dev/frozen_peek.tscn -- --autopilot=none --port=N --world=frozen --out=/abs/dir --what=close|play|boss|twist|clock [--moves=baton,pipes,slide,notes,stage,chorus,snooze,die] [--kinds=i_dancer]
+##   tools/peek res://dev/frozen_peek.tscn -- --autopilot=none --port=N --world=frozen --out=/abs/dir --what=close|play|boss|twist|clock|globe [--moves=baton,pipes,slide,notes,stage,chorus,snooze,die] [--kinds=i_dancer]
 ## What a guest sees: --what=host headless and --what=guest in a window, both on the same --port.
 var out := ""
 var what := "close"
@@ -17,6 +17,10 @@ func _ready() -> void:
 		if arg.begins_with("--kinds="): kinds = Array(arg.get_slice("=", 1).split(","))
 	await get_tree().process_frame
 	get_tree().current_scene = null
+	if what == "globe":
+		await _globe()
+		get_tree().quit()
+		return
 	if what == "guest":
 		Net.join("127.0.0.1")
 	else:
@@ -169,6 +173,18 @@ func _clock() -> void:
 	cam.look_at(clock.global_position + Vector3.UP * 0.6)
 	await wait(0.2)
 	await shot("clock_near")
+
+## The snow globe on the table and its button on the shelf.
+func _globe() -> void:
+	for id in ["haunted", "future"]:
+		Profile.won(id, 0)
+	Net.host()
+	await wait(1.4)
+	var lobby: Node = get_tree().current_scene
+	lobby.open_page("play")
+	lobby.choose_world("frozen")
+	await wait(2.5)
+	await shot("globe")
 
 ## Every foe and boss move, for a guest to look at.
 func _host() -> void:

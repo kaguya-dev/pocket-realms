@@ -135,12 +135,13 @@ func on_show(what: String, d: Array) -> void:
 			parts.strike("limp")
 			visual.squash(1.4)
 			create_tween().tween_property(parts, "tempo", 0.0, 0.8)
-			Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 3.0, "OUT OF TUNE!", Color("bfeaff"), 120)
+			Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 0.6, "OUT OF TUNE!", Color("bfeaff"), 120)
+			var aside := LevelPlan.toward(GameCamera.YAW + PI / 2.0) * 2.4 + Vector3.UP * 0.8      # beside his head
 			for i in 4:
 				await get_tree().create_timer(d[0] / 4.4).timeout
 				if state != State.STAGGER:
 					return
-				Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 2.6, "z", Color("f6fbff"), 60 + i * 12)
+				Fx.pop_text(world, world.bent(global_position) + aside, "Zz" if i % 2 else "z", Color("f6fbff"), 90 + i * 8)
 		"wake":
 			parts.rest()
 			parts.tempo = 1.0
