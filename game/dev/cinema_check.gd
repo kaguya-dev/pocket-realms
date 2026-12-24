@@ -30,7 +30,7 @@ func _cinema() -> void:
 
 # --- Helpers ---------------------------------------------------------------------------------------
 
-func _mission(boss := "") -> void:
+func _mission(boss := "boss") -> void:
 	Autopilot.boss_id = boss
 	if Net.world:
 		Net.return_to_lobby()
