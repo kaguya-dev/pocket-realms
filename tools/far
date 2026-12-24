@@ -1,0 +1,31 @@
+#!/bin/bash
+# Runs a test on another PC over SSH: sends this work copy there, runs the command, brings pictures back.
+#   tools/far tools/run --headless res://dev/rules_check.tscn -- --autopilot=none --port=40700
+#   LIMIT=90 tools/far tools/peek res://dev/my_peek.tscn -- --autopilot=none --port=40710 --dir=/abs/dir
+#   tools/far                      who runs and waits there
+# FAR=host picks the PC (else the one in .tools/far). Everything there lives in ~/pocket-realms-test and
+# obeys ~/pocket-realms-test/limits; it is as silent and windowless as here.
+# SYNCED=1 leaves the copy there as it is, for many tests of the same game.
+LEAD=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+cd "$(git rev-parse --show-toplevel)" || exit 1       # the work copy you are in, whichever copy of this script you call
+HOST=${FAR:-$(cat .tools/far 2>/dev/null)}; [ "$HOST" ] || { echo "Which PC? Put its SSH name in .tools/far"; exit 1; }
+SSH="ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ControlMaster=auto -o ControlPath=/tmp/pocketrealms-far-%C -o ControlPersist=120"
+NAME=lead; case "$PWD" in */.work/*) NAME=$(basename "$PWD");; esac
+HOME_THERE=pocket-realms-test; DIR=$HOME_THERE/$NAME
+[ $# -gt 0 ] || { echo "cd $HOME_THERE/lead && tools/queue" | $SSH "$HOST" bash -s; exit; }
+# One copy at a time, or a test would start on half a game.
+if [ ! "$SYNCED" ]; then
+exec 8>/tmp/pocketrealms-far-$NAME.lock; flock 8
+$SSH "$HOST" "mkdir -p $HOME_THERE/shared; [ -d $DIR ] || cp -a --reflink=auto $HOME_THERE/lead $DIR 2>/dev/null || mkdir -p $DIR" || exit 1
+rsync -az --delete --exclude=/.git --exclude=/.work --exclude=/.tools --exclude=/build --exclude=__pycache__ -e "$SSH" ./ "$HOST:$DIR/" || exit 1
+rsync -az -e "$SSH" "$LEAD/tools/limits" "$LEAD/tools/queue" "$HOST:$HOME_THERE/shared/" || exit 1      # older copies know nothing of that PC's numbers
+flock -u 8
+fi
+BACK=(); for a in "$@"; do case "$a" in --dir=/*) BACK+=("${a#--dir=}/");; --out=/*) BACK+=("$(dirname "${a#--out=}")/");; esac; done
+{ echo "cd ~/$DIR || exit 1; ln -sfn ../.tools .tools; cp ../shared/* tools/; . ../limits; mkdir -p build/test-home"
+  for d in "${BACK[@]}"; do printf 'mkdir -p %q\n' "$d"; done
+  for v in LIMIT SIZE WORLD RUNS; do [ "${!v}" ] && printf 'export %s=%q\n' $v "${!v}"; done
+  printf '%q ' "$@"; echo '</dev/null'; } | $SSH "$HOST" bash -s
+CODE=$?
+for d in "${BACK[@]}"; do mkdir -p "$d"; rsync -a -e "$SSH" "$HOST:$d" "$d"; done
+exit $CODE

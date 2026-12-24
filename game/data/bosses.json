@@ -43,5 +43,17 @@
 		"moves": [["twisters", "spade", "carpets", "clods", "crumble"], ["carpets", "twisters", "towers", "spade", "burrow", "crumble"], ["twisters", "burrow", "carpets", "glare", "spade", "twisters", "crumble"]], "fair": ["twisters", "carpets"]},
 	"d_digger": {"of": "d_knight", "name": "Diggory Scoop", "text": "He digs holes. Then he looks for someone to fill them.", "hp": 2300, "damage": 20, "speed": 2.7,
 		"script": "res://scripts/boss_digger.gd", "dress": "res://scripts/boss_digger_look.gd", "look": {"size": 2.0, "key": "f2694a", "cloth": "ffc02e"}, "resist": "", "weak": "magic", "shouts": ["BEEP BEEP!", "FULL POWER!"], "tired": "OUT OF FUEL!",
-		"moves": [["trench", "spade", "dump", "storm", "crumble"], ["dump", "trench", "towers", "spade", "storm", "crumble"], ["trench", "spade", "dump", "burrow", "towers", "trench", "crumble"]], "fair": ["trench", "dump"]}
+		"moves": [["trench", "spade", "dump", "storm", "crumble"], ["dump", "trench", "towers", "spade", "storm", "crumble"], ["trench", "spade", "dump", "burrow", "towers", "trench", "crumble"]], "fair": ["trench", "dump"]},
+	"t_domino": {"of": "t_baron", "name": "Double Dominic", "text": "He does everything twice. He does everything twice.", "hp": 2300, "damage": 22, "speed": 3.0,
+		"script": "res://scripts/boss_domino.gd", "dress": "res://scripts/boss_domino_look.gd", "look": {"size": 2.0, "key": "ffc53d", "cloth": "3f5f94"}, "resist": "", "weak": "phys",
+		"shouts": ["DOUBLE TROUBLE!", "DOUBLE OR NOTHING!"], "tired": "ALL FALL DOWN!",
+		"moves": [["chain", "spade", "roll", "spade", "crumble"], ["roll", "chain", "spade", "recruit", "squares", "crumble"], ["chain", "squares", "spade", "chain", "roll", "recruit", "crumble"]], "fair": ["chain", "spade"]},
+	"t_shuffle": {"of": "t_baron", "name": "Madame Shuffle", "text": "She knows your next card. She put it there.", "hp": 2050, "damage": 21, "speed": 3.4,
+		"script": "res://scripts/boss_shuffle.gd", "dress": "res://scripts/boss_shuffle_look.gd", "look": {"size": 2.05, "key": "ffc53d", "cloth": "7a4fb0"}, "resist": "magic", "weak": "",
+		"shouts": ["PICK A CARD!", "ANY CARD!"], "tired": "OUT OF TRICKS!",
+		"moves": [["deal", "spade", "cut", "roll", "crumble"], ["cut", "deal", "recruit", "spade", "clock", "crumble"], ["deal", "clock", "cut", "spade", "deal", "roll", "crumble"]], "fair": ["deal", "cut"]},
+	"t_dragon": {"of": "t_baron", "name": "Half-Painted Dragon", "text": "The other half is planned for next weekend.", "hp": 2250, "damage": 22, "speed": 2.9,
+		"script": "res://scripts/boss_dragon.gd", "dress": "res://scripts/boss_dragon_look.gd", "look": {"size": 2.05, "key": "ffc53d", "cloth": "3f9a8c"}, "resist": "", "weak": "magic",
+		"shouts": ["SECOND COAT!", "FINISHING TOUCHES!"], "tired": "LET IT DRY!",
+		"moves": [["strokes", "breath", "spade", "roll", "crumble"], ["breath", "strokes", "squares", "spade", "recruit", "crumble"], ["strokes", "breath", "clock", "strokes", "spade", "squares", "crumble"]], "fair": ["strokes", "breath"]}
 }

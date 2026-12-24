@@ -226,7 +226,7 @@ func _refresh_ult() -> void:
 	line.add_child(LobbyKit.centered(HudKeycap.new("ultimate", UiKit.SMALL)))
 	LobbyKit.fill(_ult, line, Vector4(8, 2, 10, 8))
 
-func _next_point() -> String: return LobbyKit.t("Next point at level %d") % (Profile.data.level + 1) if Profile.data.level < 30 else ""
+func _next_point() -> String: return LobbyKit.t("Next point at level %d") % (Profile.data.level + 1) if Profile.data.level < Stats.MAX_LEVEL else ""
 
 ## A build you never named is called after its number, in your language.
 static func shown_name(i: int) -> String:

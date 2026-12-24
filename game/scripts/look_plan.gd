@@ -24,9 +24,11 @@ const GEAR := {
 	"crate_cleaver": ["96a0ab", "9fb7a8", "a3b8dc", "f0b46a"],
 	"ruler_greatsword": ["f0c766", "f5cf6a", "ffd86c", "ffe27c"],
 	"letter_openers": ["a9b3bd", "a8d0b8", "a5c6ee", "f3c79a"],
+	"rubber_bow": ["f0855c", "58b87a", "4f8fe8", "e8508c"],
+	"hanger_bow": ["e8a0b8", "8fd0b0", "a08fe0", "ffb347"],
 	"spark_wand": ["a5623c", "8a6fd0", "4a86e0", "e0568c"],
 	"crayon_staff": ["ff8a5c", "5fcf7a", "4fa8ff", "ff5fae"]}
-const WRAP := {"squire_blade": "2f4f9e", "crate_cleaver": "8a3f3a", "ruler_greatsword": "3a78d6", "spark_wand": "f3c04a", "crayon_staff": "6a4fb0"}
+const WRAP := {"squire_blade": "2f4f9e", "crate_cleaver": "8a3f3a", "rubber_bow": "5a4a8c", "hanger_bow": "6a4fb0", "ruler_greatsword": "3a78d6", "spark_wand": "f3c04a", "crayon_staff": "6a4fb0"}
 ## Plain cord, polished tin, gold, then amber gold. The alpha is how much of it gleams.
 const TRIM := [Color(0.80, 0.64, 0.45, 0.55), Color(0.89, 0.93, 0.97, 1.0), Color(1.0, 0.79, 0.22, 1.0), Color(1.0, 0.70, 0.26, 1.0)]
 const FULL_HATS := ["knight"]     ## no room for hair inside
@@ -38,11 +40,12 @@ const ARMOR_BACK := {"felt_vest": 0.05, "button_mail": 0.05, "acorn_plate": 0.10
 const CAPE_ROOM := {"felt_vest": Vector2(1.08, 1.22), "button_mail": Vector2(1.12, 1.36), "acorn_plate": Vector2(1.16, 1.42), "patchwork_robe": Vector2(1.22, 1.62)}
 ## The shape of the glass in front of the eyes (see look_face.gdshaderinc), and its tint while nobody chose another.
 const GLASS := {"round_glasses": [1, ""], "square_glasses": [2, ""], "monocle": [3, ""], "bat_glasses": [4, "ffb03d"], "snorkel": [5, "8fe0f0"]}
-const WIDE_HATS := ["mage", "top_hat", "straw", "chef", "mushroom", "pumpkin", "igloo", "sandcastle", "dish"]     ## no room for a tube beside them
+const WIDE_HATS := ["mage", "top_hat", "straw", "chef", "mushroom", "pumpkin", "igloo", "sandcastle", "dish", "acorn", "cauldron", "penguin", "die"]     ## no room for a tube beside them
 ## Things on the back: how far they push the key out, the strap that holds them ("" for what floats), and how much lower the key sits.
 const BACKS := {"backpack": [0.30, "backpack"], "quiver": [0.0, "quiver"], "wings": [0.0, "wings"], "balloon": [0.0, ""], "snail": [0.50, "backpack", 0.14], "ghost": [0.0, ""],
-	"jetpack": [0.28, "backpack"], "music_box": [0.34, "backpack", 0.27], "spade": [0.17, "quiver"]}
-const ON_TOP := ["sprout", "candles", "cactus"]     ## stand on whatever hat is under them
+	"jetpack": [0.28, "backpack"], "music_box": [0.34, "backpack", 0.27], "spade": [0.17, "quiver"],
+	"ladybug": [0.27, "backpack"], "battery": [0.34, "backpack"], "surfboard": [0.32, "quiver"], "hourglass": [0.31, "backpack", 0.24]}
+const ON_TOP := ["sprout", "candles", "cactus", "party", "halo", "crab"]     ## stand on whatever hat is under them
 const CHARM_SPOT := {"": Vector3(0.40, 0.56, 0.15), "button_mail": Vector3(0.46, 0.60, 0.17), "acorn_plate": Vector3(0.50, 0.60, 0.18), "patchwork_robe": Vector3(0.55, 0.62, 0.27)}
 
 var parts: Array[String] = ["head"]
@@ -122,7 +125,7 @@ func _face(look: Dictionary) -> void:
 		parts.append(horns)
 		if look.horns == "earmuffs" and look.hat == "none":
 			parts.append("horns_earmuffs_band")
-		var lift: float = _top_of(look) if look.horns in ON_TOP else 0.0 if look.horns in ["ram", "earmuffs"] else HORN_LIFT.get(look.hat, 0.0)
+		var lift: float = _top_of(look) if look.horns in ON_TOP else 0.0 if look.horns in ["ram", "earmuffs", "pencil"] else HORN_LIFT.get(look.hat, 0.0)
 		if lift > 0.0:
 			moved[horns] = Transform3D(Basis(), Vector3(0, lift, 0))
 
@@ -139,7 +142,7 @@ func _top_of(look: Dictionary) -> float:
 	if not _tops.has(id):
 		var top := 0.0
 		for v: Vector3 in LookParts.all().models[under].v:
-			if Vector2(absf(v.x) - (0.0 if horns == "sprout" else 0.22), v.z).length() < 0.09:
+			if Vector2(absf(v.x) - (0.22 if horns in ["candles", "cactus"] else 0.0), v.z).length() < 0.09:
 				top = maxf(top, v.y)
 		_tops[id] = maxf(top - 2.17, 0.0)
 	return _tops[id]
@@ -216,6 +219,9 @@ static func weapon(item: Dictionary) -> Dictionary:
 	var out := {"right": _weapon_parts(item, kind.model), "left": [], "dyes": palette()}
 	if kind.has("offhand"):
 		out.left = _weapon_parts(item, kind.offhand)
+	if kind.moves == "bow":        # held in front, so the other hand can draw it
+		out.left = out.right
+		out.right = []
 	out.dyes[8] = Color(WRAP[item.id]) if WRAP.has(item.id) else Color(1, 1, 1, 0)
 	out.dyes[9] = TRIM[item.rarity]
 	out.dyes[10] = Color(GEAR[item.id][item.rarity])

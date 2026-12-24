@@ -10,6 +10,7 @@ var _rarity := 0
 var _time := 0.0
 var _from := Vector3.ZERO
 var _land := Vector3.ZERO
+var _pet: Pet              ## the pet that comes for this coin
 
 static func launch(world: Node, pos: Vector3, kind: String, id: String, rarity: int, delay := 0.0) -> void:
 	var p := Pickup.new()
@@ -20,6 +21,8 @@ static func launch(world: Node, pos: Vector3, kind: String, id: String, rarity: 
 	p._from = pos + Vector3.UP * 0.6
 	p._land = pos + Vector3(randf_range(-1.8, 1.8), 0.35, randf_range(-1.8, 1.8))
 	p.position = p._from
+	if kind == "gold" and is_instance_valid(Pet.mine) and Pet.mine.claim(p, p._land):
+		p._pet = Pet.mine
 	var mesh := MeshInstance3D.new()
 	if kind == "gold":
 		mesh.mesh = Fx._once(["coin"], func():
@@ -55,6 +58,13 @@ func _process(delta: float) -> void:
 	if _time < 0.45:
 		var t := _time / 0.45
 		position = _from.lerp(_land, t) + Vector3.UP * sin(t * PI) * 1.8
+	elif is_instance_valid(_pet) and _time < 2.6 and position.distance_to(_pet.global_position) > 0.75:
+		position = _land + Vector3.UP * absf(sin(_time * 5.0)) * 0.12      # it is on its way
+	elif is_instance_valid(_pet) and _time < 2.6:
+		_pet.took_coin()
+		Sound.play("coin", null, 0.6)
+		Fx.sparkle(_world, _pet.global_position, Color("ffc53d"))
+		queue_free()
 	elif _time > rest:
 		position = position.lerp(target.global_position + Vector3.UP * 0.8, 1.0 - exp(-(4.0 + (_time - rest) * 22.0) * delta))
 		if position.distance_to(target.global_position + Vector3.UP * 0.8) < 0.6:

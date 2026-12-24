@@ -38,18 +38,7 @@ func _build_visual() -> void:
 	visual.loop("Idle_Combat")
 	visual.once("Cheer", 1.1)
 	_safe = 1.5
-	var tag := Label3D.new()
-	tag.text = data.name
-	tag.font = UiKit.title_font()
-	tag.modulate = UiKit.CREAM
-	tag.outline_modulate = UiKit.INK
-	tag.font_size = 40
-	tag.outline_size = 15
-	tag.pixel_size = 0.0075
-	tag.position.y = 2.75
-	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	tag.no_depth_test = true
-	add_child(tag)
+	add_child(NameTag.new(self, data.name, UiKit.CREAM, 2.85))
 
 func apply(pos: Vector3, yaw: float, new_state: int, new_hp: float) -> void:
 	super(pos, yaw, new_state, new_hp)

@@ -143,7 +143,10 @@ func _bag_rules() -> void:
 	Profile.collect({"gold": 0, "xp": 0, "items": [prize], "consumables": []})
 	ok(not Profile.find(prize.uid).is_empty() and Profile.find(weakest.uid).is_empty() and d.bag.size() == Profile.BAG_SIZE, "a full bag keeps a better new item and gives up the weakest")
 	ok(d.gold == gold + Stats.sell_value(weakest) and Profile.run.sold.map(func(i): return i.uid) == [weakest.uid], "you get its gold and are told about it")
-	ok(Profile.better(prize) and Profile.stronger().has(prize) and Profile.is_new(prize), "the new item is marked stronger and new")
+	ok(not Profile.better(prize) and Profile.later(prize) and Profile.is_new(prize), "the new item is above your level, but worth keeping, and new")
+	d.level = 9
+	ok(Profile.better(prize) and Profile.stronger().has(prize), "at its level it is stronger")
+	d.level = 1
 	var cheap := Loot.make("tin_sword", 0, 1)
 	d.bag[-2] = cheap
 	Profile.set_keep(cheap.uid, true)
@@ -198,7 +201,7 @@ func _growing() -> void:
 	ok(Profile.build().ult == "guard_parade" and Loadout.clean(Profile.loadout()).ult == "guard_parade", "then it can be chosen, and friends hear of it")
 	ok(Loadout.clean({"class": "guard", "level": 30, "ult": "guard_parade"}).ult == "guard", "but not made up")
 	ok(Profile.choose_path(10, "paladin") and d.gold == 9850 and Stats.own_types(Profile.loadout()) == ["phys", "magic"], "the first class path is free, and a paladin deals magic too")
-	ok(Profile.choose_path(10, "bulwark") and d.gold == 9550 and Profile.paths_waiting() == [20, 30], "changing it costs gold")
+	ok(Profile.choose_path(10, "bulwark") and d.gold == 9550 and Profile.paths_waiting() == [20, 30].filter(func(at): return d.level >= at), "changing it costs gold")
 	ok(Profile.upgrade_gadget("leap") and Profile.loadout().gadgets.leap == 1 and Profile.buy_pocket() and Profile.bag_size() == 70, "gold also buys better gadgets and pockets")
 	d.bag = d.bag.filter(func(i): return Profile.is_equipped_anywhere(i.uid))
 	var one := Loot.make("tiny_top", 1, 4)
@@ -223,6 +226,11 @@ func _growing() -> void:
 	Profile.won("future", 0)
 	for w in ["forest", "haunted", "future"]: Profile.found_secret(w)
 	ok(Profile.is_unlocked("frozen") and Profile.is_unlocked("desert"), "all bosses open the frozen world, all secrets the desert")
+	ok(not Profile.is_unlocked("table"), "the game table is still locked")
+	Profile.won("frozen", 0)
+	ok(not Profile.is_unlocked("table"), "one of its two keys is not enough")
+	Profile.won("desert", 0)
+	ok(Profile.is_unlocked("table"), "the bosses of the frozen world and the desert open the game table")
 	Profile.flush()
 	Profile._load()
 	ok(Profile.is_unlocked("desert") and Profile.account.gems == a.gems and Profile.build().ult == "guard_parade" and Profile.talent("tempo") == 1 and Profile.data.specs["10"] == "bulwark", "all of it survives a restart")
@@ -265,7 +273,7 @@ func _types() -> void:
 	w._remove_enemy(foe.id)
 	for at in [1.0, 10.0, 25.0]:
 		var row: Array = GameData.WORLDS.map(func(id): return GameData.enemy_level(id, 0, at))
-		ok(range(1, 5).all(func(i): return row[i] > row[i - 1] or at > 13.0 and row[i] >= row[i - 1]), "every world is harder than the one before, at level %d: %s" % [at, row])
+		ok(range(1, row.size()).all(func(i): return row[i] > row[i - 1] or at > 13.0 and row[i] >= row[i - 1]), "every world is harder than the one before, at level %d: %s" % [at, row])
 	ok(GameData.enemy_level("forest", 0, 25.0) > 12 and GameData.enemy_level("forest", 0, 25.0) < 20, "an old world keeps up, a little slower")
 
 ## A save exactly as version 0.2.0 wrote it.
@@ -320,6 +328,7 @@ func _combat() -> void:
 	var here := me.global_position
 	for moves in GameData.combat().moves:
 		me.moves = GameData.combat().moves[moves]
+		me.weapon = moves
 		var foe := _dummy(Vector3(0, 0, 1.8))
 		await wait(0.1)
 		s.next_attack = 0.0
@@ -347,11 +356,11 @@ func _combat() -> void:
 		ok(ability in ["whirl", "music_box"] or foe.hp == left, "%s has to recharge" % ability)
 		w._remove_enemy(foe.id)
 	s.shield = 10.0
-	s.hp = 50.0
+	s.hp = 90.0
 	s.safe_until = 0.0
 	s.state = 0
 	w.host_hurt_player(1, 30.0)
-	ok(s.shield == 0.0 and s.hp > 25.0 and s.hp < 50.0, "shield soaks first")
+	ok(s.shield == 0.0 and s.hp > 65.0 and s.hp < 90.0, "shield soaks first")
 	s.safe_until = 0.0
 	s.state = Player.State.DODGE
 	var before: float = s.hp
@@ -461,7 +470,7 @@ func _perks() -> void:
 func _going_down() -> void:
 	var s: Dictionary = w.sheets[1]
 	var gold: int = Profile.data.gold
-	w.host_give_loot(s.pos, func(st): return Loot.from_chest(1, st.gold_find))
+	w.host_give_loot(s.pos, func(st): return Loot.from_chest(1, st, 0.0, true))
 	ok(Profile.data.gold > gold, "chest gold arrives")
 	s.state = 0
 	s.safe_until = 0.0

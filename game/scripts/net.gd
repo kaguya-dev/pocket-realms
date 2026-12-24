@@ -166,7 +166,7 @@ func leave(message := "") -> void:
 	_close()
 	last_message = message
 	get_tree().paused = false
-	get_tree().change_scene_to_file("res://scenes/menu.tscn")
+	Iris.travel(get_tree(), "res://scenes/menu.tscn")
 
 func _close() -> void:
 	active = false
@@ -292,7 +292,7 @@ func _set_phase(new_phase: String, new_mission: Dictionary) -> void:
 	phase = new_phase
 	mission = {"seed": int(new_mission.get("seed", 7)), "difficulty": clampi(int(new_mission.get("difficulty", 0)), 0, GameData.DIFFICULTIES.size() - 1),
 		"world": new_mission.world if new_mission.get("world") in GameData.WORLDS else "forest",
-		"level": Loadout._int(new_mission.get("level"), 1, 40), "modifier": _rule(new_mission.get("modifier")), "run": Loadout._int(new_mission.get("run"), 0, 1 << 30)}
+		"level": Loadout._int(new_mission.get("level"), 1, 55), "modifier": _rule(new_mission.get("modifier")), "run": Loadout._int(new_mission.get("run"), 0, 1 << 30)}
 	mission.boss = GameData.known_boss(mission.world, new_mission.get("boss"))
 	if active:
 		_enter_phase()
@@ -319,7 +319,10 @@ func _enter_phase() -> void:
 		_be_patient(LOADING_LIMIT)          # the host goes back to normal at world_ready, guests after a while
 		if not is_host():
 			get_tree().create_timer(LOADING_LIMIT / 1000.0).timeout.connect(_be_patient.bind(SILENT_LIMIT))
-	get_tree().change_scene_to_file("res://scenes/%s.tscn" % ("world" if phase == "mission" else "lobby"))
+	if phase == "mission":
+		Iris.travel(get_tree(), "res://scenes/world.tscn", "", true)
+	else:
+		Iris.travel(get_tree(), "res://scenes/lobby.tscn")
 
 # --- Party ---------------------------------------------------------------------------
 
@@ -439,6 +442,12 @@ func submit_attack(step: int, pos: Vector3, yaw: float) -> void:
 		world.host_attack(id, step, pos, yaw)
 
 @rpc("any_peer", "call_local", "reliable")
+func submit_charge(on: bool) -> void:
+	var id := _sender()
+	if _accepts(id):
+		world.skills.host_charge(id, on)
+
+@rpc("any_peer", "call_local", "reliable")
 func submit_fell() -> void:
 	var id := _sender()
 	if _accepts(id):
@@ -455,6 +464,13 @@ func submit_ultimate(pos: Vector3, aim: Vector3) -> void:
 	var id := _sender()
 	if _accepts(id) and _is_spot(pos) and aim.is_finite():
 		world.ults.host_use(id, pos, aim)
+
+## Calls the others to a shared ultimate, or joins the call.
+@rpc("any_peer", "call_local", "reliable")
+func submit_together() -> void:
+	var id := _sender()
+	if _accepts(id):
+		world.finisher.host_press(id)
 
 @rpc("any_peer", "call_local", "reliable")
 func submit_consumable(item: String, pos: Vector3, aim: Vector3) -> void:
@@ -516,6 +532,7 @@ func world_ready() -> void:
 		_be_patient(SILENT_LIMIT, id)
 		comeback.loaded(id)
 		mission_state.rpc_id(id, world.mission.state)
+		world.finisher.host_greet(id)
 		if world.twist and world.twist.has_method("host_greet"):
 			world.twist.host_greet(id)       # shows a latecomer what is going on
 		if world.over:

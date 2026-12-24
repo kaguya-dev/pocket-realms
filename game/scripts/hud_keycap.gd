@@ -3,9 +3,8 @@ extends Control
 ## A little key with the button to press on it. Switches to gamepad names when one is used, and hides
 ## while the player uses their fingers.
 
-const KEYS := {"move": ["WASD", "Stick"], "attack": ["Click", "X"], "dodge": ["Space", "A"], "ability_1": ["Q", "Y"], "ability_2": ["E", "B"],
-	"back": ["Esc", "B"], "accept": ["Enter", "A"], "pages": ["Q E", "LB RB"], "prev": ["Q", "LB"], "next": ["E", "RB"], "keep": ["F", "Y"], "tidy": ["T", "X"],
-	"belt_1": ["1", "^"], "belt_2": ["2", ">"], "belt_3": ["3", "v"], "belt_4": ["4", "<"], "pause": ["Esc", "Start"], "ultimate": ["R", "RB"], "map": ["M", "Back"], "emote": ["G", "LB"], "lobby_emote": ["G", "L3"], "gadgets": ["Q E", "Y B"], "belt": ["1-4", "D-pad"]}
+## The keys of the menus. Those of a mission can be changed, see KeyMap.
+const KEYS := {"back": ["Esc", "B"], "accept": ["Enter", "A"], "pages": ["Q E", "LB RB"], "prev": ["Q", "LB"], "next": ["E", "RB"], "keep": ["F", "Y"], "tidy": ["T", "X"], "lobby_emote": ["G", "L3"]}
 
 static var pad: bool:
 	get: return InputMode.is_pad()
@@ -20,7 +19,7 @@ func _init(action: String, font_size := 15) -> void:
 	refresh()
 
 static func label(action: String) -> String:
-	return TranslationServer.translate(KEYS[action][1 if pad else 0])
+	return TranslationServer.translate(KEYS[action][1 if pad else 0]) if KEYS.has(action) else KeyMap.label(action, KeyMap.side())
 
 func input_mode_changed() -> void: refresh()
 
@@ -29,6 +28,8 @@ func refresh() -> void:
 	var words := label(_action)
 	var wide := UiKit.title_font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x
 	custom_minimum_size = Vector2(maxf(wide + _font_size * 0.8, _font_size * 1.5), _font_size * 1.6)
+	if is_inside_tree() and not get_parent() is Container:
+		position.x += (size.x - custom_minimum_size.x) / 2.0      # a wider word stays in the middle of its button
 	size = custom_minimum_size
 	queue_redraw()
 

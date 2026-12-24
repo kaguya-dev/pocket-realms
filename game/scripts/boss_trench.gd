@@ -15,6 +15,7 @@ var _age := 0.0
 var _landed := false
 var _pit := Node3D.new()
 var _bitten := {}
+var _grit := DesertKit.SAND
 
 func _init(length: float, wide: float, wait: float, stay: float, damage: float) -> void:
 	_length = length
@@ -28,11 +29,14 @@ func _ready() -> void:
 	_pit.visible = false
 	var floor_ := MeshInstance3D.new()
 	floor_.mesh = _hole()
-	floor_.material_override = Toy.shared_flat(Color.WHITE)
+	floor_.material_override = FoeMark.paint()
 	floor_.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	floor_.position.y = 0.06
 	_pit.add_child(floor_)
-	# Heaps of dug-out sand along both edges.
+	_add_edge()
+
+## Heaps of dug-out sand along both sides.
+func _add_edge() -> void:
 	var heaps := MultiMeshInstance3D.new()
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
@@ -86,7 +90,7 @@ func _open() -> void:
 		for t in Net.world.host_targets():
 			_bitten[t.id] = _age + 0.4       # time to walk out
 	for i in 5:
-		Fx.dust(Net.world, to_global(Vector3(0, 0, _length * (i + 0.5) / 5.0)), DesertKit.SAND, 8, 0.6)
+		Fx.dust(Net.world, to_global(Vector3(0, 0, _length * (i + 0.5) / 5.0)), _grit, 8, 0.6)
 	_pit.visible = true
 	_pit.scale = Vector3(0.1, 1, 1)
 	var tw := create_tween()

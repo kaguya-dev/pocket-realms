@@ -17,8 +17,10 @@ var _materials: Array[ShaderMaterial] = []
 var _held: Array[Node] = []
 static var _rig: PackedScene               # kept, so its animations are loaded only once
 var _skeleton: Skeleton3D
+var _worn := {}                             # the parts, where they sit and the look, for LookSpace
 var _tall := 1.0
 var _bend := 1.0
+var _top := 2.4                             # see top()
 var _spinner: Node3D                        # the propeller of a cap
 var _cloth: Array[ShaderMaterial] = []      # materials that know about wind
 var _drag := Vector3.ZERO
@@ -29,6 +31,8 @@ var _last_yaw := 0.0
 var _last_spot := Vector3.ZERO
 var _loop := ""
 var _busy := false
+var _weapon_paint: ShaderMaterial
+var _bow: ArcherBow         # the string and the dart of a bow
 var _flash_tween: Tween
 var _squash := 0.0
 var _squash_speed := 0.0
@@ -66,6 +70,7 @@ func setup_hero(loadout: Dictionary, bend := 1.0) -> void:
 	add_child(_body)
 	var look: Dictionary = loadout.look
 	var plan := LookPlan.new(loadout)
+	_worn = {"parts": plan.parts, "moved": plan.moved, "look": look}
 	if _rig == null:
 		_rig = load("res://assets/looks/rig.scn")
 	var model: Node3D = _rig.instantiate()
@@ -87,6 +92,7 @@ func setup_hero(loadout: Dictionary, bend := 1.0) -> void:
 	_skeleton.add_child(toy)
 	toy.skin = LookBody.skin(look, _skeleton)
 	toy.skeleton = NodePath("..")
+	_top = _hat_top(toy, look)
 	life = LookLife.new(self, paint, look)
 	_skeleton.add_child(life)
 	_add_key(plan, look)
@@ -99,6 +105,14 @@ func setup_hero(loadout: Dictionary, bend := 1.0) -> void:
 	if plan.sparkles and bend > 0.0:
 		_body.add_child(Toy.twinkle())
 	hold(loadout.equip.get("weapon", {}), bend)
+
+## How far above its feet a standing toy ends, with hat, horns and all.
+func top() -> float: return _top
+
+## The mesh knows its own height; heads of another size grow from the neck.
+func _hat_top(toy: MeshInstance3D, look: Dictionary) -> float:
+	var neck := _skeleton.get_bone_global_rest(_skeleton.find_bone("head")).origin.y
+	return (neck + (toy.mesh.get_aabb().end.y - neck) * LookBody.head_size(look)) * _tall
 
 func _add_key(plan: LookPlan, look: Dictionary) -> void:
 	var brass := LookPlan.palette()
@@ -138,6 +152,8 @@ func hold(item: Dictionary, bend := 1.0) -> void:
 	var paint := Toy.look(plan.dyes, bend, 0.02)
 	paint.set_shader_parameter("glow", 0.10)      # blades stay readable in shade
 	_keep(paint)
+	_weapon_paint = paint
+	_bow = null
 	for hand in [["right", "handslot.r"], ["left", "handslot.l"]]:
 		if plan[hand[0]].is_empty():
 			continue
@@ -146,6 +162,9 @@ func hold(item: Dictionary, bend := 1.0) -> void:
 		node.scale = Vector3.ONE / _tall
 		holder.add_child(node)
 		_held.append(holder)
+		if GameData.items()[item.id].moves == "bow":
+			_bow = ArcherBow.new(item, _ride("handslot.r") if bend > 0.0 else null, bend)
+			node.add_child(_bow)
 
 ## Loose cloth and hair trail behind while the toy moves, and swing on when it stops.
 func _blow(delta: float) -> void:
@@ -211,6 +230,9 @@ func show_emote(id: String) -> void:
 	emote = Emotes.new(id)
 	_lay_down(true)
 	_play_loop()
+
+## Where this toy is solid. Ready a moment later, or at once when `now`.
+func space(now := false) -> LookSpace: return LookSpace.of(_worn.parts, _worn.moved, _worn.look, now)
 
 func stop_emote() -> void:
 	if emote and not emote.ending():
@@ -290,6 +312,33 @@ func once(animation: String, seconds: float, hold := false) -> void:
 	if hold:
 		_loop = ""
 
+## Holds still in the middle of a move, until something else is played or unpose().
+func pose(animation: String, at: float) -> void:
+	stop_emote()
+	_busy = true
+	if life:
+		life.feel("effort", 1.2)
+	anim.play(animation, 0.12, 0.0)
+	anim.seek(anim.get_animation(animation).length * at)
+
+func unpose() -> void:
+	_end_one_shot()
+
+## Thrown away for a moment.
+func show_weapon(on: bool) -> void:
+	if emote == null:
+		_lay_down(not on)
+
+## How much the weapon shines.
+func light_weapon(glow: float) -> void:
+	if _weapon_paint:
+		_weapon_paint.set_shader_parameter(&"glow", glow)
+
+## 0 = the string is straight, 1 = fully drawn.
+func draw_bow(part: float) -> void:
+	if _bow:
+		_bow.part = part
+
 func _end_one_shot() -> void:
 	if _busy and _loop != "":
 		_busy = false
@@ -304,4 +353,4 @@ func flash(color := Color.WHITE, time := 0.16) -> void:
 	_flash_tween = create_tween()
 	_flash_tween.tween_method(func(a: float):
 		for m in _materials:
-			m.set_shader_parameter("flash", Color(color, a)), 0.9 * color.a, 0.0, time)
+			m.set_shader_parameter("flash", Color(color, a)), 0.9 * color.a * Settings.flash(), 0.0, time)

@@ -2,6 +2,7 @@ extends Node
 ## Development only: big close-ups of a small cast of toys, one picture per cell, to find flaws.
 ##   tools/peek res://dev/look_zoom.tscn -- --autopilot=none --port=37100 --out=/abs/file.png
 ##     --part=face|hands|torso|feet|back|whole   --cast=plain,hats   --yaw=0,35,90,180   --pose=idle
+##     --emotes=all --at=0.4,1.3,2.6 (seconds)
 ##     --mood=happy   --cell=440   --cols=4   --mixed=1 (random toys, with --seed=)
 
 const POSES := {"idle": ["Idle", 0.4], "walk": ["Walking_A", 0.3], "run": ["Running_A", 0.12], "run2": ["Running_A", 0.44], "chop": ["1H_Melee_Attack_Chop", 0.45],
@@ -21,11 +22,13 @@ const CASTS := {
 	"new_heads": [{"face": "bat_glasses", "horns": "candles"}, {"face": "visor", "hair": "swept"}, {"face": "snorkel", "hair": "ponytail"}, {"horns": "sprout", "hair": "none"}, {"horns": "earmuffs", "hair": "bob"}, {"horns": "cactus", "hair": "curly"}],
 	"new_bodies": [{"neck": "leaves"}, {"neck": "headphones", "top": "rogue"}, {"neck": "float", "top": "mage"}, {"cape": "bat", "hair": "bob"}, {"cape": "frost", "hair": "swept"}],
 	"new_backs": [{"back": "snail", "hair": "bob"}, {"back": "ghost"}, {"back": "jetpack", "cape": "knight"}, {"back": "music_box", "hair": "long"}, {"back": "spade", "top": "rogue"}],
+	"closet_heads": [{"horns": "cat", "hair": "bob"}, {"horns": "party", "hair": "curly"}, {"hair": "puffs", "neck": "medal"}, {"horns": "halo", "hair": "spiky"}, {"horns": "crab", "hat": "straw"}, {"face": "carrot", "hat": "penguin"}, {"hat": "acorn", "hair": "puffs"}, {"hat": "cauldron", "hair": "long"}],
+	"closet_backs": [{"back": "ladybug", "key": "moon"}, {"back": "battery", "cape": "knight", "key": "ghost"}, {"back": "surfboard", "hair": "long"}],
 	"new_keys": [{"key": "acorn"}, {"key": "bolt"}, {"key": "snowflake"}],
 	"eyes": [{"eyes": "dots"}, {"eyes": "round"}, {"eyes": "sleepy"}, {"eyes": "sharp"}, {"eyes": "sparkle"}, {"eyes": "button"}],
 	"face": [{"face": "round_glasses", "eyes": "round"}, {"face": "square_glasses"}, {"face": "monocle", "eyes": "sparkle"}, {"face": "eye_patch"}, {"face": "mask", "eyes": "sharp"}, {"beard": "long", "neck": "scarf"}, {"beard": "moustache"}, {"beard": "stubble"}]}
 
-var _args := {"part": "face", "cast": "plain", "yaw": "0,35", "pose": "idle", "out": "/tmp/zoom.png", "cell": "440", "cols": "4", "mood": "", "mixed": "0", "seed": "1", "drag": "0", "emotes": ""}
+var _args := {"part": "face", "cast": "plain", "yaw": "0,35", "pose": "idle", "out": "/tmp/zoom.png", "cell": "440", "cols": "4", "mood": "", "mixed": "0", "seed": "1", "drag": "0", "emotes": "", "at": "1.3"}
 var _view := SubViewport.new()
 var _cam := Camera3D.new()
 
@@ -103,7 +106,7 @@ func _shoot(loadout: Dictionary) -> Array[Image]:
 	visual.setup_hero(loadout)
 	if _args.mood and visual.has_method("feel"):
 		visual.feel(_args.mood, 99.0)
-	if _args.emotes:                  # --emotes=all or dance,cry: one picture of each, in the middle of its pose
+	if _args.emotes:                  # --emotes=all or dance,cry; --at=0.4,1.3: these moments of each
 		for which: String in (Emotes.KINDS.keys() if _args.emotes == "all" else Array(_args.emotes.split(","))):
 			visual.loop("Idle")
 			visual.show_emote(which)
@@ -111,9 +114,12 @@ func _shoot(loadout: Dictionary) -> Array[Image]:
 			visual.rotation.y = deg_to_rad(float(_args.yaw.get_slice(",", 0)))
 			_cam.position = Vector3(0, 1.3 * tall_one + 1.0, 2.9 / 2.0 / tan(deg_to_rad(9.0)))
 			_cam.look_at(Vector3(0, 1.3 * tall_one, 0))
-			await get_tree().create_timer(1.3).timeout
-			await RenderingServer.frame_post_draw
-			out.append(_view.get_texture().get_image())
+			var passed := 0.0
+			for at: String in _args.at.split(","):
+				await get_tree().create_timer(float(at) - passed).timeout
+				passed = float(at)
+				await RenderingServer.frame_post_draw
+				out.append(_view.get_texture().get_image())
 			visual.stop_emote()
 			await get_tree().create_timer(0.5).timeout
 		visual.queue_free()

@@ -10,7 +10,7 @@ const VIOLET := Color("a77bff")
 
 ## Which drawing stands for a number, when it isn't one of its own.
 const STATS := {"power": "perk_might", "max_hp": "perk_vigor", "speed": "perk_light_feet", "crit": "perk_finisher", "haste": "perk_tempo", "lifesteal": "perk_mending",
-	"focus": "perk_handy", "cooldown": "whirl", "gold_find": "gold", "dodge": "perk_quick_roll", "range": "perk_long_springs", "healing": "perk_soothing", "ult": "perk_warm_up"}
+	"focus": "perk_handy", "cooldown": "whirl", "gold_find": "gold", "luck": "perk_lucky_star", "dodge": "perk_quick_roll", "range": "perk_long_springs", "healing": "perk_soothing", "ult": "perk_warm_up"}
 
 static func of_stat(stat: String) -> String: return STATS.get(stat, "stat_" + stat)
 
@@ -307,3 +307,116 @@ func _draw_mini_key() -> void:
 
 func _draw_mini_spark() -> void:
 	_spark(Vector2.ZERO, 0.9)
+
+# --- Level 40 and 50 -------------------------------------------------------------------
+
+func _draw_path_sentinel() -> void:
+	_shield(-0.12, 0.06, 0.94, SKY)
+	_burst(0.44, -0.44, 0.46)
+
+func _draw_path_warden() -> void:
+	for side: float in [-1.0, 1.0]:
+		_shield(side * 0.56, 0.22, 0.56, BRASS, side * 0.18)
+	_shield(0, -0.04, 0.84, Color("4cae57"))
+
+func _draw_path_living_fortress() -> void:
+	_solid(PackedVector2Array([Vector2(-0.8, -0.7), Vector2(-0.46, -0.7), Vector2(-0.46, -0.42), Vector2(-0.17, -0.42), Vector2(-0.17, -0.7), Vector2(0.17, -0.7), Vector2(0.17, -0.42),
+		Vector2(0.46, -0.42), Vector2(0.46, -0.7), Vector2(0.8, -0.7), Vector2(0.7, 0.86), Vector2(-0.7, 0.86)]), STEEL)
+	_shield(0, 0.26, 0.56, RED)
+
+func _draw_path_last_banner() -> void:
+	_stroke([Vector2(-0.56, -0.9), Vector2(-0.56, 0.92)], 0.14, WOOD)
+	_solid(_soft([Vector2(-0.5, -0.78), Vector2(0.1, -0.62), Vector2(0.88, -0.84), Vector2(0.62, -0.3), Vector2(0.88, 0.2), Vector2(0.1, 0.36), Vector2(-0.5, 0.2)]), RED)
+	_crown(0.1, -0.2, 0.34)
+
+func _draw_path_earthshaker() -> void:
+	_hammer(0.04, -0.24, 0.74, 0.0, FIRE)
+	for way in [[-0.1, -0.5, -0.92], [0.1, 0.5, 0.92]]:
+		_stroke([Vector2(way[0], 0.72), Vector2(way[1], 0.56), Vector2(way[2], 0.86)], 0.12, BRASS)
+
+func _draw_path_one_two() -> void:
+	for glove in [[-0.4, 0.3, 0.42, SKY], [0.26, -0.22, 0.6, RED]]:
+		_solid(_oval(glove[0], glove[1], glove[2]), glove[3])
+		_solid(_oval(glove[0] - glove[2] * 0.72, glove[1] + glove[2] * 0.3, glove[2] * 0.36), glove[3], 0.08, 0.04)
+		_solid(_box(glove[0] - glove[2] * 0.5, glove[1] + glove[2] * 0.82, glove[2], glove[2] * 0.46), CREAM, 0.08, 0.04)
+
+func _draw_path_big_appetite() -> void:
+	_solid(_oval(0, 0.04, 0.82), Color("ffb14a"))
+	_solid(_soft([Vector2(-0.6, 0.06), Vector2(0, -0.06), Vector2(0.6, 0.06), Vector2(0.4, 0.6), Vector2(0, 0.76), Vector2(-0.4, 0.6)]), RUBY, 0.08, 0.0)
+	for x: float in [-0.3, 0.0, 0.3]:
+		_flat(PackedVector2Array([Vector2(x - 0.13, 0.06), Vector2(x + 0.13, 0.06), Vector2(x, 0.28)]), CREAM)
+	for x: float in [-0.3, 0.3]:
+		_flat(_oval(x, -0.32, 0.11, 0.15), INK)
+
+func _draw_path_knockout() -> void:
+	_solid(_oval(0, 0.26, 0.6), Color("8fd66a"))
+	for x: float in [-0.24, 0.24]:
+		_stroke([Vector2(x - 0.12, 0.06), Vector2(x + 0.12, 0.3)], 0.08, INK, 0.0)
+		_stroke([Vector2(x + 0.12, 0.06), Vector2(x - 0.12, 0.3)], 0.08, INK, 0.0)
+	for star in [[-0.62, -0.5, 0.26], [0.0, -0.72, 0.32], [0.62, -0.5, 0.26]]:
+		_burst(star[0], star[1], star[2])
+
+func _draw_path_chain_reaction() -> void:
+	_stroke([Vector2(-0.56, 0.48), Vector2(0, -0.36), Vector2(0.56, 0.44)], 0.12, SKY)
+	for one in [[-0.56, 0.48, 0.36, BRASS], [0.0, -0.42, 0.48, FIRE], [0.58, 0.46, 0.36, BRASS]]:
+		_burst(one[0], one[1], one[2], one[3])
+
+func _draw_path_twin_tools() -> void:
+	_cog(-0.34, -0.28, 0.54, BRASS)
+	_cog(0.38, 0.38, 0.5, SKY)
+
+func _draw_path_overload() -> void:
+	_burst(0, 0, 0.96, VIOLET)
+	_bolt(0, 0, 0.72)
+
+func _draw_path_perpetual() -> void:
+	var ring := []
+	for i in 14:
+		ring.append(Vector2.from_angle(-0.4 + TAU * 0.8 * i / 13.0) * 0.8)
+	_stroke(ring, 0.16, Color("4cae57"))
+	_solid(PackedVector2Array([Vector2(0.34, -0.84), Vector2(0.86, -0.72), Vector2(0.42, -0.34)]), Color("4cae57"), 0.07, 0.0)
+	_cog(0, 0, 0.44, BRASS)
+
+func _draw_path_ambush() -> void:
+	_sword(0.1, -0.24, 0.8, 0.5)
+	_solid(_soft([Vector2(-0.94, 0.8), Vector2(-0.8, 0.2), Vector2(-0.4, 0.34), Vector2(-0.1, 0.0), Vector2(0.3, 0.3), Vector2(0.72, 0.14), Vector2(0.94, 0.8)]), Color("4c9a35"))
+	for x: float in [-0.34, 0.02]:
+		_flat(_oval(x, 0.5, 0.1, 0.13), PALE)
+
+func _draw_path_perfect_exit() -> void:
+	for puff in [[-0.58, 0.44, 0.34], [-0.2, 0.6, 0.3], [-0.52, 0.02, 0.26]]:
+		_solid(_oval(puff[0], puff[1], puff[2]), CREAM, 0.08, 0.05)
+	_solid(PackedVector2Array([Vector2(-0.3, -0.16), Vector2(0.24, -0.34), Vector2(0.14, -0.7), Vector2(0.92, -0.38), Vector2(0.52, 0.34), Vector2(0.4, 0.0), Vector2(-0.14, 0.2)]), VIOLET)
+
+func _draw_path_grand_finale() -> void:
+	_burst(0, 0.0, 0.62)
+	for side: float in [-1.0, 1.0]:
+		_solid(_soft([Vector2(side * 0.96, -0.86), Vector2(side * 0.16, -0.86), Vector2(side * 0.4, -0.2), Vector2(side * 0.72, 0.1), Vector2(side * 0.62, 0.86), Vector2(side * 0.96, 0.86)]), RED)
+
+func _draw_path_last_act() -> void:
+	_sword(-0.1, 0.0, 0.92, 0.7, VIOLET)
+	_solid(_soft([Vector2(0.4, 0.92), Vector2(0.04, 0.5), Vector2(0.1, 0.16), Vector2(0.4, 0.3), Vector2(0.7, 0.16), Vector2(0.78, 0.5)]), RED)
+
+func _note_at(x: float, y: float, s: float, color: Color) -> void:
+	_stroke([Vector2(x + 0.26 * s, y + 0.5 * s), Vector2(x + 0.26 * s, y - 0.7 * s), Vector2(x + 0.72 * s, y - 0.4 * s)], 0.17 * s, color)
+	_solid(_oval(x, y + 0.54 * s, 0.34 * s, 0.26 * s), color, 0.08, 0.04)
+
+func _draw_path_harmony() -> void:
+	_shield(0, 0.02, 1.0, Color("4cae57"))
+	_note_at(-0.12, -0.02, 0.66, CREAM)
+
+func _draw_path_ensemble() -> void:
+	_note_at(-0.6, 0.14, 0.7, SKY)
+	_note_at(0.38, 0.2, 0.7, RED)
+	_note_at(-0.12, -0.16, 0.8, BRASS)
+
+func _draw_path_big_band() -> void:
+	_solid(PackedVector2Array([Vector2(-0.7, -0.12), Vector2(0.1, -0.3), Vector2(0.86, -0.8), Vector2(0.86, 0.72), Vector2(0.1, 0.26), Vector2(-0.7, 0.1)]), BRASS)
+	_solid(_oval(-0.76, 0, 0.14, 0.2), STEEL, 0.07, 0.0)
+	for x: float in [-0.44, -0.2, 0.04]:
+		_stroke([Vector2(x, 0.2), Vector2(x, 0.56)], 0.1, STEEL, 0.06)
+
+func _draw_path_crescendo() -> void:
+	for i in 5:
+		var tall := 0.3 + i * 0.32
+		_solid(_box(-0.92 + i * 0.38, 0.84 - tall, 0.28, tall, 0.06), [SKY, Color("4cae57"), BRASS, FIRE, RED][i], 0.07, 0.04)
