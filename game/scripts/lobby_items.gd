@@ -56,27 +56,6 @@ static func stat_line(text: String, size := 18) -> HBoxContainer:
 	line.add_child(LobbyKit.trimmed(UiKit.label(text, size)))
 	return line
 
-## Lines for `item`; with `against`, each line also says what would change.
-static func stat_lines(item: Dictionary, against: Variant = null, size := 18) -> Array:
-	var given := gives(item)
-	var other: Dictionary = gives(against) if against is Dictionary and not against.is_empty() else {}
-	var out := []
-	for stat in Stats.NAMES:
-		var now: float = given.get(stat, 0.0)
-		var change: float = now - other.get(stat, 0.0)
-		var percent: bool = GameData.item_rules().stats[stat].percent
-		var shown := roundi(now * (100.0 if percent else 1.0))
-		var moved := roundi(change * (100.0 if percent else 1.0))
-		if shown == 0 and (against == null or moved == 0):
-			continue
-		var line := stat_line(describe(stat, now), size)
-		if against != null and moved != 0:
-			var tint := LobbyKit.GOOD if moved > 0 else LobbyKit.BAD
-			line.add_child(LobbyGlyph.new("up" if moved > 0 else "down", 14, tint))
-			line.add_child(LobbyKit.title("%d%s" % [absi(moved), "%" if percent else ""], size, tint))
-		out.append(line)
-	return out
-
 static var _strong := {}
 static var _strong_for := 0
 

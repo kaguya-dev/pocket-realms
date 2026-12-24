@@ -216,6 +216,10 @@ func _shop_page() -> void:
 	shop._skip.pressed.emit()
 	await wait(1.3)
 	ok(_lobby._popup is LobbyShop.Reveal, "pressing again skips to what is inside")
+	var away := InputEventMouseMotion.new()      # an open tooltip would take the Escape
+	away.position = Vector2(500, 400)
+	Input.parse_input_event(away)
+	await wait(0.1)
 	await _tap(KEY_ESCAPE)
 	await wait(0.3)
 	shop.pick("crate")
