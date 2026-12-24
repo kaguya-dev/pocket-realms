@@ -368,6 +368,7 @@
 		},
 		"t_baron": {
 			"name": "Baron Boardom",
+			"text": "He wrote the rules. In pencil.",
 			"scene": "res://assets/enemies/Skeleton_Warrior.glb",
 			"hp": 2300,
 			"damage": 22,

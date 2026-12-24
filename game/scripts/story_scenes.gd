@@ -7,7 +7,7 @@ extends Node
 ## Outside of missions the static functions show one film on this PC alone: the opening, the cliffhanger,
 ## and any page of the story book.
 
-const HOLD := 0.35             ## seconds a press must last: people still hammer the attack button
+const HOLD := 0.5              ## seconds a press must last: people still hammer the attack button
 const SLOW := 30.0             ## nothing may wait longer than this for a film
 
 var mission: Mission
@@ -40,16 +40,15 @@ func host_play(page: String, then: Callable) -> void:
 	if not _wanted(page) or on != "":
 		then.call()
 		return
-	var count := Story.pieces() + (1 if page == "after_" + Net.mission.world and not Story.seen(page) and Story.of(Net.mission.world).get("key", false) else 0)
 	if Story.mode() == "off":      # the book keeps it for later
-		Net.world_event.rpc("mission_scene", ["skip", page, count])
+		Net.world_event.rpc("mission_scene", ["skip", page])
 		then.call()
 		return
 	_then = then
 	_left = SLOW
 	for id in world.sheets:      # nobody stands in the picture, or where somebody is about to land
 		mission._pull_in(id)
-	Net.world_event.rpc("mission_scene", ["play", page, count])
+	Net.world_event.rpc("mission_scene", ["play", page])
 
 func _process(delta: float) -> void:
 	if on != "" and Net.is_host():
@@ -60,7 +59,7 @@ func _process(delta: float) -> void:
 func _host_end() -> void:
 	if on == "" or not Net.is_host():
 		return
-	Net.world_event.rpc("mission_scene", ["end", on, 0])
+	Net.world_event.rpc("mission_scene", ["end", on])
 	var then := _then
 	_then = Callable()
 	if then.is_valid():
@@ -81,13 +80,16 @@ func greet() -> void:
 
 func on_event(d: Array) -> void:
 	match d[0]:
-		"play": _show(d[1], int(d[2]))
+		"play": _show(d[1])
 		"skip": Profile.saw_scene(d[1])
 		"end": _finish()
 
-func _show(page: String, count: int) -> void:
+func _show(page: String) -> void:
 	on = page
 	Profile.saw_scene(page)
+	if page.begins_with("after_"):      # what is left of him has had its film
+		for foe: Enemy in world.enemies.values():
+			foe.visible = false
 	var me: Player = world.local_player()
 	if Story.mode() == "off" or me == null:
 		world.hud.toast(tr("The others are watching a scene. The boss waits."))
@@ -95,17 +97,21 @@ func _show(page: String, count: int) -> void:
 	var spot: Vector3 = mission.plan.boss_spot if not page.begins_with("duel") else stage_of(mission.plan.islands[maxi(mission.state.fight, 0)])
 	me.controls_enabled = false
 	_turn_toy(me, spot)
-	_show_tags(false)
-	var film := StoryFilm.new(page, Net.mission.world, spot, world.players.values(), count)
+	var film := StoryFilm.new(page, Net.mission.world, spot, _audience(), Story.pieces())
 	world.add_child(film)
 	_film = film.play(world, Story.mode())
-	_film.set("hold", HOLD)
+	_film.hold = HOLD
 	if Net.is_host():
-		_film.done.connect(func(_skipped): _host_end())
-	else:
-		_film.can_skip = false
-		_film._hint.text = ""
-		_film.done.connect(func(_skipped): _give_back())
+		_film.skip_asked = _host_end
+		_film.hint = "Hold to skip"
+		_film.done.connect(func(cut):      # cut: the world is going away, or another film pushed in
+			if not cut:
+				_host_end())
+	else:      # whose film is over first waits for the others
+		_film.skip_asked = func(): pass
+		_film.hint = "The host can skip this"
+
+func _audience() -> Array: return world.players.values() + ([mission.helper] if is_instance_valid(mission.helper) else [])
 
 ## An open place on an island, as near its middle as trees and rocks allow.
 static func stage_of(info: Dictionary) -> Vector3:
@@ -121,12 +127,6 @@ func _turn_toy(me: Player, spot: Vector3) -> void:
 	var to := spot - me.global_position
 	me.visual.rotation.y = atan2(to.x, to.z)
 
-func _show_tags(shown: bool) -> void:
-	for player: Player in world.players.values():
-		var tag: Variant = player.get("_tag")
-		if tag is Node3D and is_instance_valid(tag):
-			tag.visible = shown
-
 func _finish() -> void:
 	on = ""
 	if is_instance_valid(_film) and not _film._ending:
@@ -134,7 +134,6 @@ func _finish() -> void:
 	_give_back()
 
 func _give_back() -> void:
-	_show_tags(true)
 	var me: Player = world.local_player()
 	if me and not world.over and not world.hud.pause_menu.visible:
 		me.controls_enabled = true
@@ -163,7 +162,8 @@ static func show_page(on_what: Node, page: String, hide: Array, how := "full") -
 		set_ = Node3D.new()
 		on_what.add_child(set_)
 		film = _on_island(on_what, set_, page, how)
-	film.set("hold", HOLD if page != "opening" else 0.0)
+	film.hold = HOLD if page != "opening" else 0.0
+	film.hint = "Hold to skip" if film.hold > 0.0 else "Press to skip"
 	await film.done
 	if is_instance_valid(set_):
 		set_.queue_free()
@@ -182,15 +182,17 @@ static func tell(on_what: Node, page: String, hide: Array) -> void:
 	else:
 		await show_page(on_what, page, hide, Story.mode())
 
-## Without an arena, on the little world of the snow globes at full size, with your own toy watching.
+## Without an arena, on a round stage in front of the world of the snow globe, with your own toy watching.
 static func _on_island(on_what: Node, set_: Node3D, page: String, how: String) -> Cinema:
 	var world_id := page.get_slice("_", 1) if not page.begins_with("duel") else "forest"
 	var sky := Realm.new()
 	sky.world_id = world_id
 	set_.add_child(sky)
 	sky.add_atmosphere(false)
-	var globe := WorldGlobe.new(1.0)
+	var globe := WorldGlobe.new(1.0)      # behind the stage: some have a house in the middle
 	set_.add_child(globe)
+	globe.position = LevelPlan.toward(GameCamera.YAW) * -27.0 + Vector3.DOWN * 1.5
+	StoryProps.stage(set_, world_id)
 	globe.show_now(world_id)
 	var toy := CharacterVisual.new()
 	set_.add_child(toy)

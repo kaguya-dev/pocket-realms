@@ -59,9 +59,10 @@
 				["Snatchet", "I would drop that, if I were you. I'm not joking. For once.", "back"]]}},
 		{"world": "table", "key": false, "piece": "The Odd One",
 			"before": {"title": "Nobody Invited Us", "lines": [
-				["Tic", "I don't know this place. I know every place. I don't like it.", "*can"],
-				["Snatchet", "It's a game. You can tell, because somebody is losing.", "jump"],
-				["Snatchet", "It isn't me. I left ages ago.", "flee"]]},
+				["Tic", "I know every place. I don't know this one.", "*can"],
+				["Snatchet", "It's a game. Somebody is always losing. Not me.", "jump"],
+				["boss", "House rules! It's my house, so I win.", "*rumble"],
+				["Snatchet", "I left ages ago. You just didn't notice.", "flee"]]},
 			"after": {"title": "The Odd One", "lines": [
 				["Tic", "This one isn't on my list. Put it away. Show nobody.", "*can"],
 				["Snatchet", "She has a list? Interesting.", "peek"]]}}],
