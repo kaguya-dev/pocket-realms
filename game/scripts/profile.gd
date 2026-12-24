@@ -52,7 +52,7 @@ func fresh(cls := "guard", called := "Player", look := {}) -> Dictionary:
 		builds.append({"name": "Build %d" % (i + 1), "equip": {"weapon": weapons[kind.weapons[i]].uid, "hat": "", "armor": vest.uid, "charm": ""},
 			"abilities": ["whirl", "leap"], "talents": {}, "ult": cls})
 	return {"name": called, "class": cls, "gold": 30, "xp": 0, "level": 1, "wins": 0, "best": 0, "look": Loadout.look(look),
-		"bag": bag, "builds": builds, "build": 0, "branches": [], "specs": {}, "gadgets": {}, "pockets": 0, "feats": {}, "gold_toy": true, "consumables": {"oil_can": 2, "firecracker": 1}}
+		"bag": bag, "builds": builds, "build": 0, "branches": [], "specs": {}, "gadgets": {}, "pockets": 0, "feats": {}, "gold_toy": true, "consumables": {"oil_can": 2, "firecracker": 1}, "offers": {}}
 
 ## All five slots; an empty one is null.
 func characters() -> Array: return account.characters
@@ -99,7 +99,7 @@ func delete_character(slot: int) -> void:
 
 func _blank() -> Dictionary:
 	return {"v": VERSION, "current": 0, "characters": [null, null, null, null, null], "last_host": {}, "volume": {"music": 0.7, "sfx": 0.9},
-		"gems": 0, "cosmetics": [], "beaten": {}, "secrets": [], "trades": TRADES, "token": ""}
+		"gems": 0, "cosmetics": [], "beaten": {}, "secrets": [], "trades": TRADES, "token": "", "trading": {}, "trade_log": {}}
 
 func _load() -> void:
 	account = _blank()
@@ -193,6 +193,10 @@ func _whole_account() -> void:
 	account.trades = clampi(int(account.trades), 0, TRADES)
 	account.cosmetics = account.cosmetics.filter(func(c): return c is String)
 	account.secrets = account.secrets.filter(func(w): return w is String)
+	for ticket in account.trading.keys():
+		var half: Variant = account.trading[ticket]
+		if not half is Dictionary or not half.get("uid") is String or not half.get("host") is String or Loadout.any_item(half.get("got")).is_empty():
+			account.trading.erase(ticket)
 	for id in account.beaten.keys():
 		account.beaten[id] = Loadout._int(account.beaten[id], 0, GameData.DIFFICULTIES.size())
 	if account.token.length() != 32:
@@ -328,7 +332,7 @@ func equipped(slot: String) -> Dictionary: return find(build().equip.get(slot, "
 
 func equip(uid: String) -> void:
 	var item := find(uid)
-	if not item.is_empty():
+	if not item.is_empty() and not is_promised(uid):
 		build().equip[GameData.items()[item.id].slot] = uid
 		save()
 
@@ -565,17 +569,96 @@ static func fair_trade(a: Dictionary, b: Dictionary) -> bool:
 ## Gives one item away for another. Both players agreed; see the trade window.
 func swap(uid: String, got: Dictionary) -> bool:
 	var mine := find(uid)
-	if account.trades <= 0 or not can_trade(mine) or not fair_trade(mine, got):
+	if trades_left() <= 0 or not can_trade(mine) or not fair_trade(mine, got):
 		return false
-	account.trades -= 1
-	data.bag.erase(mine)
-	var item := got.duplicate(true)
-	item.uid = "%x%x" % [Time.get_ticks_usec(), randi()]
-	item["traded"] = true
-	item["new"] = true
-	data.bag.append(item)
+	_exchange({"uid": uid, "got": got})
 	save(true)
 	return true
+
+# A swap between two PCs has to survive a crash of either at any moment (see trade.gd). Each side first
+# saves a promise: a ticket with what it gives and gets, after which the thing can't go anywhere else.
+# The host then decides, saves that, and only then does anybody get anything.
+
+func trades_left() -> int: return maxi(account.trades - account.trading.size(), 0)
+
+func is_promised(uid: String) -> bool:
+	return account.trading.values().any(func(half): return half.uid == uid)
+
+## Says who decides about a swap, without telling anybody the token itself.
+func trader_id() -> String: return ("trade:" + account.token).sha256_text().left(32)
+
+func promise_trade(ticket: String, uid: String, got: Dictionary, host: String) -> bool:
+	if account.trading.has(ticket):
+		return account.trading[ticket].uid == uid
+	var mine := find(uid)
+	if trades_left() <= 0 or not can_trade(mine) or not fair_trade(mine, got):
+		return false
+	account.trading[ticket] = {"uid": uid, "got": got.duplicate(true), "host": host}
+	if _saved():
+		return true
+	account.trading.erase(ticket)
+	return false
+
+## The host has decided. Returns whether it is safely saved.
+func settle_trade(ticket: String, yes: bool) -> bool:
+	var half: Dictionary = account.trading.get(ticket, {})
+	account.trading.erase(ticket)
+	if yes and not half.is_empty():
+		_exchange(half)
+	return _saved()
+
+## Host only: the moment a swap is decided. The decision, and the host's own half (`mine`, or ""), go into
+## one save, so there is nothing in between. `others`: tickets of guests who still have to hear about it.
+func decide_trade(others: Array, mine: String) -> bool:
+	var half: Dictionary = account.trading.get(mine, {})
+	for ticket in others:
+		account.trade_log[ticket] = true
+	account.trading.erase(mine)
+	var undo := _exchange(half) if not half.is_empty() else Callable()
+	if _saved():
+		return true
+	for ticket in others:
+		account.trade_log.erase(ticket)
+	if not half.is_empty():
+		undo.call()
+		account.trading[mine] = half
+	return false
+
+## A guest has its half: nobody will ask about this ticket again.
+func forget_trade(ticket: String) -> void:
+	if account.trade_log.erase(ticket):
+		save()
+
+## The toy that promised it may not be the one being played any more. Returns how to take it back.
+func _exchange(half: Dictionary) -> Callable:
+	for hero in account.characters + [data]:
+		if hero == null:
+			continue
+		for i in hero.bag.size():
+			var mine: Dictionary = hero.bag[i]
+			if mine.uid != half.uid:
+				continue
+			var item: Dictionary = half.got.duplicate(true)
+			_fill_item(item)
+			item.uid = "%x%x" % [Time.get_ticks_usec(), randi()]
+			item["traded"] = true
+			item["new"] = true
+			var before: int = account.trades
+			account.trades = maxi(before - 1, 0)
+			hero.bag.remove_at(i)
+			hero.bag.append(item)
+			return func():
+				hero.bag.erase(item)
+				hero.bag.insert(i, mine)
+				account.trades = before
+	return func(): pass
+
+## Writes everything now and says whether it worked.
+func _saved() -> bool:
+	flush()
+	var good := _dirty == 0.0
+	changed.emit()
+	return good
 
 # --- Things every character shares ---------------------------------------------------
 
@@ -675,7 +758,7 @@ func better(item: Dictionary) -> bool:
 ## Everything in the bag that is better than what you wear.
 func stronger() -> Array: return data.bag.filter(better)
 
-func _is_free(item: Dictionary) -> bool: return not is_kept(item) and not is_equipped_anywhere(item.uid)
+func _is_free(item: Dictionary) -> bool: return not is_kept(item) and not is_equipped_anywhere(item.uid) and not is_promised(item.uid)
 
 ## What can go in one sweep, up to a rarity: nothing kept, nothing any build wears, nothing better.
 func sellable(max_rarity := 1) -> Array:

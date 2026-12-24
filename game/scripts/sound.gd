@@ -25,6 +25,7 @@ const SOUNDS := {
 	"ui_click": [0.06, 1, 0.0, 1], "ui_back": [0.06, 1, 0.0, 1], "ui_equip": [0.08, 1, 0.0, 1],
 	"ui_buy": [0.08, 1, 0.0, 1], "ui_sell": [0.08, 1, 0.0, 1], "ui_ready": [0.1, 1, 0.0, 1], "ui_error": [0.15, 1, 0.0, 1], "ui_start": [0.3, 1, 0.0, 1],
 	"room_wait": [0.3, 1, 0.0, 1], "room_start": [0.5, 1, 0.0, 1], "map_open": [0.1, 1, 0.0, 1], "map_close": [0.1, 1, 0.0, 1],
+	"tic_hoot": [20.0, 1, 0.02, 1],
 	"perk": [0.2, 1, 0.0, 1], "class_pick": [0.15, 1, 0.0, 1],
 }
 ## Things that happen all the time are silent on purpose; what you see is enough.

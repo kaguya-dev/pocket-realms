@@ -28,9 +28,7 @@ func closed() -> void: lobby.stage.try_look({})
 ## To the mirror in the shop, where this look can be bought.
 func _go_shopping(part: String, id: String) -> void:
 	lobby.open_page("shop")
-	var stall: LobbyPage = lobby._pages.shop
-	if stall.has_method("show_look"):
-		stall.call("show_look", part, id)
+	lobby._pages.shop.show_look(part, id)
 
 func first_focus() -> Control: return _editor.first_focus()
 

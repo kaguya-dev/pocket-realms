@@ -27,6 +27,7 @@ var _popup: LobbyPopup
 var _notes := LobbyKit.column(4)
 var _gold: Label
 var _gold_shown := 0.0
+var _gems: Label
 var _level: Label
 var _xp: XpBar
 var _dirty := false
@@ -58,6 +59,7 @@ func _ready() -> void:
 	if not Net.is_host() and Net.active:
 		_ask_until_told()
 	_show_gains()
+	add_child(TradeDesk.new(self))
 
 # --- For the pages and the test bot --------------------------------------------------
 
@@ -236,7 +238,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _popup == null and _page_key(event):
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT and page != "play":
-		stage.turn(event.relative.x * 0.012)
+		_pages[page].turn_toy(event.relative.x * 0.012)
 	elif _popup == null and get_viewport().gui_get_focus_owner() == null and _is_steering(event):
 		# The focused thing was hidden or sold: start again from the page's main control.
 		var first: Control = _pages[page].first_focus()
@@ -304,6 +306,7 @@ func _process(delta: float) -> void:
 	var gold: float = Profile.data.gold
 	_gold_shown = move_toward(_gold_shown, gold, maxf(40.0, absf(gold - _gold_shown) * 6.0) * delta)
 	_gold.text = str(roundi(_gold_shown))
+	_gems.text = str(int(Profile.account.gems))
 	_level.text = str(Profile.data.level)
 	_xp.show_xp(Profile.data.xp, Profile.xp_needed())
 	_place_plates()
@@ -410,6 +413,9 @@ func _build_beam() -> void:
 	line.add_child(LobbyKit.centered(IconView.new("gold", "", 34)))
 	_gold = UiKit.sign_text("0", 28, UiKit.GOLD)
 	line.add_child(_gold)
+	_gems = UiKit.sign_text("0", 28, Color("8ff5ea"))
+	line.add_child(LobbyKit.centered(IconView.new("gem", "", 34)))
+	line.add_child(_gems)
 	line.add_child(LobbyKit.space())
 	var settings := LobbyKit.sign_button("cog", UiKit.SAND, press, "Settings")
 	settings.pressed.connect(func(): popup(LobbyPopup.settings()))
@@ -475,7 +481,7 @@ func _refresh_plates() -> void:
 	var small := _is_narrow() or stage.is_wide()
 	for slot in Net.MAX_PLAYERS:
 		var p: Dictionary = _plates[slot]
-		p.plate.custom_minimum_size.x = (_root_width() - _pages.play.width - 24.0) / 6.0 - 8.0 if stage.is_wide() else 138.0 if _is_narrow() else 176.0
+		p.plate.custom_minimum_size.x = (_root_width() - PAGES.play[0] - 24.0) / 6.0 - 8.0 if stage.is_wide() else 138.0 if _is_narrow() else 176.0
 		for label: Label in [p.name, p.word]:
 			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if small else TextServer.OVERRUN_NO_TRIMMING
 			label.clip_text = small
@@ -514,6 +520,11 @@ func _address() -> String:
 
 func _place_plates() -> void:
 	var open: float = _root_width() - _pages[page].covers() - 24.0
+	if not _pages[page].uses_bench():
+		for p in _plates:
+			p.plate.visible = false
+		_switch.visible = false
+		return
 	var floor: float = _root.size.y - (12.0 if LobbyKit.touch() else 48.0)      # the keys stand below
 	for slot in _plates.size():
 		var plate: Control = _plates[slot].plate

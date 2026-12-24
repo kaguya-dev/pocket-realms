@@ -330,8 +330,8 @@ func _swatches(slot: String) -> Control:
 ## A little photograph of one choice. What isn't yours yet has its price on it.
 class Tile extends Button:
 	## Where in the photograph to look: left, top and side, as shares of it.
-	const CUTS := {"hat": [0.12, 0.13, 0.76], "horns": [0.18, 0.2, 0.64], "hair": [0.2, 0.22, 0.6], "beard": [0.27, 0.34, 0.46], "eyes": [0.27, 0.32, 0.46], "mood": [0.27, 0.34, 0.46],
-		"face": [0.27, 0.32, 0.46], "neck": [0.25, 0.46, 0.5], "legs": [0.22, 0.4, 0.55], "key": [0.24, 0.3, 0.42]}
+	const CUTS := {"horns": [0.055, 0.08, 0.89], "hair": [0.085, 0.1, 0.83], "beard": [0.18, 0.28, 0.64], "eyes": [0.18, 0.25, 0.64], "mood": [0.18, 0.28, 0.64],
+		"face": [0.18, 0.25, 0.64], "neck": [0.2, 0.4, 0.6], "legs": [0.16, 0.3, 0.68], "key": [0.16, 0.24, 0.55]}
 	var chosen := false:
 		set(value): chosen = value; queue_redraw()
 	var owned := true:
@@ -367,7 +367,7 @@ class Tile extends Button:
 			LobbyGlyph.paint(self, "cross", box.grow(-side * 0.32), Color(UiKit.INK, 0.6))
 		elif LookPhotos.photo(_part, _id):
 			var photo := LookPhotos.photo(_part, _id)
-			var cut: Array = CUTS.get(_part, [0.15, 0.15, 0.7])
+			var cut: Array = CUTS.get(_part, [0.0, 0.0, 1.0])
 			draw_texture_rect_region(photo, box, Rect2(Vector2(cut[0], cut[1]) * photo.get_size(), photo.get_size() * cut[2]))
 		if chosen and owned:
 			draw_circle(Vector2(size.x - 13.0, 13.0), 11.0, UiKit.INK, true, -1, true)

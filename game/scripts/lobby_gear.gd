@@ -1,12 +1,20 @@
 class_name LobbyGear
 extends LobbyPage
-## What you wear, the bag, and a card that says whether something is better.
+## Your gear, as in a toy shop: what you wear hangs in packs at the top, the bag is a rack of little
+## shelves, and a tag at the side says whether something is better. Two more corners of the page are the
+## fusing bench (GearBench) and swapping with friends (GearSwap).
 
 const COLUMNS := 5
+const CELL := 68.0
 const NOTHING := {"weapon": "No weapon yet", "hat": "No hat yet", "armor": "No armour yet", "charm": "No charm yet"}
+const CORNERS := [["bag", "Bag", "bag"], ["bench", "Fusing", "hammer"], ["swap", "Swapping", "swap"]]
 
-var _slots := {}              # slot -> {button, icon, name}; they also filter the bag
-var _all: Button
+var corner := "bag"
+var bench := GearBench.new()
+var swap := GearSwap.new()
+
+var _corners := {}            # id -> SignedButton
+var _slots := {}              # slot -> Pack; they also filter the bag
 var _filter := ""
 var _count: Label
 var _tidy: Button
@@ -16,7 +24,8 @@ var _cells: Array = []
 var _order: Array = []        # uids as they lie in the grid; things don't jump around while you look
 var _shown := ""              # what the grid was built from
 var _picked := ""             # uid
-var _card := LobbyKit.column(8)
+var _halves := LobbyKit.row(14)
+var _card := LobbyKit.column(6)
 var _stats := LobbyKit.column(4)
 var _keep: Button
 var _equip: Button
@@ -28,56 +37,79 @@ var _show_it: Button
 func build_page() -> void:
 	var stack := LobbyKit.column(10)
 	tray.add_child(stack)
-	stack.add_child(_worn_row())
-	var halves := LobbyKit.row(14)
-	halves.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stack.add_child(halves)
-	halves.add_child(_bag())
-	halves.add_child(_about())
-
-func _worn_row() -> Control:
-	var top := LobbyKit.row(10)
-	_all = LobbyKit.button("All", UiKit.SAND, UiKit.BUTTON)
-	_all.custom_minimum_size = Vector2(76, LobbyKit.tap(64))
-	_all.pressed.connect(func(): _show_only(""))
-	top.add_child(_all)
-	for slot in Profile.SLOTS:
-		var b := LobbyKit.button("", UiKit.SAND)
-		b.custom_minimum_size.y = LobbyKit.tap(64)
-		b.tooltip_text = LobbyItems.SLOT_NAMES[slot]
-		LobbyKit.grow(b)
-		b.pressed.connect(_pick_slot.bind(slot))
-		var line := LobbyKit.row(8)
-		var icon := CenterContainer.new()
-		line.add_child(icon)
-		var label := LobbyKit.wrapped(UiKit.label("", UiKit.SMALL))
-		label.add_theme_constant_override("line_spacing", -3)
-		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		label.max_lines_visible = 2
-		line.add_child(label)
-		LobbyKit.fill(b, line, Vector4(10, 3, 8, 8))
+	var top: BoxContainer = LobbyKit.row(10)
+	stack.add_child(top)
+	for entry in CORNERS:
+		var b := LobbyKit.SignedButton.new(entry[2], entry[1], UiKit.SAND, 20)
+		if is_short():
+			b.words = ""
+			b._line.custom_minimum_size.x = LobbyKit.tap(64) - 28.0      # wide enough for a thumb
+			b.tooltip_text = entry[1]
+		else:
+			LobbyKit.grow(b)
+		b.pressed.connect(show_corner.bind(entry[0]))
 		top.add_child(b)
-		_slots[slot] = {"button": b, "icon": icon, "name": label}
-	return top
+		_corners[entry[0]] = b
+	var packs := top
+	if not is_short():             # a tall screen has room for a rail of its own
+		packs = LobbyKit.row(12)
+		stack.add_child(packs)
+	for slot: String in Profile.SLOTS:
+		var pack := Pack.new(slot, is_short())
+		pack.pressed.connect(_pick_slot.bind(slot))
+		packs.add_child(pack)
+		_slots[slot] = pack
+	_halves.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stack.add_child(_halves)
+	_halves.add_child(_bag())
+	_halves.add_child(_about())
+	for other: Control in [bench, swap]:
+		other.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		other.visible = false
+		stack.add_child(other)
+	bench.fused.connect(func(_item): lobby.stage.cheer(int(lobby.mine().get("slot", 0))))
+	bench.look_at.connect(func(uid): show_corner("bag"); pick(uid))
+
+func show_corner(id: String) -> void:
+	corner = id
+	_halves.visible = id == "bag"
+	bench.visible = id == "bench"
+	swap.visible = id == "swap"
+	for slot in _slots:
+		_slots[slot].visible = id == "bag"
+	for key in _corners:
+		LobbyKit.recolor(_corners[key], UiKit.GOLD if key == id else UiKit.SAND)
+	if id != "bag":
+		lobby.stage.try_on({})
+	refresh()
+	if lobby.page == "gear":
+		lobby._fill_footer()
+	if lobby._popup == null and is_visible_in_tree():
+		var first := first_focus()
+		if first:
+			first.grab_focus.call_deferred(true)
 
 func _bag() -> Control:
 	var left := LobbyKit.column(8)
+	var rack := LobbyKit.board(LobbyKit.DARK_OAK, 6, 18)
+	rack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.add_child(rack)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.custom_minimum_size.x = COLUMNS * 68 + (COLUMNS - 1) * 8 + 36
+	_scroll.custom_minimum_size.x = COLUMNS * CELL + (COLUMNS - 1) * 8 + 38
 	_scroll.follow_focus = true
-	left.add_child(_scroll)
-	var inset := MarginContainer.new()       # room for rings and for buttons that swell
+	rack.add_child(_scroll)
+	var inset := Shelves.new()               # room for rings and for buttons that swell
 	for side in ["left", "top", "right", "bottom"]:
 		inset.add_theme_constant_override("margin_" + side, 8)
 	_scroll.add_child(inset)
 	_grid.columns = COLUMNS
 	_grid.add_theme_constant_override("h_separation", 8)
-	_grid.add_theme_constant_override("v_separation", 8)
+	_grid.add_theme_constant_override("v_separation", 16)
 	inset.add_child(_grid)
 	var line := LobbyKit.row(12)
 	left.add_child(line)
+	line.add_child(LobbyGlyph.new("bag", 22, UiKit.CREAM))
 	_count = LobbyKit.trimmed(heading("", UiKit.BUTTON))
 	_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(_count)
@@ -126,6 +158,7 @@ func opened() -> void:
 	_picked = Profile.build().equip.weapon if Profile.find(_picked).is_empty() else _picked
 	_sure = false
 	_order.clear()
+	show_corner("bag" if corner != "swap" or Net.players.size() < 2 else corner)
 	# Something new and better? Then that is what you came for: show it, one press from wearing it.
 	var best := Profile.find(_sort()[0]) if Profile.data.bag else {}
 	if Profile.is_new(best) and Profile.better(best):
@@ -148,12 +181,14 @@ func _show_picked() -> void:
 		_scroll.ensure_control_visible(cell)
 
 func first_focus() -> Control:
+	if corner != "bag":
+		return bench.first_focus() if corner == "bench" else swap.first_focus()
 	if _cells and _wears(Profile.find(_picked)) and (_cells[0].better or _cells[0].fresh):
 		return _cells[0]
 	for cell in _cells:
 		if cell.item.uid == _picked:
 			return cell
-	return _slots.weapon.button
+	return _slots.weapon
 
 func _show_only(slot: String) -> void:
 	_filter = slot
@@ -190,9 +225,11 @@ func _try_picked() -> void:
 	lobby.stage.try_on({} if _wears(item) else item)
 	lobby._refresh_plates()
 
-func prompts() -> Array: return [["keep", "Keep"], ["tidy", "Tidy up"]]
+func prompts() -> Array: return [["keep", "Keep"], ["tidy", "Tidy up"]] if corner == "bag" else []
 
 func shortcut(what: String) -> bool:
+	if corner != "bag":
+		return false
 	if what == "keep" and not Profile.find(_focused()).is_empty():
 		if _focused() != _picked:
 			pick(_focused())
@@ -219,13 +256,10 @@ func tidy_up() -> void: lobby.popup(TidyUp.new())
 func refresh() -> void:
 	if not visible:
 		return
+	bench.refresh()
+	swap.refresh()
 	for slot in _slots:
-		var worn := Profile.equipped(slot)
-		LobbyKit.clear(_slots[slot].icon)
-		_slots[slot].icon.add_child(LobbyItems.icon(worn, 46))
-		_slots[slot].name.text = LobbyItems.full_name(worn) if worn else LobbyKit.t(NOTHING[slot])
-		LobbyKit.recolor(_slots[slot].button, UiKit.GOLD if _filter == slot else UiKit.SAND)
-	LobbyKit.recolor(_all, UiKit.GOLD if _filter == "" else UiKit.SAND)
+		_slots[slot].show_item(Profile.equipped(slot), _filter == slot)
 	_count.text = LobbyKit.t("%d of %d") % [Profile.data.bag.size(), Profile.bag_size()]
 	_count.add_theme_color_override("font_color", UiKit.GOLD if Profile.data.bag.size() >= Profile.bag_size() else UiKit.CREAM)
 	LobbyKit.enable(_tidy, not Profile.sellable(2).is_empty())
@@ -259,7 +293,7 @@ func _fill_grid() -> void:
 		LobbyKit.clear(_grid)
 		_cells.clear()
 		for uid in list:
-			var cell := LobbyItems.Cell.new(known[uid], 68)
+			var cell := LobbyItems.Cell.new(known[uid], CELL)
 			cell.pressed.connect(_press.bind(uid))
 			_grid.add_child(cell)
 			_cells.append(cell)
@@ -295,34 +329,38 @@ func _fill_card() -> void:
 		return
 	var worn := Profile.equipped(LobbyItems.slot_of(item))
 	var top := LobbyKit.row(10)
-	top.add_child(LobbyItems.icon(item, 60))
+	top.add_child(LobbyItems.icon(item, 60 if is_short() else 78))
 	var names := LobbyKit.column(0)
 	LobbyKit.grow(names)
 	names.alignment = BoxContainer.ALIGNMENT_CENTER
-	names.add_child(LobbyKit.wrapped(LobbyKit.title(GameData.items()[item.id].name, 23)))
+	names.add_child(LobbyKit.wrapped(LobbyKit.title(GameData.items()[item.id].name, 24)))
 	names.add_child(UiKit.label(LobbyItems.grade(item), 17, LobbyItems.rarity_ink(item)))
 	top.add_child(names)
 	_card.add_child(top)
 	_card.add_child(_verdict(item))
-	var lines := LobbyItems.stat_lines(item, null if _wears(item) else worn)
+	if LobbyItems.slot_of(item) == "weapon":
+		_stats.add_child(GearLines.damage_sign(item))
+	var lines := GearLines.rows(item, null if _wears(item) else worn)
 	for line in lines:
 		_stats.add_child(line)
 	if lines.is_empty():
 		_stats.add_child(UiKit.label("No bonuses.", 18))
 	if Stats.likes(Profile.data["class"], item):
 		_stats.add_child(_signed("heart", UiKit.CORAL, "Your class loves this: 10% more damage, already counted.", UiKit.MUTED, UiKit.SMALL))
+	if item.get("traded", false):
+		_stats.add_child(_signed("swap", Color("6a5ac0"), "From a friend, so it can't be swapped again.", UiKit.MUTED, UiKit.SMALL))
 	_stats.add_child(LobbyKit.wrapped(UiKit.label(GameData.items()[item.id].text, UiKit.SMALL, UiKit.MUTED)))
 	_buttons(item)
 
 ## The one line to read when you're in a hurry.
 func _verdict(item: Dictionary) -> Control:
 	if _wears(item):
-		return _signed("check", LobbyKit.GOOD, "You wear this", UiKit.INK, 19)
+		return Verdict.new("check", Color("5b8fc9"), "You wear this")
 	if Profile.better(item):
-		return _signed("up", LobbyKit.GOOD, "Stronger for you", LobbyKit.GOOD, 19)
+		return Verdict.new("up", Color("4cae57"), "Stronger for you")
 	if Profile.gain(item) < 0.95:
-		return _signed("down", LobbyKit.BAD, "Weaker than yours", LobbyKit.BAD, 19)
-	return _signed("minus", UiKit.MUTED, "About as good as yours", UiKit.MUTED, 19)
+		return Verdict.new("down", Color("e0604f"), "Weaker than yours")
+	return Verdict.new("minus", Color("b39a80"), "About as good as yours")
 
 func _signed(glyph: String, tint: Color, words: String, ink: Color, size_px: int) -> Control:
 	var line := LobbyKit.row(7)
@@ -348,10 +386,15 @@ func _buttons(item: Dictionary) -> void:
 	for i in Profile.BUILDS:
 		if item.uid in Profile.data.builds[i].equip.values():
 			users.append(LobbyBuild.shown_name(i))
-	_sell.disabled = kept or not users.is_empty()
+	var promised := Profile.is_promised(item.uid)
+	_sell.disabled = kept or promised or not users.is_empty()
+	if promised:
+		LobbyKit.enable(_equip, false)
 	_sell.text = LobbyKit.t("Sell: %d") % Stats.sell_value(item)
 	if on:
 		_sure = false
+	elif promised:
+		_why.text = "Locked: a swap with it stopped halfway. It ends by itself when you meet that host again."
 	elif kept:
 		_why.text = "Kept, so it can't be sold."
 	elif users:
@@ -401,6 +444,97 @@ func _sell_picked() -> void:
 	_sure = false
 	Profile.sell(sold)
 	_try_picked()
+
+## A toy pack on a rail: what you wear in one place, or an empty window.
+class Pack extends Button:
+	const COLORS := {"weapon": "ff8a65", "hat": "f0709f", "armor": "4f9fe0", "charm": "8fcf5a"}
+	var _slot := ""
+	var _small := false
+	var _chosen := false
+	var _icon := CenterContainer.new()
+	var _name := LobbyKit.wrapped(UiKit.label("", UiKit.SMALL))
+
+	func _init(slot: String, small: bool) -> void:
+		_slot = slot
+		_small = small
+		custom_minimum_size = Vector2(74, LobbyKit.tap(64)) if small else Vector2(0, 96)
+		LobbyKit.grow(self)
+		tooltip_text = LobbyItems.SLOT_NAMES[slot]
+		for state in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:
+			add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		add_theme_stylebox_override("focus", LobbyKit.focus_ring(14))
+		material = LobbyKit.surface("paper")
+		UiKit.juice(self)
+		if small:
+			LobbyKit.fill(self, _icon, Vector4(4, 4, 4, 9))
+			return
+		var line := LobbyKit.row(6)
+		line.add_child(_icon)
+		_name.add_theme_constant_override("line_spacing", -4)
+		_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_name.max_lines_visible = 3
+		line.add_child(_name)
+		LobbyKit.fill(self, line, Vector4(8, 27, 6, 8))
+
+	func show_item(item: Dictionary, chosen: bool) -> void:
+		_chosen = chosen
+		LobbyKit.clear(_icon)
+		_icon.add_child(LobbyItems.icon(item, 48 if _small else 54))
+		_name.text = GameData.items()[item.id].name if item else NOTHING[_slot]
+		_name.add_theme_color_override("font_color", UiKit.INK if item else UiKit.MUTED)
+		queue_redraw()
+
+	func _draw() -> void:
+		var color := Color(COLORS[_slot])
+		if _chosen:
+			draw_style_box(UiKit.block(UiKit.GOLD, 18, 0, 4), Rect2(Vector2(-4, -4), size + Vector2(8, 8)))
+		draw_style_box(UiKit.block(LobbyKit.PAPER, 13, 0, 7), Rect2(Vector2.ZERO, size))
+		if _small:
+			return
+		# The coloured strip with the hole it hangs from.
+		var strip := HudArt.rounded(Rect2(4, 4, size.x - 8, 20), 8)
+		HudArt.fill(get_canvas_item(), strip, color)
+		var word := tr(LobbyItems.SLOT_NAMES[_slot])
+		draw_string_outline(UiKit.title_font(), Vector2(12, 20), word, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SMALL, 6, UiKit.INK)
+		draw_string(UiKit.title_font(), Vector2(12, 20), word, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SMALL, Color.WHITE)
+		HudArt.fill(get_canvas_item(), HudArt.rounded(Rect2(size.x - 34, 9, 22, 9), 4.5), UiKit.INK)
+
+## Draws a board under every row of the bag.
+class Shelves extends MarginContainer:
+	func _draw() -> void:
+		var y := 8.0 + CELL
+		while y < maxf(size.y, get_parent_control().size.y):
+			draw_rect(Rect2(0, y - CELL - 6.0, size.x, CELL + 6.0), Color("7a4527"))
+			draw_rect(Rect2(0, y, size.x, 8), Color("d9964f"))
+			draw_rect(Rect2(0, y + 6.0, size.x, 3), UiKit.INK)
+			y += CELL + 16.0
+
+## A ribbon across the tag: the one thing to read when you're in a hurry.
+class Verdict extends Control:
+	var _glyph := ""
+	var _color: Color
+	var _words := ""
+
+	func _init(glyph: String, color: Color, words: String) -> void:
+		_glyph = glyph
+		_color = color
+		_words = words
+		custom_minimum_size = Vector2(0, 36)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var ci := get_canvas_item()
+		var box := Rect2(-10, 2, size.x + 20, 30)
+		var fold := PackedVector2Array([Vector2(box.position.x, 2), Vector2(box.end.x, 2), Vector2(box.end.x - 9, 17), Vector2(box.end.x, 32), Vector2(box.position.x, 32), Vector2(box.position.x + 9, 17)])
+		HudArt.fill(ci, HudArt.grown(fold, 3.5), UiKit.INK)
+		HudArt.fill(ci, fold, _color)
+		var font := UiKit.title_font()
+		var text := tr(_words)
+		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+		var x := (size.x - wide - 26.0) / 2.0
+		LobbyGlyph.paint(self, _glyph, Rect2(x, 8, 19, 19), Color.WHITE)
+		draw_string_outline(font, Vector2(x + 26, 24), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 7, UiKit.INK)
+		draw_string(font, Vector2(x + 26, 24), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
 
 ## Sells everything you don't need in one go, after showing it.
 class TidyUp extends LobbyPopup:

@@ -383,6 +383,7 @@ func _draw_gold() -> void:
 	_solid(PackedVector2Array([Vector2(-0.42, 0.24), Vector2(-0.48, -0.3), Vector2(-0.24, -0.08), Vector2(-0.05, -0.42), Vector2(0.14, -0.08), Vector2(0.38, -0.3), Vector2(0.32, 0.24)]), Color("f08a2c"), 0.05, 0.05)
 	_shine(-0.52, -0.46, 0.09)
 
+## An Ultra Gem: a fat cut stone with a bright table.
 func _draw_gem() -> void:
 	var edge := PackedVector2Array([Vector2(-0.52, -0.62), Vector2(0.52, -0.62), Vector2(0.92, -0.14), Vector2(0, 0.88), Vector2(-0.92, -0.14)])
 	_solid(edge, Color("2fd0c8"), 0.1, 0.0)
