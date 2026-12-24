@@ -29,6 +29,7 @@ var _spots: Array = []         ## host: where the cups stand in the end
 var _right := 0                ## host: and which one it is
 var _choosing := false
 var _cups: Array[Node3D] = []
+var _middle := Node3D.new()    ## what the camera keeps in the picture, cups and all
 
 func _init() -> void:
 	_dead_for = 1.4
@@ -36,6 +37,10 @@ func _init() -> void:
 func setup(enemy_id: int, enemy_kind: String, spawn: Vector3) -> void:
 	_home = spawn * Vector3(1, 0, 1)
 	super(enemy_id, enemy_kind, spawn)
+	_middle.top_level = true
+	add_child(_middle)
+	_middle.position = _home
+	world.camera.watch_boss(_middle, 3.4, 5.0)
 	_start_plan([[1.2, func():
 		_safe = false
 		_rest = 0.3]])
@@ -64,6 +69,7 @@ func _show_state(new_state: int) -> void:
 
 ## He only sits down: the scene afterwards does the rest.
 func _show_death() -> void:
+	world.camera.forget_boss()
 	_clear_cups()
 	visual.visible = true
 	visual.waddle = 0.0
@@ -131,7 +137,10 @@ func _clear_cups() -> void:
 			cup.queue_free()
 	_cups.clear()
 
-func _exit_tree() -> void: _clear_cups()
+func _exit_tree() -> void:
+	_clear_cups()
+	if state != State.DEAD:
+		world.camera.forget_boss()
 
 func _pop_out(found: bool, seconds: float) -> void:
 	_clear_cups()

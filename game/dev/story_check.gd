@@ -1,6 +1,6 @@
 extends "res://dev/missions_check.gd"
 ## Development only: the script, who sees which scene and when, Snatchet's tricks and the duel. One PC, no window.
-##   LIMIT=170 tools/run --headless res://dev/story_check.tscn -- --autopilot=none --port=43100
+##   LIMIT=290 tools/run --headless res://dev/story_check.tscn -- --autopilot= --port=43100
 ## Friends, and somebody who comes back, are in story_party_check.
 
 func _ready() -> void:

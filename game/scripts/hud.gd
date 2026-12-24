@@ -358,7 +358,7 @@ func _process(delta: float) -> void:
 	_boss.show_boss(world.enemies.get(foe_id))
 	_goal.lowered = 84.0 if _boss.active or _narrow else 0.0
 	_goal.under_boss = _boss.active
-	_goal.show_state(state, int(state.get("boss", -1)) != -1)
+	_goal.show_state(state, foe_id != -1)
 	_waiting.show_state(null if big.unrolled else state.get("waiting"), str(state.get("text", "")), mini.map, _goal.bottom() + 16.0)
 	goals.full = _touch == null and _frame.size.y > 600.0 or big.unrolled
 	var busy := _is_busy(me, delta)

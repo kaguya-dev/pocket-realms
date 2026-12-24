@@ -481,7 +481,9 @@ func _act_dark() -> void:
 	if is_inside_tree():
 		Sound.play("gate_close")
 		_tween().tween_property(_lamp, "light_energy", 0.0, 0.15)
-		_tween().tween_property(_front, "light_energy", 0.04, 0.15)
+		_tween().tween_property(_front, "light_energy", 0.0, 0.15)
+		_tween().tween_property(_moon, "light_energy", 0.16, 0.15)
+		_tween().tween_property(_air, "ambient_light_energy", 0.22, 0.15)
 		_tween().tween_property(_dial, "shader_parameter/glow", 0.35, 0.8)
 
 func _wait(seconds: float) -> Signal: return get_tree().create_timer(seconds, true, false, true).timeout

@@ -151,7 +151,8 @@ func _shoot(what: String) -> void:
 func _lobby() -> void:
 	Profile.account.scenes = ["opening", "snatchet", "before_forest", "after_forest", "before_haunted", "after_haunted", "before_frozen"]
 	Net.host()
-	await wait(1.6)
+	while not (get_tree().current_scene and get_tree().current_scene.get("stage")): await get_tree().process_frame
+	await wait(2.0)
 	await shot("lobby")
 	var lobby: Node = get_tree().current_scene
 	lobby.popup(StoryBook.new(lobby))
