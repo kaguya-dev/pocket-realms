@@ -12,8 +12,8 @@ extends Node3D
 const FRIEND := 0.5
 const STITCH := 0.5          ## metres
 const GAP := 0.42
-const WIDE := 0.1            ## half of it on each side
-const EDGE := 0.045
+const WIDE := 0.12           ## half of it on each side
+const EDGE := 0.075         ## dark, so pale thread reads on sand and autumn leaves too
 const LIFT := 0.09
 ## Classes whose own colour would look like a warning on the ground.
 const SAFE := {"brawler": Color("fff4dc"), "tinker": Color("fff27a"), "maker": Color("7ff0cf")}

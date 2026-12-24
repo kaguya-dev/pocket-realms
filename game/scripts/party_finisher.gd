@@ -22,6 +22,7 @@ var world: Node
 var call_now := {}
 var _rest := 0.0             ## host: no new call before this
 var _busy := 0.0             ## the move itself runs until then
+var _team: Array = []        ## the ids of those who take part in it
 
 # --- Host ------------------------------------------------------------------------------------
 
@@ -156,8 +157,13 @@ func on_event(kind: String, d: Array) -> void:
 		"ult_calloff": call_now = {}
 		"ult_together":
 			call_now = {}
+			_team = d[0].map(func(one): return one[0])
 			_busy = world.now() + FinisherFx.slam_time(d[0].size()) + 1.0
 			FinisherFx.stage(world, d[0], d[1])
+
+## Whose number a hit adds to. All who take part strike as one, so they share one number on each enemy.
+func credit(attacker: int) -> int:
+	return Net.my_id() if world.now() < _busy and attacker in _team and Net.my_id() in _team else attacker
 
 ## Could the player at this PC open a call, or join the open one? What the button on the screen shows.
 func offers() -> bool:
