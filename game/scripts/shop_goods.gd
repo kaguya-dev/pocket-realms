@@ -65,7 +65,7 @@ static func _without_hands(part: String) -> String:
 	var arms := []
 	for i in LookParts.all().bones.size():
 		var bone: String = LookParts.all().bones[i]
-		if "lowerarm" in bone or "wrist" in bone or "hand" in bone:
+		if "wrist" in bone or "hand" in bone:
 			arms.append(i)
 	var piece: Dictionary = models[part].duplicate()
 	@warning_ignore("integer_division")

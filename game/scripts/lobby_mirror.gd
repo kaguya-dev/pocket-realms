@@ -19,6 +19,7 @@ var _name := LobbyKit.wrapped(LobbyKit.title("", 23))
 var _about := LobbyKit.wrapped(UiKit.label("", UiKit.SMALL, UiKit.MUTED))
 var _go: Button
 var _none: Control
+var _short := false
 
 ## Every look that costs gems: [{part, choice, name, world, gems}], in the order of the worlds.
 static func all() -> Array:
@@ -48,8 +49,13 @@ func _init() -> void:
 		globe.pressed.connect(_show_world.bind(id))
 		line.add_child(globe)
 		_globes[id] = globe
-	_place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(_place)
+	if (Engine.get_main_loop() as SceneTree).root.get_visible_rect().size.y < 640.0:
+		_place.size_flags_vertical = Control.SIZE_SHRINK_CENTER       # beside the globes, there is no room below
+		line.add_child(LobbyKit.wrapped(_place))
+		_short = true
+	else:
+		_place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_child(_place)
 	var window := ScrollContainer.new()
 	window.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	window.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -126,6 +132,7 @@ func refresh() -> void:
 		cell.show_state(Profile.owns(cell.look.part, cell.look.choice), _wears(cell.look))
 	var one := _now()
 	_go.visible = not one.is_empty()
+	_about.visible = true
 	if one.is_empty():
 		_name.text = "Try something on"
 		_about.text = "What you buy here is for all your toys, also the ones you make later."
@@ -143,6 +150,7 @@ func refresh() -> void:
 	var missing: int = one.gems - int(Profile.account.gems)
 	_about.text = LobbyKit.t("You need %d more Ultra Gems. The first win in each world and difficulty brings some.") % missing if missing > 0 else "For all your toys, for good."
 	LobbyKit.recolor(_go, UiKit.TEAL if missing <= 0 else UiKit.SAND)
+	_about.visible = missing > 0 or not _short
 	_label("Buy", one.gems, missing <= 0)
 
 func _label(text: String, gems: int, bright: bool) -> void:

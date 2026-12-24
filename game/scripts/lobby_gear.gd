@@ -43,6 +43,7 @@ func build_page() -> void:
 		var b := LobbyKit.SignedButton.new(entry[2], entry[1], UiKit.SAND, 20)
 		if is_short():
 			b.words = ""
+			b._line.custom_minimum_size.x = LobbyKit.tap(64) - 28.0      # wide enough for a thumb
 			b.tooltip_text = entry[1]
 		else:
 			LobbyKit.grow(b)

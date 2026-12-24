@@ -43,7 +43,7 @@ func _init() -> void:
 	var stack := LobbyKit.column(8)
 	board.add_child(stack)
 	_anvil.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_anvil.custom_minimum_size.y = 190
+	_anvil.custom_minimum_size.y = 124
 	stack.add_child(_anvil)
 	for i in 2:
 		var plate := Plate.new()
@@ -53,6 +53,7 @@ func _init() -> void:
 	_out = Plate.new()
 	_out.disabled = true
 	_anvil.add_child(_out)
+	_anvil.add_child(_anvil.hammer)          # over the plates
 	_anvil.resized.connect(_lay_out)
 	var note := LobbyKit.paper(LobbyKit.PAPER, 12)
 	stack.add_child(note)
@@ -198,8 +199,8 @@ func _lay_out() -> void:
 	if _busy:
 		return
 	var s := _anvil.size
-	var side := clampf(minf(s.y - 30.0, s.x * 0.235), 72.0, 150.0)
-	var y := (s.y - side) / 2.0
+	var side := clampf(minf(s.y - 62.0, s.x * 0.235), 64.0, 150.0)
+	var y := (s.y - side) / 2.0 - 10.0
 	for i in 2:
 		_plates[i].size = Vector2.ONE * side
 		_plates[i].position = Vector2(s.x * (0.14 + 0.32 * i) - side / 2.0, y)
@@ -219,17 +220,22 @@ func _fuse() -> void:
 	_go.visible = false
 	_out.show_item({})
 	_why.visible = false
-	_name.text = "..."
+	_name.text = "Knock, knock, knock..."
+	for plate in _plates:
+		plate._level.text = ""
 	_what.text = ""
+	_anvil.hammer.visible = true
+	_anvil.knock = 0.0
 	var middle := (_plates[0].position + _plates[1].position) / 2.0
 	var tw := create_tween()
 	tw.tween_property(_plates[0], "position", middle, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(_plates[1], "position", middle, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	for i in 3:
-		tw.tween_property(_anvil, "knock", 1.0, 0.09).set_ease(Tween.EASE_IN)
+		tw.tween_property(_anvil, "knock", 1.0, 0.11).set_ease(Tween.EASE_IN)
 		tw.parallel().tween_property(_plates[1], "scale", Vector2(1.14, 0.84), 0.09)
 		tw.tween_property(_anvil, "knock", 0.0, 0.16)
 		tw.parallel().tween_property(_plates[1], "scale", Vector2.ONE, 0.16)
+	tw.tween_callback(func(): _anvil.hammer.visible = false)
 	tw.tween_property(_anvil, "flash", 1.0, 0.12)
 	await tw.finished
 	_busy = false
@@ -261,8 +267,8 @@ class Plate extends Button:
 		_level.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_level)
 		_level.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		_level.offset_top = -26.0
-		_level.offset_bottom = 4.0
+		_level.offset_top = 5.0           # under the plate
+		_level.offset_bottom = 32.0
 		resized.connect(func(): pivot_offset = size / 2.0)
 
 	func show_item(item: Dictionary, dream := false) -> void:
@@ -289,12 +295,27 @@ class Plate extends Button:
 
 ## What is behind the plates: a plus, an arrow, rays for the new thing, and the hammer.
 class Anvil extends Control:
+	var hammer := Mallet.new()
 	var knock := 0.0:
-		set(value): knock = value; queue_redraw()
+		set(value):
+			knock = value
+			hammer.swing(value, Vector2(size.x * 0.30, size.y / 2.0 - 10.0))
+			queue_redraw()
 	var flash := 0.0:
 		set(value): flash = value; queue_redraw()
 	var rays := Color.TRANSPARENT
 	var _time := 0.0
+
+	## A star of light with sparks around it.
+	func _burst(at: Vector2, r: float, power: float) -> void:
+		for ring in [[1.0, Color("ff9d3c")], [0.72, Color("ffd45e")], [0.42, Color("fff6d0")]]:
+			var star := PackedVector2Array()
+			for i in 24:
+				star.append(at + Vector2.from_angle(TAU * i / 24.0) * r * ring[0] * (1.0 if i % 2 == 0 else 0.68))
+			HudArt.fill(get_canvas_item(), star, Color(ring[1], power))
+		for i in 9:
+			var way := Vector2.from_angle(TAU * i / 9.0 + 0.35)
+			draw_line(at + way * r * 1.12, at + way * r * (1.2 + 0.18 * (i % 3)), Color("fff1b0", power), 5.0, true)
 
 	func _process(delta: float) -> void:
 		_time += delta
@@ -305,18 +326,34 @@ class Anvil extends Control:
 		var s := size
 		var ink := UiKit.INK
 		if rays.a > 0.0:
-			var c := Vector2(s.x * 0.835, s.y / 2.0)
+			var c := Vector2(s.x * 0.835, s.y / 2.0 - 10.0)
 			for i in 12:
 				var a := TAU * i / 12.0 + _time * 0.35
 				draw_polygon(PackedVector2Array([c, c + Vector2.from_angle(a - 0.14) * s.y * 0.72, c + Vector2.from_angle(a + 0.14) * s.y * 0.72]), PackedColorArray([rays, Color(rays, 0), Color(rays, 0)]))
 		for sign in [["plus", 0.30, 22.0], ["right", 0.635, 28.0]]:
-			var box := Rect2(Vector2(s.x * sign[1], s.y / 2.0) - Vector2.ONE * sign[2] / 2.0, Vector2.ONE * sign[2])
+			var box := Rect2(Vector2(s.x * sign[1], s.y / 2.0 - 10.0) - Vector2.ONE * sign[2] / 2.0, Vector2.ONE * sign[2])
 			LobbyGlyph.paint(self, sign[0], box.grow(5), ink)
 			LobbyGlyph.paint(self, sign[0], box, UiKit.CREAM)
 		if knock > 0.0 or flash > 0.0:
-			var at := Vector2(s.x * 0.30, s.y / 2.0)
-			draw_circle(at, s.y * (0.3 + 0.45 * flash), Color(1, 0.95, 0.7, 0.5 * maxf(flash, knock * 0.5)), true, -1, true)
-			draw_set_transform(at + Vector2(74, -s.y * 0.44 + knock * s.y * 0.12), -0.9 + knock * 1.0, Vector2.ONE)
-			LobbyGlyph.paint(self, "hammer", Rect2(-52, -52, 104, 104), ink)
-			LobbyGlyph.paint(self, "hammer", Rect2(-46, -47, 92, 92), Color("e8b33c"))
-			draw_set_transform_matrix(Transform2D.IDENTITY)
+			var at := Vector2(s.x * 0.30, s.y / 2.0 - 10.0)
+			_burst(at, minf(s.y, s.x * 0.5) * (0.36 + 0.2 * maxf(flash, knock)), maxf(flash, knock))
+
+## A wooden toy mallet that swings from the right.
+class Mallet extends Control:
+	func _init() -> void:
+		visible = false
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	## 0 is lifted, 1 is down on what lies at `target`.
+	func swing(down: float, target: Vector2) -> void:
+		position = target + Vector2(118, 16)
+		rotation = lerpf(0.75, -0.12, down)
+
+	func _draw() -> void:
+		var ci := get_canvas_item()
+		for part in [[Rect2(-88, -8, 118, 16), 7.0, Color("e9b872"), Color("fbd9a0")], [Rect2(-112, -44, 46, 88), 12.0, Color("e2584a"), Color("ff8b73")]]:
+			HudArt.fill(ci, HudArt.rounded(part[0].grow(4.0), part[1] + 4.0), UiKit.INK)
+			HudArt.fill(ci, HudArt.rounded(part[0], part[1]), part[2])
+			HudArt.fill(ci, HudArt.rounded(Rect2(part[0].position + Vector2(5, 4), Vector2(part[0].size.x - 10, 6)), 3.0), part[3])
+		for y in [-30, 20]:              # cream bands round the head
+			HudArt.fill(ci, HudArt.rounded(Rect2(-112, y, 46, 10), 2.0), UiKit.CREAM)

@@ -567,7 +567,10 @@ class Reveal extends LobbyPopup:
 		Sound.play("item" if _item.rarity < 2 else "item_rare")
 		var rays := Rays.new(Color(GameData.rarity(_item.rarity).color))
 		body.add_child(rays)
-		var icon := IconView.new("item", _item.id, 124, int(_item.rarity))
+		var short := get_viewport_rect().size.y < 640.0
+		if short:
+			rays.custom_minimum_size.y = 118
+		var icon := IconView.new("item", _item.id, 92 if short else 124, int(_item.rarity))
 		rays.add_child(icon)
 		icon.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 		UiKit.pop_in(icon)

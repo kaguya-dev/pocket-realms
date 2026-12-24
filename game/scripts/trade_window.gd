@@ -2,7 +2,7 @@ class_name TradeWindow
 extends LobbyPopup
 ## The table between two friends: your bag at the side, what you give, what you get, and a big yes.
 
-const CELL := 64.0
+const CELL := 68.0
 
 var _grid := GridContainer.new()
 var _cells: Array = []
@@ -27,11 +27,11 @@ func _ready() -> void:
 	var rack := LobbyKit.board(LobbyKit.DARK_OAK, 6, 16)
 	left.add_child(rack)
 	var window := ScrollContainer.new()
-	var columns := 4 if narrow else 5
+	var columns := 4
 	window.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	window.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	window.follow_focus = true
-	window.custom_minimum_size = Vector2(columns * (CELL + 8) + 34, clampf(get_viewport_rect().size.y - 420.0, 170.0, 300.0))
+	window.custom_minimum_size = Vector2(columns * (CELL + 8) + 34, clampf(get_viewport_rect().size.y - 400.0, 172.0, 300.0))
 	rack.add_child(window)
 	var inset := MarginContainer.new()
 	for side in ["left", "top", "right", "bottom"]:
@@ -48,7 +48,7 @@ func _ready() -> void:
 		cell.pressed.connect(_press.bind(item.uid))
 		_grid.add_child(cell)
 		_cells.append(cell)
-	var wide := 236.0 if narrow else 262.0
+	var wide := 272.0 if narrow else 300.0
 	for pair in [[_mine, "You give"], [_theirs, "You get"]]:
 		pair[0].custom_minimum_size.x = wide
 		pair[0].setup(pair[1])
@@ -156,8 +156,11 @@ class Side extends PanelContainer:
 		var window := ScrollContainer.new()
 		window.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		window.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		LobbyKit.grow(_thing)
-		window.add_child(_thing)
+		var clear := MarginContainer.new()       # keeps numbers clear of the scroll bar
+		clear.add_theme_constant_override("margin_right", 9)
+		LobbyKit.grow(clear)
+		clear.add_child(_thing)
+		window.add_child(clear)
 		stack.add_child(window)
 
 	func show_item(item: Dictionary, yes: bool, against: Variant) -> void:
@@ -169,10 +172,17 @@ class Side extends PanelContainer:
 			words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_thing.add_child(words)
 			return
-		_thing.add_child(LobbyItems.icon(item, 84))
+		var short := get_viewport_rect().size.y < 640.0
+		var top: BoxContainer = LobbyKit.row(6) if short else LobbyKit.column(4)      # a phone has no room for a big picture
+		top.add_child(LobbyItems.icon(item, 50 if short else 84))
+		var names := LobbyKit.column(0)
+		LobbyKit.grow(names)
+		names.alignment = BoxContainer.ALIGNMENT_CENTER
+		top.add_child(names)
+		_thing.add_child(top)
 		for l: Label in [LobbyKit.wrapped(LobbyKit.title(GameData.items()[item.id].name, 20)), UiKit.label(LobbyItems.grade(item), UiKit.SMALL, LobbyItems.rarity_ink(item))]:
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			_thing.add_child(l)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if short else HORIZONTAL_ALIGNMENT_CENTER
+			names.add_child(l)
 		for row in GearLines.rows(item, against, UiKit.SMALL):
 			_thing.add_child(row)
 

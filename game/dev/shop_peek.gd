@@ -148,7 +148,7 @@ func _fuse() -> void:
 	await _wait(0.4)
 	await _shot("fuse_pair")
 	gear.bench._fuse()
-	await _wait(0.72)
+	await _wait(0.55)
 	await _shot("fuse_knock")
 	await _wait(1.8)
 	await _shot("fuse_done")

@@ -298,9 +298,14 @@ func _process(delta: float) -> void:
 		_wings[i].rotation.z = side * (0.06 + p["wing_l" if i == 0 else "wing_r"] * out - breath)
 		_wings[i].rotation.x = -p["wing_l" if i == 0 else "wing_r"]
 	# Crooked on the beak; all the way down, they lie on the counter.
-	_glasses.position = Vector3(0.01, 0.19, 0.665).lerp(Vector3(0.06, -1.06, 1.02), p.slip)
-	_glasses.rotation = Vector3(-0.06 - p.slip * 1.2, p.slip * 0.4, 0.1)
+	_glasses.position = Vector3(0.01, 0.19, 0.665).lerp(_on_counter() if p.slip > 0.2 else Vector3(0.06, -0.5, 1.0), p.slip)
+	_glasses.rotation = Vector3(-0.06 - p.slip * 0.75, p.slip * 0.3, 0.1 - p.slip * 0.12)
 	var wind := 0.10 if asleep else lerpf(1.0, 0.12, drowsy)
 	if asleep:                                        # it catches now and then
 		wind *= maxf(0.0, sin(_time * 0.9)) * 2.0
 	_key.get_node("Spin").rotate_object_local(Vector3.BACK, delta * 1.9 * wind)
+
+## Where dropped glasses land, in front of her money, seen from what they hang on.
+func _on_counter() -> Vector3:
+	var hangs: Node3D = _glasses.get_parent()
+	return hangs.global_transform.affine_inverse() * (get_parent() as Node3D).to_global(Vector3(-4.3, ShopStall.COUNTER + 0.24, 1.85))
