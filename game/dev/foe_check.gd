@@ -35,14 +35,24 @@ func _ready() -> void:
 		part.set("world", world)
 	world.add_child(world.mission)
 	_build_floor()
-	Engine.time_scale = 10.0
+	Engine.time_scale = float(_option("pace", "10"))
 	Engine.max_fps = 0
 	Engine.max_physics_steps_per_frame = 30
 	await _all()
 	print("DONE failures=%d" % failures)
 	get_tree().quit(1 if failures else 0)
 
+## --only=fair: just the moves nobody who leaves may be hit by. --times=9 --pace=3 (times real speed)
+func _option(which: String, normal: String) -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--%s=" % which):
+			return arg.get_slice("=", 1)
+	return normal
+
 func _all() -> void:
+	if _option("only", "") == "fair":
+		await _fair_boss()
+		return
 	for kind: String in world.realm.plan.world.kinds.values():
 		await _hits_a_standing_player(kind)
 		await _misses_a_moving_player(kind)
@@ -201,7 +211,7 @@ func _fair_boss() -> void:
 		sheet().merge({"hp": sheet().stats.max_hp, "down": false, "safe_until": 0.0}, true)
 		boss.phase = phase
 		for move: String in boss.data.get("fair", boss.FAIR):
-			for again in 3:
+			for again in int(_option("times", "3")):
 				boss._drop_plan()
 				boss._rest = 1e6
 				await until(func(): return get_tree().get_nodes_in_group("foe_things").is_empty(), 5.0)
@@ -209,19 +219,41 @@ func _fair_boss() -> void:
 				await until(func(): return false, 0.2)
 				sheet().hp = sheet().stats.max_hp
 				_walk = _leave_marks
+				_trail.clear()
 				boss._choose_target()
 				boss.call("_do_" + move)
 				await until(func(): return boss._plan.is_empty(), 20.0)
 				_walk = Callable()
+				if sheet().hp < sheet().stats.max_hp:
+					print("      %s" % "\n      ".join(_trail))
 				check(sheet().hp >= sheet().stats.max_hp, "phase %d: %s misses a player who leaves (%d hp lost)" % [phase + 1, move, sheet().stats.max_hp - sheet().hp])
 
 ## Walks to the nearest spot that no mark covers. Shockwaves are for rolling through, so they go.
+## What happened in the half second before a hit, for whoever wonders why.
+var _trail: PackedStringArray = []
+var _was_hp := 0.0
+func _note(marks: int, step: Vector3) -> void:
+	var boss: Enemy = world.enemies.values()[0]
+	var hit: bool = sheet().hp < _was_hp
+	_was_hp = sheet().hp
+	if not hit and _trail.size() > 0 and _trail[-1].begins_with("HIT"):
+		return
+	_trail.append("%s%.2f at %s step %.2f, boss %.1f m off, %d marks: %s" % ["HIT " if hit else "", _time, me().global_position.snappedf(0.01), step.length(), boss.global_position.distance_to(me().global_position), marks,
+		get_tree().get_nodes_in_group("foe_things").filter(func(n): return n is FoeMark).map(func(n): return "%s %.1f m off, %.2f of %.2f%s" % [n._shape, (n.global_position - me().global_position).length(), n._age, n._time, " done" if n._done else ""])])
+	if _trail.size() > 14:
+		_trail.remove_at(0)
+
 func _leave_marks(delta: float) -> Vector3:
+	var step := _way_out(delta)
+	_note(0, step)
+	return step
+
+func _way_out(delta: float) -> Vector3:
 	var marks := []
 	for node in get_tree().get_nodes_in_group("foe_things"):
 		if node is FoeWave:
 			node.queue_free()
-		elif node is FoeMark and not node._done:
+		elif node is FoeMark and (not node._done or node._age >= node._time):      # the blow may come a moment after it is full
 			marks.append(_covers.bind(node))
 		elif node.has_method("covers"):      # floors that are in danger all over, but for a few places
 			marks.append(node.covers)
@@ -233,11 +265,16 @@ func _leave_marks(delta: float) -> Vector3:
 				return (spot - here).limit_length(RUN * delta)
 	return Vector3.ZERO
 
-## Nobody walks through a boss.
+const PILLARS := [Vector3(6, 0, 3), Vector3(-5, 0, -5)]
+
+## Nobody walks through a boss or a pillar. Whoever stands close to one may still walk away from it, and a boss
+## under the floor or in the air is in nobody's way.
 func _is_way_free(from: Vector3, to: Vector3) -> bool:
-	return world.enemies.values().all(func(foe):
-		var at: Vector3 = (foe.global_position - CENTER) * Vector3(1, 0, 1)
-		return foe.body_radius < 1.0 or Geometry3D.get_closest_point_to_segment(at, from, to).distance_to(at) > minf(foe.body_radius + 0.55, at.distance_to(from) + 0.05))
+	var round := PILLARS.map(func(at): return [at, 0.5 + 0.5])
+	for foe: Enemy in world.enemies.values():
+		if foe.body_radius >= 1.0 and foe.collision_layer != 0:
+			round.append([(foe.global_position - CENTER) * Vector3(1, 0, 1), foe.body_radius + 0.55])
+	return round.all(func(one): return Geometry3D.get_closest_point_to_segment(one[0], from, to).distance_to(one[0]) > minf(one[1], one[0].distance_to(from) - 0.05))
 
 func _covers(at: Vector3, mark: FoeMark) -> bool:
 	var local: Vector3 = mark.global_transform.affine_inverse() * at * Vector3(1, 0, 1)

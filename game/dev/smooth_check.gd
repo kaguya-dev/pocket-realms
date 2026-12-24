@@ -85,7 +85,7 @@ func _usual() -> float:
 func _covered() -> String:
 	if Net.phase == "mission" and Net.world == null:
 		return "(loading) "
-	for scene in [Net.world, get_tree().current_scene]:
+	for scene in [Net.world, get_tree().current_scene, get_tree().root]:
 		if scene:
 			for layer in scene.get_children():
 				if layer is GlobeIris:

@@ -204,8 +204,9 @@ func _do_word() -> void:
 	_tell("act", ["Spellcast_Summon", 2.2])
 	_cry("boss_roar")
 	var steps := []
+	var each: float = SPELL_WAIT + WORDS[phase].length() * SPELL + 0.2      # one word at a time
 	for i in 2 + int(phase > 0):
-		steps.append([0.2 + i * 2.5, _drop_word.bind(randf_range(-0.4, 0.4))])
+		steps.append([0.2 + i * each, _drop_word.bind(randf_range(-0.4, 0.4))])
 	steps.append([steps[-1][0] + 3.9, _finish_move.bind(0.6)])
 	_start_plan(steps)
 
