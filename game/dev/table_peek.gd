@@ -23,7 +23,7 @@ func _marks() -> void:
 	cam.fov = 34.0
 	world.add_child(cam)
 	cam.make_current()
-	var dressing: LevelDressing = world.realm._dressing if "_dressing" in world.realm else world.realm.find_children("*", "TableDressing", true, false)[0]
+	var dressing: LevelDressing = load(world.realm.plan.world.scripts.dressing).new(world.realm, 5)
 	for id: String in world.realm.plan.world.landmarks:
 		LevelKit.new().lathe([[7.0, -0.4, TableKit.FELT], [7.0, 0.0, TableKit.FELT], [0.0, 0.0, TableKit.FELT]], 24).node(world, stage)
 		dressing.call("_mark_" + id, stage)
