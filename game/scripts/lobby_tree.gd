@@ -396,7 +396,7 @@ class Knob extends Button:
 		if id == Profile.data["class"] or not ultimate:
 			var have := Profile.talent(id)
 			if have > 0:
-				HudArt.text(on, "%d/%d" % [have, _most], Vector2(DISC / 2.0, DISC - 10.0), UiKit.SMALL, UiKit.GOLD)
+				HudArt.text(on, "%d/%d" % [have, _most], Vector2(DISC / 2.0, DISC - 10.0), UiKit.SMALL, UiKit.CREAM)
 		elif Profile.talent(id) == 0:
 			on.draw_circle(Vector2(DISC - 7.0, 11.0), 11.0, UiKit.INK, true, -1, true)
 			LobbyGlyph.paint(on, "lock", Rect2(DISC - 13.0, 4.5, 12.0, 12.0), UiKit.CREAM)

@@ -2,7 +2,7 @@ class_name BuildPeek
 extends Node
 ## Development only: photographs every tab of the Build page, the Look page and the class choice.
 ##   LIMIT=60 tools/peek res://dev/build_peek.tscn -- --autopilot=none --port=43020 --dir=/abs/dir
-## Options: --only=perks,paths,gadgets,sum,look,classes  --class=guard,maker  --level=1,12,30  --locale=pt_BR  --large
+## Options: --only=perks,paths,gadgets,sum,look,classes,more,parts  --class=guard,maker  --level=1,12,30  --locale=pt_BR  --large
 
 const HATS := {"guard": "tin_helmet", "brawler": "bear_hood", "tinker": "star_hat", "puppet": "sun_hat", "maker": "chef_hat"}
 
@@ -25,6 +25,9 @@ func _ready() -> void:
 	get_tree().current_scene = null
 	if _name != "":
 		TranslationServer.set_locale(_name)
+	if _wants("parts"):      # as if these had to be bought
+		for entry in GameData.looks().parts.hat.slice(7):
+			entry.append({"world": "haunted", "gems": 12})
 	dress(_classes[0], _levels[0])
 	Net.host()
 	await _wait(1.8)
@@ -48,6 +51,17 @@ func _ready() -> void:
 					lobby._pages.look._editor.open_group(group)
 					await _wait(1.6)
 					await _shot("look_%s_%s" % [group, cls])
+					if _wants("parts") and group != "body":
+						for part in LobbyEditor.PARTS[group].slice(1):
+							lobby._pages.look._editor.open_part(part[0])
+							await _wait(1.2)
+							await _shot("look_%s_%s_%s" % [group, part[0], cls])
+				if _wants("parts"):
+					lobby._pages.look._editor.open_group("clothes")
+					lobby._pages.look._editor.open_part("hat")
+					lobby._pages.look._editor._take("hat", "chef")
+					await _wait(1.2)
+					await _shot("look_trying_" + cls)
 	if _wants("classes"):
 		await _class_choice()
 	get_tree().quit()
@@ -88,7 +102,7 @@ func _class_choice() -> void:
 	Profile.account.characters[0] = null
 	get_tree().change_scene_to_file("res://scenes/menu.tscn")
 	await _wait(1.8)
-	var create: LobbyCreate = get_tree().current_scene._shelf._create
+	var create: Node = get_tree().current_scene._shelf._create
 	for cls in _classes:
 		create._classes.pick(cls)
 		await _wait(0.7)
@@ -128,7 +142,7 @@ static func dress(cls: String, level: int) -> void:
 				hero.specs[at] = GameData.classes()[cls].specs[at].keys()[0]
 	Profile.changed.emit()
 
-func _wants(what: String) -> bool: return (_only.is_empty() and what != "more") or what in _only
+func _wants(what: String) -> bool: return (_only.is_empty() and not what in ["more", "parts"]) or what in _only
 
 func _wait(seconds: float) -> void: await get_tree().create_timer(seconds).timeout
 

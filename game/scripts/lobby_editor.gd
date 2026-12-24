@@ -168,10 +168,11 @@ func _show_part() -> void:
 ## Pictures are taken when a part is opened for the first time.
 func _hang(part: String) -> void:
 	_pictures[part] = {}
-	for c in choices(part):
-		if not sells and not Profile.owns(part, c[0]):
-			continue
+	var shown := choices(part).filter(func(c): return sells or Profile.owns(part, c[0]))
+	for c in shown:
 		var tile := Tile.new(part, c[0], c[1], _short)
+		if not _short and shown.size() <= SHELF * 2:
+			tile.custom_minimum_size.y = maxf(LobbyKit.tap(), 88.0)      # two rows have room for larger pictures
 		tile.pressed.connect(func(): _take(part, c[0]))
 		_shelf.add_child(tile)
 		_pictures[part][c[0]] = tile
@@ -300,6 +301,9 @@ func _swatches(slot: String) -> Control:
 
 ## A little photograph of one choice. What isn't yours yet has its price on it.
 class Tile extends Button:
+	## Where in the photograph to look: left, top and side, as shares of it.
+	const CUTS := {"hat": [0.12, 0.13, 0.76], "horns": [0.18, 0.2, 0.64], "hair": [0.2, 0.22, 0.6], "beard": [0.27, 0.34, 0.46], "eyes": [0.27, 0.32, 0.46], "mood": [0.27, 0.34, 0.46],
+		"face": [0.27, 0.32, 0.46], "neck": [0.25, 0.46, 0.5]}
 	var chosen := false:
 		set(value): chosen = value; queue_redraw()
 	var owned := true:
@@ -334,7 +338,9 @@ class Tile extends Button:
 		if _id == "none":
 			LobbyGlyph.paint(self, "cross", box.grow(-side * 0.32), Color(UiKit.INK, 0.6))
 		elif LookPhotos.photo(_part, _id):
-			draw_texture_rect(LookPhotos.photo(_part, _id), box, false)
+			var photo := LookPhotos.photo(_part, _id)
+			var cut: Array = CUTS.get(_part, [0.15, 0.15, 0.7])
+			draw_texture_rect_region(photo, box, Rect2(Vector2(cut[0], cut[1]) * photo.get_size(), photo.get_size() * cut[2]))
 		if chosen and owned:
 			draw_circle(Vector2(size.x - 13.0, 13.0), 11.0, UiKit.INK, true, -1, true)
 			draw_circle(Vector2(size.x - 13.0, 13.0), 8.5, UiKit.TEAL, true, -1, true)

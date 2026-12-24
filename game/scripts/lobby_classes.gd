@@ -18,6 +18,7 @@ var _ult_text: Label
 var _perks: Array[Button] = []
 var _perk_text: Label
 var _perk := 0
+var _paths := LobbyKit.row(6)       # a taste of what comes later
 
 func _init() -> void:
 	add_theme_constant_override("separation", 12)
@@ -113,7 +114,6 @@ func _perk_sheet() -> Control:
 	for i in 6:
 		var b := LobbyKit.button("", UiKit.SAND, UiKit.SMALL)
 		b.custom_minimum_size.y = LobbyKit.tap(56)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD      # some names are long in Portuguese
 		LobbyKit.grow(b)
 		for told in [b.pressed, b.mouse_entered, b.focus_entered]:
 			told.connect(_tell_perk.bind(i))
@@ -122,6 +122,10 @@ func _perk_sheet() -> Control:
 	_perk_text = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL if LobbyKit.large() else UiKit.BODY))
 	_perk_text.custom_minimum_size.y = 46
 	stack.add_child(_perk_text)
+	if not LobbyKit.large():
+		stack.add_child(LobbyKit.space())
+		stack.add_child(LobbyKit.title("Class paths to choose at level 10, 20 and 30", UiKit.BODY))
+		stack.add_child(_paths)
 	return sheet
 
 func _tell_perk(at: int) -> void:
@@ -148,7 +152,26 @@ func show_class(id: String) -> void:
 	_deals.add_child(LobbyKit.centered(IconView.new("stat", kind.damage, 26)))
 	_deals.add_child(LobbyKit.centered(LobbyKit.title("Magic damage" if kind.damage == "magic" else "Physical damage", UiKit.BODY)))
 	_show_ultimates()
+	LobbyKit.clear(_paths)
+	for step in kind.specs.values():
+		if _paths.get_child_count() > 0:
+			_paths.add_child(LobbyKit.space())
+		for path in step:
+			var icon := IconView.new("path", path, 56)
+			icon.tooltip_text = step[path].name
+			icon.mouse_filter = Control.MOUSE_FILTER_PASS
+			_paths.add_child(icon)
 	var perks: Array = kind.perks.values()
 	for i in _perks.size():
-		_perks[i].text = perks[i].name
+		LobbyKit.clear(_perks[i])
+		var line := LobbyKit.row(6)
+		if not LobbyKit.large():
+			line.add_child(LobbyKit.centered(IconView.new("perk", kind.perks.keys()[i], 38)))
+		var name := LobbyKit.wrapped(LobbyKit.title(perks[i].name, UiKit.SMALL))      # some are long in Portuguese
+		name.add_theme_constant_override("line_spacing", -4)
+		name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		if LobbyKit.large():
+			name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line.add_child(name)
+		LobbyKit.fill(_perks[i], line, Vector4(8, 2, 5, 8))
 	_tell_perk(0)
