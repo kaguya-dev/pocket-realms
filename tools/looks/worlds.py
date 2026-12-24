@@ -159,17 +159,21 @@ def bat_glasses(m):
     wing = np.array(wing)
     outside = lambda p: polygon(wing, np.stack([np.abs(p[:, 0]), p[:, 1] - Y], 1))
     hole = lambda p: np.hypot((np.abs(p[:, 0]) - X) / 1.0, (p[:, 1] - Y) / 1.02) - 0.094
-    f = both(grow(skull, 0.046), outside, lambda p: 0.05 - p[:, 2], lambda p: -hole(p), k=0.008)
-    m.add(mesh(f, (-0.52, 1.42, 0.05), (0.52, 1.92, 0.62), 0.022, 0.5), "6a4a9c", "worn", line=0.5, shade=(0.86, 1.12), shine=0.45)
+    # Close to the face in the middle; the tips spread away from it like real wings.
+    at = np.linspace(0, 0.26, 14)
+    deep = np.array([front(max(x, 0.07), Y, 0.034)[2] for x in at])
+    bent = lambda x: np.where(np.abs(x) < 0.26, np.interp(np.abs(x), at, deep), deep[-1] - (np.abs(x) - 0.26) * 0.55)
+    f = both(outside, lambda p: np.abs(p[:, 2] - bent(p[:, 0])) - 0.013, lambda p: -hole(p), k=0.004)
+    m.add(mesh(f, (-0.52, 1.42, 0.2), (0.52, 1.92, 0.62), 0.020, 0.5), "6a4a9c", "worn", line=0.5, shade=(0.86, 1.12), shine=0.45)
     for s in (-1, 1):
         # A bead along the edge keeps the points of the wings crisp.
         ends = np.array(list(wing) + [wing[0]])
-        edge = [front(s * x, Y + y, 0.040) for a, b in zip(ends[:-2], ends[1:-1]) for x, y in (a + (b - a) * q for q in (0, 0.34, 0.67))]
+        edge = [(s * x, Y + y, float(bent(x))) for a, b in zip(ends[:-2], ends[1:-1]) for x, y in (a + (b - a) * q for q in (0, 0.34, 0.67))]
         m.add(tube(edge, [0.011, 0.011], 5, up=(0, 0, 1)), "6a4a9c", "worn", line=0.5, shade=1.12, shine=0.5)
         ring_ = np.array([front(s * X + x, Y + y, 0.050) for x, y in oval(0.097, 0.099, 22)])
         m.add(tube(np.vstack([ring_, ring_[:2]]), [0.013, 0.013], 6, up=(0, 0, 1)), "6a4a9c", "worn", line=0, shade=1.35, shine=0.6)
         m.add(tube([(s * X - 0.045, Y + 0.02, 0.492), (s * X - 0.010, Y + 0.06, 0.492)], [0.008, 0.008], 5), "ffffff", line=0, shine=1.2, shade=1.0)
-        m.add(tube([front(s * 0.36, Y + 0.05, 0.03), (s * 0.488, Y + 0.02, 0.06), (s * 0.485, Y - 0.03, -0.03)], [0.016, 0.016], 6, 8), "6a4a9c", "worn", line=0.4)
+        m.add(tube([(s * 0.36, Y + 0.05, float(bent(0.36))), (s * 0.470, Y + 0.04, 0.16), (s * 0.488, Y + 0.0, 0.05), (s * 0.485, Y - 0.03, -0.03)], [0.016, 0.016], 6, 8), "6a4a9c", "worn", line=0.4)
         ear = slab(np.array([(-0.022, -0.02), (0.024, -0.02), (s * 0.012, 0.055)]), 0.012, 0.005)
         m.add(facing(ear, front(s * 0.032, Y + 0.052, 0.040), (0, 0.1, 1)), "6a4a9c", "worn", line=0.4)
 
@@ -191,7 +195,7 @@ def hanging(width, hem, back=(-0.13, -0.33, -0.37, -0.36), curl=0.10, cols=36, r
     return np.array(v), np.array(tri)
 
 
-wide_cape = lambda t: np.interp(t, [0, 0.15, 0.5, 1], [0.27, 0.40, 0.50, 0.54])
+wide_cape = lambda t: np.interp(t, [0, 0.15, 0.5, 1], [0.27, 0.38, 0.43, 0.46])
 in_wind = lambda p: np.clip((1.05 - p[:, 1]) / 0.95, 0, 1) ** 1.4
 
 
