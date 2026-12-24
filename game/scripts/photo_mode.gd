@@ -123,6 +123,9 @@ func _company() -> void:
 	if Net.players.size() > 1:
 		close()
 
+## In the lobby somebody may leave, or change their toy, while you look around.
+func _here() -> Array: return toys.filter(func(toy): return is_instance_valid(toy) and _kept.has(toy))
+
 func close() -> void:
 	if is_queued_for_deletion():
 		return
@@ -130,8 +133,8 @@ func close() -> void:
 	closed.emit()
 
 func _exit_tree() -> void:
-	for toy in toys:
-		if is_instance_valid(toy) and _kept.has(toy):
+	for toy in _here():
+		if _kept.has(toy):
 			_strike(toy, "")
 			toy.process_mode = _kept[toy][0]
 			toy.rotation.y = _kept[toy][1]
@@ -148,8 +151,8 @@ func _process(delta: float) -> void:
 	delta = minf(delta / Engine.time_scale, 0.05)
 	if not _busy:
 		_place(delta)
-	for toy in toys:
-		if is_instance_valid(toy) and _pose > 0 and Emotes.KINDS.has(_poses[_pose][0]) and toy.emote == null:
+	for toy in _here():
+		if _pose > 0 and Emotes.KINDS.has(_poses[_pose][0]) and toy.emote == null:
 			toy.show_emote(_poses[_pose][0])      # again and again, until the picture is taken
 
 func _place(delta: float) -> void:
@@ -340,7 +343,7 @@ func _show_words() -> void:
 
 func _next_pose(by: int) -> void:
 	_pose = posmod(_pose + by, _poses.size())
-	for toy in toys:
+	for toy in _here():
 		_strike(toy, _poses[_pose][0])
 	_show_words()
 
