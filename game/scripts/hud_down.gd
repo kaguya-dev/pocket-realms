@@ -39,6 +39,8 @@ func _init() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
 	_friends.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_friends.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_friends.custom_minimum_size.x = 460
 	col.add_child(_friends)
 	_key_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_key_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -58,6 +60,9 @@ func _place() -> void:
 	if InputMode.is_touch():      # the Spare Key is a button now
 		_note.position.y = minf(_note.position.y, size.y - 130.0 - _note.size.y)
 
+## A Spare Key only helps somebody who plays alone.
+static func key_works() -> bool: return Net.players.size() < 2 and Modifiers.current() != "no_revive"
+
 func show_player(me: Player, world: Node) -> void:
 	var down: bool = me.is_down() and not world.over
 	if _ready_in > 0 and not down:
@@ -65,7 +70,7 @@ func show_player(me: Player, world: Node) -> void:
 		visible = _ready_in > 0
 		_note.modulate.a = 0.004 if visible else 1.0
 		_shade.modulate.a = 0.0
-		_say(Profile.count("spare_key"), "A friend can stand next to you to wind you up.")
+		_say(Profile.count("spare_key") if key_works() else 0, "Someone is winding you up. Hold on!")
 		return
 	_ready_in = 0
 	_note.modulate.a = 1.0
@@ -76,16 +81,22 @@ func show_player(me: Player, world: Node) -> void:
 	visible = down
 	if not down:
 		return
-	var helpers: int = world.players.values().filter(func(p): return p != me and not p.is_down()).size()
-	var keys := Profile.count("spare_key")
+	var up: int = world.players.values().filter(func(p): return p != me and not p.is_down()).size()
+	var keys := Profile.count("spare_key") if key_works() else 0
 	_revive = me.revive
 	var help := ""
-	if me.revive > 0.02:
+	if me.revive < 0.0:
+		help = "Nobody can wind you up any more. Cheer for your friends!" if world.mission.state.rested else "You are out until the checkpoint. Your friends will get there!"
+	elif me.revive > 0.02:
 		help = "Someone is winding you up. Hold on!"
-	elif helpers > 0:
-		help = "A friend can stand next to you to wind you up."
+	elif up > 0:
+		help = "Friends can stand next to you to wind you up. More hands are faster, and nobody winds while being hit."
 	elif keys > 0:
 		help = "Quick, before the last spring stops!"
+	elif Net.players.size() > 1:
+		help = "Nobody is left standing."
+	elif Modifiers.current() == "no_revive":
+		help = "No reviving this time. That was the rule!"
 	else:
 		help = "Nobody is left standing, and you have no Spare Key."
 	_say(keys, help)

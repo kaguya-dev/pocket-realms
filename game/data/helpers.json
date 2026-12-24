@@ -1,0 +1,6 @@
+{
+	"pop": {"name": "Pop", "text": "Fights beside you", "scene": "res://assets/enemies/Skeleton_Minion.glb", "hp": 85, "damage": 8, "speed": 6.0, "knockback": 0.6, "own_size": true,
+		"look": {"size": 0.8, "key": "ffc53d", "cloth": "e2574c", "walk": "Walking_D_Skeletons"}},
+	"patch": {"name": "Patch", "text": "Heals you", "scene": "res://assets/enemies/Skeleton_Minion.glb", "hp": 75, "damage": 0, "speed": 6.0, "knockback": 0.6, "own_size": true,
+		"look": {"size": 0.8, "key": "ff7eb0", "cloth": "9fe8e0", "walk": "Walking_D_Skeletons"}}
+}

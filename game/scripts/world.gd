@@ -459,7 +459,7 @@ func _host_downed(delta: float) -> void:
 		if is_out(id):
 			s.revive = -1.0
 			continue
-		var helpers := mission.helper_near(s.pos)
+		var helpers := mission.helper_near(s.pos) if mission.helper_may_wind(id) else 0
 		var who := []
 		var part: float = GameData.combat().revive_health
 		for other in sheets:
@@ -475,8 +475,10 @@ func _host_downed(delta: float) -> void:
 			host_help_up(id, part)
 			for other in who:
 				tally.add(other, "helped")
-	# Alone, a few seconds of grace, so a spare key can still save the day.
-	var grace := 4.0 if sheets.size() == 1 else 1.5
+	# Alone, a few seconds of grace, so a spare key can still save the day, or a helper who is on its way.
+	var grace := 1.5
+	if sheets.size() == 1:
+		grace = 9.0 if mission.helper_target() and mission.helper_may_wind(sheets.keys()[0]) else 4.0
 	if not anyone_up and not sheets.is_empty() and sheets.values().all(func(s): return s.bleed > grace):
 		host_finish(false)
 

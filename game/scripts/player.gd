@@ -286,7 +286,7 @@ func _use_ability(slot: int) -> void:
 		velocity.y = GRAVITY * LEAP_TIME / 2.0
 
 func _use_consumable(item: String, action: String) -> void:
-	if Profile.count(item) > 0 and is_down() == (item == "spare_key"):
+	if Profile.count(item) > 0 and is_down() == (item == "spare_key") and (item != "spare_key" or HudDown.key_works()):
 		Net.submit_consumable.rpc_id(1, item, global_position, _aim_offset(action))
 
 func _physics_process(delta: float) -> void:

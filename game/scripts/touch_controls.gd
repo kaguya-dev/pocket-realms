@@ -58,8 +58,9 @@ func arrange() -> void:
 		_place("ability_%d" % (i + 1), c + Vector2.from_angle(PI * [1.29, 1.55][i]) * (ATTACK * 0.5 + f * 0.62), f / 2.0, hud.gadgets[i], HudGadget.SIZE, hud.gadgets[i].id)
 	_place("ultimate", c + Vector2.from_angle(PI * 1.415) * (ATTACK * 0.5 + f * 1.68), 58.0, hud.ultimate, HudUltimate.SIZE, hud.ultimate.cls)
 	var wide := f * 0.9
-	for i in hud.belt.size():
-		var x := c.x - ATTACK * 0.5 - f * 1.22 - wide * 0.5 - (hud.belt.size() - 1 - i) * (wide + 8.0)
+	var shown := hud.belt.filter(func(slot): return slot.visible)
+	for i in shown.size():
+		var x := c.x - ATTACK * 0.5 - f * 1.22 - wide * 0.5 - (shown.size() - 1 - i) * (wide + 8.0)
 		_place("belt_%d" % (i + 1), Vector2(x, size.y - wide * 0.5 - 14.0), wide / 2.0, hud.belt[i], HudBeltSlot.SIZE, hud.belt[i].id)
 	_place("pause", Vector2(size.x - 14 - 37, 14 + 37), 40.0, null)
 	_buttons.map = {"at": hud.mini.position + hud.mini.size / 2.0, "r": hud.mini.size.x / 2.0, "node": hud.mini, "throw": 0.0}

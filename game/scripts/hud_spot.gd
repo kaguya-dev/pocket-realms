@@ -1,0 +1,54 @@
+class_name HudSpot
+extends Control
+## The offer of a coin spot, while you stand near it: what you get, how much is missing, what you have.
+
+var world: Node
+var _note := HudArt.panel(HudPlate.Kind.NOTE, UiKit.CREAM, Vector2(20, 8))
+var _title := LobbyKit.title("", 22)
+var _bar := HudTape.new(260, 18)
+var _line := UiKit.label("", 17)
+var _shown := false
+
+func _init(the_world: Node) -> void:
+	world = the_world
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	visible = false
+	add_child(_note)
+	var col := LobbyKit.column(3)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_note.add_child(col)
+	for label: Label in [_title, _line]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	for part in [_title, _bar, _line]:
+		col.add_child(part)
+
+func show_spot(quiet: bool) -> void:
+	var spots: CoinSpots = world.mission.spots
+	var at := -1 if quiet else spots.here(3.4)
+	visible = at != -1
+	if visible:
+		var spot: Dictionary = world.mission.state.spots[at]
+		var left: int = int(spot.price) - int(spot.paid)
+		var mine: int = Profile.data.gold
+		_title.text = offer(spot)
+		_bar.part = float(spot.paid) / float(spot.price)
+		_line.text = tr("%d coins to go. You have %d.") % [left, mine] if mine > 0 else tr("%d coins to go. Your purse is empty.") % left
+		if mine > 0:
+			_line.text += "\n" + (tr("Stand still on the coin to pay.") if spots.here() == -1 or spot.paid == 0 else tr("Everybody may help to pay."))
+		_note.size = Vector2.ZERO
+		_note.position = Vector2((size.x - _note.size.x) / 2.0, size.y * 0.72 - _note.size.y / 2.0)
+		if InputMode.is_touch():
+			_note.position.y = minf(_note.position.y, size.y - 130.0 - _note.size.y)
+		if not _shown:
+			UiKit.pop_in(_note)
+	_shown = visible
+
+func offer(spot: Dictionary) -> String:
+	match spot.kind:
+		"chest": return tr("Coin chest: better treasure for everyone")
+		"pad": return tr("Skip %s") % tr(world.realm.plan.islands[int(spot.island) + 1].name)
+	var info: Dictionary = GameData.helpers()[spot.who]
+	return "%s: %s" % [info.name, tr(info.text)]

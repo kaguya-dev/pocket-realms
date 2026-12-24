@@ -52,7 +52,7 @@ var _free_time := 1.0
 func setup(enemy_id: int, enemy_kind: String, spawn: Vector3) -> void:
 	id = enemy_id
 	kind = enemy_kind
-	data = GameData.enemies()[kind]
+	data = _info()
 	look = data.look
 	_fit_size()
 	max_hp = data.hp
@@ -78,6 +78,8 @@ func setup(enemy_id: int, enemy_kind: String, spawn: Vector3) -> void:
 	_side = 1.0 if id % 2 else -1.0
 	_way_age = randf() * 0.1
 	_rest = randf_range(1.0, 1.8)
+
+func _info() -> Dictionary: return GameData.enemies()[kind]
 
 ## Champions, and everybody in a mission of giants. Bosses have arenas made for their size.
 func _fit_size() -> void:

@@ -18,8 +18,6 @@ const MEND_REACH := 5.5
 const POP_REACH := 2.9
 const POP_AFTER := 1.25
 
-static var _made := {}
-
 var foe: Enemy
 var bubble_up := true          ## shown
 var _prop := Node3D.new()      ## the thing on its head or back
@@ -159,20 +157,7 @@ func on_show(what: String, d: Array) -> bool:
 	return true
 
 func _put(key: String, build: Callable, on: Node3D = _prop) -> void:
-	var node := MeshInstance3D.new()
-	node.mesh = Fx._once(["champion", key], func(): return build.call(LevelKit.new()).mesh(_paint()))
-	on.add_child(node)
-
-## Its own toy material with an ink line, like the enemies have.
-static func _paint() -> ShaderMaterial:
-	if not _made.has("paint"):
-		var mat: ShaderMaterial = LevelKit.tinted(false, 0.0, 0.12, 0.8).duplicate()
-		var line := ShaderMaterial.new()
-		line.shader = Toy.OUTLINE
-		line.set_shader_parameter("width", 0.03)
-		mat.next_pass = line
-		_made.paint = mat
-	return _made.paint
+	Inked.put(on, "champion_" + key, build, Vector3.ZERO, 0.035, 0.12)
 
 ## Everything on it turns to gold, only for this one.
 func _gild() -> void:
@@ -183,27 +168,27 @@ func _gild() -> void:
 		mat.set_shader_parameter("rim", 1.3)
 		mat.set_shader_parameter("glow", 0.16)
 
-func _cap(kit: LevelKit) -> LevelKit:
+func _cap(kit: LevelKit) -> void:
 	var blue := Color("46b8f0")
 	var cream := Color("fff0d2")
 	kit.lathe([[0.0, 0.0, blue], [0.62, 0.0, blue], [0.6, 0.12, [blue, cream]], [0.5, 0.32, [blue, cream]], [0.26, 0.46, [blue, cream]], [0.0, 0.5, blue]], 12)
-	return kit.post(0.05, 0.3, Vector3(0, 0.4, 0), Color("ffc53d"), 6)
+	kit.post(0.05, 0.3, Vector3(0, 0.4, 0), Color("ffc53d"), 6)
 
-func _blades(kit: LevelKit) -> LevelKit:
+func _blades(kit: LevelKit) -> void:
 	for side: float in [-1.0, 1.0]:
 		kit.at(Vector3(side * 0.42, 0.06, 0), Basis(Vector3.RIGHT, side * 0.35)).box(Vector3(0.74, 0.06, 0.24), Vector3.ZERO, Color("ff6b52") if side > 0 else Color("ffc53d"), 0.02)
-	return kit.at(Vector3.ZERO).ball(0.1, Vector3(0, 0.06, 0), Color("fff0d2"), 8)
+	kit.at(Vector3.ZERO).ball(0.1, Vector3(0, 0.06, 0), Color("fff0d2"), 8)
 
 ## A soap-bubble ring on a stick.
-func _wand(kit: LevelKit) -> LevelKit:
+func _wand(kit: LevelKit) -> void:
 	var pink := Color("ff7eb0")
 	kit.post(0.06, 0.55, Vector3(0, -0.1, 0), pink, 6)
 	for i in 14:
 		var a := TAU * i / 14.0
 		kit.at(Vector3(cos(a) * 0.3, 0.74 + sin(a) * 0.3, 0), Basis(Vector3.BACK, a)).box(Vector3(0.11, 0.16, 0.12), Vector3.ZERO, pink.lightened(0.15 * (i % 2)), 0.03)
-	return kit.at(Vector3.ZERO)
+	kit.at(Vector3.ZERO)
 
-func _bomb(kit: LevelKit) -> LevelKit:
+func _bomb(kit: LevelKit) -> void:
 	var dark := Color("4a3a5e")
 	kit.ball(0.4, Vector3(0, 0.36, 0), dark, 14)
 	kit.lathe([[0.15, 0.72, Color("8a86b8")], [0.15, 0.84, Color("8a86b8")], [0.0, 0.84, Color("8a86b8")]], 8)
@@ -213,9 +198,9 @@ func _bomb(kit: LevelKit) -> LevelKit:
 	# A skull would be too much: two crossed stitches are enough of a warning.
 	for turn: float in [-0.78, 0.78]:
 		kit.at(Vector3(0, 0.38, 0.38), Basis(Vector3.BACK, turn)).box(Vector3(0.36, 0.08, 0.06), Vector3.ZERO, Color("ff6b52"), 0.02)
-	return kit.at(Vector3.ZERO)
+	kit.at(Vector3.ZERO)
 
-func _heart(kit: LevelKit) -> LevelKit:
+func _heart(kit: LevelKit) -> void:
 	var green := Color("5fca4a")
 	for side: float in [-1.0, 1.0]:
 		kit.ball(0.27, Vector3(side * 0.2, 0.62, 0), green, 12, Vector3(1, 1, 0.75))
@@ -223,13 +208,12 @@ func _heart(kit: LevelKit) -> LevelKit:
 		var t := i / 5.0
 		kit.box(Vector3(lerpf(0.84, 0.1, t), 0.12, lerpf(0.38, 0.14, t)), Vector3(0, 0.54 - t * 0.44, 0), green, 0.05)
 	kit.box(Vector3(0.38, 0.12, 0.08), Vector3(0, 0.5, 0.22), Color("fff6df"), 0.02)
-	return kit.box(Vector3(0.12, 0.38, 0.08), Vector3(0, 0.5, 0.22), Color("fff6df"), 0.02)
+	kit.box(Vector3(0.12, 0.38, 0.08), Vector3(0, 0.5, 0.22), Color("fff6df"), 0.02)
 
-func _crown(kit: LevelKit) -> LevelKit:
+func _crown(kit: LevelKit) -> void:
 	var gold := Color("ffc53d")
 	kit.lathe([[0.4, 0.0, gold], [0.46, 0.0, gold], [0.44, 0.24, gold], [0.36, 0.24, gold], [0.36, 0.0, gold]], 12)
 	for i in 6:
 		var at := LevelPlan.toward(TAU * i / 6.0) * 0.41
 		kit.lathe([[0.13, 0.22, gold], [0.0, 0.52, gold]], 5, at)
 		kit.ball(0.07, at + Vector3.UP * 0.52, Color("ff7eb0") if i % 2 else Color("9fe8e0"), 6)
-	return kit

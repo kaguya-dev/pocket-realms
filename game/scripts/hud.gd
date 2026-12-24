@@ -23,6 +23,8 @@ var _goal := HudGoal.new()
 var _waiting: HudWaiting
 var _boss := HudBoss.new()
 var _down := HudDown.new()
+var goals := HudGoals.new()
+var _spot: HudSpot
 var _pointers: HudPointers
 var _items_shown := 0
 var _bag_told := false
@@ -59,6 +61,8 @@ func setup(the_world: Node) -> void:
 	big = HudBigMap.new(world)
 	_frame.add_child(big)
 	_build_corners()
+	_spot = HudSpot.new(world)
+	_frame.add_child(_spot)
 	_waiting = HudWaiting.new(world)
 	for part: Control in [_waiting, _goal, _boss]:
 		_frame.add_child(part)
@@ -108,6 +112,7 @@ func _build_corners() -> void:
 	_right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, int(EDGE))
 	_right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_right.add_child(_build_purse())
+	_right.add_child(goals)
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toasts.add_theme_constant_override("separation", 12)
 	_right.add_child(_toasts)
@@ -317,6 +322,11 @@ func refresh_party() -> void:
 		else:
 			_friends.add_child(HudFriend.new(id, Net.players[id]))
 	_fit_friends()
+	# The Spare Key is only for playing alone.
+	if belt:
+		belt[GameData.BELT.find("spare_key")].visible = Net.players.size() < 2
+		if _touch:
+			_touch.arrange()
 
 ## A long list shrinks, so it ends above the map, or above the left thumb.
 func _fit_friends() -> void:
@@ -337,6 +347,9 @@ func _process(delta: float) -> void:
 	_goal.under_boss = _boss.active
 	_goal.show_state(state, int(state.get("boss", -1)) != -1)
 	_waiting.show_state(null if big.unrolled else state.get("waiting"), str(state.get("text", "")), mini.map, _goal.bottom() + 16.0)
+	goals.full = _touch == null and _frame.size.y > 600.0 or big.unrolled
+	goals.show_goals(state.get("goals", []))
+	_spot.show_spot(big.unrolled or pause_menu.visible or state.get("waiting") != null)
 	_count_gold(delta)
 	_refresh_map(delta)
 	while _items_shown < Profile.run.items.size():
@@ -427,6 +440,10 @@ func toast(text: String) -> void:
 		_toasts.get_child(0).queue_free()
 	UiKit.pop_in(tag)
 	_leave(tag, 3.5)
+
+func show_last_words(words: String, who: String) -> void:
+	if not _results:
+		_frame.add_child(HudWords.new(words, who))
 
 func hurt_flash() -> void:
 	_hurt.modulate.a = 1.0
