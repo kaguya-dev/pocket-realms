@@ -161,6 +161,9 @@ func _show_part() -> void:
 	(_shelf_window if _short else _shelf).visible = pictured
 	if pictured and not _pictures.has(part):
 		_hang(part)
+	if pictured and not _short:
+		_shelf.columns = _abreast(_pictures[part].size())
+		_shelf.add_theme_constant_override("v_separation", 2 if _pictures[part].size() > _shelf.columns * 2 else 6)
 	for key in _pictures:
 		for id in _pictures[key]:
 			_pictures[key][id].visible = key == part
@@ -193,14 +196,20 @@ func _bring_into_view(window: ScrollContainer, choices_shown: Dictionary) -> voi
 		if is_instance_valid(button) and button.chosen and button.is_visible_in_tree():
 			window.ensure_control_visible(button)
 
+## A long list stands closer together, so that it stays in two rows, unless fingers need the room.
+static func _abreast(many: int) -> int:
+	return SHELF if LobbyKit.tap(60) > 62.0 else maxi(SHELF, ceili(many / 2.0))
+
 ## Pictures are taken when a part is opened for the first time.
 func _hang(part: String) -> void:
 	_pictures[part] = {}
 	var shown := choices(part).filter(func(c): return sells or Profile.owns(part, c[0]))
 	for c in shown:
 		var tile := Tile.new(part, c[0], c[1], _short)
-		if not _short and shown.size() <= SHELF * 2:
-			tile.custom_minimum_size.y = maxf(LobbyKit.tap(), 88.0)      # two rows have room for larger pictures
+		if not _short:
+			tile.custom_minimum_size.x = minf(tile.custom_minimum_size.x, 380.0 / _abreast(shown.size()))
+			var three := shown.size() > _abreast(shown.size()) * 2
+			tile.custom_minimum_size.y = LobbyKit.tap(62) if three else maxf(LobbyKit.tap(), 88.0)      # two rows have room for larger pictures
 		tile.pressed.connect(func(): _take(part, c[0]))
 		_shelf.add_child(tile)
 		_pictures[part][c[0]] = tile

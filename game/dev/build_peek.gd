@@ -31,6 +31,8 @@ func _ready() -> void:
 	dress(_classes[0], _levels[0])
 	Net.host()
 	await _wait(1.8)
+	while get_tree().current_scene == null:      # a busy computer takes longer
+		await _wait(0.1)
 	var lobby: Node = get_tree().current_scene
 	for cls in _classes:
 		for level in _levels:
