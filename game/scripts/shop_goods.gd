@@ -42,6 +42,14 @@ static func _gear(root: Node3D, id: String, rarity: int) -> void:
 		ShopKit.put(root, ShopKit.rod(0.2, 0.25, 0.06), ShopKit.hard(Color("a8653a"), 0.012), Vector3(0, 0.03, 0))
 		_fit(root, parts, dyes, Vector3(0, 0.2, 0), Vector3.ZERO, 0.86)
 		return
+	if slot == "hat":
+		# On a milliner's wooden head.
+		dyes[6] = Color(LookPlan.GEAR[id][rarity])
+		ShopKit.put(root, ShopKit.rod(0.05, 0.07, 0.3), ShopKit.hard(Color("a8653a"), 0.012), Vector3(0, 0.15, 0))
+		ShopKit.put(root, ShopKit.rod(0.2, 0.25, 0.06), ShopKit.hard(Color("a8653a"), 0.012), Vector3(0, 0.03, 0))
+		ShopKit.put(root, ShopKit.ball(0.2), ShopKit.hard(Color("d9964f"), 0.012), Vector3(0, 0.38, 0))
+		_fit(root, ["hat_" + GameData.items()[id].wears], dyes, Vector3(0, 0.36, 0), Vector3(0.1, 0.25, 0), 0.62)
+		return
 	parts = ["charm_" + id]
 	for rank in range(1, rarity + 1):
 		parts.append("charm_%d" % rank)

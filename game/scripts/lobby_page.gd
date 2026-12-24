@@ -36,6 +36,15 @@ func opened() -> void: pass
 
 func closed() -> void: pass
 
+## How much of the screen, from the right, belongs to the page. Name plates and key hints stay out of it.
+func covers() -> float: return width
+
+## Whether your toy on the workbench is what you look at beside the page.
+func uses_bench() -> bool: return true
+
+## The toy beside the page was dragged round.
+func turn_toy(by: float) -> void: lobby.stage.turn(by)
+
 ## Keys that only work here, for the line at the bottom: [[name in HudKeycap.KEYS, "What it does"], ...]
 func prompts() -> Array: return []
 
