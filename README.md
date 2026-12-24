@@ -3,12 +3,14 @@
 Co-op action RPG for 1-6 players on a local network, on Windows, Linux and Android. Wind-up toys explore worlds inside
 snow globes: a floating forest, a haunted hollow, a neon city in the clouds, and two more to unlock. Made with Godot 4.8, in English and Portuguese.
 
-![The lobby with six players](screenshots/lobby.png)
+![The lobby with a party](screenshots/lobby.png)
 
 | | |
 |---|---|
 | ![Floating Forest](screenshots/forest_fight.png) | ![Haunted Hollow](screenshots/haunted_fight.png) |
-| ![Neon Skyworks](screenshots/future_fight.png) | ![Count Cobweb](screenshots/boss_haunted.png) |
+| ![Neon Skyworks](screenshots/future_fight.png) | ![Frozen Music Box](screenshots/frozen.png) |
+| ![Sandbox Desert](screenshots/desert.png) | ![Three ultimates at once](screenshots/ultimates.png) |
+| ![Tic in the toy shop](screenshots/shop.png) | ![Count Cobweb](screenshots/boss_haunted.png) |
 
 ## Install
 Download the file for your device from the release. Everyone in a party needs the same version and the same network (Wi-Fi or cable).
