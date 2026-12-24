@@ -49,5 +49,5 @@ static func _build() -> LevelKit:
 	for side: float in [-1.0, 1.0]:
 		kit.at(Vector3(side * 0.24, 0.7, 0), Basis(Vector3.BACK, -side * 0.5)).lathe([[0.17, 0.0, DesertKit.TEAL], [0.15, 0.08, DesertKit.TEAL], [0.0, 0.16, DesertKit.TEAL]], 10)
 	kit.at(Vector3.ZERO).box(Vector3(0.05, 0.16, 0.05), Vector3(0, 0.76, 0), BRASS, 0.01).ball(0.05, Vector3(0, 0.86, 0), BRASS, 6)
-	kit.ball(0.55, Vector3(0.12, -0.05, 0.12), DesertKit.SAND, 9, Vector3(1.2, 0.32, 0.8))
+	kit.at(Vector3.ZERO, Basis.from_euler(Vector3(-0.35, 0, 0.24)).inverse()).ball(0.6, Vector3(0.08, -0.05, 0.1), DesertKit.SAND, 11, Vector3(1.25, 0.34, 0.9))
 	return kit

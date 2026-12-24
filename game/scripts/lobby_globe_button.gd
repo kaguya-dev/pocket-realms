@@ -3,7 +3,7 @@ extends Button
 ## A snow globe on the shelf, drawn by hand: one glance tells you which world it is.
 ## Everything is drawn around the middle of the ball, for a ball of radius 40.
 
-const NIGHT := {"forest": "bfe6ea", "haunted": "5b4a86", "future": "27365f", "frozen": "a9cdf2", "desert": "ffdf9e"}      ## the air inside
+const NIGHT := {"forest": "bfe6ea", "haunted": "5b4a86", "future": "27365f", "frozen": "a9cdf2", "desert": "8fdcd2"}      ## the air inside
 
 const NARROW := 70.0       ## how much of the shelf one takes
 const WIDE := 100.0        ## the picked one
@@ -67,7 +67,7 @@ func _draw() -> void:
 		"haunted": _haunted(ci)
 		"future": _future(ci)
 		"frozen": _frozen(ci)
-		"desert": _desert(ci)
+		"desert": DesertGlobeArt.draw(ci)
 		_: _forest(ci)
 	for i in 9:         # snow
 		var a := i * 2.4
@@ -142,17 +142,3 @@ func _frozen(ci: RID) -> void:
 	draw_polyline(PackedVector2Array([Vector2(-7, -21), Vector2(0.5, -13), Vector2(8, -21)]), Color("ffe0c8"), 2.2, true)
 	HudArt.disc(ci, Vector2(0.5, -17.5), 4.0, Color("ffe0c8"))
 	HudArt.disc(ci, Vector2(0.5, -22), 2.2, Color("8a4b2f"))
-
-## A bucket castle in the sand, and the bucket.
-func _desert(ci: RID) -> void:
-	HudArt.disc(ci, Vector2(-15, -20), 7, Color("ff9a3d"))
-	_island(ci, "f6cf7a", "c98545")
-	for tower in [[-19.0, -6.0, 11.0], [6.0, -6.0, 11.0], [-7.0, -15.0, 12.0]]:
-		HudArt.fill(ci, PackedVector2Array([Vector2(tower[0] + 1.5, tower[1]), Vector2(tower[0] + tower[2] - 1.5, tower[1]), Vector2(tower[0] + tower[2], 12), Vector2(tower[0], 12)]), Color("e8ae58"))
-		for i in 3:
-			HudArt.fill(ci, HudArt.rounded(Rect2(tower[0] + 0.6 + i * (tower[2] - 1.2) / 3.0, tower[1] - 3.0, tower[2] / 4.0, 4.5), 0.6), Color("d99743"))
-	HudArt.fill(ci, HudArt.ellipse(Vector2(-1, 9), 3.0, 5.0), Color("8a5230"))
-	draw_line(Vector2(-1, -18), Vector2(-1, -29), UiKit.INK, 1.8, true)
-	_shape(ci, [Vector2(-1, -29), Vector2(9, -26), Vector2(-1, -22.5)], "ff6b52")
-	_shape(ci, [Vector2(17, 2), Vector2(28, 2), Vector2(26, 13), Vector2(19, 13)], "3f8fe0")
-	HudArt.fill(ci, HudArt.rounded(Rect2(16, 0, 13, 3.4), 1.5), Color("8cc4ff"))
