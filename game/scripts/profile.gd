@@ -16,7 +16,7 @@ const GADGET_PRICES := [150, 400, 900]      ## per step; each makes the gadget 1
 const FUSE_PRICES := [60, 180, 500]         ## by the rarity of the two items
 const PATH_PRICE := 300            ## times 1, 2 or 3: choosing another class path later
 const TRADES := 2                  ## per completed mission
-const SLOTS := ["weapon", "armor", "charm"]
+const SLOTS := ["weapon", "hat", "armor", "charm"]
 const BACKUP_EVERY := 60000        ## ms between copies of the save, for when it gets damaged
 const WHOLE := ["gold", "xp", "level", "wins", "best", "build", "pockets"]    # JSON turns whole numbers into decimals
 
@@ -49,7 +49,7 @@ func fresh(cls := "guard", called := "Player", look := {}) -> Dictionary:
 			bag.append(weapons[id])
 	var builds := []
 	for i in BUILDS:
-		builds.append({"name": "Build %d" % (i + 1), "equip": {"weapon": weapons[kind.weapons[i]].uid, "armor": vest.uid, "charm": ""},
+		builds.append({"name": "Build %d" % (i + 1), "equip": {"weapon": weapons[kind.weapons[i]].uid, "hat": "", "armor": vest.uid, "charm": ""},
 			"abilities": ["whirl", "leap"], "talents": {}, "ult": cls})
 	return {"name": called, "class": cls, "gold": 30, "xp": 0, "level": 1, "wins": 0, "best": 0, "look": Loadout.look(look),
 		"bag": bag, "builds": builds, "build": 0, "branches": [], "specs": {}, "gadgets": {}, "pockets": 0, "consumables": {"oil_can": 2, "firecracker": 1}}
@@ -445,7 +445,7 @@ func set_look(part: String, value: String) -> void:
 	data.look[part] = value
 	save()
 
-## Hides worn "armor" or "charm" so your own clothes show instead.
+## Hides a worn "hat", "armor" or "charm" so your own clothes show instead.
 func set_hidden(slot: String, on: bool) -> void:
 	data.look.hide[slot] = on
 	save()

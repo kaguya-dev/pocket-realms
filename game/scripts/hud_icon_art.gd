@@ -16,7 +16,7 @@ var _parts: Array = []
 
 static func parts(id: String) -> Array:
 	if not _done.has(id):
-		var art := HudPerkArt.new()      # knows all the drawings
+		var art := HudPathArt.new()      # knows all the drawings
 		art.call("_draw_" + id if art.has_method("_draw_" + id) else "_draw_unknown")
 		_done[id] = art._parts
 	return _done[id]
@@ -146,6 +146,78 @@ func _draw_patchwork_robe() -> void:
 		_on(_box(p[0], p[1], 0.34, 0.32, 0.03), robe, INK)
 		_on(_box(p[0] + 0.05, p[1] + 0.05, 0.24, 0.22, 0.02), robe, Color(p[2]))
 	_solid(PackedVector2Array([Vector2(-0.24, -0.86), Vector2(0.24, -0.86), Vector2(0, -0.44)]), Color("5a3f9a"), 0.07, 0.0)
+
+# --- Hats -----------------------------------------------------------------------------
+
+func _draw_star_hat() -> void:
+	var cone := _soft([Vector2(-0.52, 0.42), Vector2(-0.24, -0.3), Vector2(0.06, -0.84), Vector2(0.42, -0.72), Vector2(0.26, -0.4), Vector2(0.52, 0.42)])
+	_solid(_oval(0, 0.5, 0.96, 0.28), Color("5a4bb0"))
+	_solid(cone, Color("6f5fd0"))
+	_on(_box(-1, 0.2, 2, 0.24, 0.01), cone, BRASS)
+	_flat(HudArt.wavy(Vector2(0.02, -0.2), 0.2, 5, 0.48, true), Color("ffe9a0"))
+
+func _draw_bear_hood() -> void:
+	for side: float in [-1.0, 1.0]:
+		_solid(_oval(side * 0.54, -0.58, 0.28), Color("9a6a42"))
+		_flat(_oval(side * 0.54, -0.56, 0.14), Color("e8b48a"))
+	_solid(_soft([Vector2(-0.84, 0.72), Vector2(-0.8, -0.2), Vector2(0, -0.76), Vector2(0.8, -0.2), Vector2(0.84, 0.72), Vector2(0, 0.86)]), Color("9a6a42"))
+	_solid(_oval(0, 0.36, 0.5, 0.44), INK, 0.05, 0.0)
+	_solid(_oval(0, -0.3, 0.13, 0.1), INK, 0.04, 0.0)
+	for side: float in [-1.0, 1.0]:
+		_flat(_oval(side * 0.34, -0.36, 0.08), INK)
+
+func _draw_tin_helmet() -> void:
+	var dome := _soft([Vector2(-0.76, 0.8), Vector2(-0.8, -0.1), Vector2(0, -0.74), Vector2(0.8, -0.1), Vector2(0.76, 0.8), Vector2(0, 0.88)])
+	_stroke([Vector2(0, -0.7), Vector2(-0.3, -0.92)], 0.22, CORAL)
+	_solid(dome, STEEL)
+	_on(_box(-0.1, -1, 0.2, 2, 0.01), dome, BRASS)
+	_solid(_box(-0.6, -0.02, 1.2, 0.22, 0.08), INK, 0.05, 0.0)
+	_shine(-0.4, -0.36, 0.12)
+
+func _draw_royal_crown() -> void:
+	_solid(PackedVector2Array([Vector2(-0.84, 0.62), Vector2(-0.92, -0.42), Vector2(-0.42, 0.02), Vector2(0, -0.76), Vector2(0.42, 0.02), Vector2(0.92, -0.42), Vector2(0.84, 0.62)]), BRASS)
+	for spot in [Vector2(-0.92, -0.48), Vector2(0, -0.82), Vector2(0.92, -0.48)]:
+		_solid(_oval(spot.x, spot.y, 0.13), CORAL, 0.07, 0.0)
+	for x: float in [-0.5, 0.0, 0.5]:
+		_solid(_oval(x, 0.34, 0.12), RUBY if x == 0.0 else Color("37b8e8"), 0.05, 0.0)
+
+func _draw_propeller_cap() -> void:
+	_stroke([Vector2(0, -0.34), Vector2(0, -0.66)], 0.12, STEEL)
+	for side: float in [-1.0, 1.0]:
+		_solid(_oval(side * 0.38, -0.7, 0.36, 0.13), BRASS, 0.08, 0.05)
+	var cap := _soft([Vector2(-0.72, 0.5), Vector2(-0.66, -0.04), Vector2(0, -0.44), Vector2(0.66, -0.04), Vector2(0.72, 0.5), Vector2(0, 0.6)])
+	_solid(_soft([Vector2(0.2, 0.3), Vector2(1.0, 0.5), Vector2(0.96, 0.72), Vector2(0.1, 0.7)]), Color("37b8e8"))
+	_solid(cap, CORAL)
+	_on(_box(-0.22, -1, 0.44, 2, 0.01), cap, CREAM)
+
+func _draw_magician_hat() -> void:
+	var tube := _box(-0.52, -0.8, 1.04, 1.3, 0.1)
+	_solid(_oval(0, 0.52, 0.96, 0.26), Color("4a3f5c"))
+	_solid(tube, Color("5c4f74"))
+	_on(_box(-1, 0.1, 2, 0.28, 0.01), tube, RUBY)
+	_shine(-0.28, -0.52, 0.1)
+
+func _draw_cozy_beanie() -> void:
+	_solid(_oval(0, -0.68, 0.24), CREAM)
+	var dome := _soft([Vector2(-0.7, 0.44), Vector2(-0.68, -0.1), Vector2(0, -0.58), Vector2(0.68, -0.1), Vector2(0.7, 0.44), Vector2(0, 0.5)])
+	_solid(dome, Color("5f9fd8"))
+	_on(_box(-1, -0.16, 2, 0.16, 0.01), dome, CREAM)
+	_solid(_box(-0.8, 0.28, 1.6, 0.42, 0.16), CORAL)
+	for i in 5:
+		_stroke([Vector2(-0.56 + i * 0.28, 0.38), Vector2(-0.56 + i * 0.28, 0.6)], 0.05, CORAL.darkened(0.25), 0.0)
+
+func _draw_sun_hat() -> void:
+	_solid(_oval(0, 0.36, 0.98, 0.36), Color("e8c060"))
+	var dome := _soft([Vector2(-0.52, 0.3), Vector2(-0.46, -0.3), Vector2(0, -0.6), Vector2(0.46, -0.3), Vector2(0.52, 0.3), Vector2(0, 0.42)])
+	_solid(dome, Color("f3d27a"))
+	_on(_box(-1, 0.0, 2, 0.24, 0.01), dome, CORAL)
+
+func _draw_chef_hat() -> void:
+	for spot in [Vector2(-0.46, -0.34), Vector2(0.46, -0.34), Vector2(0, -0.52)]:
+		_solid(_oval(spot.x, spot.y, 0.42), CREAM)
+	_flat(_oval(0, -0.2, 0.5, 0.36), CREAM)
+	_solid(_box(-0.54, 0.02, 1.08, 0.7, 0.08), CREAM)
+	_stroke([Vector2(-0.4, 0.5), Vector2(0.4, 0.5)], 0.06, CORAL, 0.0)
 
 # --- Charms ---------------------------------------------------------------------------
 

@@ -21,7 +21,7 @@ const BACKS := ["cape", "cape_color", "back", "back_color", "key", "key_color"]
 const GROUP_FRAMES := {"face": "head", "clothes": "whole", "extras": "whole", "body": "whole"}
 
 var group := "face"
-var note := ""             ## shown under the clothes, for example when armour covers them
+var notes := {}            ## "hat" or "armor" -> why the hat or the other clothes can't be seen
 var _part := {}            # group -> the part being changed
 var _look := {}
 var _tabs: LobbyKit.Chips
@@ -116,14 +116,14 @@ func _show_part() -> void:
 	_paint_sheet.visible = slot != ""
 	for key in _paints:
 		_paints[key].visible = key == slot
-	_note.visible = group == "clothes" and note != ""
+	_note.text = notes.get("hat" if _part[group] == "hat" else "armor", "") if group == "clothes" else ""
+	_note.visible = _note.text != ""
 	if not _look.is_empty() and group != "body":
 		_choice.text = _choice_name(_part[group])
 
-func show_look(look: Dictionary, covered := "") -> void:
+func show_look(look: Dictionary, covered := {}) -> void:
 	_look = look
-	note = covered
-	_note.text = covered
+	notes = covered
 	_show_part()
 	for part in _tiles:
 		for id in _tiles[part]:
