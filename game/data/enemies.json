@@ -99,7 +99,7 @@
     "weak": "magic"
   },
   "boss": {
-    "name": "The Grand Winder",
+    "name": "The Grand Winder", "text": "He never stops. Somebody should stop him.",
     "scene": "res://assets/enemies/Skeleton_Warrior.glb",
     "hp": 2200,
     "damage": 20,

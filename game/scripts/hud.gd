@@ -30,6 +30,7 @@ var _pointers: HudPointers
 var _items_shown := 0
 var _bag_told := false
 var _results: HudResults
+var stage := ResultsStage.new()        # hidden until the mission ends
 var _frame := Control.new()            # the part of the screen no notch covers
 var _right := VBoxContainer.new()      # gold and toasts
 var _feed := VBoxContainer.new()       # toasts and item cards, while fingers are used
@@ -54,6 +55,7 @@ func setup(the_world: Node) -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	root.add_child(stage)
 	_build_hurt()
 	_pointers = HudPointers.new(world)
 	root.add_child(_pointers)
@@ -507,6 +509,9 @@ func show_results(victory: bool) -> void:
 	pause_menu.close()
 	big.close()
 	for part: CanvasItem in root.get_children():      # nothing else matters now
-		part.create_tween().tween_property(part, "modulate:a", 0.0, 0.4)
-	_results = HudResults.new(victory)
+		if part != stage:
+			part.create_tween().tween_property(part, "modulate:a", 0.0, 0.4)
+	_results = HudResults.new(victory, stage)
 	root.add_child(_results)
+	root.move_child(stage, _results.get_index())
+	_results.z_index = 1

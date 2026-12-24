@@ -320,7 +320,7 @@ func _enter_phase() -> void:
 		if not is_host():
 			get_tree().create_timer(LOADING_LIMIT / 1000.0).timeout.connect(_be_patient.bind(SILENT_LIMIT))
 	if phase == "mission":
-		Iris.travel(get_tree(), "res://scenes/world.tscn", GameData.world(mission.world).name, true)
+		Iris.travel(get_tree(), "res://scenes/world.tscn", "", true)
 	else:
 		Iris.travel(get_tree(), "res://scenes/lobby.tscn")
 

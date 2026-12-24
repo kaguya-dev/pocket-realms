@@ -22,11 +22,11 @@ var plan: LevelPlan
 ## language from `say`, [format, values...]. `next` = room the party has to beat or reach,
 ## `at` = island to appear on, `fight` = island being fought on or -1, `visited` = islands someone
 ## has set foot on, `closed` = gates, `opened`/`locked` = chests, `broken` = crates. `goals`, `spots` and
-## `awards` belong to Goals, CoinSpots and Awards.
+## `awards` belong to Goals, CoinSpots and Awards, `film` to BossFilms.
 var state := {"text": "", "say": [], "goal": null, "boss": -1, "stage": 0, "stages": LevelPlan.FIGHTS + 1, "next": 1, "at": 0, "fight": -1,
 	"waiting": null, "fallen": false, "visited": [0], "guarded": false,
 	"wave": 0, "waves": 0, "closed": [], "opened": [], "locked": [], "broken": [], "rested": false,
-	"goals": [], "spots": [], "awards": {}, "weather": "", "rival": Rival.blank()}
+	"goals": [], "spots": [], "awards": {}, "weather": "", "rival": Rival.blank(), "star": -1, "film": {}}
 
 var goals := Goals.new()
 var spots := CoinSpots.new()
@@ -35,6 +35,7 @@ var hands := BossHands.new()
 var weather := Weather.new()
 var scenes := StoryScenes.new()
 var rival := Rival.new()
+var films := BossFilms.new()
 var helper: HelperBot          ## the found one, once it was wound up
 
 var _gates: Array[LevelGate] = []
@@ -64,7 +65,10 @@ var _last_acts := {}          ## player id -> when they last swung or used a gad
 func setup(the_world: Node) -> void:
 	world = the_world
 	plan = world.realm.plan
-	for part: Node in [goals, spots, surprises, hands, weather, scenes, rival]:
+	films.finish = func():      # the defeat makes way for the story, and that for the results
+		_send()
+		_in(0.4, func(): scenes.after(world.host_finish.bind(true)))
+	for part: Node in [goals, spots, surprises, hands, weather, scenes, rival, films]:
 		part.set("mission", self)
 		part.set("world", world)
 		add_child(part)
@@ -182,7 +186,7 @@ func on_event(kind: String, data: Array) -> void:
 			if is_instance_valid(helper):
 				helper.on_show(data[0], data[1])
 		"mission_foe_special": _greet_special(data[0], data[1])
-		"mission_words": world.hud.show_last_words(tr(plan.world.last_words[data[0]]), tr(GameData.enemies()[plan.world.boss].name))
+		"mission_words": if not films.is_playing(): world.hud.show_last_words(tr(plan.world.last_words[data[0]]), tr(GameData.enemies()[plan.world.boss].name))
 		"mission_piggy", "mission_rain", "mission_present", "mission_gems": surprises.on_event(kind, data)
 		"mission_rival": rival.on_event(data)
 		"mission_scene": scenes.on_event(data)
@@ -264,10 +268,11 @@ func _show_state(instant: bool) -> void:
 			_crates[i].smash(instant)
 	spots.show_state(instant)
 	rival.show_state(instant)
+	films.show_state()
 	if state.boss != -1 and not _boss_music:
 		_boss_music = true
 		Sound.music(plan.world.boss_music)
-		if GameData.variants().has(plan.world.boss):
+		if GameData.variants().has(plan.world.boss) and not films.is_playing():
 			world.hud.toast(GameData.variants()[plan.world.boss].text)
 
 func _celebrate(island: int) -> void:
@@ -309,6 +314,7 @@ func _physics_process(delta: float) -> void:
 		if _later[i][0] <= 0.0:
 			var act: Callable = _later.pop_at(i)[1]
 			act.call()
+	films.host_tick(delta)
 	_watch_swings()
 	_release_foes(delta)
 	_tick += delta
@@ -474,7 +480,7 @@ func _arrive(island: int) -> void:
 			state.goal = null
 			_say("Here it comes!")
 			_shut_room()
-			_in(2.0, func(): scenes.before(_call_boss))
+			_in(0.6, func(): scenes.before(films.host_entrance))
 	_send()
 
 func _shut_room() -> void:
@@ -657,7 +663,7 @@ func _call_boss() -> void:
 func _win() -> void:
 	state.stage = state.stages
 	_say("You did it!")
-	_send()
+	films.host_defeat(films.host_mood(world.sheets.keys().reduce(func(sum, id): return sum + world.tally.of(id, "downs"), 0.0)))
 	# Everyone gets to see the ending: friends stand up, leftover foes fall over.
 	for id in world.sheets:
 		if world.sheets[id].down:
@@ -670,13 +676,14 @@ func _win() -> void:
 	var lines: Array = plan.world.get("last_words", [])
 	if lines:
 		_in(1.8, func(): Net.world_event.rpc("mission_words", [int(Net.mission.seed) % lines.size()]))
-	_in(7.0 if lines else 6.0, func(): scenes.after(world.host_finish.bind(true)))      # let him finish falling apart
 
 ## Everybody gets a title for the results.
 func host_closing() -> void:
 	var awards := Awards.hand_out(world.tally, world.sheets.keys())
 	for id in awards:
 		state.awards[int(Net.players[id].slot)] = awards[id]
+	var star := Awards.star(world.tally, world.sheets.keys())
+	state.star = int(Net.players[star].slot) if Net.players.has(star) else -1
 	_send()
 
 # --- The found helper ------------------------------------------------------------------------------------

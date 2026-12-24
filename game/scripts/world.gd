@@ -61,7 +61,7 @@ func _ready() -> void:
 		twist = load(realm.plan.world.scripts.twist).new()
 		twist.set("world", self)
 		add_child(twist)
-	Iris.open_on(self, Warmup.mission.bind(self), realm.plan.world.name)
+	GlobeIris.open_on(self, Warmup.mission.bind(self), realm.plan.world.name)
 	Net.players_changed.connect(_match_players)
 	Net.notice.connect(hud.toast)
 	Net.mission_over.connect(_on_mission_over)
@@ -108,7 +108,7 @@ func _match_players() -> void:
 		if player.is_local:
 			camera.target = player
 			camera.snap()
-			camera.swoop()
+			camera.far_out()
 		if Net.is_host():
 			sheets[id] = _new_sheet(player)
 			Net.comeback.restore(id, self)
@@ -178,11 +178,11 @@ func host_nearest_target(from: Vector3, among := host_targets()) -> Dictionary:
 
 ## Hurts one player. Dodging, bubbles and protection against this type count. `push` throws them away from `from`.
 func host_hurt_player(id: int, amount: float, from := Vector3.INF, push := 0.0, type := "phys") -> void:
-	if mission.scenes.on != "":
+	if mission.scenes.on != "" or mission.films.holding():
 		return
 	if id < 0 and not over:
 		mission.hurt_helper(amount, from)
-	if not sheets.has(id) or over:
+	if not sheets.has(id) or over or mission.films.holding():
 		return
 	var s: Dictionary = sheets[id]
 	if s.state == Player.State.DODGE and not s.down and now() - s.get("rolled_at", -9.0) > 0.4:
@@ -313,7 +313,7 @@ func own_type(id: int) -> String:
 ## Damage from a player to an enemy, with critical hits and life on hit. `type` is "phys", "magic",
 ## or "" for whatever the owner's class deals.
 func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heavy := false, spark := false, echo := false, type := "") -> void:
-	if enemy.is_dead() or over:
+	if enemy.is_dead() or over or mission.films.holding():
 		return
 	var crit := false
 	if type == "":
@@ -431,7 +431,7 @@ func host_heal(id: int, amount: float, show := true, healer := 0) -> void:
 		Net.world_event.rpc("heal", [id, roundi(amount)])
 
 func host_fell(id: int) -> void:
-	if sheets.has(id) and not sheets[id].down and not over and mission.scenes.on == "":
+	if sheets.has(id) and not sheets[id].down and not over and mission.scenes.on == "" and not mission.films.holding():
 		tally.add(id, "cliff")
 		_host_lose_hp(id, GameData.combat().fall_damage)
 
@@ -706,6 +706,7 @@ func show_gems(many: int) -> void:
 func _on_mission_over(victory: bool) -> void:
 	_normal_pace()
 	over = true
+	mission.films.close()
 	Sound.music("")
 	Sound.play("victory" if victory else "defeat")
 	for player: Player in players.values():

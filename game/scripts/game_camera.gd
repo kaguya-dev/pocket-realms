@@ -47,11 +47,16 @@ func snap() -> void:
 		_last = _focus
 	_place()
 
-## Swoops down from above the clouds and lands with a small overshoot.
-func swoop() -> void:
+## Waits high above, where the island looks like a toy in a globe.
+func far_out() -> void:
+	_intro = 1.0
+
+## Falls out of the sky and lands with a small overshoot.
+func swoop(seconds := 1.5) -> void:
 	_intro = 1.0
 	var tw := create_tween()
-	tw.tween_property(self, "_intro", 0.0, 1.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "_intro", 0.16, seconds * 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(self, "_intro", 0.0, seconds * 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 ## A boss needs more room on screen, and its face must not hide behind its own health bar.
 func watch_boss(boss: Node3D, tall: float, extra: float) -> void:
@@ -71,6 +76,8 @@ func step_back(extra: float, seconds: float) -> void:
 	tw.tween_property(self, "_room", 0.0, 0.9).set_trans(Tween.TRANS_SINE)
 
 func shake(amount: float) -> void:
+	if Cinema.is_on():
+		Cinema.running.shake(amount * Settings.get_value("shake"))
 	_shake = maxf(_shake, amount * Settings.get_value("shake"))
 	if amount >= 0.12:
 		Rumble.buzz(amount * 1.8, 0.12 + amount * 0.4)

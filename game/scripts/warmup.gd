@@ -29,6 +29,7 @@ static func mission(world: Node3D) -> void:
 	for i in FRAMES:
 		await tree.process_frame
 	stage.queue_free()
+	await world.hud.stage.prepare()
 
 ## For the first screen: pictures of every weapon, or each would cost a hitch when it is found.
 static func photos(tree: SceneTree) -> void:

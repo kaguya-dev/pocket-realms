@@ -24,6 +24,7 @@ func _init(of: Node3D, words: String, color: Color, top: float) -> void:
 	pixel_size = 0.0072
 	billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	no_depth_test = true
+	layers = Cinema.TAGS           # films look past it
 	vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	position.y = _tall + 0.12
 	_wait = randf() * EVERY

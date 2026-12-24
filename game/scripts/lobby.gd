@@ -38,6 +38,7 @@ var _shelf: LobbyShelf
 var _switch: Button            # "Change toy", under your own plate
 var _emote: Button             # and the emotes beside it
 var _book: Button              # and the story so far
+var _photo: Button             # and the photo mode
 var _wheel: EmoteWheel
 var _trophies: TrophyDoor
 var _view: TrophyView          # standing in front of the cabinet
@@ -162,6 +163,14 @@ func _end_act() -> void:
 		await get_tree().process_frame
 	if is_inside_tree():
 		StoryScenes.tell(self, "cliffhanger", [stage, _main])
+
+func take_photo() -> void:
+	_layer.visible = false
+	var photo := PhotoMode.in_lobby(stage)
+	photo.closed.connect(func():
+		_layer.visible = true
+		_focus_page.call_deferred())
+	add_child(photo)
 
 func start() -> void:
 	Profile.data.difficulty = difficulty
@@ -553,6 +562,10 @@ func _build_plates() -> void:
 	_book.custom_minimum_size = _emote.custom_minimum_size
 	_book.pressed.connect(func(): popup(StoryBook.new(self)))
 	_main.add_child(_book)
+	_photo = LobbyKit.sign_button("camera", UiKit.CREAM, maxf(LobbyKit.tap(), 48.0), "Photo mode")
+	_photo.custom_minimum_size = _emote.custom_minimum_size
+	_photo.pressed.connect(take_photo)
+	_main.add_child(_photo)
 	_refresh_plates()
 
 func _refresh_plates() -> void:
@@ -615,6 +628,7 @@ func _place_plates() -> void:
 		_switch.visible = false
 		_emote.visible = false
 		_book.visible = false
+		_photo.visible = false
 		return
 	var floor: float = _root.size.y - (12.0 if LobbyKit.touch() else 48.0)      # the keys stand below
 	for slot in _plates.size():
@@ -635,6 +649,8 @@ func _place_plates() -> void:
 			_emote.position = _switch.position + Vector2(_switch.size.x + 6, 0)
 			_book.visible = page == "play"
 			_book.position = _emote.position + Vector2(_emote.size.x + 6, 0)
+			_photo.visible = page == "play"
+			_photo.position = _book.position + Vector2(_book.size.x + 6, 0)
 
 func _toy_of(id: int) -> CharacterVisual:
 	return stage.toy(int(Net.players[id].slot)) if Net.players.has(id) else null
