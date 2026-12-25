@@ -8,6 +8,7 @@
 
 **Changed**
 - **Rolls in a row get shorter.** Three go as far as ever. From the fourth on they carry you no further than walking would. They protect as before and are never refused. A short breather or a close call makes them long again.
+- **The Archer and the Spark Tinker have a little more health.**
 - **Paper Squadrons take turns,** so the floor of the library is no longer full of lanes.
 
 **Fixed**
@@ -15,6 +16,9 @@
 - Keeper Shushworth says one word at a time.
 - The sticker album and the collector's book fit on phones without a second scroll bar.
 - If you skip a version, the film after the update also shows what the skipped one brought.
+
+**Good to know**
+- 0.6.1 and 0.6.0 can play together. Close calls count when the host has 0.6.1.
 
 ## 0.6.0: a story, a new class, two new worlds and a map
 
