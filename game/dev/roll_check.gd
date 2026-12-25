@@ -50,6 +50,15 @@ func _roll() -> float:
 
 func _rows() -> void:
 	var home := me.global_position
+	for i in 8:      # the island is a different one every time: find a way without scenery
+		me.visual.rotation.y = i * TAU / 8
+		if await _roll() > 4.5:
+			break
+		me.global_position = home
+		await wait(0.3)
+	var yaw := me.visual.rotation.y
+	await wait(1.5)
+	me.visual.rotation.y = yaw
 	var ways := []
 	for i in 6:
 		me.global_position = home
