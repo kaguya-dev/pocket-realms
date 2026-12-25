@@ -21,6 +21,7 @@ const MOODS := {
 	"clean": "And nobody fell. Not even once.",
 	"golden": "Even the golden toy is out of breath.",
 	"again": "Another one wound down."}
+const ROOM := 3.6            ## metres the fallen boss may reach toward the winners, who stand at 5.2
 
 var mission: Mission
 var world: Node
@@ -34,6 +35,8 @@ var _boss: Enemy
 var _key: Node3D
 var _tall := 5.6              ## of the boss, in metres
 var _near := 1.0
+var _ahead := Vector3.ZERO   ## from the fallen boss to the winners
+var _fell_at := Vector3.ZERO
 var _watched := Vector3.ZERO  ## smoothed, so a tumbling key doesn't make anybody seasick
 
 # Host only.
@@ -296,6 +299,8 @@ func _defeat(film: Dictionary) -> Array:
 	var closer := [at + face.rotated(Vector3.UP, 0.15 * free) * _tall * 1.5 * near + Vector3.UP * _tall * 0.5, at + Vector3.UP * _tall * 0.36, 36.0]
 	var out := _flat(home - at, _screen_way()) if at.distance_to(home) > 3.0 else _screen_way()
 	var group := at + out * 5.2
+	_ahead = out
+	_fell_at = at
 	var party := _party(group, out, film.mood)
 	if film.left < FULL[3] + 0.5:
 		_stand(group, out)
@@ -305,6 +310,21 @@ func _defeat(film: Dictionary) -> Array:
 			_stand(group, out)
 			_show_toys(false)},
 		{"follow": _watch_key.bind(at, face.rotated(Vector3.UP, 0.8 * free)), "time": FULL[2], "do": _let_key_fall}, party]
+
+## A long boss that toppled forward would lie in front of the winners. The picture has just changed, so nobody
+## sees it being moved back.
+func _make_room() -> void:
+	if _ahead == Vector3.ZERO or not is_instance_valid(_boss):
+		return
+	var reach := 0.0
+	for bones: Skeleton3D in _boss.visual.find_children("*", "Skeleton3D", true, false):
+		for i in bones.get_bone_count():
+			reach = maxf(reach, (bones.global_transform * bones.get_bone_global_pose(i).origin - _fell_at).dot(_ahead) + 0.8)
+	for mesh: MeshInstance3D in _boss.visual.find_children("*", "MeshInstance3D", true, false):
+		if mesh.is_visible_in_tree() and mesh.mesh and mesh.skin == null:
+			reach = maxf(reach, (mesh.global_transform * mesh.get_aabb().get_center() - _fell_at).dot(_ahead) + 0.5)
+	if reach > ROOM:
+		_boss.visual.global_position -= _ahead * (reach - ROOM)
 
 ## Everybody together, with what is left of the boss behind them.
 func _party(group: Vector3, out: Vector3, mood: String) -> Dictionary:
@@ -344,6 +364,7 @@ func _show_toys(on: bool) -> void:
 
 func _cheer() -> void:
 	_show_toys(true)
+	_make_room()
 	for player: Player in world.players.values():
 		if player.state != Player.State.DOWN:
 			player.visual.once("Cheer", 1.5 + 0.12 * player.slot)
