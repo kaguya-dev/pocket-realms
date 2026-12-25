@@ -52,11 +52,11 @@ func ok(good: bool, what: String) -> void:
 
 func wait(t: float) -> void: await get_tree().create_timer(t, true, false, true).timeout
 
-func _path_of(file: String) -> String: return "user://shop_check_%s.json" % file
+func _path_of(file: String) -> String: return "user://shop_check_%d_%s.json" % [Net.PORT, file]      # several runs at once keep out of each other's files
 
 func _clean() -> void:
 	for file in DirAccess.get_files_at("user://"):
-		if file.begins_with("shop_check"):
+		if file.begins_with("shop_check_%d_" % Net.PORT):
 			DirAccess.remove_absolute("user://" + file)
 
 func _load(file: String) -> void:
