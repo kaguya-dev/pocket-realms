@@ -4,13 +4,14 @@ extends Node3D
 ## Only the host's copy hits; it tells the others which bolt broke.
 
 const RADIUS := 0.42
+const HOLD := 0.3          ## seconds the bolts swell where they start, harmless, so nobody standing close is hit out of nowhere
 
 var volley := 0
 var _angles := PackedFloat32Array()
 var _speed := 5.0
 var _life := 3.0
 var _damage := 0.0
-var _age := 0.0
+var _age := -HOLD           ## below zero they still swell
 var _gone := {}
 var _bolts := MultiMeshInstance3D.new()
 var _spots := MultiMeshInstance3D.new()
@@ -36,7 +37,7 @@ func _ready() -> void:
 	_place()
 
 func _offset(i: int) -> Vector3:
-	return Vector3(sin(_angles[i]), 0, cos(_angles[i])) * (1.6 + _speed * _age)
+	return Vector3(sin(_angles[i]), 0, cos(_angles[i])) * (1.6 + _speed * maxf(_age, 0.0))
 
 func _physics_process(delta: float) -> void:
 	_age += delta
@@ -44,11 +45,15 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	_place()
-	if Net.is_host():
+	if Net.is_host() and _age >= 0.0:
 		_host_hit()
 
+## They are full size just before they fly.
+func _grown() -> float:
+	return smoothstep(-HOLD, -0.05, _age)
+
 func _place() -> void:
-	var size := smoothstep(0.0, 0.15, _age) * smoothstep(_life, _life - 0.2, _age)
+	var size := _grown() * smoothstep(_life, _life - 0.2, _age)
 	for i in _angles.size():
 		var s := maxf(size, 0.001)
 		var at := Vector3.DOWN * 90.0 if _gone.has(i) else _offset(i)

@@ -27,15 +27,17 @@ static func bat() -> Mesh:
 	return kit.mesh()
 
 func _offset(i: int) -> Vector3:
-	var a := _angles[i] + _curl * _age
-	return Vector3(sin(a), 0, cos(a)) * (1.6 + _speed * _age)
+	var flown := maxf(_age, 0.0)
+	var a := _angles[i] + _curl * flown
+	return Vector3(sin(a), 0, cos(a)) * (1.6 + _speed * flown)
 
 func _place() -> void:
 	super()
 	_flap += 0.4
-	var s := maxf(smoothstep(0.0, 0.15, _age) * smoothstep(_life, _life - 0.2, _age), 0.001)
+	var s := maxf(_grown() * smoothstep(_life, _life - 0.2, _age), 0.001)
+	var flown := maxf(_age, 0.0)
 	for i in _angles.size():
 		if not _gone.has(i):
-			var a := _angles[i] + _curl * _age + atan2(_curl * (1.6 + _speed * _age), _speed)
+			var a := _angles[i] + _curl * flown + atan2(_curl * (1.6 + _speed * flown), _speed)
 			var turn := Basis(Vector3.UP, a) * Basis.from_scale(Vector3(1.0 + sin(_flap + i) * 0.22, 1.0, 1.0) * s)
 			_bolts.multimesh.set_instance_transform(i, Transform3D(turn, _offset(i) + Vector3.UP * (0.95 + sin(_flap * 0.5 + i) * 0.08)))

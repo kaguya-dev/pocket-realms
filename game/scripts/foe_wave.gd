@@ -4,6 +4,7 @@ extends Node3D
 ## The host's copy hurts whoever it passes.
 
 const HALF := 0.42
+const HOLD := 0.3          ## seconds the ridge rises where it starts, harmless, before it runs
 const SEGMENTS := 72
 
 static var _ring: Mesh
@@ -12,6 +13,7 @@ var _reach := 10.0
 var _speed := 9.0
 var _damage := 0.0
 var _radius := 1.0
+var _held := 0.0
 var _mesh := MeshInstance3D.new()
 var _mat := ShaderMaterial.new()
 var _passed := {}
@@ -34,6 +36,10 @@ func _ready() -> void:
 	add_child(_mesh)
 
 func _physics_process(delta: float) -> void:
+	if _held < HOLD:
+		_held += delta
+		_show()
+		return
 	_radius += _speed * delta
 	if _radius >= _reach:
 		queue_free()
@@ -49,10 +55,10 @@ func _host_hurt() -> void:
 			_passed[t.id] = true
 			Net.world.host_hurt_player(t.id, _damage, global_position, 7.0)
 
-## It sinks into the floor at the end of its run.
+## It rises where it starts and sinks into the floor at the end of its run.
 func _show() -> void:
 	_mat.set_shader_parameter("radius", _radius)
-	_mat.set_shader_parameter("height", 0.55 * smoothstep(0.0, 0.25, (_reach - _radius) / _reach))
+	_mat.set_shader_parameter("height", 0.55 * smoothstep(0.0, 0.25, (_reach - _radius) / _reach) * smoothstep(0.0, HOLD, _held))
 
 ## A tent with ink feet, as the shader expects it: direction, distance from the crest, share of the height.
 static func _build() -> Mesh:

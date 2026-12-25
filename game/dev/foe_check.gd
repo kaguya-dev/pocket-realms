@@ -50,6 +50,9 @@ func _option(which: String, normal: String) -> String:
 	return normal
 
 func _all() -> void:
+	if _option("only", "") == "close":
+		await _close_up()
+		return
 	if _option("only", "") == "fair":
 		await _fair_boss()
 		return
@@ -57,8 +60,32 @@ func _all() -> void:
 		await _hits_a_standing_player(kind)
 		await _misses_a_moving_player(kind)
 	await _nobody_falls()
+	await _close_up()
 	await _boss()
 	await _fair_boss()
+
+## Whoever stands right beside a boss sees bolts and waves for a moment before they hurt.
+func _close_up() -> void:
+	await _reset()
+	var pace := Engine.time_scale
+	Engine.time_scale = 1.0
+	for thing in ["wave", "volley", "bats", "notes"]:
+		var all := PackedFloat32Array(range(24).map(func(i): return i * TAU / 24))
+		var node: Node3D = {"wave": func(): return FoeWave.new(10.0, 8.5, 5.0), "volley": func(): return FoeVolley.new(-5, all, 6.0, 3.0, 5.0),
+			"bats": func(): return HauntedBats.new(-5, all, 6.0, 3.0, 5.0, 0.3), "notes": func(): return FrozenNotes.new(-5, all, 5.0, 3.0, 5.0)}[thing].call()
+		me().hp = me().max_hp
+		me().global_position = CENTER + Vector3(1.9, 0.1, 0)
+		for i in 60: await get_tree().physics_frame      # what hurt before no longer protects
+		var had := me().hp
+		me().global_position = CENTER + Vector3(1.9, 0.1, 0)
+		FoeFx.add(world, 0, node, CENTER)
+		var seen := 0.0
+		while me().hp >= had and seen < 3.0:
+			await get_tree().physics_frame
+			seen += 1.0 / Engine.physics_ticks_per_second
+		check(seen >= 0.28 and seen < 1.2, "%s: 1.9 m away it hurts after %.2f s" % [thing, seen])
+		if is_instance_valid(node): node.queue_free()
+	Engine.time_scale = pace
 
 func check(ok: bool, what: String) -> void:
 	print("%s  %s   [%d s played]" % ["PASS" if ok else "FAIL", what, _time])

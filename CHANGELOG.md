@@ -8,6 +8,7 @@
 
 **Changed**
 - **Rolls in a row get shorter.** Three go as far as ever. From the fourth on they carry you no further than walking would. They protect as before and are never refused. A short breather or a close call makes them long again.
+- **Bolts and shockwaves show themselves first.** They swell for a moment where they start, so nobody close to a boss is hit out of nowhere.
 - **Paper Squadrons take turns,** so the floor of the library is no longer full of lanes.
 
 **Fixed**
@@ -18,7 +19,7 @@
 - If you skip a version, the film after the update also shows what the skipped one brought.
 
 **Good to know**
-- 0.6.1 and 0.6.0 can play together. Close calls count when the host has 0.6.1.
+- 0.6.1 and 0.6.0 can play together. Close calls count when the host has 0.6.1. Better give everybody the same version: guests who have another one than the host see bolts and shockwaves a little early or late.
 
 ## 0.6.0: a story, a new class, two new worlds and a map
 
