@@ -267,7 +267,7 @@ func _leave_danger(delta: float) -> Vector3:
 	for node in things():
 		if node is FoeWave:
 			node.queue_free()
-		elif node is FoeMark and not node._done:
+		elif node is FoeMark and (not node._done or node._age >= node._time):      # the blow may come a moment after it is full
 			threats.append([_covers.bind(node), node._time - node._age])
 		elif node is FoeMarble and node._mark:
 			threats.append([func(at): return (at - node.global_position).length() < node._radius + 0.5, node._delay + node._wait - node._age])
