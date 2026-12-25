@@ -10,6 +10,8 @@ snow globes: a floating forest, a haunted hollow, a neon city in the clouds, and
 | ![Floating Forest](screenshots/forest_fight.png) | ![Haunted Hollow](screenshots/haunted_fight.png) |
 | ![Neon Skyworks](screenshots/future_fight.png) | ![Frozen Music Box](screenshots/frozen.png) |
 | ![Sandbox Desert](screenshots/desert.png) | ![Three ultimates at once](screenshots/ultimates.png) |
+| ![Dicey Heights](screenshots/table.png) | ![The Whispering Stacks](screenshots/library.png) |
+| ![The map of the worlds](screenshots/map.png) | ![Keeper Shushworth](screenshots/boss_library.png) |
 | ![Tic in the toy shop](screenshots/shop.png) | ![Count Cobweb](screenshots/boss_haunted.png) |
 
 ## Install
@@ -44,7 +46,7 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
   `rules_check` (combat, classes, saving), `look_check` (every outfit), `looks_check` (cosmetics), `build_check` (Build and Look pages on every screen)
   and `level_check` (24 level seeds). With `--autopilot=`: `foe_check` (enemies, boss), `bosses_check` (every other boss), `missions_check` (rules, goals,
   surprises), `shop_check` (stall, fusing, swaps), `comeback_check` (rejoining), `emotes_check`, `frozen_check`, `desert_check`, `table_check`,
-  `library_check`, `archer_check`, `story_check`, `eggs_check` (small jokes, album, book), `map_check` (the map of the worlds), `cinema_check` (boss films, stage), `toys_check`
+  `library_check`, `roll_check` (rolls in a row, close calls), `archer_check`, `story_check`, `eggs_check` (small jokes, album, book), `map_check` (the map of the worlds), `cinema_check` (boss films, stage), `toys_check`
   (emotes, pets, trophies, lobby), `levels_check` and `luck_check`. `upgrade_check` loads a copy of an older save
 - `menus_check` (headless, `--autopilot=`): settings, keys, credits, tips, help and goals in a fight, hit numbers; without `--autopilot=` it checks that settings are saved.
   `menus_peek` (with `tools/peek`, `--logo`) photographs the logo, credits, keys, changes between screens and the warnings with patterns
