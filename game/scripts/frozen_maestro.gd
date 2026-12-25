@@ -189,7 +189,7 @@ func _show_death() -> void:
 	world.camera.shake(0.45)
 	Sound.play("boss_slam", global_position)
 	visual.squash(2.0)
-	BossLook.fling(visual.key, world, ground + Vector3(4.5, 0.8, -1.5), 12.0, 1.8)
+	BossLook.fling(visual.key, world, ground + Vector3(4.5, 0.8, -1.5), 5.0, 1.4)
 	create_tween().tween_property(parts.upper, "position", Vector3(0, FrozenMaestroLook.SEAT - 0.12, 0.3), 0.3).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	for i in 12:
 		_loose_note()

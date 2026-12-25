@@ -346,7 +346,7 @@ func _let_key_fall() -> void:
 	await get_tree().create_timer(0.55).timeout
 	if is_instance_valid(_boss) and is_instance_valid(_key) and _boss.is_ancestor_of(_key):
 		var at := _boss.global_position * Vector3(1, 0, 1)
-		BossLook.fling(_key, world, at + _flat(_boss.visual.global_basis.z, _screen_way()).rotated(Vector3.UP, 0.9) * 4.2 + Vector3.UP * 0.8, _tall + 2.5, 1.2)
+		BossLook.fling(_key, world, at + _flat(_boss.visual.global_basis.z, _screen_way()).rotated(Vector3.UP, 0.9) * 4.2 + Vector3.UP * 0.8, minf(_tall * 0.5 + 1.2, 4.0), 1.2)      # any higher and only sky is in the picture
 
 func _watch_key(_k: float, at: Vector3, from: Vector3) -> Array:
 	if is_instance_valid(_key) and _key.is_inside_tree():
