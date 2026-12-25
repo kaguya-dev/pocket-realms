@@ -8,7 +8,6 @@
 
 **Changed**
 - **Rolls in a row get shorter.** Three go as far as ever. From the fourth on they carry you no further than walking would. They protect as before and are never refused. A short breather or a close call makes them long again.
-- **The Archer and the Spark Tinker have a little more health.**
 - **Paper Squadrons take turns,** so the floor of the library is no longer full of lanes.
 
 **Fixed**

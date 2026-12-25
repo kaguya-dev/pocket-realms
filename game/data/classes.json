@@ -66,7 +66,7 @@
     "color": "ffc53d",
     "text": "Ranged magic and clever gadgets.",
     "favorite": "wand",
-    "stats": {"max_hp": 20, "focus": 0.15},
+    "stats": {"max_hp": 10, "focus": 0.15},
     "weapons": ["spark_wand", "spark_wand", "tin_sword"],
     "perks": {
       "big_sparks": {"name": "Big Sparks", "max": 3, "text": "Sparks deal 8% more damage per point."},
@@ -159,7 +159,7 @@
     "color": "5fd08a",
     "text": "Keeps a distance and shoots in rhythm. Every six seconds a dodge leaves a rubber band that trips enemies.",
     "favorite": "bow",
-    "stats": {"max_hp": 12, "phys": 0.05, "crit": 0.04, "speed": 0.03},
+    "stats": {"phys": 0.05, "crit": 0.04, "speed": 0.03},
     "weapons": ["rubber_bow", "rubber_bow", "tin_sword"],
     "perks": {
       "steady_hand": {"name": "Steady Hand", "max": 3, "text": "Perfect shots deal 8% more damage per point."},
