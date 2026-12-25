@@ -108,7 +108,7 @@ func _do_cart() -> void:
 	_tell("act", ["Spellcast_Summon", 1.8])
 	_cry("boss_roar")
 	var many := 4 + phase
-	var each := 1.25 - 0.1 * phase
+	var each := CART_WAIT + 0.2 - 0.05 * phase      # one after the other: whoever sidesteps a lane must not step into the last one
 	var at := [home + BossBits.toward(randf() * TAU) * (ARENA - 1.4)]
 	var steps := []
 	for i in many:

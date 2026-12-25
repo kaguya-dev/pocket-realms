@@ -89,6 +89,8 @@ func _fights() -> void:
 	check(Net.mission.boss == kinds[0] and world.realm.plan.world.boss == kinds[0] and GameData.world(Autopilot.world_id).boss != kinds[0], "--boss brings %s" % kinds[0])
 	home = world.realm.plan.boss_spot * Vector3(1, 0, 1)
 	Engine.time_scale = 10.0
+	for arg in OS.get_cmdline_user_args():      # --pace=3: slower, when a hit may only be the fast clock's fault
+		if arg.begins_with("--pace="): Engine.time_scale = float(arg.get_slice("=", 1))
 	Engine.physics_ticks_per_second = 400      # or every step would be a sixth of a second long
 	Engine.max_fps = 0
 	Engine.max_physics_steps_per_frame = 6     # marks count in frames, blows in steps: on a busy PC they must not drift apart

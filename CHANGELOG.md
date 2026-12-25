@@ -12,7 +12,7 @@
 
 **Fixed**
 - If the host's PC crashes, guests are back at the menu after about 12 seconds. It took up to 48.
-- Keeper Shushworth says one word at a time.
+- Keeper Shushworth says one word at a time, and Inspector Overdue sends one cart at a time.
 - Count Cobweb no longer falls in front of the winners.
 - The sticker album and the collector's book fit on phones without a second scroll bar.
 - If you skip a version, the film after the update also shows what the skipped one brought.
