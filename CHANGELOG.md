@@ -12,6 +12,7 @@
 - **Paper Squadrons take turns,** so the floor of the library is no longer full of lanes.
 
 **Fixed**
+- On the very first start, and after the film about an update, the toy you were making could not be seen. Now it stands in its box, on phones and on PCs.
 - If the host's PC crashes, guests are back at the menu after about 12 seconds. It took up to 48.
 - Keeper Shushworth says one word at a time, and Inspector Overdue sends one cart at a time.
 - Count Cobweb no longer falls in front of the winners.

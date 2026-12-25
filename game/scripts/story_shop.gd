@@ -90,6 +90,7 @@ func _ready() -> void:
 	_set_hands()
 
 func play(on: Node, how: String) -> Cinema:
+	var bent := Toy.world_bends      # over a menu it is off, and must stay off: a toy box is far from the middle
 	Toy.set_world_bend(false)
 	var shots := []
 	for line in Story.lines(_page, how):
@@ -103,7 +104,7 @@ func play(on: Node, how: String) -> Cinema:
 		shots.append(shot)
 	var film := Cinema.play(on, shots)
 	film._camera.environment = _air
-	film.done.connect(func(_skipped): Toy.set_world_bend(true))
+	film.done.connect(func(_skipped): Toy.set_world_bend(bent))
 	return film
 
 func _view(view: Array) -> Array: return [to_global(view[0]), to_global(view[1]), view[2]]

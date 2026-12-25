@@ -82,6 +82,7 @@ static func show_on(screen: Node, hide: Array) -> void:
 # --- The film ------------------------------------------------------------------------------------------------
 
 func play(on: Node, how: String) -> Cinema:
+	var bent := Toy.world_bends
 	Toy.set_world_bend(false)
 	Sound.music(news().get("music", "menu"))
 	_shots = usable(shots()).filter(func(shot): return how != "short" or shot.get("short", false))
@@ -106,7 +107,7 @@ func play(on: Node, how: String) -> Cinema:
 	_film.hold = StoryScenes.HOLD
 	_film._camera.environment = _airs[_world_of(_shots[0])]
 	_film.done.connect(func(_skipped):
-		Toy.set_world_bend(true)
+		Toy.set_world_bend(bent)
 		Sound.music("menu"))
 	return _film
 

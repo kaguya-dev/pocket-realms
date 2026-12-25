@@ -11,6 +11,7 @@ const BEND := 0.0042
 static var _shared := {}
 static var _flats := {}
 static var _scenes := {}
+static var world_bends := false      ## for a film to put back what it found
 
 ## An imported model, kept in memory for good. Plain load() forgets a model once nobody uses it,
 ## and reading it from disk again takes long enough to notice when an enemy appears.
@@ -124,6 +125,7 @@ static func twinkle() -> CPUParticles3D:
 	return p
 
 static func set_world_bend(on: bool) -> void:
+	world_bends = on
 	RenderingServer.global_shader_parameter_set("bend_amount", BEND if on else 0.0)
 
 ## How far the curved world has dropped at this spot. For things drawn without our shaders.
