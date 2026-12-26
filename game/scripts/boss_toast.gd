@@ -25,6 +25,15 @@ func _init(which: int, seconds: float, yaw: float) -> void:
 	rotation.y = yaw
 
 func _ready() -> void:
+	if LookParts.crafted and CraftThings.has("toy_boss_toast_slice"):
+		_body.mesh = CraftThings.thrown(["toy_boss_toast_slice"], [Transform3D(Basis.from_scale(Vector3.ONE * SIZE), Vector3.ZERO)])
+	else:
+		_plastic()
+	_body.extra_cull_margin = 3.0
+	_body.visible = false
+	add_child(_body)
+
+func _plastic() -> void:
 	if _made.is_empty():
 		var kit := LevelKit.new()
 		Toy.kept("res://scripts/boss_toast_look.gd").slice_shape(kit, null, SIZE)
@@ -38,9 +47,6 @@ func _ready() -> void:
 	line.material_override = FutureToy._ink(0.06)
 	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_body.add_child(line)
-	_body.extra_cull_margin = 3.0
-	_body.visible = false
-	add_child(_body)
 
 func _process(delta: float) -> void:
 	_age += delta

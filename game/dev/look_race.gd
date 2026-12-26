@@ -37,6 +37,7 @@ func _ready() -> void:
 	get_tree().current_scene = null
 	var race: PackedStringArray = str(_args.race).split(",", false)
 	var sides := race if race else PackedStringArray(str(_args.sides).split(","))
+	if _args.has("whole_shadows"): CraftThings.simple = false          # as they were, to compare
 	_wear(sides[0])
 	await _start()
 	if _args.has("tally"):
@@ -128,7 +129,7 @@ func _dress(side: String) -> void:
 ## What to see: how the toys stand, how high the camera looks and how much of the height it shows, in metres.
 const SHOTS := {"game": ["Idle", 0.0, 0.0], "run": ["Running_A", 0.0, 0.0], "near": ["Idle", 1.25, 2.9], "back": ["Idle", 1.25, 2.9], "face": ["Idle", 1.6, 1.3], "chop": ["1H_Melee_Attack_Chop", 1.25, 2.9], "row": ["Idle", 1.35, 5.3], "things": ["Idle", 0.7, 6.4], "row_back": ["Idle", 1.25, 5.0], "fight": ["Running_A", 0.0, 0.0], "foes": ["Idle", 1.0, 11.0], "mill": ["Idle", 2.6, 10.0],
 	"small": ["Idle", 1.0, 8.6], "small_back": ["Idle", 1.0, 8.6], "bosses": ["Idle", 2.6, 12.4], "bosses_back": ["Idle", 2.6, 12.4],
-	"pirate": ["Idle", 2.8, 12.0], "pirate_back": ["Idle", 2.8, 12.0], "lamps_0": ["Idle", 3.4, 21.0], "lamps_1": ["Idle", 3.4, 21.0], "lamps_2": ["Idle", 3.4, 21.0], "lamps_hot": ["Idle", 3.4, 21.0]}
+	"pirate": ["Idle", 2.8, 12.0], "pirate_back": ["Idle", 2.8, 12.0], "flying": ["Idle", 3.4, 13.0], "sky": ["Idle", -16.0, 60.0], "ink": ["Idle", 0.0, 0.0], "ink_near": ["Idle", 1.0, 5.4], "ink_things": ["Idle", 0.7, 5.4], "lamps_0": ["Idle", 3.4, 21.0], "lamps_1": ["Idle", 3.4, 21.0], "lamps_2": ["Idle", 3.4, 21.0], "lamps_hot": ["Idle", 3.4, 21.0]}
 const SMALL := ["piggy", "mimic", "snatchet", "pop", "patch", "minion", "rogue", "mage", "warrior"]
 const BOSSES := ["boss", "b_drum", "b_pirate", "b_chef"]
 const NEON := ["f_boss", "f_claw", "f_toast", "f_juke"]
@@ -152,6 +153,11 @@ func _things(side: String) -> Node3D:
 		var info := {"pos": Vector3(x, 0, 0.4).rotated(Vector3.UP, GameCamera.YAW), "yaw": GameCamera.YAW + 0.3, "grand": i == 1, "look": i - 2}
 		root.add_child(LevelChest.new(info, {"plain": "e0813f", "grand": "7a5ad6", "trim": "ffc53d"}) if i < 2 else LevelCrate.new(info))
 		x += 1.9
+	if "ink" in str(_args.shots):          # one that is big, beside the dolls
+		root.position += Vector3(0, 0, 1.6).rotated(Vector3.UP, GameCamera.YAW)
+		var big := FoeModel.make("b_pirate", root)
+		big.position = Vector3(-5.4, 0, -4.4).rotated(Vector3.UP, GameCamera.YAW)
+		big.rotation.y = GameCamera.YAW + 0.4
 	x = -3.4
 	for drop: Array in [["gold", "", 0], ["gem", "", 0], ["item", "", 0], ["item", "", 1], ["item", "", 2], ["item", "", 3], ["use", "oil_can", 0], ["use", "firecracker", 0], ["use", "candy", 0], ["use", "spare_key", 0]]:
 		var lies := Pickup._handmade(drop[0], drop[1], drop[2]) if LookParts.crafted else Pickup._plain(drop[0], drop[1], drop[2])
@@ -179,6 +185,23 @@ func _costume(foe: Enemy) -> void:
 	fresh.loop("Walking_D_Skeletons" if fresh.anim.has_animation("Walking_D_Skeletons") else "Idle_Combat")
 	foe.visual.free()
 	foe.visual = fresh
+
+## What flies and falls in Neon Skyworks, stopped in the middle of it.
+func _flying() -> Node3D:
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = _me.global_position
+	for i in 6:
+		var thing: Node3D = BossClaw.new(200.0) if i == 0 else BossToast.new(0, 1.0, GameCamera.YAW + 0.5) if i == 1 else FutureBlock.new([0, 1, 2, 5][i - 2], 1.0, 0.0, false)
+		root.add_child(thing)
+		thing.position = Vector3([-7.5, -3.0, 1.0, 6.5, -4.5, 5.0][i], [0.0, 0.0, 0.0, 0.0, 4.6, 5.0][i], [1, 1, 2, 2, -4, -4][i]).rotated(Vector3.UP, GameCamera.YAW)
+		if i == 0: continue
+		thing.set_process(false)
+		thing.set_physics_process(false)
+		if i > 1: thing.rotation.y = GameCamera.YAW
+		thing._body.visible = true
+		thing._body.position.y = 0.0
+	return root
 
 ## Every sculpted enemy in a row, in the middle of a step or a blow.
 func _parade(shot: String) -> Node3D:
@@ -214,8 +237,8 @@ func _parade(shot: String) -> Node3D:
 
 func _photograph(shot: String, side: String) -> void:
 	await _dress(side)
-	var extra := _things(side) if shot == "things" else _parade(shot) if ["small", "bosses", "pirate", "lamps"].any(func(n): return n in shot) else null
-	for toy: Player in Net.world.players.values(): toy.visible = extra == null
+	var extra := _things(side) if shot == "things" or "ink" in shot else _flying() if shot == "flying" else _parade(shot) if ["small", "bosses", "pirate", "lamps"].any(func(n): return n in shot) else null
+	for toy: Player in Net.world.players.values(): toy.visible = extra == null or "ink" in shot and not "things" in shot
 	if shot in ["fight", "foes"] and Net.world.enemies.values().all(func(f): return f.max_hp < 1e6): await _enemies(20)
 	if _args.foes: await _dress(side)
 	Net.world.hud.visible = false

@@ -117,6 +117,8 @@ func _quicken(by: float) -> void:
 
 ## A glossy plate with a neon ring, and the arrows that glide over it.
 static func _build() -> Array:
+	if LookParts.crafted and CraftThings.has("scene_future_pad"):
+		return ["pad", "pad_arrows"].map(func(piece): return CraftFuture.bit(piece))
 	var plate := LevelKit.new()
 	plate.lathe([[SIZE, 0.0, FutureToy.CREAM], [SIZE, 0.05, FutureToy.CREAM], [SIZE - 0.12, 0.09, FutureToy.DARK], [0.0, 0.09, FutureToy.DARK]], 24)
 	var glow := LevelKit.new()

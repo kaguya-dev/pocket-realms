@@ -42,6 +42,10 @@ static func prepare() -> void:
 	for i in SHAPES.size():
 		if not _made.has(i):
 			_made[i] = _build(SHAPES[i], COLORS[i])
+		if LookParts.crafted and CraftThings.has("toy_future_block"): _sculpted(i)
+
+static func _sculpted(i: int) -> Mesh:
+	return CraftThings.thrown(SHAPES[i].map(func(_c): return "toy_future_block"), SHAPES[i].map(func(c): return Transform3D(Basis(), Vector3(c[0], 0, c[1]) * CELL)), COLORS[i])
 
 func _ready() -> void:
 	prepare()
@@ -49,12 +53,14 @@ func _ready() -> void:
 	_frame.material_override = FoeMark.paint()
 	_fill.mesh = _made[_shape][1]
 	_fill.material_override = _hot
-	_body.mesh = _made[_shape][2]
+	var sculpted: Mesh = _sculpted(_shape) if LookParts.crafted and CraftThings.has("toy_future_block") else null
+	_body.mesh = sculpted if sculpted else _made[_shape][2]
 	var line := MeshInstance3D.new()
 	line.mesh = _made[_shape][3]
 	line.material_override = FutureToy._ink(0.06)
 	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_body.add_child(line)
+	if sculpted: line.free()
+	else: _body.add_child(line)
 	_body.visible = false
 	for node: MeshInstance3D in [_frame, _fill, _body]:
 		node.extra_cull_margin = 3.0
