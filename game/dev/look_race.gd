@@ -67,7 +67,7 @@ func _start() -> void:
 	await _wait(1.5)
 	Net.players[1].loadout = _loadout(0)
 	for i in range(1, CAST.size()):
-		Net.players[100 + i] = {"name": " ", "slot": i, "ready": true, "loadout": _loadout(i)}
+		Net.players[9000 + i] = {"name": " ", "slot": i, "ready": true, "loadout": _loadout(i)}
 	seed(11)
 	var began := Time.get_ticks_msec()
 	Net.start_mission(1, _args.world)
@@ -86,6 +86,9 @@ func _start() -> void:
 			world.camera.snap()
 			print("AT %s, island of radius %.0f" % [_args.at, island.radius])
 	var ids: Array = world.players.keys()
+	if ids.size() != CAST.size():      # numbers that belong to bots would be thrown out, and the race would measure less than it says
+		print("RACE INVALID: %d toys instead of %d" % [ids.size(), CAST.size()])
+		get_tree().quit(1)
 	for i in ids.size():
 		var toy: Player = world.players[ids[i]]
 		toy.set_physics_process(false)
