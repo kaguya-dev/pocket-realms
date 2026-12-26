@@ -6,12 +6,12 @@
     "steps": [
       {"name": "Return to Sender", "text": "Turned bolts fly back for {returned} damage.", "gives": {"returned": 24}},
       {"name": "Long Ribbon", "text": "Gathers from {gathers} m.", "gives": {"gathers": 6.5}},
-      [{"name": "Big Finish", "text": "The last turn throws them all out for {throw} damage and stuns {stun} s.", "gives": {"throw": 24, "stun": 1.0}},
+      [{"name": "Big Finish", "text": "The last turn throws them all out for {throw} damage and stuns {stun} s.", "gives": {"throw": 30, "stun": 1.0}},
        {"name": "Twice Around", "text": "{turns} turns. You can walk with the crowd in tow.", "gives": {"turns": 6, "damage": 8}}]]},
   "leap": {"name": "Spring Leap", "moves": true, "cooldown": 9.0, "level": 1, "color": "7fd65a",
     "short": "Leap {far} m: {damage} damage and a stun of {stun} s.",
     "text": "Leap up to {far} m. The landing deals {damage} and stuns small enemies {stun} s.",
-    "numbers": {"far": 6.0, "radius": 3.8, "damage": 32, "stun": 1.0, "again": 0, "trap": 0, "trap_radius": 2.6, "trap_stun": 1.5, "trap_lasts": 10},
+    "numbers": {"far": 6.0, "radius": 3.8, "damage": 36, "stun": 1.0, "again": 0, "trap": 0, "trap_radius": 2.6, "trap_stun": 1.5, "trap_lasts": 10},
     "steps": [
       {"name": "Long Spring", "text": "Leaps up to {far} m.", "gives": {"far": 8.0}},
       {"name": "Star-Struck", "text": "The stun lasts {stun} s.", "gives": {"stun": 2.0}},
@@ -24,7 +24,7 @@
     "steps": [
       {"name": "Little Legs", "text": "A bomb that missed runs after the nearest enemy.", "gives": {"legs": 5.0}},
       {"name": "Hot Potato", "text": "Whoever kicks it has both gadgets ready {potato} s sooner.", "gives": {"potato": 1.5}},
-      [{"name": "Confetti", "text": "Breaks into {pieces} little bombs of {piece} damage.", "gives": {"pieces": 3, "piece": 15}},
+      [{"name": "Confetti", "text": "Breaks into {pieces} little bombs of {piece} damage.", "gives": {"pieces": 3, "piece": 17}},
        {"name": "Big Bang", "text": "{damage} damage in a circle of {radius} m.", "gives": {"damage": 66, "radius": 4.6}}]]},
   "music_box": {"name": "Music Box", "cooldown": 18.0, "level": 3, "color": "ff7eb0",
     "short": "{beats} beats that heal a little. Strike on the beat: +{bonus}%.",
