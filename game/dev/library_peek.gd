@@ -113,6 +113,10 @@ func _masters() -> void:
 		foe.visual.show()
 		foe.visual.position = Vector3.ZERO
 		foe.visual.rotation.y = 0.0
+		var count := 0
+		for part: MeshInstance3D in foe.visual.find_children("*", "MeshInstance3D", true, false):
+			if part.mesh and part.is_visible_in_tree(): count += part.mesh.get_faces().size() / 3
+		print("TRIANGLES %s %d" % [kind, count])
 		cam.global_position = foe.global_position + Vector3(sin(0.45), 0.55, cos(0.45)) * 15.0
 		cam.look_at(foe.global_position + Vector3.UP * 3.3)
 		cam.make_current()
@@ -169,3 +173,18 @@ func _relative() -> void:
 	for i in 6:
 		await wait(0.7)
 		await shot("boss_die_%d" % i)
+
+## The stopped clock from so near that no neighbour stands between.
+func _clock() -> void:
+	var node: Node3D = world.realm.find_child("StoppedClock", true, false)
+	world.hud.visible = false
+	world.local_player().visible = false
+	world.local_player().global_position = node.global_position + LevelPlan.toward(GameCamera.YAW) * 1.6 + Vector3.UP * 0.1
+	var cam := Camera3D.new()
+	cam.fov = 60.0
+	world.add_child(cam)
+	cam.global_position = node.global_position + node.global_basis.z * 1.05 + Vector3.UP * 0.75
+	cam.look_at(node.global_position + Vector3.UP * 0.4)
+	cam.make_current()
+	await wait(0.6)
+	await shot("clock_near")
