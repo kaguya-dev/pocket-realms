@@ -33,11 +33,14 @@ func _make_head() -> void:
 		lid.rotation.y = side * 0.16
 		_lids.append(lid)
 
+## Clean ones: a cloudy glass would make her dark eyes pale.
 func _make_glasses() -> void:
+	var clear: StandardMaterial3D = _lens()
+	clear.albedo_color.a = 0.03
 	_head.add_child(_glasses)
 	CraftThings.prop("tic_glasses", _glasses)
 	for side: float in [1.0, -1.0]:
-		var glass := ShopKit.put(_glasses, ShopKit.rod(0.205, 0.205, 0.004), _lens(), Vector3(side * 0.262, 0, 0), Vector3(PI / 2.0, 0, 0))
+		var glass := ShopKit.put(_glasses, ShopKit.rod(0.205, 0.205, 0.004), clear, Vector3(side * 0.262, 0, 0), Vector3(PI / 2.0, 0, 0))
 		glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 ## Askew in her back, so it is seen past her shoulder.

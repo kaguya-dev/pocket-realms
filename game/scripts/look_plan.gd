@@ -176,9 +176,9 @@ func _top_of(look: Dictionary) -> float:
 		_tops[id] = maxf(top - 2.17, 0.0)
 	return _tops[id]
 
-## Which cut of the hair fits: under a brim, inside a crown, or away from things on the back.
+## Which cut of the hair fits: under a brim, inside a crown, or away from a cape and things on the back.
 func _hair(look: Dictionary) -> String:
-	var tucked: String = "_tucked" if look.hair == "long" and BACKS.get(look.back, [0, ""])[1] != "" else ""
+	var tucked: String = "_tucked" if look.hair == "long" and (look.cape != "none" or BACKS.get(look.back, [0, ""])[1] != "") else ""
 	return look.hair + tucked + {"none": "", "crown": "_crown"}.get(look.hat, "_hat")
 
 func _clothes(look: Dictionary, armor: Dictionary) -> void:

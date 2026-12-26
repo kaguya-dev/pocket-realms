@@ -113,7 +113,7 @@ def parted(low_=-18):
 @style("long", low=(-.85, .7, -.9), goal=3100, small=2100, bone=draped(1.02, 1.30))
 def long(hat):
     top = bumpy(cap(.080, 1.97, 1.42, 1.25, 1.46), combed(12, .015))
-    fall = twin(join(lock([(.13, 1.84, -.32), (.14, 1.46, -.46), (.13, 1.22, -.47), (.12, 1.13, -.45)], [.18, .185, .15, .07]),       # shorter in the middle: the key turns there
+    fall = twin(join(lock([(.13, 1.84, -.32), (.15, 1.52, -.46), (.18, 1.36, -.47), (.20, 1.26, -.45)], [.18, .175, .125, .06]),       # much shorter in the middle: the biggest key turns there
                      lock([(.40, 1.80, -.20), (.46, 1.44, -.30), (.43, 1.14, -.435), (.38, .92, -.44)], [.17, .175, .130, .06]), k=.045))
     sides = twin(lock([(.42, 1.80, .04), (.515, 1.55, .03), (.500, 1.38, -.08), (.44, 1.23, -.25)], [.11, .12, .11, .06]))
     return (join(top, *parted(), fall, sides, k=.045),)
@@ -121,7 +121,8 @@ def long(hat):
 def long_tucked(hat):
     top = bumpy(cap(.080, 1.97, 1.42, 1.25, 1.46), combed(12, .015))
     front = [lock([(s * .43, 1.72, .0), (s * .465, 1.54, .13), (s * .34, 1.41, .355), (s * .215, 1.23, .445), (s * .17, 1.09, .475)], [.12, .105, .085, .08, .04], steps=16) for s in (-1, 1)]
-    return (join(top, *parted(), *front, k=.045),)
+    nape = [lock([(s * x, 1.90, -.34), (s * x * 1.1, 1.56, -.45), (s * x, 1.31, -.39)], [.19, .19, .10], steps=10) for s, x in ((-1, .20), (1, .20))]        # goes into the cape's collar
+    return (join(top, *parted(), *front, *nape, k=.045),)
 @style("ponytail", low=(-.75, .75, -1.32))
 def ponytail(hat):
     c = np.array([0, 1.46, -.50] if hat else [0, 2.05, -.555])          # tied low under a hat or crown
