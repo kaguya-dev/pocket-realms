@@ -137,7 +137,7 @@ func burst(pos: Vector3, splash: float) -> void:
 		UltTinker.burst(_world, pos, UltTinker.bloom, _id)
 		Fx.dust(_world, pos, color, 6, 0.3)
 	elif splash > 0.0:
-		Fx.star(_world, _world.bent(pos) + Vector3.UP * 0.6, splash * 1.7, Color("ff7a45") if _look == "bomb" else color)
+		Fx.burst(_world, _world.bent(pos) + Vector3.UP * 0.6, splash * 0.85, Color("ff7a45") if _look == "bomb" else color)
 		Fx.ring(_world, pos * Vector3(1, 0, 1), splash, color.lightened(0.3))
 		Fx.dust(_world, pos, Color("fff0d2"), 16, 0.6)
 		if _look == "bomb":

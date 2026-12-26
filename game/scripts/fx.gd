@@ -93,7 +93,25 @@ static func ball(radius: float, material: Material) -> SphereMesh:
 	m.material = material
 	return m
 
-static func star(parent: Node, pos: Vector3, size: float, color: Color) -> void:
+## The star of a blow or a blast: half see-through, under life bars and numbers. From one toy at most BURSTS at a time,
+## and never right on top of it, or a crowd and you yourself would vanish under them.
+const BURSTS := 3
+const TOGETHER := 140               ## milliseconds: what lands within them is one blow
+static var _bursts := {}
+
+static func burst(parent: Node, pos: Vector3, size: float, color: Color, from: Node3D = null) -> void:
+	if from:
+		var now := Time.get_ticks_msec()
+		var last: Array = _bursts.get(from.name, [0, 0])
+		if now - last[0] > TOGETHER: last = [now, 0]
+		last[1] += 1
+		_bursts[from.name] = last
+		if last[1] > BURSTS: return
+		var away := (pos - from.global_position) * Vector3(1, 0, 1)
+		pos += away.normalized() * clampf(1.5 - away.length(), 0.0, 0.8)
+	star(parent, pos, size, color, 0.5)
+
+static func star(parent: Node, pos: Vector3, size: float, color: Color, strength := 1.0) -> void:
 	size = minf(size, lerpf(1.6, size, float(Settings.get_value("flashes"))))      # no big bursts of light for eyes they hurt
 	if Cinema.is_on():      # its camera is close, and a star would hide what it is about
 		size *= 0.2
@@ -103,6 +121,8 @@ static func star(parent: Node, pos: Vector3, size: float, color: Color) -> void:
 	mat.shader = preload("res://shaders/star.gdshader")
 	mat.set_shader_parameter("tint", color)
 	mat.set_shader_parameter("points", float(randi_range(7, 10)))
+	mat.set_shader_parameter("strength", strength)
+	mat.render_priority = -1 if strength < 1.0 else 0
 	node.material_override = mat
 	node.scale = Vector3.ONE * size * 0.4
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
