@@ -1,6 +1,6 @@
 shader_type spatial;
 // The ink line around handmade toys, enemies and things: dark warm brown, a touch of the colour it surrounds. As wide on the
-// screen for a boss as for a doll: about 4 dots of 1080 at the game camera, 5 close up. It lies a little
+// screen for a boss as for a doll: about 5 dots of 1080, at the game camera as close up. It lies a little
 // further from the camera than the toy, so it hides where two parts only touch.
 // TANGENT holds normals shared by all corners on one spot, so the line never tears.
 render_mode world_vertex_coords, unshaded, cull_front, shadows_disabled;
@@ -20,8 +20,12 @@ void vertex() {
 	float size = (PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : length(away)) / abs(PROJECTION_MATRIX[1][1]);      // half the height of the picture there, metres; Vulkan has it upside down, below 0
 	float fine = float(int(CUSTOM1.w * 127.0 + 0.5) / 16 + 1) / 8.0;       // small things ask for a thinner line
 	bool hair = (int(CUSTOM1.w * 127.0 + 0.5) & 15) == 1;                  // no lines inside its folds
-	float thick = width * (0.2 + 0.38 * min(size, 9.0)) * mix(fine, 1.0, 0.65);
-	VERTEX += normalize(TANGENT) * thick + normalize(away) * (thick * 1.1 + (hair ? 0.10 : 0.012));
+	float thick = width * (0.06 + 0.43 * min(size, 9.0)) * mix(fine, 1.0, 0.85);
+	// Outwards on the screen, not in the world: so it is as wide on a round cheek as at the corner of a crate.
+	vec3 ray = normalize(away);
+	vec3 side = normalize(TANGENT);
+	side -= ray * dot(side, ray);
+	VERTEX += side / max(length(side), 0.45) * thick + ray * (thick * 1.1 + (hair ? 0.10 : 0.022));
 	vec2 d = VERTEX.xz - bend_center.xz;
 	VERTEX.y -= dot(d, d) * bend_amount * bend;
 	vec4 dye = dyes[int(COLOR.a * 255.0 + 0.5) == 11 ? 1 : int(COLOR.a * 255.0 + 0.5)];
