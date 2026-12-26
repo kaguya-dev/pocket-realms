@@ -120,7 +120,10 @@ func _set_light(index: int, color: Color) -> void:
 	if not _colors[index].is_equal_approx(color):
 		_colors[index] = color
 		_lights.multimesh.set_instance_color(index, color)
-		_pools.multimesh.set_instance_color(index, Color(1, 1, 1, clampf((color.r - color.b - 0.1) * 1.6, 0.0, 1.0)))
+		var strong := clampf((color.r - color.b - 0.1) * 1.6, 0.0, 1.0)
+		_pools.multimesh.set_instance_color(index, Color(1, 1, 1, strong))
+		var wide := (2.1 if index < _posts.size() else 0.85) if strong > 0.02 else 0.0      # light that isn't there still costs its pixels
+		_pools.multimesh.set_instance_transform(index, Transform3D(Basis.from_scale(Vector3.ONE * maxf(wide, 0.0001)), _pools.multimesh.get_instance_transform(index).origin))
 
 func _shine(delta: float, night: float) -> void:
 	var at := party.middle()

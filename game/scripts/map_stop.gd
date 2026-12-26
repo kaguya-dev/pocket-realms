@@ -101,18 +101,20 @@ func show_state(covered: bool, done: bool) -> void:
 func is_covered() -> bool: return _covered
 
 ## The little world is only there while somebody can see it.
-func keep(on: bool, close: bool, delta: float) -> void:
+func keep(on: bool, close: bool, delta: float, far := false) -> void:
 	if on and not _covered and DisplayServer.get_name() != "headless":
 		globe.rotation.y += delta * 0.1
 		if globe.world_id != world_id:
 			globe.show_now(world_id)
 		globe._process(delta)
 		Globes.shade(world_id, close)
+		Globes.fine(world_id, not far)
 	elif globe.world_id != "":
 		let_go()
 
 func let_go() -> void:
 	Globes.shade(globe.world_id, true)
+	Globes.fine(globe.world_id, true)
 	Globes.put_away(globe.world_id)
 	globe.world_id = ""
 

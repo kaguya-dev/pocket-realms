@@ -46,6 +46,9 @@ func gather() -> void:
 	for slot in before:
 		if not slot in _riders:
 			ride.leave(slot)
+			for friend: int in _riders:      # nobody looks after a toy that is about to be freed
+				if stage.toy(friend).life:
+					stage.toy(friend).life.interest = null
 	for slot: int in _pets.keys():
 		if not is_instance_valid(_pets[slot]) or _pets[slot] != stage.pet(slot):
 			_pets.erase(slot)

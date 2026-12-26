@@ -47,6 +47,64 @@ func _cost(where: String) -> void:
 	print("COST %-10s frame %.1f ms, graphics %.2f ms, drawing on the processor %.2f ms, scripts %.2f ms, %d draws, %d thousand triangles" % [where, sums[0] / many, sums[1] / many, sums[2] / many, sums[3] / many,
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 
+## What the draws are spent on: everything is hidden once, and the difference counted. True on a busy PC, too.
+func _count(map: WorldMap) -> void:
+	var draws := func() -> Array:
+		for i in 3:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		return [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000]
+	var groups := {"ways": map._ways, "party": [map.party], "stops": map._stops.values(), "land": map.find_children("*", "", false, false).filter(func(n): return n is MapLand), "room": [map.room], "life": [map.life], "stage": map.lobby.stage.get_children().filter(func(n): return n is Node3D and n != map and not n is Camera3D), "signs": [map._sheet]}
+	var all: Array = await draws.call()
+	print("COUNT %.2f all %s" % [map.eye.wide, all])
+	for called in groups:
+		var seen: Array = groups[called].filter(func(n): return n.visible)
+		for n in seen: n.visible = false
+		var now: Array = await draws.call()
+		for n in seen: n.visible = true
+		print("COUNT %.2f %s: %d draws, %d thousand triangles, %d nodes" % [map.eye.wide, called, all[0] - now[0], all[1] - now[1], seen.reduce(func(a, n): return a + n.find_children("*", "GeometryInstance3D", true, false).size(), 0)])
+	if map.eye.wide == 1.0:
+		for id in map._stops:
+			var realm: Node3D = Globes._get_one(id).realm
+			var parts := realm.find_children("*", "GeometryInstance3D", true, false).filter(func(p): return p.is_visible_in_tree())
+			var paints := {}
+			var kinds := {}
+			for part in parts:
+				kinds[part.get_class()] = kinds.get(part.get_class(), 0) + 1
+				var mesh: Mesh = part.mesh if part is MeshInstance3D else part.multimesh.mesh if part is MultiMeshInstance3D and part.multimesh else null
+				if mesh:
+					for i in mesh.get_surface_count():
+						var m: Material = part.get_active_material(i) if part is MeshInstance3D else part.material_override if part.material_override else mesh.surface_get_material(i)
+						paints[m] = true
+			print("COUNT globe %s: %s, %d materials, %d of them toy" % [id, kinds, paints.size(), paints.keys().filter(func(m): return m is ShaderMaterial and m.shader == Toy.TOY).size()])
+
+## What the graphics chip spends its time on: every thing is hidden once. Only true while nothing else runs.
+func _split(map: WorldMap, where: String) -> void:
+	var view := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(view, true)
+	var chip := func() -> float:
+		for i in 6: await get_tree().process_frame
+		var all := []
+		for i in 24:
+			await get_tree().process_frame
+			all.append(RenderingServer.viewport_get_measured_render_time_gpu(view))
+		all.sort()
+		return all[12]
+	var things := {"signs": map._sheet, "party": map.party}
+	for parent in [map.room, map.life, map.land, map]:
+		for n in parent.get_children():
+			if (n is GeometryInstance3D or n is Node3D and parent == map or n is Light3D) and n.visible and not n in [map.room, map.life, map.land, map.party]:
+				things["%s/%d %s%s" % [parent.get_script().get_global_name(), n.get_index(), n.get_class(), " " + n.world_id if n is MapStop else ""]] = n
+	var whole: float = await chip.call()
+	print("SPLIT %s whole %.2f ms" % [where, whole])
+	var out := []
+	for called in things:
+		things[called].visible = false
+		out.append([whole - await chip.call(), called])
+		things[called].visible = true
+	out.sort_custom(func(a, b): return a[0] > b[0])
+	print("SPLIT %s after %.2f ms; %s" % [where, await chip.call(), out.slice(0, 16).map(func(o): return "%s %.2f" % [o[1], o[0]])])
+
 func has(what: String) -> bool: return what in OS.get_cmdline_user_args()
 
 func _ready() -> void:
@@ -94,6 +152,23 @@ func _ready() -> void:
 		await wait(0.1)
 	var map: WorldMap = lobby.map
 	var play: LobbyPlay = lobby._pages.play
+	if has("--split"):
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		Engine.max_fps = 0
+		for id in ["haunted", "future"]:
+			map.press(id)
+			await wait(4.0)
+			await _split(map, id)
+		get_tree().quit()
+		return
+	if has("--count"):
+		play.fold(true)
+		for at in [1.0, 0.42, 0.0]:
+			map.eye.wide = at
+			await wait(1.6)
+			await _count(map)
+		get_tree().quit()
+		return
 	if has("--cost"):
 		for id in GameData.WORLDS:
 			map.press(id)

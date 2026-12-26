@@ -15,6 +15,7 @@ var lobby: Node
 var roads := MapRoads.new()
 var party := MapParty.new()
 var eye := MapView.new(roads)
+var land: MapLand
 var room: MapRoom
 var life: MapLife
 var is_open := false
@@ -48,7 +49,7 @@ func build() -> void:
 	if _began:
 		return
 	_began = true
-	var land := MapLand.new(roads)
+	land = MapLand.new(roads)
 	add_child(land)
 	room = MapRoom.new(lobby.stage.day)
 	add_child(room)
@@ -513,8 +514,9 @@ func _process(delta: float) -> void:
 	frame()
 	room.live(delta, eye.wide)
 	life.live(delta)
+	land.live(delta, eye.wide)
 	for id in _stops:
-		_stops[id].keep(_in_sight(_stops[id].middle()), id == _at and eye.wide < 0.35, delta)
+		_stops[id].keep(_in_sight(_stops[id].middle()), id == _at and eye.wide < 0.35, delta, eye.wide > 0.75)
 	_place_signs(delta)
 
 func _in_sight(spot: Vector3) -> bool:
@@ -535,6 +537,9 @@ func frame() -> void:
 		eye.follow = party.middle() + party.heading() * float(Settings.get_value("cam_lead"))
 	lobby.stage.cam.view(eye.camera(PLACE))
 	_blur_near(eye.wide > 0.85)
+	var sun: DirectionalLight3D = lobby.stage.day._sun
+	if sun:      # no further than one can see from here
+		sun.directional_shadow_max_distance = 78.0 if eye.wide > 0.62 else 48.0
 
 ## The first look is at everything; then the eye glides down to the party.
 func _look_from_afar() -> void:
@@ -591,7 +596,8 @@ func obstacles() -> Array[Rect2]:
 				out.append(b.get_global_rect().grow(3.0))
 	return out
 
-## Over its globe if there is room, else in front of the country or beside it. Always whole and never on top of anything.
+## Touching its globe: above it, at its foot or beside it; from close by it may also hang in front of the country.
+## Where names don't fit that near, and on phones wherever the whole bench is seen, the number alone stays there.
 func _place_signs(delta := 1.0) -> void:
 	var cam: Camera3D = lobby.stage.cam
 	var open := Rect2(4.0, eye.top + 6.0, _sheet.size.x - (lobby.card_width() + 24.0 if lobby.card_width() > 0.0 else 0.0) - 8.0, 0)
@@ -604,36 +610,56 @@ func _place_signs(delta := 1.0) -> void:
 	var order := _signs.keys()
 	order.sort_custom(func(a, b): return int(a == lobby.world_id) > int(b == lobby.world_id))
 	var far: bool = float(cam.now.height) > 15.0
+	var short: bool = LobbyKit.touch() and eye.wide > 0.72
 	for id: String in order:
 		var tag: MapSign = _signs[id]
-		tag.brief = far and id != lobby.world_id
-		var stop: Vector3 = _stops[id].global_position
-		var size := tag.get_combined_minimum_size()
+		var chosen: bool = id == lobby.world_id
+		tag.brief = far and not chosen
 		var ball: Rect2 = things[_stops.keys().find(id)]
-		var front := cam.unproject_position(stop + Vector3(0, 0, MapLand.PLACE + 0.1))
-		var mid := cam.unproject_position(stop + Vector3(0, MapStop.HIGH, 0))
-		var where: Array[Vector2] = [Vector2(ball.get_center().x - size.x / 2.0, ball.position.y - size.y - 5.0), front - Vector2(size.x / 2.0, 0),
-			Vector2(ball.position.x - size.x - 8.0, mid.y - size.y / 2.0), Vector2(ball.end.x + 8.0, mid.y - size.y / 2.0),
-			front + Vector2(-size.x / 2.0, 34.0), front - Vector2(size.x, -8.0), front + Vector2(0, 8.0)]
-		var on := open.grow(20.0).intersects(ball)
-		var best := -1
-		if on:
-			for k in [tag.spot] + range(where.size()):      # where it hangs already is best
-				var box := Rect2(_inside(where[k], size, open), size)
-				if not things.any(func(r): return r.grow(-2.0).intersects(box)) and not taken.any(func(r): return r.grow(3.0).intersects(box)):
-					best = k
+		var best := []
+		if open.grow(20.0).intersects(ball):
+			tag.again -= delta
+			for tiny: bool in ([true] if short and not chosen else [true, false, true] if tag.tiny and tag.again > 0.0 else [false, true]):
+				if tiny and not tag.tiny:
+					tag.again = 0.6
+				tag.tiny = tiny
+				best = _hang(tag, ball, open, things, taken, far)
+				if best:
 					break
-		var shown := best >= 0
-		if shown:
-			var to := _inside(where[best], size, open).round()
-			var jumps := best != tag.spot and tag.visible
-			tag.spot = best
+		if best:
+			var jumps: bool = best[0] != tag.spot and tag.visible
+			tag.spot = best[0]
 			if jumps:
 				tag.modulate.a = 0.0
-			tag.position = to
-			taken.append(Rect2(to, size))
-		tag.visible = shown
-		tag.modulate.a = move_toward(tag.modulate.a, 1.0, delta * 5.0) if shown else 0.0
+			tag.position = best[1].position
+			taken.append(best[1])
+		tag.visible = not best.is_empty()
+		tag.modulate.a = move_toward(tag.modulate.a, 1.0, delta * 5.0) if best else 0.0
+
+## [which spot, where] for a sign, or [] if it would cover something everywhere.
+func _hang(tag: MapSign, ball: Rect2, open: Rect2, things: Array[Rect2], taken: Array[Rect2], far: bool) -> Array:
+	var cam: Camera3D = lobby.stage.cam
+	var stop: Vector3 = _stops[tag.world_id].global_position
+	var size := tag.get_combined_minimum_size()
+	var middle := ball.get_center().x - size.x / 2.0
+	var side := size.x / 2.0 - ball.size.x * 0.3      # still over the glass, but moved to the left or right
+	var above := ball.position.y - size.y - 4.0
+	var below := ball.end.y + 3.0
+	var high := cam.unproject_position(stop + Vector3(0, MapStop.HIGH, 0)).y - size.y / 2.0
+	var where: Array[Vector2] = [Vector2(middle, above), Vector2(middle, below), Vector2(middle - side, above), Vector2(middle + side, above),
+		Vector2(middle - side, below), Vector2(middle + side, below), Vector2(ball.position.x - size.x - 5.0, high), Vector2(ball.end.x + 5.0, high)]
+	if not far:
+		var front := cam.unproject_position(stop + Vector3(0, 0, MapLand.PLACE + 0.1))
+		where.append_array([front - Vector2(size.x / 2.0, 0), front + Vector2(-size.x / 2.0, 34.0), front - Vector2(size.x, -8.0), front + Vector2(0, 8.0)])
+	for k in [tag.spot] + range(where.size()):      # where it hangs already is best
+		if k >= where.size():
+			continue
+		var box := Rect2(_inside(where[k], size, open).round(), size)
+		if far and not box.grow(9.0).intersects(ball):      # pushed away from it by the edge of the screen
+			continue
+		if not things.any(func(r): return r.grow(-2.0).intersects(box)) and not taken.any(func(r): return r.grow(3.0).intersects(box)):
+			return [k, box]
+	return []
 
 static func _inside(at: Vector2, size: Vector2, open: Rect2) -> Vector2:
 	return at.clamp(open.position, (open.end - size).max(open.position))

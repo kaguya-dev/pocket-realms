@@ -36,6 +36,31 @@ static func span(roads: MapRoads) -> Rect2:
 		box = box.expand(Vector2(roads.stops[id].at.x, roads.stops[id].at.z))
 	return box
 
+## The usual paint, but drawn after everything with a lower number. What lies under other things comes last, so a phone
+## doesn't colour the same pixel three times. Nothing looks different.
+static var _under := {}
+static func under(order: int) -> ShaderMaterial:
+	if not _under.has(order):
+		_under[order] = LevelKit.tinted().duplicate()
+		_under[order].render_priority = order
+	return _under[order]
+
+## The same mesh with its triangles in the other order: a country is built from the ground up, and drawn from the top down.
+static func front_first(from: ArrayMesh) -> ArrayMesh:
+	var arrays := from.surface_get_arrays(0)
+	var count: int = arrays[Mesh.ARRAY_VERTEX].size()
+	var order := PackedInt32Array()
+	order.resize(count)
+	for i in range(0, count, 3):
+		order[i] = count - 3 - i
+		order[i + 1] = count - 2 - i
+		order[i + 2] = count - 1 - i
+	arrays[Mesh.ARRAY_INDEX] = order
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	out.surface_set_material(0, from.surface_get_material(0))
+	return out
+
 func _bench() -> void:
 	var kit := LevelKit.new()
 	var tones := [Color("84573c"), Color("7a5038"), Color("8e6043"), Color("805339")]
@@ -54,7 +79,7 @@ func _bench() -> void:
 	# Traces of work: paint rings and a cutting mat under the middle of the journey.
 	for ring in [[-3.4, 9.2, 0.9, "ffc53d"], [16.6, 9.4, 0.7, "22b5ad"], [-18.2, 2.0, 0.8, "ff7eb0"]]:
 		kit.lathe([[ring[2], 0.012, Color(ring[3])], [ring[2] - 0.13, 0.014, Color(ring[3])]], 26, Vector3(ring[0], 0, ring[1]))
-	kit.node(self).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	kit.node(self, Vector3.ZERO, under(2)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 # --- The countries -------------------------------------------------------------------------------------
 
@@ -72,7 +97,7 @@ func _country(id: String) -> void:
 		var at := MapLife.lantern(i)
 		_things.put(kit, ["lantern", at.x, at.z, 0.9, "b07a34", 0.0], Vector3.ZERO, rng)
 	kit.at(Vector3.ZERO)
-	kit.node(self, stop.at)
+	LevelKit.place(self, front_first(kit.mesh(under(1))), stop.at)
 
 ## The glowing parts of all countries are one mesh, so theirs has to be moved to the right place itself.
 func _glow_at(at: Vector3) -> void: _things.offset = at
@@ -243,13 +268,23 @@ func _base_drawers(kit: LevelKit, stop: Dictionary, _rng: RandomNumberGenerator)
 	# The reading rug.
 	kit.lathe([[4.35, 0.0, Color("e8c68c")], [4.35, 0.02, Color("e8c68c")], [4.15, 0.022, Color("e8c68c")], [4.13, 0.024, stop.felt], [0.0, 0.024, stop.felt]], 44)
 
+## Small things that lie about. Seen from afar on a phone they are only unrest, so there they lie down.
+const LITTER := ["button", "note", "sketch", "shavings", "nut", "bolt", "eraser", "thimble", "pencil", "glue", "scissors", "screwdriver", "pliers", "hammer"]
+var _litter: MeshInstance3D
+
+func live(delta: float, wide: float) -> void:
+	var there := 0.0 if wide > 0.78 and LobbyKit.touch() else 1.0
+	_litter.scale.y = move_toward(_litter.scale.y, maxf(there, 0.01), delta * 5.0)
+	_litter.visible = _litter.scale.y > 0.02
+
 func _between() -> void:
 	var kit := LevelKit.new()
+	var small := LevelKit.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	_glow_at(Vector3.ZERO)
 	for prop in GameData.map().between:
-		_things.put(kit, prop, Vector3.ZERO, rng)
+		_things.put(small if prop[0] in LITTER else kit, prop, Vector3.ZERO, rng)
 	for post in MapLife.posts(roads):
 		_things.put(kit, ["post", post.x, post.z, 1.0, "4a3140", 0.0, post.y], Vector3.ZERO, rng)
 		if post.y > 0.3:      # where the road hangs in the air its lamp stands on a long leg
@@ -257,3 +292,5 @@ func _between() -> void:
 			_things._stick(kit, post * Vector3(1, 0, 1), post, 0.09, Color("4a3140"))
 	kit.at(Vector3.ZERO)
 	kit.node(self)
+	_litter = small.at(Vector3.ZERO).node(self)
+	_litter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

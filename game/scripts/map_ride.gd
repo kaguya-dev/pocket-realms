@@ -2,12 +2,13 @@ class_name MapRide
 extends Node3D
 ## The one big vehicle the whole party sits in on the map. Wheels turn with the way, legs paddle, wings beat,
 ## runners slide, flames flicker, and what flies hovers over the road and leans into the bends. Only looks, a few
-## transforms a frame. Pieces come from the sculpted parts and data/rides.json; until a ride is there, or on a
-## PC that doesn't know it, a plain one made of blocks stands in.
+## transforms a frame. The pieces are sculpted (MapCraft), what moves and where one sits is in data/rides.json; for
+## a ride that isn't there a plain one made of blocks stands in.
 
 const SIZE := 0.52             ## of the ride and the toys in it, compared to the workbench
 const LONG := 6.0              ## metres from nose to tail, before SIZE
 const HOP := 0.55              ## seconds for a jump from seat to seat, or from the ground
+const AWAY := 1.5              ## and until somebody who left has hopped down and is gone
 
 ## Same form as data/rides.json. A part may say how it moves: "spin" is a wheel's radius; "flap", "paddle" and "wag"
 ## are degrees, "flicker" a share, "puff" is smoke. "scale" only stretches the plain ones.
@@ -33,13 +34,16 @@ var kind := ""
 var hovers := 0.0
 var bank := 0.0                ## how far it leans to the side, in radians
 var _seats: Array[Vector3] = []
+var _alone := Vector3.INF     ## where somebody sits who has it all for themself
 var _places := {}              ## rider -> {node, seat, from, time}
+var _leaving: Array = []       ## [node, from, to, time]
 var _body := Node3D.new()      ## wobbles, bobs and hops; this node itself only follows the road
 var _moving: Array = []        ## [node, what it does, how much, where it rests]
 var _hop := 0.0
 var _hop_speed := 0.0
 var _time := 0.0
 var _pop := 1.0
+var _leans := 0.34             ## how far, when it flies
 
 func _init(the_kind := "wagon") -> void:
 	scale = Vector3.ONE * SIZE
@@ -57,7 +61,7 @@ static func info(id: String) -> Dictionary:
 				_data = read
 				_data[""] = {}
 	var one: Variant = _data.get(id)
-	if one is Dictionary and one.get("seats") is Array and one.seats.size() >= Net.MAX_PLAYERS and one.get("parts") is Array and LookParts.has("ride_%s_body" % id) and one.parts.all(func(p): return LookParts.has(p.get("piece", ""))):
+	if one is Dictionary and one.get("seats") is Array and one.seats.size() >= Net.MAX_PLAYERS and one.get("parts") is Array and MapCraft.ride(id) != null and one.parts.all(func(p): return MapCraft.ride(id).meshes.has(p.get("piece", ""))):
 		return one
 	return PLAIN.get(id, PLAIN.wagon)
 
@@ -66,15 +70,18 @@ func show_ride(id: String) -> void:
 	if id == kind:
 		return
 	kind = id
+	var made_as := id if PLAIN.has(id) else "wagon"      # what a friend's newer game may know
 	for one in _moving:
 		one[0].free()
 	_moving.clear()
-	var plan := info(id)
+	var plan := info(made_as)
 	hovers = float(plan.get("hover", 0.0))
 	_seats.assign(plan.seats.map(_point))
+	_alone = _point(plan.alone) if plan.has("alone") else Vector3.INF
+	_leans = deg_to_rad(float(plan.get("bank", 19.5)))
 	var parts: Array = plan.parts.duplicate()
 	if not parts.any(func(p): return str(p.piece).ends_with("_body")):      # the sculptor's list only has what moves
-		parts.push_front({"piece": "ride_%s_body" % id, "at": [0, 0, 0]})
+		parts.push_front({"piece": "ride_%s_body" % made_as, "at": [0, 0, 0]})
 	for part in parts:
 		var made := _piece(part.piece)
 		var node := MeshInstance3D.new()
@@ -82,6 +89,8 @@ func show_ride(id: String) -> void:
 		node.material_override = made[1]
 		node.position = _point(part.at)
 		node.scale = _point(part.get("scale", [1, 1, 1]))
+		if not str(part.piece).ends_with("_body"):      # the shadow of a wheel lies in that of the body
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_body.add_child(node)
 		var does := ""
 		for what in ["spin", "flap", "paddle", "wag", "flicker", "puff"]:
@@ -96,8 +105,8 @@ static func _point(p: Array) -> Vector3: return Vector3(p[0], p[1], p[2])
 
 static func _piece(called: String) -> Array:
 	if not _made.has(called):
-		if LookParts.has(called):
-			_made[called] = [LookParts.mesh([called], {}, false), Toy.look(LookPlan.palette(), 0.0)]
+		if called.begins_with("ride_"):
+			_made[called] = [MapCraft.ride(called.get_slice("_", 1)).meshes[called], MapCraft.paint()]
 		else:
 			var kit := LevelKit.new()
 			MapRide._build(called, kit)
@@ -113,8 +122,7 @@ func place(who: int, seat: int, at_once := false) -> Node3D:
 	if not _places.has(who):
 		var node := Node3D.new()
 		_body.add_child(node)
-		var ground := _seats[seat] * Vector3(0, 0, 1) + Vector3(2.9 * (1.0 if _seats[seat].x >= 0.0 else -1.0), 0, 0)
-		_places[who] = {"node": node, "seat": -1, "from": ground, "time": 0.0}
+		_places[who] = {"node": node, "seat": -1, "from": _beside(seat), "time": 0.0}
 	var one: Dictionary = _places[who]
 	if one.seat != seat:
 		if one.seat >= 0:
@@ -126,18 +134,55 @@ func place(who: int, seat: int, at_once := false) -> Node3D:
 	_sit(one)
 	return one.node
 
+## The ground beside a seat.
+func _beside(seat: int) -> Vector3:
+	return Vector3(2.9 * (1.0 if _seats[seat].x >= 0.0 else -1.0), -hovers, _seats[seat].z)
+
+## One alone sits in the middle; as soon as somebody else comes both have a seat of their own.
+func _spot(seat: int) -> Vector3: return _alone if _alone != Vector3.INF and _places.size() == 1 else _seats[seat]
+
+## Down over the side, a few steps, and away. The workbench has already given this toy up and frees it at the end
+## of the frame, so what is seen of it goes into another node.
 func leave(who: int) -> void:
-	if _places.has(who):
-		_places[who].node.queue_free()
-		_places.erase(who)
-		hop(0.5)
+	if not _places.has(who):
+		return
+	var one: Dictionary = _places[who]
+	var node: Node3D = one.node
+	for toy in node.get_children():
+		if toy is CharacterVisual:
+			for part in toy.get_children():
+				if part is Node3D:
+					part.reparent(node, false)
+			var player: AnimationPlayer = node.find_children("*", "AnimationPlayer", true, false).front() if is_inside_tree() else null
+			if player and player.has_animation("Running_A"):
+				player.play("Running_A", 0.15)
+	for life in node.find_children("*", "", true, false):      # what thinks for it belongs to the toy that is gone
+		if life is LookLife:
+			life.active = false
+	_places.erase(who)
+	_leaving.append([node, node.position, _beside(maxi(one.seat, 0)), 0.0])
+	hop(0.5)
+
+func _go_away(delta: float) -> void:
+	for one in _leaving:
+		one[3] = minf(one[3] + delta, AWAY)
+		var t := clampf(one[3] / HOP, 0.0, 1.0)
+		var out: float = signf(one[2].x)
+		var walked := maxf(one[3] - HOP, 0.0)
+		one[0].position = one[1].lerp(one[2], smoothstep(0.0, 1.0, t)) + Vector3(out * walked * 2.6, 6.4 * t * (1.0 - t), 0)
+		one[0].rotation = Vector3(0, lerp_angle(0.0, out * PI / 2.0, t), 0)
+		one[0].scale = Vector3.ONE * maxf(smoothstep(AWAY, AWAY - 0.3, one[3]), 0.01)
+		if one[3] >= AWAY:
+			Fx.dust(self, one[0].global_position + Vector3.UP * 0.2, Color("fff0d2"), 7, 0.24)
+			one[0].queue_free()
+	_leaving = _leaving.filter(func(one): return one[3] < AWAY)
 
 func rider(who: int) -> Node3D: return _places[who].node if _places.has(who) else null
 
 func is_settled() -> bool: return _places.values().all(func(one): return one.time >= 1.0)
 
 func _sit(one: Dictionary) -> void:
-	var to := _seats[one.seat]
+	var to := _spot(one.seat)
 	var t: float = one.time
 	one.node.position = one.from.lerp(to, smoothstep(0.0, 1.0, t)) + Vector3.UP * 4.0 * t * (1.0 - t) * 1.6
 
@@ -153,7 +198,7 @@ func live(delta: float, rolled: float, speed: float, bend: float) -> void:
 		_hop_speed = 0.0
 	_pop = move_toward(_pop, 1.0, delta * 2.6)
 	var fast := clampf(speed / 9.0, 0.0, 1.0)
-	bank = lerpf(bank, clampf(bend, -1.0, 1.0) * fast * (0.34 if hovers > 0.0 else -0.05), 1.0 - exp(-5.0 * delta))
+	bank = lerpf(bank, clampf(bend, -1.0, 1.0) * fast * (_leans if hovers > 0.0 else -0.05), 1.0 - exp(-5.0 * delta))
 	if hovers > 0.0:
 		_body.position.y = hovers + 0.1 * sin(_time * 1.7) + _hop
 		_body.rotation = Vector3(-0.04 * fast + 0.014 * sin(_time * 1.2), 0, bank)
@@ -169,6 +214,7 @@ func live(delta: float, rolled: float, speed: float, bend: float) -> void:
 				hop(0.35)
 		_sit(one)
 		one.node.rotation.z = -bank * 0.8 + 0.12 * bend * fast      # they lean into the bend, too
+	_go_away(delta)
 	for one in _moving:
 		var node: Node3D = one[0]
 		var rest: Transform3D = one[3]

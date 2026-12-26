@@ -17,6 +17,12 @@ var brief := false:            ## from far away only the name
 		if value != brief:
 			brief = value
 			_show()
+var again := 0.0               ## seconds until the whole name is tried once more
+var tiny := false:             ## and only its number, where names would lie on each other
+	set(value):
+		if value != tiny:
+			tiny = value
+			_show()
 
 func _init(id: String) -> void:
 	world_id = id
@@ -54,15 +60,16 @@ func _show() -> void:
 	var picked: bool = _state[0]
 	var why: String = _state[1]
 	_name.text = GameData.world(world_id).name
+	_name.visible = not tiny
 	if picked != _picked:
 		_picked = picked
 		_name.add_theme_font_size_override("font_size", 22 if picked else 16)
 		_paint()
 	var locked := why != ""
 	_lock.visible = locked
-	_why.visible = why.strip_edges() != "" and not brief
+	_why.visible = why.strip_edges() != "" and not brief and not tiny
 	_why.text = why
-	_facts.visible = not locked and not brief
+	_facts.visible = not locked and not brief and not tiny
 	_crown.visible = not locked and is_done(world_id)
 	if not locked:
 		LobbyKit.clear(_facts)

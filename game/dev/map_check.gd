@@ -345,6 +345,7 @@ func _signs_clear() -> void:
 	var play: LobbyPlay = lobby()._pages.play
 	var bad := []
 	var none := []
+	var astray := []
 	var least := 99
 	for folded in [true, false]:
 		play.fold(folded)
@@ -365,6 +366,8 @@ func _signs_clear() -> void:
 						var box := Rect2(tag.position + here._sheet.global_position, tag.get_combined_minimum_size())
 						if things.any(func(r): return r.grow(-3.0).intersects(box)) or not get_viewport().get_visible_rect().grow(1.0).encloses(box):
 							bad.append([other, id, i / 10.0, folded])
+						if i == 10 and not things[here._stops.keys().find(other)].grow(10.0).intersects(box):
+							astray.append([other, id, folded])
 				if not here._signs[id].visible:
 					none.append([id, i / 10.0, folded])
 				if i == 10:
@@ -373,6 +376,7 @@ func _signs_clear() -> void:
 	here.party.stand(here._at)
 	ok(bad.is_empty(), "no name lies on a globe or a toy, or half outside %s" % [bad.slice(0, 6)])
 	ok(none.is_empty(), "where the party stands there is always one %s" % [none.slice(0, 6)])
+	ok(astray.is_empty(), "from far away every sign touches its own globe %s" % [astray.slice(0, 6)])
 	ok(least == GameData.WORLDS.size(), "from far away all are readable (%d)" % least)
 
 ## Five lanterns beside every round road: they show how hard it is, and pick it.
@@ -499,10 +503,13 @@ func _rides() -> void:
 	Net.players.erase(103)
 	Net._check_ride()
 	Net.players_changed.emit()
-	await wait(1.2)
+	await wait(0.2)
+	ok(here.party.ride._leaving.size() == 1 and here.party.ride._leaving[0][0].find_children("*", "MeshInstance3D", true, false).size() > 0, "who leaves hops out, still to be seen")
+	await wait(1.7)
+	ok(here.party.ride._leaving.is_empty(), "and is gone after a few steps")
 	ok(here.party.size() == 5 and here.party.ride.kind == "wagon" and here.party.ride.is_settled(), "when its owner leaves, the wagon comes back and the others move up")
 	here.party.ride.show_ride("something new")
-	ok(here.party.ride._moving.size() == MapRide.PLAIN.wagon.parts.size(), "a ride nobody knows looks like the wagon")
+	ok(here.party.ride._moving[0][0].mesh == MapRide._piece("ride_wagon_body")[0], "a ride nobody knows looks like the wagon")
 	for entry in RidePopup.choices():
 		var plan := MapRide.info(entry[0])
 		ok(plan.seats.size() >= Net.MAX_PLAYERS and plan.parts.size() > 0, "%s has room for everybody" % entry[1])
