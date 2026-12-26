@@ -12,8 +12,9 @@ var _open := 0.03
 
 func _build(visual: CharacterVisual) -> void:
 	_part("book_spine", _spine)
-	_left = _part("book_left", _cover.bind(-1.0), Vector3(-0.1, 0.24, -0.38))
-	_right = _part("book_right", _cover.bind(1.0), Vector3(0.1, 0.24, -0.38))
+	var apart := 0.015 if LookParts.crafted else 0.1      # jaws that meet, so that the two halves make one face
+	_left = _part("book_left", _cover.bind(-1.0), Vector3(-apart, 0.24, -0.38))
+	_right = _part("book_right", _cover.bind(1.0), Vector3(apart, 0.24, -0.38))
 	HauntedKit.move_key(visual, toy, Vector3(0, 1.0, -0.62), Vector3.ZERO, 1.2)
 
 func move(age: float, speed: float, _delta: float, dizzy: bool) -> void:

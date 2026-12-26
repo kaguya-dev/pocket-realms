@@ -12,6 +12,7 @@ func _shape(part: String) -> Mesh:
 		"eyes": _lizard_eyes, "arm": _claw_arm, "fist": _claw, "spade": _brush, "shield": _palette}[part])
 
 func _lift() -> float: return 0.25
+func _tilt() -> float: return -0.26
 
 ## Everything left of the middle (its own left) keeps its paint, the rest is undercoat.
 static func _half(kit: HauntedKit, edge := 0.0) -> HauntedKit:

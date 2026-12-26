@@ -70,6 +70,8 @@ static func corners(toy: Node3D) -> PackedVector3Array:
 				if "handslot" in bones.get_bone_name(i) or "ik" in bones.get_bone_name(i).to_lower() or "control" in bones.get_bone_name(i): continue
 				var at := bones.global_transform * bones.get_bone_global_pose(i).origin
 				for way: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.UP, Vector3.FORWARD, Vector3.BACK]: out.append(at + way * pad)
+			var tall := (mesh as MeshInstance3D).get_aabb()          # big heads and hats reach far past their bones
+			for x: float in [0.32, 0.68]: out.append_array([mesh.global_transform * (tall.position + tall.size * Vector3(x, 1.0, 0.5)), mesh.global_transform * (tall.position + tall.size * Vector3(x, 0.0, 0.5))])
 		else:
 			var box := mesh.get_aabb()
 			if box.size.length() > 30.0: continue
@@ -151,7 +153,7 @@ func _fight(kinds: Array) -> void:
 func _game(kinds: Array) -> void:
 	_go(home + Vector3(0, 0.05, 0))
 	var made := []
-	for i in kinds.size() * 2:
+	for i in kinds.size():
 		var toy := FoeModel.make(kinds[i % kinds.size()], self)
 		toy.global_position = home + Vector3(((i % kinds.size()) - (kinds.size() - 1) / 2.0) * 2.7, 0, -3.4 if i < kinds.size() else 3.0).rotated(Vector3.UP, GameCamera.YAW)
 		toy.rotation.y = GameCamera.YAW + 0.3 * (1 if i % 2 else -1)
@@ -161,7 +163,7 @@ func _game(kinds: Array) -> void:
 	await shot("game")
 	for toy: Node in made: toy.queue_free()
 
-## Each landmark on the same spot through the game's camera, the player in front.
+## Each landmark on the same spot through the game's camera, the player beside it, so that tall ones stay whole.
 func _marks() -> void:
 	var realm: Realm = world.realm
 	var dresser = LevelDressing.of(realm.plan.world).new(realm, 1)
@@ -171,7 +173,7 @@ func _marks() -> void:
 		if not wants(mark): continue
 		var before := realm.get_child_count()
 		dresser.call("_mark_" + mark, home)
-		_go(home + Vector3(0.0, 0.1, 5.6).rotated(Vector3.UP, GameCamera.YAW))
+		_go(home + Vector3(3.4, 0.1, 2.0).rotated(Vector3.UP, GameCamera.YAW))
 		await wait(0.8)
 		await shot("mark_" + mark)
 		for i in range(before, realm.get_child_count()):

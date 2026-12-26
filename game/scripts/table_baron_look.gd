@@ -12,8 +12,16 @@ func _shape(part: String) -> Mesh:
 	return HauntedKit.once("baron_" + part, {"keep": _foot, "chest": _coat, "tower1": _stack.bind(1), "tower-1": _stack.bind(0), "helmet": _head,
 		"eyes": _sour_eyes, "arm": _sleeve, "fist": _glove, "spade": _mace, "shield": _hand}[part])
 
-func _lift() -> float: return 0.3
-func _tilt() -> float: return -0.26
+func _lift() -> float: return 0.42 if LookParts.crafted else 0.3
+func _tilt() -> float: return -0.44 if LookParts.crafted else -0.26
+
+## A head a size bigger than the others', out of the cup and in the light: his bored face is the joke.
+func _init(visual: CharacterVisual) -> void:
+	super(visual)
+	if LookParts.crafted and get_script() == TableBaronLook:      # not his relatives
+		helmet.scale = Vector3.ONE * 1.12
+		helmet.position += Vector3(0, 0.05, 0.06)
+		for tower in towers: tower.position += Vector3(signf(tower.position.x) * 0.1, -0.12, -0.12)
 
 ## A round foot with flock on it, and a leather cup full of him.
 func _foot() -> Mesh:
