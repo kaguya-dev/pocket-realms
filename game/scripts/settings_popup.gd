@@ -46,7 +46,8 @@ const PAGES := {
 			["cam_lead", "Looking ahead", "How far it drifts toward your pointer.", "slider"]]],
 		["Where it is", [
 			["cam_follow", "Following you", "Tight stays right with you, gliding is softer.", [["soft", "Gliding"], ["tight", "Tight"]]],
-			["cam_far", "Distance", "Far shows more of the island, near more of your toy.", [["near", "Near"], ["normal", "Normal"], ["far", "Far"]]]]]],
+			["cam_far", "Distance", "Far shows more of the island, near more of your toy.", [["near", "Near"], ["normal", "Normal"], ["far", "Far"]]],
+			["cam_boss", "Boss fights", "The camera makes room for the boss's face: a little, never, or as much as it takes.", [["auto", "Automatic"], ["near", "Near"], ["wide", "Wide"]]]]]],
 	"comfort": [
 		["Easier on the eyes", [
 			["flashes", "Flashes", "Off: toys only glow a little when hit, and there are no big bursts of light.", OFF_ON],
