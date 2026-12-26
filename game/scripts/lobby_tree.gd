@@ -360,7 +360,7 @@ class Knob extends Button:
 		_label.position = Vector2(1, DISC)
 		_label.size = Vector2(size.x - 2.0, 40.0 if ultimate else 33.0)
 		var px := UiKit.SMALL      # a long word gets smaller letters, or its last one would stand alone
-		while px > 9 and Array(tr(_label.text).split(" ")).any(func(word): return _label.get_theme_font("font").get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 4.0 > _label.size.x):
+		while px > 9 and Array(tr(_label.text).split(" ")).any(func(word): return _label.get_theme_font("font").get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 1.0 > _label.size.x):
 			px -= 1
 		_label.add_theme_font_size_override("font_size", px)
 
