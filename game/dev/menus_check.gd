@@ -1,6 +1,6 @@
 extends Node
 ## Development only: settings, keys, credits, tips and the calmer display do what they say.
-##   LIMIT=60 tools/run --headless res://dev/menus_check.tscn -- --autopilot= --port=44520
+##   LIMIT=240 tools/run --headless res://dev/menus_check.tscn -- --autopilot= --port=44520
 ##   without --autopilot= it only checks that settings are written and read again (in the tests' own folder)
 
 var failures := 0
@@ -18,6 +18,7 @@ func _ready() -> void:
 	get_tree().current_scene = null
 	await _pages()
 	await _mission()
+	await _cuts()
 	print("MENUS CHECK %s failures=%d" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures else 0)
 
@@ -26,6 +27,24 @@ func ok(good: bool, what: String) -> void:
 	failures += int(not good)
 
 func wait(seconds: float) -> void: await get_tree().create_timer(seconds).timeout
+
+# --- Nothing is cut off --------------------------------------------------------------
+
+## The two screens most people have. cut_check.tscn looks at all of them, and at every state.
+func _cuts() -> void:
+	var before := [get_window().size, Settings.get_value("ui_size"), TranslationServer.get_locale()]
+	var check := CutCheck.new()
+	add_child(check)
+	check.only = ["menu", "play", "gear", "build", "look", "shop"]
+	await check.look_over("1280x720", "normal", "pt_BR")
+	await check.look_over("phone", "large", "pt_BR")
+	for problem in check.problems:
+		ok(false, "%s [%s]" % [problem, check.problems[problem][0]])
+	ok(check.seen > 60, "looked for cut things in %d views" % check.seen)
+	check.queue_free()
+	get_window().size = before[0]
+	Settings.set_value("ui_size", before[1])
+	TranslationServer.set_locale(before[2])
 
 # --- Settings ------------------------------------------------------------------------
 

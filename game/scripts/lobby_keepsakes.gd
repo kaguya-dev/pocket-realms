@@ -69,4 +69,4 @@ func _process(_delta: float) -> void:
 		var least := LobbyKit.tap()
 		b.size = box.size.max(Vector2.ONE * least)
 		b.position = box.get_center() - b.size / 2.0 - global_position
-		b.visible = here and Rect2(Vector2.ZERO, size).encloses(Rect2(b.position, b.size))
+		b.visible = here and Rect2(Vector2(0, LobbyPage.TOP - 4.0), size - Vector2(0, LobbyPage.TOP - 4.0)).encloses(Rect2(b.position, b.size))

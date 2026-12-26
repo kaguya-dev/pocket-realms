@@ -25,6 +25,7 @@ func _ready() -> void:
 	await wait(1.0)
 	lobby = get_tree().current_scene
 	await _presses()
+	await _dressing()
 	for size in SIZES:
 		await _fits(size)
 	print("DONE failures=%d" % failures)
@@ -50,6 +51,74 @@ func _sums() -> void:
 	var weaker := better.duplicate(true)
 	weaker.equip.charm = {}
 	ok(LobbySums.change(weaker, better).get("max_hp", 0.0) > 0.0 and LobbySums.change(better, weaker).max_hp < 0.0, "arrows point the right way")
+
+## Presses something as a keyboard or gamepad does.
+func _steer(action: String, times := 1) -> void:
+	for i in times:
+		for down in [true, false]:
+			var e := InputEventAction.new()
+			e.action = action
+			e.pressed = down
+			Input.parse_input_event(e)
+			await get_tree().process_frame
+		await get_tree().process_frame
+
+func _focus_now() -> Control: return get_viewport().gui_get_focus_owner()
+
+## The Look page without a mouse: from the rail to a hat, its colour, the body and back out.
+func _dressing() -> void:
+	Settings.set_value("ui_size", "normal")
+	Profile.data.look = Loadout.look({"hat": "top_hat", "hair": "short"})
+	Profile.data.gold = 100
+	Profile.changed.emit()
+	lobby.open_page("look")
+	await wait(0.4)
+	var editor: LobbyEditor = lobby._pages.look._editor
+	editor.open_part("hat")
+	editor.first_focus().grab_focus()
+	await wait(0.1)
+	for i in 3:
+		if not _focus_now() is LobbyEditor.Tile:
+			await _steer("ui_right")
+	ok(_focus_now() is LobbyEditor.Tile, "right leads from the rail to the things")
+	if not _focus_now() is LobbyEditor.Tile:
+		return
+	var hat: LobbyEditor.Tile = editor._pictures.hat.mage
+	hat.grab_focus()
+	await _steer("ui_accept")
+	ok(Profile.data.look.hat == "mage" and hat._worn, "accept wears it, and it says so")
+	for i in 12:
+		if not _focus_now() is LobbyEditor.Dot:
+			await _steer("ui_down")
+	ok(_focus_now() is LobbyEditor.Dot, "down leads to the colours")
+	await _steer("ui_right")
+	await _steer("ui_accept")
+	ok(Profile.data.look.hat_color != "own", "and a colour dyes the hat: " + Profile.data.look.hat_color)
+	var dear: LobbyEditor.Tile = editor._pictures.hat.mushroom
+	dear.grab_focus()
+	await _steer("ui_accept")
+	ok(Profile.data.look.hat == "mage" and dear._tried and lobby.stage._trying_look == {"hat": "mushroom"} and editor._deal.visible, "what isn't yours is only tried on")
+	editor._deal.get_child(0).pressed.emit()
+	ok(not dear._tried and lobby.stage._trying_look.is_empty() and not editor._deal.visible, "and can be taken off again")
+	editor._pick("hat", "none")
+	await wait(0.1)
+	ok(not editor._paint_box.visible, "without a hat there is no colour to choose")
+	editor.open_part("body")
+	editor._sizes.height._rod.grab_focus()
+	await wait(0.1)
+	await _steer("ui_right")
+	ok(LookBody.step(Profile.data.look, "height") == 1 and editor._sizes.height._good.text != "", "right makes the toy taller, and says what that changes: " + editor._sizes.height._good.text)
+	await _steer("ui_left", 3)
+	ok(LookBody.step(Profile.data.look, "height") == -2, "left makes it smaller")
+	Profile.set_look("height", "regular")
+	for i in 30:
+		editor.open_part(["hair", "top", "horns"][i % 3])
+		editor._shuffle()
+	ok(LookBody.stats(Profile.data.look).is_empty(), "chance never changes how strong a toy is")
+	lobby.show_bar(false, 0.0)
+	ok(not lobby.bar_shown() and not lobby._bar.visible, "the beam goes out of the way")
+	lobby.open_page("play")
+	ok(lobby.bar_shown() and lobby._bar.visible, "and any page brings it back")
 
 func _presses() -> void:
 	lobby.open_page("build")
@@ -177,25 +246,24 @@ func _fits(size: String) -> void:
 						_look_over("%s %s %s %d far paths" % [size, locale, cls, level], lobby._pages.build)
 						lobby._pages.build.paths._show_half(false)
 		lobby.open_page("look")
-		for group in LobbyEditor.PARTS:
-			var editor: LobbyEditor = lobby._pages.look._editor
-			editor.open_group(group)
-			for part in LobbyEditor.PARTS[group]:
-				if group != "body":
-					editor.open_part(part[0])
-				await get_tree().process_frame
-				await get_tree().process_frame
-				_look_over("%s %s look %s" % [size, locale, part[0]], lobby._pages.look)
-				_no_scroll(lobby._pages.look.get_child(0), "%s %s look %s" % [size, locale, part[0]])
+		for part in LobbyEditor.PARTS:
+			lobby._pages.look._editor.open_part(part[0])
+			await get_tree().process_frame
+			await get_tree().process_frame
+			_look_over("%s %s look %s" % [size, locale, part[0]], lobby._pages.look)
+			_no_scroll(lobby._pages.look, "%s %s look %s" % [size, locale, part[0]])
 	ok(true, "looked over " + size + " " + str(get_viewport().get_visible_rect().size))
 
-## The Look page never scrolls down, whatever the screen.
+## Of the Look page only the shelf of things scrolls down (and on a low screen the sums under the body), and everything fits into the tray.
 func _no_scroll(frame: Control, where: String) -> void:
+	var tray: Control = frame.get_child(0)
+	if tray.get_combined_minimum_size().y > frame.size.y + 0.5:
+		ok(false, "%s: too tall by %d" % [where, tray.get_combined_minimum_size().y - frame.size.y])
 	for window: ScrollContainer in frame.find_children("*", "ScrollContainer", true, false):
-		if window.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED and window.is_visible_in_tree():
+		if window.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED and window.is_visible_in_tree() and window != frame._editor._shelf_window and not (frame.is_short() and window == frame._editor._body):
 			var over: float = window.get_child(0).get_combined_minimum_size().y - window.size.y
 			if over > 1.0:
-				ok(false, "%s: scrolls down by %d" % [where, over])
+				ok(false, "%s: scrolls down by %d %s" % [where, over, window.get_path()])
 
 func _look_over(where: String, page: LobbyPage) -> void:
 	failures += MenuAudit.report(page, where, true)
@@ -204,7 +272,7 @@ func _look_over(where: String, page: LobbyPage) -> void:
 		if not node.is_visible_in_tree():
 			continue
 		var box := node.get_global_rect()
-		if node is ScrollContainer and node.get_child_count() > 0:
+		if node is ScrollContainer and node.get_child_count() > 0 and not (page is LobbyLook and node == page._editor._shelf_window):
 			var over: float = node.get_child(0).get_combined_minimum_size().y - node.size.y
 			if over > 1.0 and not short and not where.begins_with("narrow"):
 				ok(false, "%s: scrolls by %d" % [where, over])

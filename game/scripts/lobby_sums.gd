@@ -66,6 +66,8 @@ static func sources(loadout: Dictionary, stat: String) -> Array:
 			_note(out, LobbyKit.t(perks[id].name) + (" x%d" % many if many > 1 else ""), float(perks[id].get("gives", {}).get(stat, 0.0)) * many)
 	for spec in Stats.specs(loadout):
 		_note(out, LobbyKit.t(spec.name), float(spec.gives.get(stat, 0.0)))
+	var bare: float = out.reduce(func(all, line): return all + line[1], 0.0)
+	_note(out, LobbyKit.t("Body"), float(Stats.of_body(loadout.get("look", {}), bare).get(stat, 0.0)))
 	var sum: float = out.reduce(func(all, line): return all + line[1], 0.0)
 	if Stats.CAPS.has(stat) and sum > Stats.CAPS[stat]:
 		_note(out, LobbyKit.t("Over the limit"), Stats.CAPS[stat] - sum)

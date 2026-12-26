@@ -10,6 +10,13 @@ var _lock := LobbyGlyph.new("lock", 18)
 var _facts := LobbyKit.row(4)
 var _why := UiKit.label("", UiKit.SMALL)
 var _picked := false
+var _state := []
+var spot := 0                  ## which of the places around its globe it hangs at, see WorldMap
+var brief := false:            ## from far away only the name
+	set(value):
+		if value != brief:
+			brief = value
+			_show()
 
 func _init(id: String) -> void:
 	world_id = id
@@ -17,7 +24,7 @@ func _init(id: String) -> void:
 	add_child(stack)
 	var line := LobbyKit.row(6)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	for part in [_lock, _crown, _name]:
+	for part in [Number.new(GameData.WORLDS.find(id) + 1), _lock, _crown, _name]:
 		line.add_child(part)
 	stack.add_child(line)
 	_facts.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -38,6 +45,14 @@ func _paint() -> void:
 
 ## `why`: what is missing, or "" for an open world.
 func show_state(picked: bool, why: String) -> void:
+	_state = [picked, why]
+	_show()
+
+func _show() -> void:
+	if _state.is_empty():
+		return
+	var picked: bool = _state[0]
+	var why: String = _state[1]
 	_name.text = GameData.world(world_id).name
 	if picked != _picked:
 		_picked = picked
@@ -45,9 +60,9 @@ func show_state(picked: bool, why: String) -> void:
 		_paint()
 	var locked := why != ""
 	_lock.visible = locked
-	_why.visible = why.strip_edges() != ""
+	_why.visible = why.strip_edges() != "" and not brief
 	_why.text = why
-	_facts.visible = not locked
+	_facts.visible = not locked and not brief
 	_crown.visible = not locked and is_done(world_id)
 	if not locked:
 		LobbyKit.clear(_facts)
@@ -77,3 +92,18 @@ static func missing(id: String) -> String:
 	if left.size() == 1:
 		return LobbyKit.t("One secret left to find: %s" if by == "secrets" else "One boss left to beat: %s") % LobbyKit.t(GameData.world(left[0]).name)
 	return LobbyKit.t("Find the secrets of %d more worlds" if by == "secrets" else "Beat the bosses of %d more worlds") % left.size()
+
+## Which stop of the journey it is, on a button.
+class Number extends Control:
+	var _many := 0
+
+	func _init(many: int) -> void:
+		_many = many
+		custom_minimum_size = Vector2(22, 22)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		visible = many > 0
+
+	func _draw() -> void:
+		var at := size / 2.0
+		draw_circle(at, 11.0, MapWay.PINK, true, -1, true)
+		HudArt.text(self, str(_many), at, 15, Color.WHITE, false)

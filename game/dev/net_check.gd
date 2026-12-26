@@ -6,6 +6,7 @@ extends Node
 ##   ... --case=badline     a guest with 100 ms delay each way, uneven, and 5% of all packets lost
 ##                          (--good leaves the line alone, to compare)
 ##   ... --case=emotes      host and guest see each other's emotes, in the lobby and on a mission
+##   ... --case=body        a tall, chunky guest has the same numbers on both PCs, in the lobby and on a mission
 ##   ... --case=flood       a guest that sends nonsense
 
 const TOKEN := "00112233445566778899aabbccddeeff"      ## the save of the guest who comes back again and again
@@ -32,6 +33,13 @@ func _ready() -> void:
 	Net.emoted.connect(func(id, which): emotes.append([id, which]))
 	await get_tree().process_frame
 	get_tree().current_scene = null      # so changing scenes keeps this script alive
+	if case == "body":        # the host is little and slim, its guest tall, chunky and big-headed
+		for part in LookBody.PARTS:
+			LookBody.set_step(Profile.data.look, part, 2 if role == "guest" else -1)
+		Profile.account.beaten = {}
+		Profile.account.bosses = []
+		Profile.account.medals = {"f_boss": 1} if role == "guest" else {"boss": 1}
+		Profile.data.look.ride = "wagon" if role == "guest" else "beetle"
 	if role == "guest":
 		_be_guest()
 		return
@@ -87,6 +95,13 @@ func _process(delta: float) -> void:
 
 func _my_view() -> Dictionary:
 	var out := {"scene": scene(), "phase": Net.phase, "players": Net.players.size(), "felt": felt, "emotes": emotes, "leak": "token" in var_to_str(Net.players) or var_to_str(Net.players).contains(Profile.account.token)}
+	if case == "body":
+		out.sums = Net.players.keys().map(func(id): return [id, Stats.compute(Net.players[id].loadout)])
+		out.own = Stats.compute(Profile.loadout())
+		out.ride = Net.party_ride()
+		out.rides = Net.party_rides()
+		out.took = Net.choose_ride("wagon")      # only the host may
+		out.played = Net.world.players.values().map(func(p): return [p.id, p.stats, p.max_hp, p.top_speed()]) if Net.world else []
 	if out.scene == "Lobby":
 		out.world = get_tree().current_scene.world_id
 	if Net.world and Net.world.local_player():
@@ -248,6 +263,32 @@ func _trade_emotes(where: String, which: int) -> void:
 	ok(toy.emote != null, "%s: the guest's toy plays it on the host's screen" % where)
 	Net.submit_emote.rpc_id(1, which + 1)
 	await until("%s: the host's emote reaches the guest" % where, func(): return [1, which + 1] in view.get("emotes", []), 5.0)
+
+func _body() -> void:
+	await _open()
+	var pid := await invite("lobby", ["--case=body"])
+	await until("the guest sees whose rides there are, and the host's favourite", func(): return view.get("rides", []) == [{"id": "wagon", "owners": [1, other()]}, {"id": "beetle", "owners": [1]}, {"id": "starship", "owners": [other()]}] and view.ride == "beetle", 5.0)
+	ok(Net.choose_ride("starship") and not Net.choose_ride("warhorse"), "the host takes the guest's starship, but nothing nobody owns")
+	await until("and the guest sees it", func(): return view.get("ride") == "starship" and not view.took, 5.0)
+	views = {}
+	start(["--role=guest", "--case=body", "--token=ffeeddccbbaa99887766554433221100"])
+	await until("a late guest arrives and sees it, too", func(): return views.size() == 2 and views.values().all(func(v): return v.get("ride") == "starship" and v.players == 3), 25.0)
+	crash(_pids[-1])
+	crash(pid)
+	await until("with its owners gone the host's favourite is back", func(): return Net.players.size() == 1 and Net.party_ride() == "beetle", 25.0)
+	views = {}
+	await invite("lobby", ["--case=body"])
+	var host_says := func(id): return Stats.compute(Net.players[id].loadout)
+	var same := func(): return view.get("sums", []).size() == 2 and view.sums.all(func(s): return s[1] == host_says.call(s[0])) and view.own == host_says.call(other())
+	await until("host and guest work out the same numbers for both", same, 5.0)
+	var bare: Dictionary = Net.players[other()].loadout.duplicate(true)
+	bare.look = Loadout.default_look()
+	ok(Net.players[other()].loadout.look.height == "tall" and host_says.call(other()).max_hp == Stats.compute(bare).max_hp + roundf(Stats.compute(bare).max_hp * 0.08), "the guest's weight counts")
+	get_tree().current_scene.start()
+	await until("both are on a mission", func(): return view.get("scene") == "World" and view.has("state") and Net.world != null, 25.0)
+	await wait(1.0)
+	var here := func(id): return [id, Net.world.sheets[id].stats, Net.world.sheets[id].stats.max_hp, Net.world.players[id].top_speed()]
+	await until("and play with them", func(): return view.get("played", []).size() == 2 and view.played.all(func(p): return p == here.call(p[0])), 5.0)
 
 func _party() -> void:
 	await _open()

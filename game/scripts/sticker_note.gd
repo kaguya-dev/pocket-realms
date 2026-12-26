@@ -39,10 +39,11 @@ func _show(id: String) -> void:
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.add_theme_constant_override("separation", -3)
-	words.add_child(UiKit.label("New sticker", 15, UiKit.INK.lightened(0.25)))
+	words.add_child(UiKit.label("New sticker", UiKit.SMALL, UiKit.INK.lightened(0.25)))
 	words.add_child(UiKit.label(info.name, 19))
 	row.add_child(words)
 	add_child(_slip)
+	_slip.set_meta("over", true)      # it leaves by itself
 	_slip.reset_size()
 	# Low in the middle: over the feet of your toy, clear of thumbs, belt and hearts.
 	var home := Vector2((size.x - _slip.size.x) / 2.0, size.y * 0.8 - _slip.size.y)

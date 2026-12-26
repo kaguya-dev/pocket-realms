@@ -59,7 +59,7 @@ func show_page(page: String) -> void:
 	var top := LobbyKit.row(12)
 	inside.add_child(top)
 	top.add_child(LobbyKit.trimmed(LobbyKit.title(info.name if info.has("name") else GameData.world(page).name, 24)))
-	var short := get_viewport_rect().size.y < 640.0      # a phone: everything has to fit without scrolling
+	var short := get_viewport_rect().size.y <= 640.0      # a phone: everything has to fit without scrolling
 	if short:
 		top.add_child(_reward(page, true))
 	top.add_child(LobbyKit.title(LobbyKit.t("%d of %d") % [Stickers.found_on(page), ids.size()], 24))

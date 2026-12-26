@@ -1,0 +1,20 @@
+{
+  "height": {"name": "Height", "low": "Little", "high": "Tall", "steps": [
+    {"id": "short", "name": "Little", "size": 0.87, "stats": {"speed": 0.04, "range": -0.06, "power": -0.02}},
+    {"id": "shortish", "name": "Shortish", "size": 0.935, "stats": {"speed": 0.02, "range": -0.03, "power": -0.01}},
+    {"id": "regular", "name": "Regular", "size": 1.0, "stats": {}},
+    {"id": "tallish", "name": "Tallish", "size": 1.06, "stats": {"range": 0.03, "power": 0.01, "speed": -0.02}},
+    {"id": "tall", "name": "Tall", "size": 1.12, "stats": {"range": 0.06, "power": 0.02, "speed": -0.04}}]},
+  "shape": {"name": "Weight", "low": "Slim", "high": "Chunky", "steps": [
+    {"id": "slim", "name": "Slim", "size": [0.86, 0.88, 0.9], "stats": {"haste": 0.05, "max_hp": -0.06}},
+    {"id": "lean", "name": "Lean", "size": [0.93, 0.94, 0.95], "stats": {"haste": 0.025, "max_hp": -0.03}},
+    {"id": "regular", "name": "Regular", "size": [1.0, 1.0, 1.0], "stats": {}},
+    {"id": "sturdy", "name": "Sturdy", "size": [1.1, 1.07, 1.06], "stats": {"max_hp": 0.04, "speed": -0.025}},
+    {"id": "chunky", "name": "Chunky", "size": [1.2, 1.14, 1.12], "stats": {"max_hp": 0.08, "speed": -0.05}}]},
+  "head_size": {"name": "Head", "low": "Small", "high": "Big", "steps": [
+    {"id": "small", "name": "Small", "size": 0.89, "stats": {"crit": 0.03, "ult": -0.06}},
+    {"id": "smallish", "name": "Smallish", "size": 0.945, "stats": {"crit": 0.015, "ult": -0.03}},
+    {"id": "regular", "name": "Regular", "size": 1.0, "stats": {}},
+    {"id": "biggish", "name": "Biggish", "size": 1.065, "stats": {"ult": 0.03, "cooldown": -0.02}},
+    {"id": "big", "name": "Big", "size": 1.13, "stats": {"ult": 0.06, "cooldown": -0.04}}]}
+}

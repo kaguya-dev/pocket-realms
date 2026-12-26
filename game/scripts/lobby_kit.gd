@@ -161,12 +161,40 @@ static func title(text: String, size := 26, color := UiKit.INK) -> Label:
 	l.add_theme_font_override("font", UiKit.title_font())
 	return l
 
-## Text that shortens itself with "..." instead of pushing the layout apart.
+## Text that takes smaller letters when it doesn't fit, and only then shortens itself with "...", instead of
+## pushing the layout apart.
 static func trimmed(l: Label) -> Label:
+	l.draw.connect(_shrink.bind(l))
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	l.clip_text = true
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
+
+static func _shrink(l: Label) -> void:
+	var text := l.tr(l.text) if l.can_auto_translate() else l.text
+	var now := [text, floorf(l.size.x)]
+	if not l.clip_text or l.size.x < 8.0 or l.get_meta("fitted", []) == now:
+		return
+	l.set_meta("fitted", now)
+	var most: int = l.get_meta("letters", l.get_theme_font_size("font_size"))
+	l.set_meta("letters", most)
+	var fits := most
+	while fits > UiKit.SMALL and l.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fits).x > l.size.x:
+		fits -= 1
+	if fits != l.get_theme_font_size("font_size"):
+		l.add_theme_font_size_override.call_deferred("font_size", fits)
+
+## Room round the content of a list, or the frame of the focused button is cut at its edge.
+static func inset(inside: Control, room := 6, ends := 6) -> MarginContainer:
+	var out := MarginContainer.new()
+	for edge in ["left", "right"]:
+		out.add_theme_constant_override("margin_" + edge, room)
+	for edge in ["top", "bottom"]:
+		out.add_theme_constant_override("margin_" + edge, ends)
+	grow(out)
+	grow(inside)
+	out.add_child(inside)
+	return out
 
 static func wrapped(l: Label) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

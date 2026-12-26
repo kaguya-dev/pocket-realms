@@ -11,6 +11,7 @@ const LOCKS := {"bosses": "Beat the boss of each of these worlds first.", "secre
 var _heading: Label
 var _map: Button               ## to the map and back
 var _map_words: Label
+var _map_sign: Control
 var _globe: LobbyGlobeButton
 var _name: Label
 var _about: Label
@@ -25,6 +26,15 @@ var _rule_sign := RulePopup.Token.new("", 34)
 var _who: Label               ## who is ready, once friends are here
 var _big: Button
 var _warned := false
+var folded := false            ## on the map: only the ribbon in the corner
+var _frame: Control            ## the tray with its wood
+var _glide: Tween
+var _hide: Button              ## folds the card away
+var _ride: Button
+var _ribbon: PanelContainer
+var _ribbon_name: Label
+var _ribbon_stars: Array[LobbyGlyph] = []
+var _go: Button
 
 func build_page() -> void:
 	var stack := LobbyKit.column(3 if is_short() else 7)
@@ -32,6 +42,7 @@ func build_page() -> void:
 	_heading = heading("", 22)
 	_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_frame = tray.get_parent()
 	stack.add_child(_heading)
 	stack.add_child(_door())
 	var words := LobbyKit.column(0)
@@ -58,6 +69,74 @@ func build_page() -> void:
 	_big.custom_minimum_size.y = 68 if is_short() else 74
 	_big.pressed.connect(_pressed)
 	stack.add_child(_big)
+	_make_ribbon()
+
+# --- Folded away on the map ---------------------------------------------------------------------------
+
+## What stays of the card in the corner: where, how hard, and Start.
+func _make_ribbon() -> void:
+	_ribbon = LobbyKit.board(LobbyKit.OAK, 8, 18)
+	add_child(_ribbon)
+	var cloth := LobbyKit.felt(Color("3b7f6e"), 12)
+	_ribbon.add_child(cloth)
+	var line := LobbyKit.row(12)
+	cloth.add_child(line)
+	var back := LobbyKit.sign_button("left", UiKit.SAND, 52, "Show the menu")
+	back.pressed.connect(func(): fold(false, true))
+	line.add_child(LobbyKit.centered(back))
+	var words := LobbyKit.column(2)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	_ribbon_name = UiKit.sign_text("", 22, UiKit.GOLD)
+	words.add_child(_ribbon_name)
+	var stars := LobbyKit.row(3)
+	for i in GameData.DIFFICULTIES.size():
+		_ribbon_stars.append(LobbyGlyph.new("star", 17))
+		stars.add_child(_ribbon_stars[i])
+	words.add_child(stars)
+	line.add_child(words)
+	_go = LobbyKit.go_button("Start", 28)
+	_go.custom_minimum_size.x = 150
+	_go.pressed.connect(_pressed)
+	line.add_child(_go)
+	_ribbon.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_ribbon.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_ribbon.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_ribbon.visible = false
+
+## Folds the card into the ribbon, or opens it. `by_hand`: with its key or button, which is remembered.
+func fold(on: bool, by_hand := false) -> void:
+	on = on and lobby.map.is_open
+	if by_hand:
+		Settings.set_value("map_menu", not on)
+	if on == folded:
+		return
+	folded = on
+	if _glide:
+		_glide.kill()
+	_glide = create_tween().set_parallel()
+	var away := width + 60.0
+	_frame.visible = true
+	_ribbon.visible = on
+	_glide.tween_property(_frame, "position:x", away if on else 0.0, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN if on else Tween.EASE_OUT)
+	if on:
+		_ribbon.pivot_offset = _ribbon.size
+		_ribbon.scale = Vector2(0.4, 0.8)
+		_glide.tween_property(_ribbon, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_glide.chain().tween_callback(func(): _frame.visible = false)
+	lobby.show_bar(not on)
+	refresh()
+	_keep_focus.call_deferred()
+
+func _keep_focus() -> void:
+	if lobby.can_steer() and lobby.page == "play":
+		first_focus().grab_focus(true)
+
+## Where the ribbon lies on the screen, or nothing.
+func ribbon_rect() -> Rect2: return Rect2(_ribbon.global_position, _ribbon.size) if folded else Rect2()
+
+func covers() -> float: return 0.0 if folded else width
+
+func choose_ride() -> void: lobby.popup(RidePopup.new())
 
 ## The picked globe and the way to all the others.
 func _door() -> Control:
@@ -69,12 +148,20 @@ func _door() -> Control:
 	_globe = LobbyGlobeButton.new(lobby.world_id)
 	_globe.custom_minimum_size = Vector2(66, 60) if is_short() else Vector2(96, 104)
 	line.add_child(LobbyKit.centered(_globe))
-	line.add_child(LobbyKit.centered(LobbyGlyph.new("map", 30)))
+	_map_sign = LobbyKit.centered(LobbyGlyph.new("map", 30))
+	line.add_child(_map_sign)
 	_map_words = LobbyKit.title("", 23)
 	_map_words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(_map_words)
 	LobbyKit.fill(_map, line, Vector4(8, 3, 8, 8))
-	return _map
+	LobbyKit.grow(_map)
+	var both := LobbyKit.row(8)
+	both.add_child(_map)
+	_hide = LobbyKit.sign_button("right", UiKit.SAND, 52, "Hide the menu")
+	_hide.size_flags_vertical = Control.SIZE_FILL
+	_hide.pressed.connect(func(): fold(true, true))
+	both.add_child(_hide)
+	return both
 
 ## One strip: easier, the name with its stars, harder.
 func _difficulty() -> Control:
@@ -111,7 +198,27 @@ func _house_rule() -> Control:
 	_rule_name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(_rule_name)
 	LobbyKit.fill(_rule, line, Vector4(8, 3, 8, 8))
-	return _rule
+	LobbyKit.grow(_rule)
+	var both := LobbyKit.row(8)
+	both.add_child(_rule)
+	_ride = LobbyKit.button("", UiKit.SAND)
+	_ride.tooltip_text = "Our ride"
+	_ride.custom_minimum_size = Vector2(LobbyKit.tap(60), LobbyKit.tap(48))
+	_ride.pressed.connect(choose_ride)
+	var picture := Control.new()
+	LobbyKit.fill(_ride, picture, Vector4.ZERO)
+	picture.draw.connect(func(): _draw_cart(picture))
+	both.add_child(_ride)
+	return both
+
+## A little cart, for the button.
+static func _draw_cart(on: Control) -> void:
+	var at := on.size / 2.0 - Vector2(0, 3)
+	on.draw_colored_polygon(PackedVector2Array([at + Vector2(-16, -8), at + Vector2(16, -8), at + Vector2(13, 5), at + Vector2(-13, 5)]), UiKit.INK)
+	on.draw_rect(Rect2(at + Vector2(7, -16), Vector2(5, 9)), UiKit.INK)
+	for x: float in [-8.0, 8.0]:
+		on.draw_circle(at + Vector2(x, 8), 5.5, UiKit.INK, true, -1, true)
+		on.draw_circle(at + Vector2(x, 8), 2.2, UiKit.SAND, true, -1, true)
 
 ## What a locked globe still needs, one line for each.
 func tell_locked(id: String) -> void:
@@ -137,7 +244,9 @@ func _step(by: int) -> void:
 
 func opened() -> void: _warned = false
 
-func first_focus() -> Control: return _big
+func closed() -> void: fold(false)
+
+func first_focus() -> Control: return _go if folded else _big
 
 ## On the map your toys are out there.
 func uses_bench() -> bool: return not lobby.map.is_open
@@ -151,9 +260,27 @@ func arrive() -> void:
 		HudArt.bounce(_name, 1.12)
 
 func prompts() -> Array:
-	if not Net.is_host():
+	if not lobby.map.is_open and not Net.is_host():
 		return []
-	return ([["walk", "Walk"]] if lobby.map.is_open else []) + [["keep", "How hard"], ["tidy", "House rule"]]
+	if not lobby.map.is_open:
+		return [["keep", "How hard"], ["tidy", "House rule"]]
+	_add_map_keys.call_deferred()
+	return ([["walk", "Ride"]] if Net.is_host() else []) + ([["keep", "How hard"]] if Net.is_host() else [])
+
+## The map's own keys stand first in the line at the bottom.
+func _add_map_keys() -> void:
+	if not lobby.map.is_open or lobby._footer.get_child_count() == 0:
+		return
+	var row: Control = lobby._footer.get_child(-1)
+	if row.has_meta("map"):
+		return
+	row.set_meta("map", true)
+	var at := 1 if Net.is_host() else 0
+	for key in [["zoom", "Zoom"], ["menu", "Menu"]]:
+		var pair := MapKey.pair(key[0], key[1])
+		row.add_child(pair)
+		row.move_child(pair, at)
+		at += 1
 
 func shortcut(what: String) -> bool:
 	if not Net.is_host():
@@ -168,12 +295,13 @@ func shortcut(what: String) -> bool:
 func _pressed() -> void:
 	if not Net.is_host():
 		Net.set_ready(not lobby.mine().get("ready", false))
+		refresh.call_deferred()
 	elif lobby.not_ready().is_empty() or _warned:
 		lobby.start()
 	else:
 		_warned = true
 		refresh()
-		LobbyKit.wiggle(_big)
+		LobbyKit.wiggle(_go if folded else _big)
 
 func refresh() -> void:
 	var host := Net.is_host()
@@ -230,3 +358,13 @@ func refresh() -> void:
 		_big.set_meta("sfx", "ui_back" if ready else "ui_ready")
 		_who.text = LobbyKit.t("Waiting for %s to start.") % lobby.host_name() if ready else LobbyKit.t("Press when you're set to go.")
 	_who.visible = _who.text != ""
+	_hide.visible = lobby.map.is_open
+	_map_sign.visible = not lobby.map.is_open      # the words need the room
+	_ride.visible = lobby.map.is_open
+	_ribbon_name.text = world.name
+	for i in _ribbon_stars.size():
+		_ribbon_stars[i].color = UiKit.GOLD if i <= chosen else Color(UiKit.INK, 0.45)
+	_go.text = _big.text
+	_go.set_meta("sfx", _big.get_meta("sfx"))
+	_go.tooltip_text = LobbyKit.t(_who.text)
+	LobbyKit.recolor(_go, UiKit.GOLD if not host and lobby.mine().get("ready", false) else UiKit.TEAL)

@@ -17,6 +17,7 @@ var _cells: Array = []
 var _picked: Array = []            # [part, choice] or empty
 var _name := LobbyKit.wrapped(LobbyKit.title("", 23))
 var _about := LobbyKit.wrapped(UiKit.label("", UiKit.SMALL, UiKit.MUTED))
+var _kind := UiKit.label("", UiKit.SMALL, UiKit.MUTED)
 var _go: Button
 var _none: Control
 var _short := false
@@ -40,14 +41,26 @@ func _init() -> void:
 	_none.visible = worlds.is_empty()
 	if worlds.is_empty():
 		return
-	var low := (Engine.get_main_loop() as SceneTree).root.get_visible_rect().size.y < 640.0
+	var low := (Engine.get_main_loop() as SceneTree).root.get_visible_rect().size.y <= 640.0
 	var line := LobbyKit.row(4)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	add_child(line)
+	var fingers := LobbyKit.tap() > 44.0      # then every globe is as wide as a thumb, and the row moves
+	if fingers:
+		var row := ScrollContainer.new()
+		row.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		row.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		row.follow_focus = true
+		row.add_child(line)
+		add_child(row)
+	else:
+		add_child(line)
 	for id: String in worlds:
 		var globe := LobbyGlobeButton.new(id)
 		globe.wide = 54.0 if low else 70.0
 		globe.narrow = minf(((326.0 if low else 386.0) - 4.0 * (worlds.size() - 1) - globe.wide) / maxf(worlds.size() - 1, 1), globe.wide)
+		if fingers:
+			globe.wide = 72.0
+			globe.narrow = 68.0
 		globe.custom_minimum_size = Vector2(globe.narrow, 72 if low else 88)
 		globe.pressed.connect(_show_world.bind(id))
 		line.add_child(globe)
@@ -76,7 +89,11 @@ func _init() -> void:
 	add_child(sheet)
 	var stack := LobbyKit.column(4)
 	sheet.add_child(stack)
-	stack.add_child(_name)
+	var title := LobbyKit.row(8)      # what it is called, and where it is worn
+	title.add_child(_name)
+	_kind.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title.add_child(_kind)
+	stack.add_child(title)
 	stack.add_child(_about)
 	_go = LobbyKit.button("", UiKit.TEAL, UiKit.BUTTON, "ui_equip")
 	_go.custom_minimum_size.y = LobbyKit.tap(58)
@@ -135,11 +152,13 @@ func refresh() -> void:
 	var one := _now()
 	_go.visible = not one.is_empty()
 	_about.visible = true
+	_kind.visible = not one.is_empty()
 	if one.is_empty():
 		_name.text = "Try something on"
 		_about.text = "What you buy here is for all your toys, also the ones you make later."
 		return
 	_name.text = one.name
+	_kind.text = LobbyEditor.PARTS[LobbyEditor.PARTS.find_custom(func(p): return p[0] == one.part)][1]
 	LobbyKit.clear(_go)
 	if Profile.owns(one.part, one.choice):
 		var worn := _wears(one)
@@ -236,16 +255,20 @@ class LookCell extends Button:
 		if chosen:
 			draw_style_box(UiKit.block(Color.WHITE, 18, 0, 4), Rect2(Vector2(-4, -4), size + Vector2(8, 8)))
 		draw_style_box(UiKit.block(UiKit.GOLD if _worn else LobbyKit.PAPER, 14, 0, 7), Rect2(Vector2.ZERO, size))
-		var side := minf(size.x - 14.0, size.y - 40.0)
+		var side := minf(size.x - 10.0, size.y - 38.0)
 		var box := Rect2(Vector2((size.x - side) / 2.0, 7), Vector2.ONE * side)
-		draw_circle(box.get_center(), side * 0.48, Color(COLORS.get(look.world, "9fc4c0")), true, -1, true)
+		draw_circle(box.get_center(), side * 0.46, Color(COLORS.get(look.world, "9fc4c0"), 0.75), true, -1, true)
 		var picture := LookPhotos.photo(look.part, look.choice)
 		if picture:
 			draw_texture_rect(picture, box, false)
 		var font := UiKit.title_font()
 		var foot := size.y - 17.0
 		if _owned:
-			LobbyGlyph.paint(self, "check", Rect2(size.x / 2.0 - 11, foot - 17, 22, 22), LobbyKit.GOOD)
+			var word := tr("Worn" if _worn else "Yours")
+			var long := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.BODY).x
+			var left := (size.x - long - 22.0) / 2.0
+			LobbyGlyph.paint(self, "check", Rect2(left, foot - 14, 17, 17), UiKit.INK if _worn else LobbyKit.GOOD)
+			draw_string(font, Vector2(left + 22, foot), word, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.BODY, UiKit.INK if _worn else LobbyKit.GOOD)
 			return
 		var text := str(look.gems)
 		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x

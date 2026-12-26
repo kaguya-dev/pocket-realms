@@ -26,7 +26,7 @@ func setup(the_lobby: Node, short: bool) -> void:
 		LobbyKit.grow(column)
 		column.custom_minimum_size.x = 100
 		add_child(column)
-		var stop := Stop.new(at, 58.0 if short else 78.0)
+		var stop := Stop.new(at, 46.0 if short else 78.0)
 		column.add_child(stop)
 		_stops[at] = {"stop": stop, "column": column}
 	LobbyKit.grow(_gifts)
@@ -232,7 +232,7 @@ class Choice extends Button:
 		var stack := LobbyKit.column(2)
 		var top := LobbyKit.row(8)
 		stack.add_child(top)
-		_icon = IconView.new("path", id, 42 if short else 60)
+		_icon = IconView.new("path", id, 30 if short else 60)
 		top.add_child(LobbyKit.centered(_icon))
 		var words := LobbyKit.column(0)
 		words.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -248,7 +248,8 @@ class Choice extends Button:
 		text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		stack.add_child(text)
-		LobbyKit.fill(self, stack, Vector4(12, 7, 10, 12))
+		LobbyKit.fill(self, stack, Vector4(10, 4, 8, 9) if short else Vector4(12, 7, 10, 12))
+		tooltip_text = info.text
 		pressed.connect(func(): paths.press(at, id))
 		UiKit.juice(self)
 

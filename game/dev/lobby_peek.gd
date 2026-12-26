@@ -250,12 +250,12 @@ func _actions(lobby: Node) -> void:
 	await _wait(0.4)
 	await _shot("focus")
 	lobby.open_page("look")
-	lobby._pages.look._editor.open_group("clothes")
+	lobby._pages.look._editor.open_part("legs")
 	await _wait(0.9)
 	await _shot("look_clothes")
 	var look: Control = lobby._pages.look
 	_expect(look.get_child(0).get_combined_minimum_size().y <= look.size.y + 0.5, "clothes fit with armour on")
-	lobby._pages.look._editor.open_group("extras")
+	lobby._pages.look._editor.open_part("back")
 	await _wait(0.9)
 	await _shot("look_extras")
 	lobby._pages.look._editor._pick("key_color", "bubblegum")
@@ -351,8 +351,8 @@ func _create() -> void:
 	await _wait(0.4)
 	await _shot("create_class_maker")
 	shelf._create._next()
-	for group in ["face", "clothes", "extras", "body"]:
-		shelf._create._editor.open_group(group)
+	for group in ["hair", "hat", "legs", "body"]:
+		shelf._create._editor.open_part(group)
 		await _wait(1.1)
 		if shelf._create._panel.get_combined_minimum_size().y > get_viewport().get_visible_rect().size.y - 16:
 			print("TOO TALL group ", group, " ", shelf._create._panel.size.y)

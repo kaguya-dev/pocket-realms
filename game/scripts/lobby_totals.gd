@@ -25,7 +25,7 @@ func setup(page: LobbyBuild, short: bool) -> void:
 	_threads.draw.connect(_draw_threads)
 	add_child(_threads)
 	for side in ["left", "right"]:
-		var board := LobbyKit.board(LobbyKit.OAK, 8, 20)
+		var board := LobbyKit.board(LobbyKit.OAK, 4, 20)
 		add_child(board)
 		var window := ScrollContainer.new()      # moves only on a short screen
 		window.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -34,7 +34,7 @@ func setup(page: LobbyBuild, short: bool) -> void:
 		var stack := LobbyKit.column(4)
 		LobbyKit.grow(stack)
 		stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		window.add_child(stack)
+		window.add_child(LobbyKit.inset(stack, 6, 5))
 		_boards[side] = {"board": board, "stack": stack, "window": window}
 	var left: Control = _boards.left.stack
 	var right: Control = _boards.right.stack
@@ -113,7 +113,7 @@ func place(low: float) -> void:
 		var top := low + 3.0 + (size.y - low - 4.0 - step * many + step - side) / 2.0
 		_put(gear.values()[i], Rect2(from + 14.0 if here else to - side - 14.0, top + (i if here else i - worn) * step, side, side))
 	_put(_threads, Rect2(from, low, to - from, size.y - low))
-	_note.place(Rect2(from + side + 20.0, low, to - from - 2.0 * side - 40.0, size.y - low - 6.0))
+	_note.place(Rect2(from + side + 20.0, low, maxf(to - from - 2.0 * side - 40.0, 0.0), maxf(size.y - low - 6.0, 0.0)))
 
 ## A board is as tall as what is on it. With room to spare its lines get a bit taller first.
 func _board(side: Dictionary, at: Vector2, wide: float) -> void:
@@ -121,7 +121,7 @@ func _board(side: Dictionary, at: Vector2, wide: float) -> void:
 	for n in lines:
 		n.custom_minimum_size.y = n.least
 	var room := size.y - at.y
-	var need: float = side.stack.get_combined_minimum_size().y + side.board.get_theme_stylebox("panel").get_minimum_size().y
+	var need: float = side.stack.get_parent().get_combined_minimum_size().y + side.board.get_theme_stylebox("panel").get_minimum_size().y
 	if lines:      # a little too much on it is squeezed, more than that scrolls
 		var more := clampf((room - need) / lines.size(), 0.0 if LobbyKit.large() or room - need < -8.0 * lines.size() else -8.0, 14.0)
 		for n in lines:
@@ -131,7 +131,7 @@ func _board(side: Dictionary, at: Vector2, wide: float) -> void:
 
 func _put(node: Control, box: Rect2) -> void:
 	node.position = box.position
-	node.size = box.size
+	node.size = box.size.max(Vector2.ZERO)
 
 ## Which part of the screen's height the toy has for itself.
 func toy_room() -> Vector2:
@@ -249,6 +249,9 @@ class Number extends Button:
 			stack.alignment = BoxContainer.ALIGNMENT_CENTER
 			LobbyKit.grow(stack)
 			line.add_child(stack)
+			if LobbyKit.tap() > 44.0:      # tall enough for a second line
+				words.clip_text = false
+				LobbyKit.wrapped(words).add_theme_constant_override("line_spacing", -6)
 			stack.add_child(words)
 			_bar.custom_minimum_size.y = 9
 			_bar.draw.connect(_draw_bar)

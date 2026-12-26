@@ -28,6 +28,14 @@ static func put(id: String, at: Transform3D, small: bool, shown: bool) -> void:
 			for node: Node3D in realm.find_children("*", kind, true, false):
 				node.visible = not small
 
+## Whether its trees and houses throw shadows. Far from the eye nobody sees them, and they cost as much as the rest.
+static func shade(id: String, on: bool) -> void:
+	if not is_instance_valid(_shelf) or not _shelf._kept.has(id) or _shelf._kept[id].shade == on:
+		return
+	_shelf._kept[id].shade = on
+	for part in _shelf._kept[id].casts:
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 static func put_away(id: String) -> void:
 	if is_instance_valid(_shelf) and _shelf._kept.has(id):
 		_wake(_shelf._kept[id].realm, false)
@@ -60,7 +68,8 @@ func _build(id: String) -> Dictionary:
 	realm.build(SEED, true, id)
 	for body in realm.find_children("*", "CollisionObject3D", true, false):
 		body.queue_free()
-	return {"realm": realm, "leaves": _own_materials(realm), "small": null}
+	return {"realm": realm, "leaves": _own_materials(realm), "small": null, "shade": true,
+		"casts": realm.find_children("*", "GeometryInstance3D", true, false).filter(func(p): return p.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON)}
 
 ## Missions share their materials with these worlds, so the globes get copies to change.
 func _own_materials(realm: Realm) -> Array:

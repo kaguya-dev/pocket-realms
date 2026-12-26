@@ -59,7 +59,7 @@ func _show_shelf() -> void:
 	_shelf_ui.visible = true
 	_turn = 0.0
 	_look_back = false
-	_cam.view({"focus": Vector3(0, 0.95, 0), "height": 16.2 / _cam.aspect(), "lift": 0.5, "free": 1.0})
+	_cam.view({"focus": Vector3(0, 0.95, 0), "height": maxf(16.2 / _cam.aspect(), 8.2), "lift": 0.5, "free": 1.0})
 	_refresh()
 	_cards[_picked].button.grab_focus.call_deferred(true)
 
@@ -162,7 +162,8 @@ func _frame(part: String, back: bool) -> void:
 	_look_back = back
 	_turn = 0.0
 	if part != "":
-		_cam.view(LobbyCamera.on_toy(_boxes[_picked].position + Vector3.UP * FLOOR, part, _create.free_share()))
+		_cam.view(LobbyCamera.on_toy(_boxes[_picked].position + Vector3.UP * FLOOR, part, _create.free_share()) if _create._classes.visible or not _toys.has(_picked) \
+			else LobbyCamera.on_part(_boxes[_picked].position + Vector3.UP * FLOOR, _toys[_picked].visual.top(), part, _create.free_share(), Vector2(0.13, 0.09)))
 
 func _created(cls: String, called: String, look: Dictionary, slot: int) -> void:
 	if _create.only_class:

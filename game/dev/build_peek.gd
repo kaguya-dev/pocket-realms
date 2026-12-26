@@ -49,17 +49,12 @@ func _ready() -> void:
 					await _more(lobby, tab, "%s_%d" % [cls, level])
 			if _wants("look"):
 				lobby.open_page("look")
-				for group in ["face", "clothes", "extras", "body"]:
-					lobby._pages.look._editor.open_group(group)
-					await _wait(1.6)
-					await _shot("look_%s_%s" % [group, cls])
-					if _wants("parts") and group != "body":
-						for part in LobbyEditor.PARTS[group].slice(1):
-							lobby._pages.look._editor.open_part(part[0])
-							await _wait(1.2)
-							await _shot("look_%s_%s_%s" % [group, part[0], cls])
+				for part in LobbyEditor.PARTS:
+					if _wants("parts") or part[0] in ["hair", "hat", "legs", "body"]:
+						lobby._pages.look._editor.open_part(part[0])
+						await _wait(1.6)
+						await _shot("look_%s_%s" % [part[0], cls])
 				if _wants("parts"):
-					lobby._pages.look._editor.open_group("clothes")
 					lobby._pages.look._editor.open_part("hat")
 					lobby._pages.look._editor._take("hat", "chef")
 					await _wait(1.2)
@@ -110,10 +105,10 @@ func _class_choice() -> void:
 		await _wait(0.7)
 		await _shot("class_" + cls)
 	create._next()
-	for group in ["face", "clothes", "extras", "body"]:
-		create._editor.open_group(group)
+	for part in ["hair", "hat", "legs", "body"]:
+		create._editor.open_part(part)
 		await _wait(1.6)
-		await _shot("create_" + group)
+		await _shot("create_" + part)
 
 ## A toy of this class and level with a believable amount of everything.
 static func dress(cls: String, level: int) -> void:

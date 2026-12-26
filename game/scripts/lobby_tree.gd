@@ -289,8 +289,8 @@ class Patch extends LobbyKit.Felt:
 
 ## A round button sewn on: the perk's picture, a ring with a piece for every point, and its name.
 class Knob extends Button:
-	const DISC := 62.0
-	const TALL := 84.0
+	const DISC := 56.0
+	const TALL := 88.0
 	var tree: LobbyTree
 	var id := ""
 	var ultimate := false
@@ -327,11 +327,9 @@ class Knob extends Button:
 		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_label.add_theme_constant_override("line_spacing", -5)
-		if ultimate:
-			_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_label.max_lines_visible = 2
+		_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_label.max_lines_visible = 2
 		_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		_label.clip_text = not ultimate
 		add_child(_label)
 		resized.connect(_place)
 		mouse_entered.connect(func():
@@ -360,7 +358,7 @@ class Knob extends Button:
 		disc.position = Vector2((size.x - DISC) / 2.0, 0)
 		disc.pivot_offset = disc.size / 2.0
 		_label.position = Vector2(1, DISC)
-		_label.size = Vector2(size.x - 2.0, 40.0 if ultimate else 24.0)
+		_label.size = Vector2(size.x - 2.0, 40.0 if ultimate else 33.0)
 
 	func _draw() -> void: disc.queue_redraw()
 

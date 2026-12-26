@@ -1,21 +1,22 @@
 class_name WorldMap
 extends Node3D
-## The map in the lobby: snow globes on the workbench, joined by roads, and the party walking between them.
-## The host's choice (lobby.world_id) is all that travels over the network; everybody's toys walk there on
-## their own PC, so whoever comes late simply sees them stand at the right place.
-## The card beside it is the Play page itself.
+## The map in the lobby: snow globes all over a craftsman's bench, joined by roads, and the party riding between
+## them in one big ride. The host's choice (lobby.world_id) is all that travels over the network; everybody's
+## toys ride there on their own PC, so whoever comes late simply sees them stand at the right place.
+## Everybody looks around for themself (MapView). The card beside it is the Play page itself.
 
 const PLACE := Vector3(300, 0, 0)      ## on the same workbench, but far from the stands
-const HIGH := 8.6              ## how much of the map fits into the height of the picture
-const LIFT := 12.6             ## the camera looks down at it
-const SLANT := 1.27            ## what the slant adds to its distance
 const AGAIN := 0.34            ## seconds until a held direction counts once more
 const POINTS := 3.0            ## seconds a friend's finger stays
-const FINGER := 40.0
+const FINGER := 34.0
+const TRIGGER := 0.25          ## how far a trigger or stick has to be moved
 
 var lobby: Node
 var roads := MapRoads.new()
 var party := MapParty.new()
+var eye := MapView.new(roads)
+var room: MapRoom
+var life: MapLife
 var is_open := false
 var _stops := {}               ## world id -> MapStop
 var _ways: Array[MapWay] = []
@@ -27,7 +28,8 @@ var _began := false
 var _at := ""                  ## where the party goes or stands
 var _held := 0.0
 var _way_before := Vector2.ZERO
-var _pan := Vector2.ZERO
+var _fingers := {}             ## finger -> where it is on the screen
+var _last_pinch := -9999       ## ms
 var _drag := Vector2.INF
 var _dragged := 0.0
 var _show: Tween               ## a world opens for the first time
@@ -48,7 +50,12 @@ func build() -> void:
 	_began = true
 	var land := MapLand.new(roads)
 	add_child(land)
-	for part in land.parts():
+	room = MapRoom.new(lobby.stage.day)
+	add_child(room)
+	life = MapLife.new(roads, party, lobby.stage)
+	life.night_paint = land.night_paint
+	add_child(life)
+	for part in land.parts() + room.parts() + life.parts():
 		part.call()
 		await _breath()
 	for road in roads.roads:
@@ -56,11 +63,11 @@ func build() -> void:
 		add_child(_ways[-1])
 	await _breath()
 	for id: String in roads.stops:
-		_stops[id] = MapStop.new(id, roads.stops[id].at)
+		_stops[id] = MapStop.new(id, roads.stops[id].at, roads.stops[id].felt)
 		add_child(_stops[id])
 		await _breath()
+	party.roads = roads
 	add_child(party)
-	party.position.y = MapWay.HIGH
 	party.arrived.connect(_on_arrived)
 	is_built = true
 	built.emit()
@@ -77,18 +84,24 @@ func open(on: Control, worlds: Array) -> void:
 	visible = true
 	process_mode = Node.PROCESS_MODE_INHERIT
 	roads.open = worlds
-	_pan = Vector2.ZERO
+	eye.pan = Vector3.ZERO
+	eye.wide = MapView.last_wide
+	_fingers.clear()
+	_drag = Vector2.INF
 	_way_before = Vector2.INF      # a direction that is held already doesn't count
 	lobby.stage.lend(true)
 	party.gather()
 	_at = lobby.world_id
-	party.stand_at(roads.stops[_at].at)
+	party.park(lobby.difficulty)
+	party.stand(_at)
+	room.live(0.01, eye.wide)
+	_light(true)
 	put_signs(on)
 	var fresh := _fresh()
 	_lay_roads(fresh)
 	refresh()
-	frame()
-	lobby.stage.cam.jump()
+	lobby._pages.play.fold(not Settings.get_value("map_menu"))
+	_look_from_afar()
 	if fresh:
 		_introduce(fresh)
 
@@ -97,8 +110,10 @@ func close() -> void:
 		return
 	_end_show()
 	is_open = false
+	lobby._pages.play.fold(false)
 	visible = false
 	process_mode = Node.PROCESS_MODE_DISABLED
+	_light(false)
 	party.give_back()
 	for id in _stops:
 		_stops[id].let_go()
@@ -121,6 +136,9 @@ func put_signs(on: Control) -> void:
 		_signs[id] = MapSign.new(id)
 		_sheet.add_child(_signs[id])
 
+	if is_open and not lobby.bar_shown():      # made anew while the card was folded away
+		lobby._pages.play.fold(true)
+
 ## Something changed: friends, what the host picked, what is open.
 func refresh(worlds := roads.open) -> void:
 	if not is_open:
@@ -129,7 +147,13 @@ func refresh(worlds := roads.open) -> void:
 	roads.open = worlds
 	if more:
 		_lay_roads([])
+	var rode := party.ride.kind
 	party.gather()
+	if party.ride.kind != rode:
+		_tell_ride()
+	party.park(lobby.difficulty)
+	life.show_difficulty(lobby.world_id, lobby.difficulty)
+	life.refresh()
 	for id: String in _stops:
 		var covered: bool = not roads.is_open(id) or id in _waiting
 		_signs[id].show_state(id == lobby.world_id, "" if not covered else _why(id))
@@ -137,6 +161,11 @@ func refresh(worlds := roads.open) -> void:
 			_stops[id].show_state(covered, MapSign.is_done(id))
 	if lobby.world_id != _at:
 		_go(lobby.world_id)
+
+## Everybody reads what they sit in now, and whose it is.
+func _tell_ride() -> void:
+	Sound.play("ui_ready", null, 0.35)
+	lobby.note(RidePopup.whose(party.ride.kind))
 
 func _why(id: String) -> String:
 	if Net.is_host() and not Net.may_enter(id):
@@ -149,28 +178,9 @@ func _lay_roads(hidden: Array) -> void:
 		way.unroll(1.0 if roads.is_road_open(way.road) and not shut else 0.0)
 
 func _go(id: String) -> void:
-	var from := _at
 	_at = id
-	_pan = Vector2.ZERO
-	var way := roads.walk(from, id)
-	if party.is_walking():
-		way = _turn_round(from, id)
-	party.walk(way)
-
-## In the middle of a road: on to its end or back to its beginning, whichever is shorter.
-func _turn_round(to: String, id: String) -> PackedVector3Array:
-	var ahead := party.rest()
-	var on := ahead.duplicate()
-	on.append_array(roads.walk(to, id))
-	var best: PackedVector3Array = on
-	for other: String in roads.stops:
-		var back := party.back_to(roads.stops[other].at)
-		if back.is_empty():
-			continue
-		back.append_array(roads.walk(other, id))
-		if MapRoads.length(back) < MapRoads.length(best):
-			best = back
-	return best
+	eye.pan = Vector3.ZERO
+	party.go(id)
 
 func _on_arrived() -> void:
 	if is_open:
@@ -234,6 +244,8 @@ func _input(event: InputEvent) -> void:
 			_end_show()
 			_way_before = Vector2.INF
 			get_viewport().set_input_as_handled()
+	elif _touch(event) or _key(event):
+		get_viewport().set_input_as_handled()
 	elif Net.is_host() and not event is InputEventMouse and ["ui_left", "ui_right", "ui_up", "ui_down"].any(func(a): return event.is_action(a)):
 		get_viewport().set_input_as_handled()
 
@@ -249,7 +261,7 @@ func _read_steering(delta: float) -> void:
 		return
 	_held = _held + delta if way != Vector2.ZERO else 0.0
 	var fresh := way != Vector2.ZERO and (_way_before == Vector2.ZERO or way.dot(_way_before) < 0.6)
-	if fresh or _held > AGAIN and not party.is_walking():
+	if fresh or _held > AGAIN and not party.is_riding():
 		_held = 0.0
 		step(way)
 	if fresh or way == Vector2.ZERO:
@@ -287,31 +299,167 @@ func stop_at(point: Vector2) -> String:
 			best = id
 	return best
 
+## The small thing under a point: [node, height, radius, act], or [].
+func thing_at(point: Vector2) -> Array:
+	var cam: Camera3D = lobby.stage.cam
+	for thing in room.things + life.things:
+		if thing[0].is_visible_in_tree():
+			var middle: Vector3 = thing[0].global_position + Vector3.UP * thing[1]
+			var on := cam.unproject_position(middle)
+			if on.distance_to(point) < maxf(on.distance_to(cam.unproject_position(middle + cam.global_basis.x * thing[2])), FINGER * 0.5):
+				return thing
+	return []
+
+## The lantern under a point: [world, difficulty], or []. Only when they are big enough to be meant.
+func lantern_at(point: Vector2) -> Array:
+	var cam: Camera3D = lobby.stage.cam
+	var apart := MapRoads.PARK_STEP * (MapRoads.RING + 1.0) / float(cam.now.height) * eye.screen.y
+	if apart < 22.0:
+		return []
+	var out := []
+	var nearest := clampf(apart * 0.5, 11.0, 26.0)
+	for id: String in _stops:
+		if roads.is_open(id):
+			for i in GameData.DIFFICULTIES.size():
+				var far := cam.unproject_position(_stops[id].global_position + MapLife.lantern(i) + Vector3.UP * 0.6).distance_to(point)
+				if far < nearest:
+					nearest = far
+					out = [id, i]
+	return out
+
+## Goes there and makes it that hard, in one press.
+func _press_lantern(id: String, difficulty: int) -> void:
+	if not Net.may_enter(id):
+		return
+	Sound.play("ui_click", null, 0.4)
+	lobby.choose_world(id)
+	if lobby.difficulty != difficulty:
+		lobby.choose_difficulty(difficulty)
+
 ## Where a globe is on the screen, for the test bots.
 func on_screen(id: String) -> Vector2: return lobby.stage.cam.unproject_position(_stops[id].middle())
 
-## What no button wanted: a press on a globe goes there, dragging looks around.
+## What no button wanted: a press on a globe goes there, dragging looks around, the wheel goes closer.
 func hear(event: InputEvent) -> bool:
+	if event is InputEventMagnifyGesture:
+		var under := eye.ground(event.position)
+		eye.pinch(event.factor, event.position)
+		_explore(event.position, under)
+		return true
+	if event is InputEventPanGesture:
+		eye.drag(event.position + event.delta * 12.0, event.position)
+		_explore()
+		return true
 	if event is InputEventMouseMotion and _drag != Vector2.INF and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		_dragged += event.relative.length()
-		if _dragged > LobbyLife.PRESS:
-			_pan -= event.relative * HIGH / get_viewport().get_visible_rect().size.y * Vector2(1.0, 1.6)
+		if _dragged > LobbyLife.PRESS and _fingers.size() < 2 and not is_showing():
+			eye.drag(event.position - event.relative, event.position)
+			_explore()
 		return true
-	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+	if not event is InputEventMouseButton:
+		return false
+	if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		if event.pressed:
+			var under := eye.ground(event.position)
+			var notch: float = event.factor if event.factor > 0.0 else 1.0
+			eye.zoom(MapView.STEP * notch * (1.0 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.0), event.position)
+			_explore(event.position, under)
+		return true
+	if event.button_index != MOUSE_BUTTON_LEFT:
 		return false
 	if event.pressed:
 		_drag = event.position
 		_dragged = 0.0
 		return true
-	var short := _drag != Vector2.INF and _dragged <= LobbyLife.PRESS
+	var short := _drag != Vector2.INF and _dragged <= LobbyLife.PRESS and Time.get_ticks_msec() - _last_pinch > 250
 	_drag = Vector2.INF
 	if short:
-		press(stop_at(event.position))
+		var light := lantern_at(event.position) if Net.is_host() else []
+		if light:
+			_press_lantern(light[0], light[1])
+			return true
+		var id := stop_at(event.position)
+		var thing := thing_at(event.position) if id == "" else []
+		if thing:
+			Sound.play("ui_click", null, 0.25)
+			thing[3].call(thing[0])
+		press(id)
 	return short
+
+## Two fingers: apart is closer, and both together drag.
+func _touch(event: InputEvent) -> bool:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_fingers[event.index] = event.position
+		else:
+			_fingers.erase(event.index)
+		return false
+	if not event is InputEventScreenDrag or not _fingers.has(event.index):
+		return false
+	var before := _fingers.values()
+	_fingers[event.index] = event.position
+	var now := _fingers.values()
+	if now.size() != 2:
+		return false
+	_last_pinch = Time.get_ticks_msec()
+	var middle: Vector2 = (now[0] + now[1]) / 2.0
+	eye.pinch(maxf(now[0].distance_to(now[1]), 20.0) / maxf(before[0].distance_to(before[1]), 20.0), middle)
+	eye.drag((before[0] + before[1]) / 2.0, middle)
+	_explore()
+	return true
+
+## The keys that only the map has: the menu and the ride.
+func _key(event: InputEvent) -> bool:
+	if not event.is_pressed() or event.is_echo():
+		return false
+	var key: int = event.physical_keycode if event is InputEventKey else -1
+	var button: int = event.button_index if event is InputEventJoypadButton else -1
+	if key == KEY_M or button == JOY_BUTTON_RIGHT_STICK:
+		lobby._pages.play.fold(not lobby._pages.play.folded, true)
+		Sound.play("ui_click", null, 0.4)
+	elif key == KEY_R or button == JOY_BUTTON_BACK:
+		lobby._pages.play.choose_ride()
+	else:
+		return key in [KEY_EQUAL, KEY_MINUS, KEY_KP_ADD, KEY_KP_SUBTRACT, KEY_PAGEUP, KEY_PAGEDOWN]
+	return true
+
+## Held keys, triggers and the right stick.
+func _look_around(delta: float) -> void:
+	if not lobby.can_steer() or is_showing():
+		return
+	var by := 0.0
+	for key in [KEY_EQUAL, KEY_KP_ADD, KEY_PAGEUP]:
+		by -= float(Input.is_physical_key_pressed(key))
+	for key in [KEY_MINUS, KEY_KP_SUBTRACT, KEY_PAGEDOWN]:
+		by += float(Input.is_physical_key_pressed(key))
+	var stick := Vector2.ZERO
+	for pad in Input.get_connected_joypads() if Input.get_connected_joypads() else [0]:
+		for side in [[JOY_AXIS_TRIGGER_RIGHT, -1.0], [JOY_AXIS_TRIGGER_LEFT, 1.0]]:
+			var pull := Input.get_joy_axis(pad, side[0])
+			by += pull * side[1] if pull > TRIGGER else 0.0
+		var push := Vector2(Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X), Input.get_joy_axis(pad, JOY_AXIS_RIGHT_Y))
+		stick += push if push.length() > TRIGGER else Vector2.ZERO
+	if by != 0.0:
+		eye.zoom(clampf(by, -1.0, 1.0) * MapView.HOLD * delta)
+		_explore()
+	if stick != Vector2.ZERO:
+		var middle := eye.screen / 2.0
+		eye.drag(middle, middle - stick.limit_length() * delta * eye.screen.y * 0.9)
+		_explore()
+
+## Somebody looks around: the menu makes room, and what was under the pointer stays there.
+func _explore(at := Vector2.INF, spot := Vector3.ZERO) -> void:
+	if not lobby._pages.play.folded:
+		lobby._pages.play.fold(true)
+		frame()
+		if at != Vector2.INF:
+			eye.hold(at, spot)
 
 func press(id: String) -> void:
 	if id == "":
 		return
+	if Net.may_enter(id) if Net.is_host() else id == lobby.world_id:
+		lobby._pages.play.fold(false)
 	if not Net.is_host():
 		lobby.point_at(id)
 	elif Net.may_enter(id):
@@ -334,8 +482,8 @@ func show_point(slot: int, id: String) -> void:
 	var mark := _finger(GameData.SLOT_COLORS[slot])
 	mark.name = "Point%d" % slot
 	add_child(mark)
-	var high := MapStop.HIGH + MapStop.radius() + 0.3
-	mark.position = roads.stops[id].at + Vector3((slot - 2.5) * 0.36, high, -MapStop.BACK)
+	var high: float = roads.stops[id].at.y + MapStop.HIGH + MapStop.radius() + 0.3
+	mark.position = roads.stops[id].at * Vector3(1, 0, 1) + Vector3((slot - 2.5) * 0.4, high, 0)
 	var tw := mark.create_tween()
 	for i in 4:
 		tw.tween_property(mark, "position:y", high + 0.35, POINTS / 8.0).set_trans(Tween.TRANS_SINE)
@@ -361,44 +509,131 @@ func _process(delta: float) -> void:
 		_read_steering(delta)
 	else:
 		_way_before = Vector2.INF
+	_look_around(delta)
 	frame()
-	var middle: float = lobby.stage.cam.now.focus.x
+	room.live(delta, eye.wide)
+	life.live(delta)
 	for id in _stops:
-		_stops[id].keep(middle, delta)
-	_place_signs()
+		_stops[id].keep(_in_sight(_stops[id].middle()), id == _at and eye.wide < 0.35, delta)
+	_place_signs(delta)
 
-## The camera stays with the party, looks a little ahead, and stays where you drag it until the next walk.
+func _in_sight(spot: Vector3) -> bool:
+	var on: Vector2 = lobby.stage.cam.unproject_position(spot)
+	var edge: float = eye.screen.y * MapStop.radius() / maxf(lobby.stage.cam.now.height, 1.0) * 1.3
+	return Rect2(Vector2.ZERO, eye.screen).grow(edge).has_point(on)
+
+## The camera stays with the party and where you drag it until the next ride.
 func frame() -> void:
-	var focus := party.front()
+	eye.screen = get_viewport().get_visible_rect().size
+	eye.card = lobby.card_width() + 24.0 if lobby.card_width() > 0.0 else 0.0
+	eye.top = lobby.BEAM if lobby.bar_shown() else 0.0
+	eye.low = lobby._pages.play.ribbon_rect().size.y
+	eye.follow = roads.stops[_at].at
 	if _looks_at != "":
-		focus = roads.stops[_looks_at].at
-	var high := HIGH
-	if party.is_walking():
-		focus += party.heading() * 1.1 * float(Settings.get_value("cam_lead"))
-		if Settings.get_value("cam_sway"):
-			high *= 1.05
-	else:
-		_hold_pan(focus)
-		focus += Vector3(_pan.x, 0, _pan.y)
-	var free: float = 1.0 - (lobby.card_width() + 24.0) / get_viewport().get_visible_rect().size.x
-	lobby.stage.cam.view({"focus": PLACE + focus + Vector3(0, 0.9, -1.0), "height": high, "lift": LIFT, "free": 1.0 - (1.0 - free) * SLANT, "sharp": 9.0})
+		eye.follow = roads.stops[_looks_at].at
+	elif party.is_riding():
+		eye.follow = party.middle() + party.heading() * float(Settings.get_value("cam_lead"))
+	lobby.stage.cam.view(eye.camera(PLACE))
+	_blur_near(eye.wide > 0.85)
 
-func _hold_pan(from: Vector3) -> void:
-	var low := Vector2.INF
-	var top := -Vector2.INF
-	for id in roads.stops:
-		low = low.min(Vector2(roads.stops[id].at.x, roads.stops[id].at.z))
-		top = top.max(Vector2(roads.stops[id].at.x, roads.stops[id].at.z))
-	_pan = _pan.clamp(low - Vector2(from.x, from.z), top - Vector2(from.x, from.z))
+## The first look is at everything; then the eye glides down to the party.
+func _look_from_afar() -> void:
+	var goes := eye.wide
+	eye.wide = 1.0
+	frame()
+	lobby.stage.cam.jump()
+	eye.wide = goes
+	frame()
+	if DisplayServer.get_name() == "headless":
+		lobby.stage.cam.jump()
 
-## Under the mats, inside the part of the screen the card leaves open.
-func _place_signs() -> void:
+## Shadows reach further here, and what is right in front of the lens is out of focus.
+func _light(on: bool) -> void:
+	var sun: DirectionalLight3D = lobby.stage.day._sun
+	if sun:
+		sun.directional_shadow_max_distance = 78.0 if on else 48.0
+	_blur_near(on)
+
+func _blur_near(on: bool) -> void:
+	var lens: CameraAttributesPractical = lobby.stage.cam.attributes
+	on = on and Settings.get_value("blur")
+	if lens.dof_blur_near_enabled != on:
+		lens.dof_blur_near_enabled = on
+	lens.dof_blur_near_distance = 27.0
+	lens.dof_blur_near_transition = 5.0
+
+# --- Signs ----------------------------------------------------------------------------------------------------
+
+## What signs must not cover: globes, the train, the album and the lens.
+func obstacles() -> Array[Rect2]:
+	var out: Array[Rect2] = []
 	var cam: Camera3D = lobby.stage.cam
-	var free: float = _sheet.size.x - lobby.card_width() - 24.0
-	for id: String in _signs:
+	var right := cam.global_basis.x
+	for id: String in _stops:
+		var middle: Vector3 = _stops[id].middle()
+		var on := cam.unproject_position(middle)
+		var r := on.distance_to(cam.unproject_position(middle + right * MapStop.radius()))
+		var foot := cam.unproject_position(_stops[id].global_position + Vector3(0, MapStop.FOOT, 1.3))
+		out.append(Rect2(on - Vector2(r, r), Vector2(2.0 * r, maxf(foot.y - on.y + r, 2.0 * r))))
+	if party.ride:      # the ride with everybody in it
+		var box := Rect2()
+		for x: float in [-1.6, 1.6]:
+			for y: float in [0.0, 3.6]:
+				for z: float in [-2.7, 2.7]:
+					var on := cam.unproject_position(party.ride.to_global(Vector3(x, y + party.ride.hovers, z)))
+					box = box.expand(on) if box.has_area() or box.position != Vector2.ZERO else Rect2(on, Vector2.ONE)
+		out.append(box.grow_individual(-box.size.x * 0.06, 0, -box.size.x * 0.06, 0))
+	if LobbyKit.touch():
+		out.append(lobby._emote.get_global_rect().grow(3.0))
+	for shelf in lobby._main.get_children():
+		if shelf is LobbyKeepsakes:
+			for b: Control in shelf._signs.get_children():
+				out.append(b.get_global_rect().grow(3.0))
+	return out
+
+## Over its globe if there is room, else in front of the country or beside it. Always whole and never on top of anything.
+func _place_signs(delta := 1.0) -> void:
+	var cam: Camera3D = lobby.stage.cam
+	var open := Rect2(4.0, eye.top + 6.0, _sheet.size.x - (lobby.card_width() + 24.0 if lobby.card_width() > 0.0 else 0.0) - 8.0, 0)
+	open.size.y = _sheet.size.y - open.position.y - (12.0 if LobbyKit.touch() else 44.0)
+	var things := obstacles()
+	var ribbon: Rect2 = lobby._pages.play.ribbon_rect()
+	if ribbon.has_area():
+		things.append(ribbon)
+	var taken: Array[Rect2] = []
+	var order := _signs.keys()
+	order.sort_custom(func(a, b): return int(a == lobby.world_id) > int(b == lobby.world_id))
+	var far: bool = float(cam.now.height) > 15.0
+	for id: String in order:
 		var tag: MapSign = _signs[id]
-		var at := cam.unproject_position(global_position + roads.stops[id].at + Vector3(0, 0, 1.35)) - _sheet.global_position
-		tag.position = (at - Vector2(tag.size.x / 2.0, 0)).round()
-		if at.x > 0.0 and at.x < free:      # its globe is in sight, so its name should be, too
-			tag.position.x = clampf(tag.position.x, 4.0, maxf(free - tag.size.x, 4.0))
-		tag.visible = at.x < free + 30.0 and at.x > 0.0 and tag.position.y < _sheet.size.y and tag.position.y > lobby.BEAM - 20.0
+		tag.brief = far and id != lobby.world_id
+		var stop: Vector3 = _stops[id].global_position
+		var size := tag.get_combined_minimum_size()
+		var ball: Rect2 = things[_stops.keys().find(id)]
+		var front := cam.unproject_position(stop + Vector3(0, 0, MapLand.PLACE + 0.1))
+		var mid := cam.unproject_position(stop + Vector3(0, MapStop.HIGH, 0))
+		var where: Array[Vector2] = [Vector2(ball.get_center().x - size.x / 2.0, ball.position.y - size.y - 5.0), front - Vector2(size.x / 2.0, 0),
+			Vector2(ball.position.x - size.x - 8.0, mid.y - size.y / 2.0), Vector2(ball.end.x + 8.0, mid.y - size.y / 2.0),
+			front + Vector2(-size.x / 2.0, 34.0), front - Vector2(size.x, -8.0), front + Vector2(0, 8.0)]
+		var on := open.grow(20.0).intersects(ball)
+		var best := -1
+		if on:
+			for k in [tag.spot] + range(where.size()):      # where it hangs already is best
+				var box := Rect2(_inside(where[k], size, open), size)
+				if not things.any(func(r): return r.grow(-2.0).intersects(box)) and not taken.any(func(r): return r.grow(3.0).intersects(box)):
+					best = k
+					break
+		var shown := best >= 0
+		if shown:
+			var to := _inside(where[best], size, open).round()
+			var jumps := best != tag.spot and tag.visible
+			tag.spot = best
+			if jumps:
+				tag.modulate.a = 0.0
+			tag.position = to
+			taken.append(Rect2(to, size))
+		tag.visible = shown
+		tag.modulate.a = move_toward(tag.modulate.a, 1.0, delta * 5.0) if shown else 0.0
+
+static func _inside(at: Vector2, size: Vector2, open: Rect2) -> Vector2:
+	return at.clamp(open.position, (open.end - size).max(open.position))

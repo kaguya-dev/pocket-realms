@@ -26,6 +26,9 @@ static func clean(raw: Dictionary) -> Dictionary:
 	for id in GameData.abilities():
 		out.gadgets[id] = _int(tuned.get(id), 0, Profile.GADGET_PRICES.size())
 	out.golden = raw.get("golden") is bool and raw.golden
+	out.rides = GameData.looks().ride_worlds.keys().filter(func(id): return raw.get("rides") is Array and id in raw.rides)
+	if not out.look.ride in out.rides:
+		out.look.ride = "wagon"
 	return out
 
 ## A complete look: unknown or missing choices fall back to defaults. Also used for old saves.
@@ -47,7 +50,7 @@ static func look(raw: Variant) -> Dictionary:
 
 static func default_look() -> Dictionary:
 	return {"hair": "short", "beard": "none", "eyes": "dots", "mood": "calm", "top": "knight", "legs": "knight", "hat": "none", "cape": "none",
-		"face": "none", "neck": "none", "back": "none", "horns": "none", "key": "classic", "pet": "beetle", "height": "regular", "shape": "regular", "head_size": "regular",
+		"face": "none", "neck": "none", "back": "none", "horns": "none", "key": "classic", "pet": "beetle", "ride": "wagon", "height": "regular", "shape": "regular", "head_size": "regular",
 		"skin": "peach", "hair_color": "brown", "top_color": "own", "legs_color": "own", "boots_color": "own", "hat_color": "own", "cape_color": "own",
 		"face_color": "own", "neck_color": "own", "back_color": "own", "extra_color": "own", "key_color": "brass", "hide": {"hat": false, "armor": false, "charm": false}}
 

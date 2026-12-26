@@ -73,8 +73,7 @@ func _ready() -> void:
 	var tall := _scroll.custom_minimum_size.y
 	_list.add_theme_constant_override("h_separation", 8)
 	_list.add_theme_constant_override("v_separation", 8)
-	LobbyKit.grow(_list)
-	_scroll.add_child(_list)
+	_scroll.add_child(LobbyKit.inset(_list, 9, 9))
 	var side := LobbyKit.paper(Color("f6e2b4"), 12)
 	side.custom_minimum_size = Vector2(minf(340.0, room.x * 0.36), tall)
 	line.add_child(side)

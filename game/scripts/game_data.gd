@@ -95,7 +95,16 @@ static func look_color(palette: String, id: String) -> Color:
 			return Color(entry[2])
 	return Color.WHITE
 
-static func looks() -> Dictionary: return _load("looks.json")
+## What can be chosen for a toy. The body sizes come from body.json, by the names saves know them by.
+static func looks() -> Dictionary:
+	var all: Dictionary = _load("looks.json")
+	if not all.parts.has("height"):
+		for part in body():
+			all.parts[part] = body()[part].steps.map(func(s): return [s.id, s.name])
+	return all
+
+## Height, weight and head: five steps each, with their size and what they change. See LookBody.
+static func body() -> Dictionary: return _load("body.json")
 static func helpers() -> Dictionary: return _load("helpers.json")
 static func goals() -> Dictionary: return _load("goals.json")
 static func book() -> Dictionary: return _load("book.json")

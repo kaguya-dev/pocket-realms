@@ -29,6 +29,7 @@ static var _bags := {}           # kind -> lines not said yet, so nothing repeat
 
 var _words := LobbyKit.wrapped(UiKit.label("", UiKit.BODY))
 var _left := 0.0
+var _most := 300.0              ## how wide it may be
 var _dreaming := false
 var _tip := Vector2.ZERO         # where she is, seen from this bubble
 
@@ -65,7 +66,7 @@ func _fit() -> void:
 	var font := UiKit.text_font()
 	var text := tr(_words.text)
 	var one := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.BODY).x
-	var wide := clampf(maxf(one / ceilf(one / 235.0) + 26.0, 120.0), 0.0, 262.0)
+	var wide := clampf(maxf(one / ceilf(one / 235.0) + 26.0, 120.0), 0.0, clampf(_most - PAD.x * 2.0, 150.0, 262.0))
 	var tall := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, wide, UiKit.BODY).y
 	size = Vector2(wide, tall) + PAD * 2.0
 	_words.position = PAD
@@ -73,6 +74,9 @@ func _fit() -> void:
 
 ## Above her head, inside `room`.
 func place(head: Vector2, room: Rect2) -> void:
+	if room.size.x < _most - 0.5 or room.size.x > _most + 0.5:
+		_most = room.size.x
+		_fit()
 	var at := Vector2(head.x - size.x * 0.42, head.y - size.y - 14.0)
 	position = at.clamp(room.position, (room.end - size).max(room.position))
 	_tip = head - position

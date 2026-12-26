@@ -35,7 +35,7 @@
     "cooldown": {"name": "Gadget recharge", "percent": true},
     "gold_find": {"name": "Gold found", "percent": true},
     "dodge": {"name": "Dodge recharge", "percent": true},
-    "range": {"name": "Swing reach", "percent": true},
+    "range": {"name": "Reach", "percent": true},
     "healing": {"name": "Healing", "percent": true},
     "ult": {"name": "Ultimate charge", "percent": true}, "luck": {"name": "Luck", "percent": true}
   },

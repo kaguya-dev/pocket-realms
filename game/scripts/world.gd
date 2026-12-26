@@ -312,7 +312,7 @@ func host_attack(id: int, step: int, pos: Vector3, yaw: float) -> void:
 		skills.host_shoot(id, step, move, facing, amount * (archers.perfect(id) if step == Charge.PERFECT else 1.0), type)
 		return
 	if move.has("bolt"):
-		spawn_shot({"from": s.pos + Vector3.UP * 1.1 + facing * 0.7, "dir": facing, "speed": move.bolt, "life": move.range / move.bolt,
+		spawn_shot({"from": s.pos + Vector3.UP * 1.1 + facing * 0.7, "dir": facing, "speed": move.bolt, "life": move.range * (1.0 + s.stats.range) / move.bolt,
 			"radius": 0.95 if heavy else 0.7, "damage": amount, "team": "player", "owner": id, "push": move.knockback,
 			"heavy": heavy, "look": "spark_big" if heavy else "spark", "splash": 2.4 if heavy else 0.0,
 			"spark": true, "type": type, "pierce": 1 if perks.has(id, "piercing") else 0})

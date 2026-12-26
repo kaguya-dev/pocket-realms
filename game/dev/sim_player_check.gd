@@ -3,6 +3,7 @@ extends "res://dev/balance_check.gd"
 ## perks, new worlds. They see with a person's delay, get distracted, and lose for real. What they do goes
 ## into a play diary, the same a person's game writes, so both can be compared (tools/sim/report.py).
 ##   LIMIT=600 tools/run --headless --fixed-fps 60 res://dev/sim_player_check.tscn -- --autopilot= --port=N --who=average --class=guard --missions=3 --seed=1 --diary=/abs/file.jsonl
+##   [--body=-2,0,1]     height, weight and head, -2 to 2
 ##   [--level=10 --gear=1 --world=desert --difficulty=1]     one kind of mission, instead of a career
 ## Every number of a person is a guess until real diaries say better: change them in WHO only.
 
@@ -39,6 +40,7 @@ func _ready() -> void:
 	var rarity := 0
 	var world := ""
 	var difficulty := 0
+	var body := PackedStringArray()
 	for arg in OS.get_cmdline_user_args():
 		var value := arg.get_slice("=", 1)
 		if arg.begins_with("--who="): _who = value
@@ -49,6 +51,7 @@ func _ready() -> void:
 		elif arg.begins_with("--gear="): rarity = int(value)
 		elif arg.begins_with("--world="): world = value
 		elif arg.begins_with("--difficulty="): difficulty = int(value)
+		elif arg.begins_with("--body="): body = value.split(",")
 	Autopilot.world_id = ""
 	_p = WHO[_who]
 	await get_tree().process_frame
@@ -56,6 +59,8 @@ func _ready() -> void:
 	Engine.max_fps = 0
 	Profile.data = Profile.fresh(cls)
 	Profile.account.characters[Profile.account.current] = Profile.data
+	for i in body.size():
+		LookBody.set_step(Profile.data.look, LookBody.PARTS[i], int(body[i]))
 	if level > 0:
 		Profile.data.level = level
 		_dress(cls, level, rarity)

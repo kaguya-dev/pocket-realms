@@ -237,7 +237,7 @@ func _build_ui() -> void:
 
 ## Short screens get a smaller logo, so the buttons keep their size.
 func _fit() -> void:
-	var small := _page.size.y < 640.0
+	var small := _page.size.y <= 640.0
 	_logo_spot.scale = Vector2.ONE * (0.62 if small else 1.0)
 	_logo_spot.position = Vector2(20, -4) if small else Vector2.ZERO
 	_side.offset_top = 154 if small else 244
@@ -251,6 +251,7 @@ func _build_logo(root: Node) -> void:
 		for letter in word:
 			var l := UiKit.sign_text(letter, 104, colors[n % colors.size()])
 			root.add_child(l)
+			l.set_meta("over", true)      # the letters of the name lean on each other
 			l.position = Vector2(x, row_y)
 			l.pivot_offset = Vector2(30, 60)
 			l.rotation = 0.07 if n % 2 else -0.07
@@ -327,8 +328,8 @@ func _build_join_page() -> void:
 	_nearby.follow_focus = true
 	LobbyKit.grow(_game_list)
 	_game_list.add_theme_constant_override("separation", 12)
-	_nearby.add_child(_game_list)
-	_game_list.minimum_size_changed.connect(func(): _nearby.custom_minimum_size.y = clampf(_game_list.get_combined_minimum_size().y, 68.0, 150.0 if _page.size.y < 640.0 else 236.0))
+	_nearby.add_child(LobbyKit.inset(_game_list, 9, 7))
+	_game_list.minimum_size_changed.connect(func(): _nearby.custom_minimum_size.y = clampf(_game_list.get_combined_minimum_size().y + 14.0, 68.0, 150.0 if _page.size.y <= 640.0 else 236.0))
 	col.add_child(_nearby)
 	_by_address = LobbyKit.column(10)
 	_by_address.visible = false
