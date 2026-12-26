@@ -20,7 +20,11 @@ func note(id: int, from: String, amount: float) -> void:
 
 ## What is left of a gift of `amount`.
 func part(id: int, healer: int, from: String) -> float:
-	return 1.0 if from in EXACT else Balance.by(Balance.GIFT if healer in [0, id] else Balance.FRIEND)
+	if from in EXACT:
+		return 1.0
+	if healer in [0, id]:
+		return Balance.by(Balance.GIFT)
+	return Balance.by(Balance.FRIEND) * (Balance.MUSIC if from == "music_box" else 1.0)
 
 ## Life on hit: never more than a sip a second, however many enemies one swing meets.
 func sip(id: int, amount: float) -> void:

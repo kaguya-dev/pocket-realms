@@ -1,0 +1,29 @@
+#!/bin/bash
+# Big parties in one program each: a test player and bots that count as people and play like that player. Two at a time (JOBS=n).
+#   SEEDS=4 tools/sim/party "--bots=3 --difficulty=3" "--bots=5 --difficulty=4"        one line per mission, then the sums
+#   WORLD=haunted WHO=average LEVEL=20 GEAR=1 are what it takes when nothing is said.
+cd "$(dirname "$(readlink -f "$0")")/../.." || exit 1
+export WORLD=${WORLD:-haunted} WHO=${WHO:-average} LEVEL=${LEVEL:-20} GEAR=${GEAR:-1}
+one() {
+  LIMIT=${LIMIT:-900} tools/run --headless --fixed-fps 60 res://dev/bot_sim_check.tscn -- --autopilot= --port=$((41000 + ($$ * 7 + RANDOM) % 8000)) --missions=1 --seed=$1 --equals --fit \
+    --who=$WHO --class=${CLASS:-guard} --world=$WORLD --level=$LEVEL --gear=$GEAR ${@:2} 2>&1 | grep -E "^HEAL|SCRIPT ERROR" | sed "s|^HEAL |HEAL $1 |"
+}
+export -f one
+OUT=$(mktemp)
+for args in "$@"; do for s in $(seq ${FIRST:-1} $((${FIRST:-1} + ${SEEDS:-4} - 1))); do echo "$s $args"; done; done | xargs -P "${JOBS:-2}" -L 1 bash -c 'one "$@"' _ > "$OUT"
+python3 - "$OUT" <<'P'
+import json, sys, collections
+all = collections.defaultdict(list)
+for line in open(sys.argv[1]):
+    if not line.startswith("HEAL"): print(line.strip()); continue
+    _, seed, rest = line.split(" ", 2)
+    m = json.loads(rest); p = m["players"]; n = len(p)
+    row = dict(won=m["won"], secs=m["secs"], downs=sum(x["downs"] for x in p), half=100 * sum(x["half"] for x in p) / n, hurt=sum(x["hurt"] / x["max"] for x in p) / n)
+    if m["secs"] >= 1500: print("party %d d%d s%s got stuck, not counted" % (n, m["difficulty"], seed)); continue
+    all[(n, m["difficulty"])].append(row)
+    print("party %d d%d s%s %s %4d s, %2d downs, %2.0f%% of the time below half, %.1f lives lost each" % (n, m["difficulty"], seed, "WON " if row["won"] else "lost", row["secs"], row["downs"], row["half"], row["hurt"]))
+for key, rows in sorted(all.items()):
+    mean = lambda k: sum(r[k] for r in rows) / len(rows)
+    print("SUM party %d d%d: %d of %d won, %d s, %.1f downs, %.0f%% below half, %.1f lives lost each" % (*key, sum(r["won"] for r in rows), len(rows), mean("secs"), mean("downs"), mean("half"), mean("hurt")))
+P
+rm -f "$OUT"
