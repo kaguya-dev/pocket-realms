@@ -54,6 +54,7 @@ def bear(m):
     e = np.array([a[k] + (a[(k + 1) % 4] - a[k]) * t for k in range(4) for t in (.2, .5, .8)]); w = p + e[:, :1] * x + e[:, 1:] * y; w = w - f(w)[:, None] * slope(f, w)
     put(m, sew(w + nn * .010, slope(f, w), .05, .009, 1), "felt", CREAM)
 
+tail_ = lambda a, up: up * np.clip(-np.cos(a), 0, 1) ** 3         # room for a ponytail under the back of a brim
 def on_brim(m, lift, wide):
     """A hatband that rises and falls with the brim it lies on."""
     return bent(m, lambda v: v + np.c_[0 * v[:, 0], lift(around_(v), np.clip((flat_(v) - .5) / wide, 0, 1)) * np.interp(v[:, 1], [.04, .15], [1, .5]), 0 * v[:, 0]])
@@ -61,7 +62,7 @@ def on_brim(m, lift, wide):
 @piece("hat_mage", 1600)
 def wizard(m):
     """A tall felt hat that has been sat on more than once, with a tin star on a thread."""
-    C = "5A4BA6"; lift = lambda a, t: t ** 1.3 * (.25 * np.clip(np.cos(a), 0, 1) ** 1.3 + .035 * np.sin(a * 3 + .8) - .02) + .03 * t * np.sin(a) ** 2
+    C = "5A4BA6"; lift = lambda a, t: t ** 1.3 * (.25 * np.clip(np.cos(a), 0, 1) ** 1.3 + .035 * np.sin(a * 3 + .8) - .02) + .03 * t * np.sin(a) ** 2 + t * tail_(a, .10)
     put(m, brim(.50, .86, lift, .026, 34), "felt", C, shade(C, .82, 1.05))
     path = curve([(0, -.02, 0), (0, .24, 0), (-.03, .50, -.03), (.03, .74, -.09), (.20, .93, -.12), (.42, .92, -.08), (.50, .78, -.05)], 14)
     r = np.interp(np.linspace(0, 1, 14), [0, .1, .25, .42, .58, .72, .86, 1], [.585, .565, .44, .32, .225, .15, .095, .045]); r[4] += .035; r[5] -= .022; r[6] += .028; r[7] -= .014; r[9] += .018
@@ -76,7 +77,7 @@ def wizard(m):
 @piece("hat_top_hat", 1600)
 def top_hat(m):
     """Slightly crushed; the card up the sleeve lives in the ribbon."""
-    C = "54407A"; put(m, brim(.50, .79, lambda a, t: t ** 1.5 * (.17 * np.sin(a) ** 2 + .17 * np.clip(np.cos(a), 0, 1) - .015), .028, 34), "felt", C, shade(C, .82, 1.05))
+    C = "54407A"; put(m, brim(.50, .79, lambda a, t: t ** 1.5 * (.17 * np.sin(a) ** 2 + .17 * np.clip(np.cos(a), 0, 1) - .015) + t * tail_(a, .045), .028, 34), "felt", C, shade(C, .82, 1.05))
     def crush(v):
         t = np.clip(v[:, 1] / .85, 0, 1); a = around_(v); v[:, [0, 2]] *= (1 + .035 * t * np.sin(a * 2 + .6))[:, None]
         v[:, 1] += -.055 * t ** 2 * np.sin(a + .4) * (flat_(v) / .5) - .05 * np.exp(-((v[:, 0] - .1) ** 2 + (v[:, 2] - .05) ** 2) / .05) * (t > .9); v[:, 0] += .10 * t ** 2; v[:, 1] -= .028 * np.sin(np.pi * t) * np.cos(a - 1.2); return v
@@ -152,7 +153,7 @@ def propeller(m):
 @piece("hat_straw", 1600)
 def straw(m):
     """Coiled straw, turned up in front; somebody put a daisy in it."""
-    C = "E9BE62"; lift = lambda a, t: t ** 1.4 * (.27 * np.clip(np.cos(a), 0, 1) ** 1.2 - .05 + .035 * np.sin(a * 4 + .5)); q = [.94, .91, .84, .76, .68, .60]
+    C = "E9BE62"; lift = lambda a, t: t ** 1.4 * (.27 * np.clip(np.cos(a), 0, 1) ** 1.2 - .05 + .035 * np.sin(a * 4 + .5)) + t * tail_(a, .10); q = [.94, .91, .84, .76, .68, .60]
     prof = [(.50, -.02), (.90, -.024)] + [(r, .004 + .018 * (k % 2)) for k, r in enumerate(q)]
     def f(v): a, r = around_(v), flat_(v); t = np.clip((r - .5) / .44, 0, 1); v[:, 1] += lift(a, t); v[:, [0, 2]] *= np.where(r > .925, 1 + .030 * np.sin(a * 17), 1)[:, None]; return v
     ringy = lambda k: lambda v: .84 + .22 * (k(v) % 2)
@@ -161,7 +162,7 @@ def straw(m):
     tone = np.array([.84 + .24 * (lookup.get(tuple(np.round(p, 4)), 0) % 2) for p in s[0]]); put(m, s, "wood", C, lambda v: rgb(C) * tone[:, None])
     line = curve([(.585, .0, 0), (.555, .16, 0), (.515, .32, 0), (.42, .46, 0), (.24, .525, 0), (0, .54, 0)], 10)[:, :2]; crown_ = lathe([(max(r + (.012 if k % 2 else 0), 0) if k < 9 else 0, y) for k, (r, y) in enumerate(line)], 30, 180)
     near = lambda v: np.argmin(np.abs(np.hypot(flat_(v), v[:, 1])[:, None] * 0 + np.abs(v[:, 1][:, None] - line[:, 1]) + np.abs(flat_(v)[:, None] - line[:, 0])), 1); put(m, crown_, "wood", C, shade(C, .96, 1.08, lambda v: .86 + .22 * (near(v) % 2)))
-    put(m, on_brim(lathe([(.570, .012), (.606, .035), (.588, .13), (.55, .145)], 30, 60), lift, .44), "felt", RED)
+    put(m, on_brim(lathe([(.570, .034), (.606, .055), (.588, .13), (.55, .145)], 30, 60), lift, .44), "felt", RED)
     for s in (-1, 1): put(m, tube([(.58, .08, -.17), (.69, .07 + s * .03, -.25), (.77, -.02 + s * .07, -.28 - s * .07)], [.035, .065, .055], 6, 5, .3, (0, 0, 1)), "felt", RED)
     p, d = pt(40, .605, .215), pt(40, 1, .35)
     petals = merged([placed(egg((0, .088, .01), (.040, .066, .018), 6, 3), turn=(0, 0, 45 * k)) for k in range(8)]); put(m, facing(petals, p, d), "felt", "FFFAF0"); pin(m, .052, p + d / np.linalg.norm(d) * .015, d, GOLD, .032, sides=8)
@@ -184,7 +185,7 @@ def spots(m, f, rows, mat, color, lift=.022, n=10):
 @piece("hat_mushroom", 1600)
 def mushroom(m):
     """A fat felt toadstool; a little one grows on it."""
-    C = "DE3F38"; rise = lambda z: .30 * np.clip(z, 0, 1) ** 1.2; f = both(ball((0, .09, -.02), (.78, .58, .78)), lambda p: -.06 + rise(p[:, 2]) - p[:, 1], k=.07)
+    C = "DE3F38"; rise = lambda z: .30 * np.clip(z, 0, 1) ** 1.2 + .07 * step(.25, .55, -z); f = both(ball((0, .09, -.02), (.78, .58, .78)), lambda p: -.06 + rise(p[:, 2]) - p[:, 1], k=.07)
     put(m, wrap(f, 9, 34, -11, c=(0, .16, 0), hem=.92), "felt", C, shade(C, .80, 1.06)); up = lambda v: v + np.c_[0 * v[:, 0], rise(v[:, 2]) * np.clip((flat_(v) - .5) * 5, 0, 1), 0 * v[:, 0]]
     put(m, bent(lathe([(.50, -.04), (.53, -.095), (.545, -.055), (.62, -.075), (.735, -.082)], 40, 180), up), "felt", CREAM, lambda q: rgb(CREAM) * (.80 + .20 * (np.round(around_(q) / 2 / np.pi * 40) % 2))[:, None])
     spots(m, f, ((6, .40, .140), (66, .26, .115), (112, .43, .14), (176, .28, .15), (232, .44, .115), (292, .24, .135), (326, .50, .085)), "felt", "FFF6E2", .024)

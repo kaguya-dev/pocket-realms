@@ -23,9 +23,7 @@ const KINDS := {
 const WAIT := 0.6               ## seconds between two emotes of one player
 const PAINTS := [Color("ff7eb0"), Color("ffc53d"), Color("2bb8ae"), Color("6fc3ff")]
 const SHOULDER := Vector3(0.212, 1.107, 0.0)     ## at rest, on the left
-const REACH := 0.62             ## from there to the middle of a mitt, arm stretched
 const UPPER := 0.2415           ## the two halves of an arm
-const LOWER := 0.386
 const BEAT := 0.476             ## of the dance
 const SWIVELS := [0.0, 0.45, -0.45, 0.9, -0.9, 1.35, -1.35]
 const FASTEST := 8.0            ## metres a second a mitt may move, whatever pushes it
@@ -48,6 +46,8 @@ var _count := 0
 var _walked := 0.0
 var _spots := {}                ## bone -> where the pose put it; afterwards the skeleton only remembers the animation
 var _space: LookSpace
+var _lower := 0.361 if LookParts.crafted else 0.386           ## elbow to the middle of a mitt; the doll's are shorter
+var _reach := UPPER + _lower - 0.0075                          ## from the shoulder to there, arm stretched
 var _set := false
 var _full := 0.0                ## how long it lasts when nobody interrupts
 var _delta := 0.0
@@ -200,7 +200,7 @@ func _beside_hip(side: float) -> Vector3:
 		for high: float in [0.74, 0.82, 0.66, 0.90]:
 			for z: float in [0.06, 0.16]:
 				var p := _space.beside(side, high, z) + Vector3(side * gap, 0, 0)
-				if p.distance_to(SHOULDER * Vector3(side, 1, 1)) < REACH - 0.02 and _wrist_free(side, p):
+				if p.distance_to(SHOULDER * Vector3(side, 1, 1)) < _reach - 0.02 and _wrist_free(side, p):
 					return p
 	for angle: float in [-0.9, -0.6, -0.3, 0.0]:      # nowhere near: held out to the side
 		if _free(side, angle, 0.3):
@@ -228,7 +228,7 @@ func _free(side: float, angle: float, ahead: float) -> bool:
 
 ## A place on the ball around a shoulder that the hand can reach.
 func _arc(side: float, angle: float, ahead: float, far := 0.97) -> Vector3:
-	return SHOULDER * Vector3(side, 1, 1) + Vector3(side * cos(angle), sin(angle), ahead).normalized() * REACH * far
+	return SHOULDER * Vector3(side, 1, 1) + Vector3(side * cos(angle), sin(angle), ahead).normalized() * _reach * far
 
 ## `down`: lower than as high as it can.
 func _up(side: float, down := 0.0, far := 0.97) -> Vector3:
@@ -249,7 +249,7 @@ func _reachable(side: float, x: float, heights: Array, on_head: bool) -> Vector3
 			if far < least:
 				least = far
 				best = p
-			if far < REACH - 0.02 and (on_head or _wrist_free(side, p)):
+			if far < _reach - 0.02 and (on_head or _wrist_free(side, p)):
 				return p
 	# Too stout for its short arms: as far to the front as they go.
 	for ahead: float in [2.4, 1.8, 1.4, 1.0, 0.7, 0.4]:
@@ -569,16 +569,16 @@ func _arm(life: LookLife, side: float, w: float) -> void:
 	if hand.shown != Vector3.INF:
 		goal = hand.shown.move_toward(goal, FASTEST * _delta)
 	for again in 6:
-		goal = shoulder + (goal - shoulder).limit_length(REACH)
+		goal = shoulder + (goal - shoulder).limit_length(_reach)
 		var out := _push(goal, LookSpace.HAND + (0.035 if id == "sleep" else 0.012), chest, skull, belly)
 		if out == Vector3.ZERO:
 			break
 		var arm := goal - shoulder
-		if arm.length() > REACH - 0.02 and out.dot(arm) > 0.0:      # stretched already: slide aside
+		if arm.length() > _reach - 0.02 and out.dot(arm) > 0.0:      # stretched already: slide aside
 			var aside := out.slide(arm.normalized())
 			out = aside.normalized() * out.length() if aside.length() > 0.004 else Vector3(side, -0.6, 0).normalized() * out.length()
 		goal += out * minf(w * 2.0, 1.0)         # sooner than the rest, for a hand that starts inside wide clothes
-	goal = shoulder + (goal - shoulder).limit_length(REACH)
+	goal = shoulder + (goal - shoulder).limit_length(_reach)
 	if hand.shown != Vector3.INF:
 		goal = hand.shown.move_toward(goal, FASTEST * 1.4 * _delta)
 	hand.shown = goal
@@ -602,9 +602,9 @@ func _arm(life: LookLife, side: float, w: float) -> void:
 ## Where the elbow goes when the hand is there.
 func _elbow(shoulder: Vector3, goal: Vector3, way: Vector3) -> Vector3:
 	var line := goal - shoulder
-	var far := clampf(line.length(), LOWER - UPPER + 0.01, UPPER + LOWER)
+	var far := clampf(line.length(), _lower - UPPER + 0.01, UPPER + _lower)
 	var ahead := line.normalized()
-	var along := (UPPER * UPPER - LOWER * LOWER + far * far) / (2.0 * far)
+	var along := (UPPER * UPPER - _lower * _lower + far * far) / (2.0 * far)
 	var aside := way - ahead * way.dot(ahead)
 	return shoulder + ahead * along + aside.normalized() * sqrt(maxf(UPPER * UPPER - along * along, 0.0))
 

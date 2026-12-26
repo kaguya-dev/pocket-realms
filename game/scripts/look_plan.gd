@@ -49,6 +49,7 @@ const BACKS := {"backpack": [0.30, "backpack"], "quiver": [0.0, "quiver"], "wing
 	"ladybug": [0.27, "backpack"], "battery": [0.34, "backpack"], "surfboard": [0.32, "quiver"], "hourglass": [0.31, "backpack", 0.24], "inkwell": [0.33, "backpack", 0.20]}
 const ON_TOP := ["sprout", "candles", "cactus", "party", "halo", "crab", "lamp"]     ## stand on whatever hat is under them
 const CHARM_SPOT := {"": Vector3(0.40, 0.56, 0.15), "button_mail": Vector3(0.46, 0.60, 0.17), "acorn_plate": Vector3(0.50, 0.60, 0.18), "patchwork_robe": Vector3(0.55, 0.62, 0.27)}
+const CHARM_BELT := Vector3(0.530, 0.66, 0.282)         ## the same for handmade charms, without armour
 
 var parts: Array[String] = ["head"]
 var moved := {}                 ## part -> Transform3D
@@ -232,6 +233,8 @@ func _back(look: Dictionary, armor: Dictionary) -> void:
 func _charm(charm: Dictionary, armor: Dictionary) -> void:
 	var spot: Vector3 = CHARM_SPOT.get(armor.get("id", ""), CHARM_SPOT[""])
 	var at := Transform3D(Basis(Vector3.UP, deg_to_rad(58)).scaled(Vector3.ONE * (1.08 + 0.09 * charm.rarity)), spot)
+	if LookParts.is_new("charm_" + charm.id):      # sculpted to hang from the doll's belt, further out over thick armour
+		at = Transform3D(Basis(Vector3.UP, deg_to_rad(62)), CHARM_BELT + (spot - CHARM_SPOT[""]))
 	var pieces := ["charm_hook", "charm_" + charm.id]
 	for rank in range(1, charm.rarity + 1):
 		pieces.append("charm_%d" % rank)

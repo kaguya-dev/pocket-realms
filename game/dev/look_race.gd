@@ -118,13 +118,13 @@ func _dress(side: String) -> void:
 		toy.visual = fresh
 		fresh.life._base = PackedFloat32Array(LookLife.FACES[Net.players[id].loadout.look.mood])
 	if _args.foes:
-		for foe: Enemy in Net.world.enemies.values(): _costume(foe.visual, foe.kind)
+		for foe: Enemy in Net.world.enemies.values(): _costume(foe)
 	await _wait(0.2)
 
 # --- Pictures ------------------------------------------------------------------------------
 
 ## What to see: how the toys stand, how high the camera looks and how much of the height it shows, in metres.
-const SHOTS := {"game": ["Idle", 0.0, 0.0], "run": ["Running_A", 0.0, 0.0], "near": ["Idle", 1.25, 2.9], "back": ["Idle", 1.25, 2.9], "face": ["Idle", 1.6, 1.3], "chop": ["1H_Melee_Attack_Chop", 1.25, 2.9], "row": ["Idle", 1.35, 5.3], "things": ["Idle", 0.7, 6.4], "row_back": ["Idle", 1.25, 5.0], "fight": ["Running_A", 0.0, 0.0], "foes": ["Idle", 1.0, 11.0]}
+const SHOTS := {"game": ["Idle", 0.0, 0.0], "run": ["Running_A", 0.0, 0.0], "near": ["Idle", 1.25, 2.9], "back": ["Idle", 1.25, 2.9], "face": ["Idle", 1.6, 1.3], "chop": ["1H_Melee_Attack_Chop", 1.25, 2.9], "row": ["Idle", 1.35, 5.3], "things": ["Idle", 0.7, 6.4], "row_back": ["Idle", 1.25, 5.0], "fight": ["Running_A", 0.0, 0.0], "foes": ["Idle", 1.0, 11.0], "mill": ["Idle", 2.6, 10.0]}
 
 ## Today's enemies, or handmade ones on the same skeleton, and some scenery, all with the one shared material.
 func _things(side: String) -> Node3D:
@@ -137,7 +137,6 @@ func _things(side: String) -> Node3D:
 		foe.position = Vector3(x, 0, 2.6).rotated(Vector3.UP, GameCamera.YAW)
 		foe.rotation.y = GameCamera.YAW + 0.3
 		x += 2.0
-		_costume(foe, kind)
 	# What lies on the ground: chests, crates and everything that drops.
 	x = -4.2
 	for i in 5:
@@ -160,17 +159,17 @@ func _things(side: String) -> Node3D:
 			x += 1.8
 	return root
 
-## Dresses an enemy of the forest in its handmade pieces, on the skeleton it has; or back in today's.
-func _costume(foe: Node3D, kind: String) -> void:
-	if not CraftThings.has("foe_" + kind): return
-	var bones: Skeleton3D = foe.find_child("Skeleton3D", true, false)
-	if foe.has_meta("costume"):
-		foe.get_meta("costume").free()
-		foe.remove_meta("costume")
-	for mesh: MeshInstance3D in foe.find_children("*", "MeshInstance3D", true, false): mesh.visible = not LookParts.crafted
-	if LookParts.crafted:
-		CraftThings.wear(CraftThings.all().models.keys().filter(func(n): return n == "foe_" + kind or n.begins_with("foe_" + kind + "_")), bones)
-		foe.set_meta("costume", bones.get_child(bones.get_child_count() - 1))
+## Enemies change clothes by being made again, as the game makes them.
+func _costume(foe: Enemy) -> void:
+	var fresh := CharacterVisual.new()
+	foe.add_child(fresh)
+	fresh.setup(foe.data.scene, [], Color(foe.look.key))
+	fresh.scale = Vector3.ONE * float(foe.look.size)
+	FoeLook.dress(fresh, foe.look, foe.kind)
+	fresh.rotation = foe.visual.rotation
+	fresh.loop("Walking_D_Skeletons" if fresh.anim.has_animation("Walking_D_Skeletons") else "Idle_Combat")
+	foe.visual.free()
+	foe.visual = fresh
 
 func _photograph(shot: String, side: String) -> void:
 	await _dress(side)
@@ -230,13 +229,17 @@ func _target() -> void:
 	for eyes: Array in [["button", "curly", "ink", "chestnut", "happy"], ["dots", "bob", "auburn", "porcelain", "calm"], ["round", "long", "blond", "porcelain", "happy"], ["sharp", "spiky", "teal", "peach", "calm"], ["sleepy", "short", "brown", "honey", "calm"], ["sparkle", "ponytail", "pink", "porcelain", "calm"]]:
 		await _pose(own, {"eyes": eyes[0], "hair": eyes[1], "hair_color": eyes[2], "skin": eyes[3], "mood": eyes[4], "neck": "scarf"}, "eyes_" + eyes[0], ["front", "three"], 1.56)
 	await _pose(own, {"eyes": "button", "hair": "short", "hair_color": "blond", "skin": "cocoa", "mood": "calm"}, "eyes_darkest", ["front", "three"], 1.56)
+	own.fov = rad_to_deg(2.0 * atan(2.9 / 2.0 / 9.0))
+	for bow: String in ["rubber_bow", "hanger_bow"]:         # carried, running and drawn; a charm on the belt
+		for how: String in ["Idle", "Running_A", "2H_Ranged_Aiming"]:
+			await _pose(own, {"hair": "short", "top": "rogue", "legs": "rogue"}, "%s_%s" % [bow, how], ["front", "three"], 1.17, {"weapon": _item(bow), "charm": _item("lucky_coin", 2)}, how)
 	print("PICTURE alvo")
 
 ## One look from a few sides, saved as alvo_NAME_VIEW.png.
-func _pose(own: Camera3D, look: Dictionary, named: String, views: Array, high: float) -> void:
+func _pose(own: Camera3D, look: Dictionary, named: String, views: Array, high: float, equip := {}, pose := "Idle") -> void:
 	var fresh := CharacterVisual.new()
 	_me.add_child(fresh)
-	fresh.setup_hero({"look": Loadout.default_look().merged(look, true), "equip": {}, "class": "guard"})
+	fresh.setup_hero({"look": Loadout.default_look().merged(look, true), "equip": equip, "class": "guard"})
 	_me.visual.free()
 	_me.visual = fresh
 	_me.rotation.y = 0.0
@@ -251,9 +254,10 @@ func _pose(own: Camera3D, look: Dictionary, named: String, views: Array, high: f
 		fresh.life._next_glance = 99.0
 		fresh.life._glance = Vector2.ZERO
 		fresh.life._target = null
-		fresh.loop("Idle")
+		fresh.loop(pose)
+		if pose == "2H_Ranged_Aiming": fresh.draw_bow(1.0)
 		await _wait(0.5)
-		fresh.anim.seek(0.4, true)
+		fresh.anim.seek(0.4 if pose == "Idle" else 0.12, true)
 		await RenderingServer.frame_post_draw
 		var all := get_viewport().get_texture().get_image()
 		var side := all.get_height()

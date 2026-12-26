@@ -331,7 +331,7 @@ func moved(bone: String) -> Transform3D:
 
 ## The middle of a mitt.
 func palm(side: String) -> Vector3:
-	var at := LookSpace.PALM * Vector3(1.0 if side == "l" else -1.0, 1, 1)
+	var at := (LookSpace.PALM_NEW if LookParts.crafted else LookSpace.PALM) * Vector3(1.0 if side == "l" else -1.0, 1, 1)
 	return moved("hand." + side) * (get_skeleton().get_bone_global_rest(_bones["hand." + side]).origin + at)
 
 ## Shifts a joint; shoulders do that when they shrug.

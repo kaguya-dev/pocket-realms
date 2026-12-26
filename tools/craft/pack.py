@@ -23,7 +23,8 @@ DOLL = {"head": [("head", "face")], "hair_bob": [("hair", "hair")], "hair_bob_cr
         **{f"arm_{long}_knight": [(p + t, d) for p, d in (("sleeve", "fixed"), ("cuff", "top"), ("hand", "skin"))] for long, t in (("left", "l"), ("right", "r"))},
         **{f"leg_{long}_knight": [(p + t, d) for p, d in (("leg", "legs"), ("bcuff", "legs"), ("boot", "boots"))] for long, t in (("left", "l"), ("right", "r"))}}
 ## What a set file did not say and the rules get wrong. A set's own DYES win.
-GAPS = {"neck_leaves": {"E08A35": "neck", "EDB04A": "neck", "C8562E": "neck"}, "weapon_leek": {"clay": "gear"}}
+GAPS = {"neck_leaves": {"E08A35": "neck", "EDB04A": "neck", "C8562E": "neck"}, "weapon_leek": {"clay": "gear"},
+        "prop_chest": {"wood": "gear", "brass": "trim"}, "prop_chest_": {"wood": "gear", "brass": "trim"}, "prop_chest_lock": {"brass": "fixed"}}      # worlds colour their chests
 NEAR_BODY = {"head": ["tunic"], "hair": ["head"], "beard": ["head"], "hat": ["head"], "horns": ["head"], "face": ["head"], "neck": ["head", "tunic"], "cape": ["tunic", "head"], "back": ["tunic"], "top": ["head", "legl", "legr"],
              "armor": ["head", "legl", "legr"], "arm": ["tunic"], "leg": ["tunic", "bootl", "bootr"]}
 

@@ -5,6 +5,7 @@ import extras_new_back, extras_new_keys
 RED, CREAM, GOLD, INK, BROWN = "D9483F", "F7EAD0", "E9AC3A", "2A1A35", "7E4A2C"
 X, Y = .19, 1.545                                                 # the eyes
 CH = "chest"
+DYES = {"neck_bell": {"leather": "neck", "brass": "fixed"}, "neck_medal": {"brass": "fixed", "D9483F": "neck", "F7EAD0": "fixed"}, "neck_headphones": {"wood": "neck", "knit": "fixed"}}
 turn_ = lambda n: np.linspace(0, 2 * np.pi, n, endpoint=False)
 
 # --- Around the neck ------------------------------------------------------------------------------------

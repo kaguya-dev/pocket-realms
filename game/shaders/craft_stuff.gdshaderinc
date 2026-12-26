@@ -97,11 +97,14 @@ void light() {
 	float shade = mix(ATTENUATION, 1.0, stuff == 0 ? 0.70 : (stuff == 1 ? 0.60 : 0.30));
 	float lit = smoothstep(-0.55, 0.95, facing);
 	vec3 back_ = (LIGHT_IS_DIRECTIONAL ? 1.0 : 0.0) * vec3(0.36, 0.275, 0.165) * (1.0 - lit * shade);
-	DIFFUSE_LIGHT += (lit * shade * (0.95 - 0.2 * finish.w) + back_) * LIGHT_COLOR / PI;
+	// The pink light from behind colours scenery; toys take only a third of its hue, or every hair turns red there.
+	vec3 lamp = mix(vec3(dot(LIGHT_COLOR, vec3(0.3, 0.59, 0.11))) * vec3(1.06, 1.0, 0.86), LIGHT_COLOR, stuff == 1 ? 0.30 : 0.65);
+	if (stuff == 1) back_ *= vec3(1.35, 1.45, 1.0);
+	DIFFUSE_LIGHT += (lit * shade * (0.95 - 0.2 * finish.w) + back_) * lamp / PI;
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	float near = max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0);
 	float shine = pow(near, mix(14.0, 160.0, finish.y * finish.y)) * finish.x;
 	vec3 sheen = shine * mix(vec3(1.0), ALBEDO * 2.2, finish.w);
 	sheen += (ALBEDO + 0.04) * edge * finish.z * 0.8 + ALBEDO * edge * 0.25;
-	SPECULAR_LIGHT += sheen * (0.25 + 0.75 * lit) * shade * LIGHT_COLOR / PI;
+	SPECULAR_LIGHT += sheen * (0.25 + 0.75 * lit) * shade * lamp / PI;
 }

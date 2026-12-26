@@ -111,7 +111,7 @@ func _build_belly() -> void:
 func _build_visual() -> void:
 	visual.setup(data.scene, [], Color(look.key))
 	visual.scale = Vector3.ONE * float(look.size)
-	FoeLook.dress(visual, look)
+	FoeLook.dress(visual, look, kind)
 	visual.loop("Idle_Combat")
 	visual.once("Spawn_Ground_Skeletons", 0.8)
 

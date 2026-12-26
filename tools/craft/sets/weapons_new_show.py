@@ -3,7 +3,7 @@ import piece as P
 import weapons_new as W
 from weapons_new_kit import *
 P.PIECES.clear()
-ALL = {"tin": ("sword_1handed", []), "ruler": ("sword_2handed", ["ruler_greatsword"]), "hatchet": ("axe_1handed", []), "cleaver": ("axe_2handed", []), "opener": ("dagger", []), "wand": ("wand", []), "staff": ("staff", []),
+ALL = {"tin": ("sword_1handed", []), "squire": ("squire_blade", []), "ruler": ("sword_2handed", ["ruler_greatsword"]), "hatchet": ("axe_1handed", []), "cleaver": ("axe_2handed", []), "opener": ("dagger", []), "wand": ("wand", []), "staff": ("staff", []),
        "crayon": ("staff", None), "rubber": ("rubber_bow", []), "hanger": ("hanger_bow", []), "leek": ("leek", [])}
 def names(key, rank):
     base, more = ALL[key]; first = ["crayon_staff"] if more is None else [base] + more
@@ -33,7 +33,7 @@ for key in ALL:
                 if side > 0: string(h, ALL[key][0])
         P.piece(f"show_hand_{key}_{r}", 900 if key != "opener" else 1998)(hand)
 
-SHEETS = {"a": ["ruler", "tin", "opener"], "b": ["cleaver", "hatchet", "wand"], "c": ["crayon", "staff", "leek"], "d": ["rubber", "hanger"]}
+SHEETS = {"a": ["ruler", "tin", "opener"], "b": ["cleaver", "hatchet", "wand"], "c": ["crayon", "staff", "leek"], "d": ["rubber", "hanger"], "e": ["squire", "tin"]}
 for letter, keys in SHEETS.items():
     def sheet(m, keys=keys):
         for row_, key in enumerate(keys):

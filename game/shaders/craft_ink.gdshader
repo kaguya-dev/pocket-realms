@@ -18,8 +18,9 @@ void vertex() {
 	vec3 away = VERTEX - CAMERA_POSITION_WORLD;
 	float size = length(away) / PROJECTION_MATRIX[1][1];
 	float fine = float(int(CUSTOM1.w * 127.0 + 0.5) / 16 + 1) / 8.0;       // small things ask for a thinner line
+	bool hair = (int(CUSTOM1.w * 127.0 + 0.5) & 15) == 1;                  // no lines inside its folds
 	float thick = width * clamp(size / 5.0, 0.40, 1.25) * mix(fine, 1.0, 0.5);
-	VERTEX += normalize(TANGENT) * thick + normalize(away) * (thick * 0.9 + 0.012);
+	VERTEX += normalize(TANGENT) * thick + normalize(away) * (thick * 0.9 + (hair ? 0.10 : 0.012));
 	vec2 d = VERTEX.xz - bend_center.xz;
 	VERTEX.y -= dot(d, d) * bend_amount * bend;
 	vec4 dye = dyes[int(COLOR.a * 255.0 + 0.5) == 11 ? 1 : int(COLOR.a * 255.0 + 0.5)];

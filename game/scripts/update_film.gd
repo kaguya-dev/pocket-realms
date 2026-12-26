@@ -189,7 +189,7 @@ func _foe(group: Node3D, kind: String, at: Vector3, yaw := 0.0) -> CharacterVisu
 	group.add_child(foe)
 	foe.setup(data.scene, [], Color(data.look.key))
 	foe.scale = Vector3.ONE * float(data.look.get("size", 1.0))
-	FoeLook.dress(foe, data.look)
+	FoeLook.dress(foe, data.look, kind)
 	var look: Object = null
 	if data.has("dress"):
 		look = Toy.kept(data.dress).new(foe)

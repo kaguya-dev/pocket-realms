@@ -72,3 +72,14 @@ def brick(w, h, d):
 def fang(at, to, r, sides=7, flat=.72, tip=.55):
     """A tooth that grows out of its gum: broad root, rounded end."""
     return along([(0, 0), (r * .92, .02), (r, .35), (r * .92, .72), (r * tip, .94), (0, 1)], at, to, sides, 85)
+def oval(x, y, rx, ry, top=None, tilt=0.0, bottom=None):
+    def f(p):
+        q = p[:, :2] - [x, y]; d = (np.hypot(q[:, 0] / rx, q[:, 1] / ry) - 1) * min(rx, ry)
+        if top is not None: d = np.maximum(d, q[:, 1] - top - tilt * q[:, 0])
+        if bottom is not None: d = np.maximum(d, bottom + tilt * q[:, 0] - q[:, 1])
+        return d
+    return f
+def poly2(pts): pts = np.array(pts, float); return lambda p: polygon(pts, p[:, :2])
+def decal(m, head, flat, lift, color, mat, bone_="head", n=150, h=.024, tint=None):
+    """A patch cut from the head's own surface: it cannot float or sit askew."""
+    f = lambda p: np.maximum(np.maximum(np.maximum(head(p) - lift, flat(p)), .06 - p[:, 2]), -(head(p) + .04)); m.add(cut(f, n, h, (-1, .5, 0), (1, 2.6, 1.2)), mat, color, bone_, tint)

@@ -5,6 +5,10 @@ extends Node3D
 
 ## Where the band is tied: (toward the toy, half the height).
 const TIPS := {"rubber_bow": Vector2(0.300, 0.855), "hanger_bow": Vector2(0.275, 0.735)}
+## Handmade bows are carried level at the toy's side, and held slanted while they are drawn, so that neither end goes through
+## the body or the big head: [turn around the grip, place], in the hand's space.
+const CARRIED := {"rubber_bow": [220.0, Vector3(0, 0, 0.08)], "hanger_bow": [260.0, Vector3(0.08, 0, 0.14)]}
+const DRAWN := Vector3(0, -0.04, -0.08)
 const BAND := Color("fff0d8")
 
 var part := 0.0:             ## 0 = straight, 1 = fully drawn
@@ -71,6 +75,12 @@ func _pull(at: Vector3) -> void:
 		var up := way.normalized()
 		var right := up.cross(Vector3.RIGHT).normalized()
 		_halves[side].transform = Transform3D(Basis(right, up * way.length(), right.cross(up)), (tip + at) / 2.0)
+
+## How the bow lies in the hand. up: 0 = carried, 1 = drawn.
+static func held(model: String, up: float) -> Transform3D:
+	var side: Array = CARRIED[model]
+	var low := Transform3D(Basis(Vector3.UP, deg_to_rad(side[0])) * Basis(Vector3.RIGHT, -PI / 2.0), side[1])
+	return low.interpolate_with(Transform3D(Basis(Vector3.UP, deg_to_rad(-60.0)), DRAWN), up)
 
 ## A perfect shot: a small golden glint where the dart left.
 static func twang(player: Player) -> void:

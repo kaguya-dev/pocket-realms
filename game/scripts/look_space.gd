@@ -7,6 +7,7 @@ extends RefCounted
 const CELL := 0.07
 const HAND := 0.135                 ## radius of a mitt
 const PALM := Vector3(0.051, -0.012, 0.02)     ## the middle of a mitt, from its bone, for the left hand at rest
+const PALM_NEW := Vector3(0.026, -0.004, 0.034)         ## the same for the handmade doll
 const KEEP := 12
 const NEAR := 0.8                   ## no hand is ever interested in more than this
 const BODY := ["root", "hips", "spine", "chest"]

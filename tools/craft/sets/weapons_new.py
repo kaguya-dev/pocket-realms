@@ -6,7 +6,7 @@ from weapons_new_kit import *
 WOOD, DARKWOOD, RED = "D99A55", "9A5B32", "D9402F"
 RECIPES, SIDE = {}, {}
 # Grips take the item's own wrap colour (LookPlan.WRAP), as today; the loop to the belt stays leather.
-DYES = {"weapon_sword_1handed": {"knit": "extra"}, "weapon_sword_2handed": {"felt": "extra"}, "weapon_axe_2handed": {"felt": "extra"}, "weapon_wand": {"knit": "extra"}, "weapon_staff": {"knit": "extra"},
+DYES = {"weapon_squire_blade": {"3F68C8": "extra"}, "weapon_sword_1handed": {"knit": "extra"}, "weapon_sword_2handed": {"felt": "extra"}, "weapon_axe_2handed": {"felt": "extra"}, "weapon_wand": {"knit": "extra"}, "weapon_staff": {"knit": "extra"},
         "weapon_crayon_staff": {"knit": "extra"}, "weapon_rubber_bow": {"knit": "extra"}, "weapon_hanger_bow": {"6A4FB0": "extra", "8468CC": "extra"}, "charm_hook": {"leather": "fixed"}}
 def weapon(name, most=600, side=-1):
     def keep(f):
@@ -38,6 +38,34 @@ def sword_3(h):
     h.add(decal(mirror([(.014, .40), (.022, .68), (.014, .94), (0, .99)]), .0555), "glow", GLOW)
     for y in (.52, .70, .88): h.add(decal(star(.062, 4, .42) + [0, y], .0565), "glow", "7FE3FF")
     h.add(decal(star(.070, 4, .5) + [0, .267], .0870), "glow", GLOW)
+
+# --- Squire's Blade: the good butter knife, with a spoon for a guard and a coat of arms -----------------------------------------
+BUTTER = [(-.080, .30), (.085, .30), (.095, .44), (.080, .52), (.165, .62), (.220, .84), (.225, 1.10), (.180, 1.30), (.070, 1.41), (-.060, 1.40), (-.125, 1.28), (-.130, .66), (-.095, .48)]
+def crest(r): return np.array([(-.95, .80), (0, 1.0), (.95, .80), (.88, -.10), (.50, -.70), (0, -1.10), (-.50, -.70), (-.88, -.10)]) * r
+@weapon("squire_blade")
+def squire(h):
+    h.add(plate(BUTTER, .044, .050, 0), "tin", "B4CCE8", tint=edged("A6C2E2", "FBFDFF", .044))
+    h.add(plate(smooth([(-.165, .385), (-.150, .290), (0, .222), (.24, .235), (.24, .300), (0, .325), (-.115, .390)], 12), .044, .020), "tin", "8FA2B8")
+    h.add(placed(knob(.112, 0, 9, .80, 5), (.335, .270, 0), scale=(1, 1, .50)), "tin", "8FA2B8")
+    h.add(both_faces(placed(plate(crest(.118), .016, .018, back=False), (0, .320, .046))), "ceramic", "FFF6E2"); h.add(both_faces(placed(decal(crest(.084), 0, False), (0, .322, .0635))), "ceramic", "3F68C8")
+    # A porcelain handle with blue rings.
+    h.add(lathe([(0, -.33), (.052, -.315), (.070, -.265), (.050, -.18), (.044, -.03), (.052, .13), (.046, .225)], 8, 80), "ceramic", "FFF6E2")
+    for y, q in ((-.225, .062), (.165, .052)): h.add(band(q, y, .050, 8, .010), "ceramic", "3F68C8")
+@weapon("squire_blade_1", 120)
+def squire_1(h):
+    h.add(both_faces(placed(decal(star(.056, 5, .5), 0, False), (0, .325, .0650))), "tin", STEEL)
+    h.add(decal([(.030, .66), (.058, .66), (.085, 1.08), (.030, 1.22)], .0452), "tin", STEEL); h.add(band(.052, .085, .045, 8, .012), "tin", STEEL)
+@weapon("squire_blade_2", 240)
+def squire_2(h):
+    # A bread knife's waves along the edge, a curl at the tip, and a brass rim for the spoon.
+    a = np.linspace(0, 1, 13); ex = np.interp(a, np.linspace(0, 1, 5), [.140, .215, .245, .225, .110]); wave = np.where(np.arange(13) % 2, .058, .004)
+    h.add(plate(np.r_[np.c_[ex + wave, .56 + a * .86], [(.02, 1.50), (-.10, 1.53), (-.165, 1.46), (-.115, 1.40), (.02, 1.38), (.05, .58)]], .026, .018, 0), "brass", BRASS)
+    h.add(placed(hoop(.104, .024, 10, 3), (.335, .270, 0), scale=(1, .80, 1)), "brass", BRASS)
+@weapon("squire_blade_3", 130)
+def squire_3(h):
+    h.add(decal([(.150, .70), (.172, .74), (.190, .90), (.190, 1.10), (.150, 1.26), (.166, 1.08), (.166, .90)], .0290), "glow", GLOW)
+    h.add(both_faces(placed(decal(star(.074, 4, .5), 0, False), (0, .325, .0660))), "glow", GLOW)
+    for y in (.78, 1.04): h.add(decal(star(.052, 4, .42) + [-.045, y], .0460), "glow", "7FE3FF")
 
 # --- Ruler Greatsword ------------------------------------------------------------------------------------------
 PLANK = [(-.062, .20), (.300, .20), (.300, 1.80), (.265, 1.86), (.07, 1.95), (-.035, 1.95), (-.062, 1.91)]      # to one side of the grip: the other is where the head and the scarf are
@@ -302,19 +330,19 @@ def charm(name, most=260):
         def made(m): f(lambda mesh_, mat, color, tint=None: m.add(mesh_, mat, color, "hips", tint=tint))
         RECIPES["charm_" + name] = f; piece("charm_" + name, most)(made); return f
     return keep
-@charm("hook", 110)
+@charm("hook", 180)
 def c_hook(a):
-    # A leather loop reaches back to the belt, so the charm hangs clear of the skirt of the tunic.
-    a(tube([(0, .040, -.208), (0, .038, -.09), (0, .012, .004)], [.030, .026, .022], 4), "leather", "7E4A2C")
-    a(placed(hoop(.040, .015, 7, 3), (0, -.020, 0), (0, 90, 0)), "brass", BRASS); a(placed(hoop(.034, .013, 6, 3), (0, -.070, 0)), "brass", BRASS)
+    # A soft leather tab, sewn to the belt; it droops over the ring, so the charm hangs clear of the skirt of the tunic.
+    a(tube([(0, .062, -.208), (0, .070, -.150), (0, .058, -.080), (0, .026, -.022), (0, -.018, .006), (0, -.034, -.012)], [.046, .044, .040, .034, .030, .022], 6, 7, .24, (0, 1, 0), 100), "leather", "A4683C")
+    a(placed(hoop(.040, .015, 8, 4), (0, -.030, 0), (0, 90, 0)), "brass", BRASS); a(placed(hoop(.034, .013, 7, 3), (0, -.078, 0)), "brass", BRASS)
 @charm("lucky_coin")
 def c_coin(a):
     a(placed(lathe([(0, -.026), (.140, -.026), (.158, 0), (.140, .026), (.118, .026), (.112, .012), (0, .012)], 14, 40), DROP, (90, 0, 0)), "brass", "F7C23E")
     a(placed(plate(star(.092, 5, .5), .030, .012, back=False), DROP), "brass", "D98A1E")
-@charm("spare_spring")
+@charm("spare_spring", 350)
 def c_spring(a):
-    t = np.linspace(0, 1, 23); w = t * 2 * np.pi * 3.25; a(tube(np.c_[np.cos(w) * .090, -.105 - .22 * t, np.sin(w) * .090], [.025, .025], 4), "tin", STEEL)
-    for y in (-.095, -.335): a(lathe([(0, y - .022), (.115, y - .016), (.115, y + .016), (0, y + .022)], 9, 40), "plastic", "F0603F")
+    t = np.linspace(0, 1, 25); w = t * 2 * np.pi * 2.5; a(tube(np.c_[np.cos(w) * .086, -.112 - .212 * t, np.sin(w) * .086], [.026, .026], 5, crease=120), "tin", STEEL)
+    for y in (-.098, -.338): a(lathe([(0, y - .024), (.108, y - .018), (.108, y + .018), (0, y + .024)], 12, 40), "plastic", "F0603F")
 @charm("ruby_gear")
 def c_gear(a):
     a(placed(plate(outline("gear", .172, 7, .74), .036, .016), DROP), "glass", "E0304E")

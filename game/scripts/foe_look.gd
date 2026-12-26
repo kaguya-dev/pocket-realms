@@ -3,8 +3,14 @@ class_name FoeLook
 
 const CLOTH := ["Cloak", "Hood", "Cape", "Hat", "Helmet"]
 
-## look: {cloth: colour, right/left: model names in assets/enemies}
-static func dress(visual: CharacterVisual, look: Dictionary) -> void:
+## Where the keys of the handmade ones turn, in the rest pose. See build/craft/foes_forest_pivots.md.
+const KEYS := {"minion": 0.92, "rogue": 0.90, "mage": 0.92, "warrior": 0.90}
+
+## look: {cloth: colour, right/left: model names in assets/enemies}. kind: its name in enemies.json, for those that are handmade.
+static func dress(visual: CharacterVisual, look: Dictionary, kind := "") -> void:
+	if LookParts.crafted and KEYS.has(kind) and CraftThings.has("foe_" + kind):
+		_handmade(visual, "foe_" + kind)
+		return
 	for mesh: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
 		if CLOTH.any(func(e): return str(mesh.name).ends_with(e)):
 			var mat: ShaderMaterial = mesh.get_surface_override_material(0).duplicate()
@@ -17,6 +23,24 @@ static func dress(visual: CharacterVisual, look: Dictionary) -> void:
 			var model: Node3D = Toy.scene("res://assets/enemies/%s.gltf" % look[hand[0]]).instantiate()
 			on_bone(visual, hand[1]).add_child(model)
 			visual._materials.append_array(Toy.paint(model.get_parent(), 0.024))
+
+## The sculpted enemy on the skeleton, animations and hit flashes it always had: one mesh for body and weapons, one for its key.
+static func _handmade(visual: CharacterVisual, piece: String) -> void:
+	for mesh: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
+		mesh.visible = false
+	var bones: Skeleton3D = visual.find_child("Skeleton3D", true, false)
+	var names := [piece] + ["_weapon", "_weapon_left", "_shield"].map(func(more): return piece + more).filter(CraftThings.has)
+	visual._materials.assign([CraftThings.wear(names, bones)])
+	if visual.key:
+		var middle := Vector3(0, KEYS[piece.trim_prefix("foe_")], 0)
+		var old := visual.key
+		visual.key = Node3D.new()
+		visual.key.position = middle - bones.get_bone_global_rest(bones.find_bone("chest")).origin
+		old.get_parent().add_child(visual.key)
+		old.queue_free()
+		var turns := CraftThings.prop_of(piece + "_key", visual.key)
+		turns.position = -middle
+		turns.material_override = visual._materials[0]
 
 static func on_bone(visual: CharacterVisual, bone: String) -> BoneAttachment3D:
 	var holder := BoneAttachment3D.new()

@@ -37,6 +37,8 @@ var _loop := ""
 var _busy := false
 var _weapon_paint: ShaderMaterial
 var _bow: ArcherBow         # the string and the dart of a bow
+var _bow_model := ""        # which handmade bow, or ""
+var _bow_up := -1.0         # 0 = carried at the side, 1 = raised to shoot
 var _flash_tween: Tween
 var _squash := 0.0
 var _squash_speed := 0.0
@@ -167,6 +169,7 @@ func hold(item: Dictionary, bend := 1.0) -> void:
 	_keep(paint)
 	_weapon_paint = paint
 	_bow = null
+	_bow_model = ""
 	for hand in [["right", "handslot.r"], ["left", "handslot.l"]]:
 		if plan[hand[0]].is_empty():
 			continue
@@ -178,6 +181,9 @@ func hold(item: Dictionary, bend := 1.0) -> void:
 		if GameData.items()[item.id].moves == "bow":
 			_bow = ArcherBow.new(item, _ride("handslot.r") if bend > 0.0 else null, bend)
 			node.add_child(_bow)
+			_bow_model = GameData.items()[item.id].model if _crafted else ""
+			_bow_up = -1.0
+			_hold_bow(0.0)
 	LookParts.crafted = now
 
 ## Loose cloth and hair trail behind while the toy moves, and swing on when it stops.
@@ -237,6 +243,8 @@ func _process(delta: float) -> void:
 		key.rotation.z += delta * (1.2 + 9.0 * _sway) * wind
 	if _spinner:
 		_spinner.rotate_object_local(Vector3.UP, delta * (3.0 + 16.0 * _sway) * key_speed)
+	if _bow_model != "":
+		_hold_bow(delta)
 	_blow(delta)
 
 ## Plays an emote until it ends or the toy does something else.
@@ -350,6 +358,15 @@ func unpose() -> void:
 func show_weapon(on: bool) -> void:
 	if emote == null:
 		_lay_down(not on)
+
+## Raises a bow to shoot and lowers it again.
+func _hold_bow(delta: float) -> void:
+	var want := 1.0 if _bow.part > 0.0 or str(anim.current_animation).begins_with("2H_Ranged") else 0.0
+	if want == _bow_up:
+		return
+	_bow_up = move_toward(maxf(_bow_up, 0.0), want, delta * 9.0)
+	var bow: Node3D = _bow.get_parent()
+	bow.transform = ArcherBow.held(_bow_model, smoothstep(0.0, 1.0, _bow_up)).scaled(Vector3.ONE / _tall)
 
 ## How much the weapon shines.
 func light_weapon(glow: float) -> void:

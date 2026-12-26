@@ -22,3 +22,6 @@ def b(m):
     chest(m, "chest", (-2.4, 0, 1.4), False); chest(m, "chest_grand", (0, 0, 1.4), False); chest(m, "chest_coins", (2.1, 0, 1.4), False, True)
     chest(m, "chest", (-2.4, 0, -1.2), True); laid(m, "crate", (-.6, 0, -1.2), (0, -20, 0)); laid(m, "barrel", (.8, 0, -1.2)); laid(m, "pot", (2.1, 0, -1.2))
     for k, n in enumerate(("shop_crate", "shop_crate_gold")): laid(m, n + "_side", (3.4, k * 1.2, -1.2)); laid(m, n + "_lid", (3.4, k * 1.2 + 1.0, -1.4))
+@P.piece("show_props_c", 99999)
+def c(m):
+    for k, n in enumerate(("crate", "crate_desert", "crate_frozen", "crate_future", "crate_library", "crate_table")): laid(m, n, ((k % 3 - 1) * 1.6, 0, .9 - (k // 3) * 1.9), (0, 20, 0))

@@ -34,9 +34,11 @@ static func node(name: String, tall := false, sway := 0.0, leaves := Color(0, 0,
 	return out
 
 ## Something to pick up, open or smash, with the ink line around it. Shares one material with all the others.
-static func prop(name: String, on: Node3D, at := Vector3.ZERO) -> MeshInstance3D:
+static func prop(name: String, on: Node3D, at := Vector3.ZERO) -> MeshInstance3D: return prop_of("prop_" + name, on, at)
+
+static func prop_of(name: String, on: Node3D, at := Vector3.ZERO) -> MeshInstance3D:
 	var out := MeshInstance3D.new()
-	out.mesh = mesh(["prop_" + name])
+	out.mesh = mesh([name])
 	out.material_override = Toy.craft_inked()
 	out.position = at
 	on.add_child(out)

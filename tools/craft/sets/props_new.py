@@ -134,6 +134,50 @@ def pot(m):
     c = "F07A4A"; m.add(lathe([(.24, 0), (.43, .20), (.465, .34)], 14, 70), "clay", c); m.add(lathe([(.465, .34), (.455, .47)], 14, 70), "clay", "FFF0D2"); m.add(lathe([(.455, .47), (.38, .61), (.23, .73), (.245, .78)], 14, 70), "clay", c)
     m.add(lathe([(.245, .77), (.33, .80), (.33, .865), (.24, .87), (.20, .72), (0, .72)], 14, 40), "clay", "FF9A6C", tint=lambda v: np.where((v[:, 1] < .74)[:, None], rgb("6E3350"), rgb("FF9A6C")))
     m.add(merged([facing(decal(outline("heart", .058, steps=8), 0, False), (np.sin(a) * .463, .405, np.cos(a) * .463), (np.sin(a), 0, np.cos(a))) for a in np.arange(5) * 2 * np.pi / 5]), "clay", "3E9BC0")
+# The crates of the worlds that have their own, in the colours of their crate_mesh(0).
+def block(w, h, d, bevel=.03, **k): return plate([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], d / 2, bevel, **k)
+def bow(m, y, color, s=1.0):
+    for q in (-1, 1): m.add(up(plate(smooth([(0, -.02), (q * .13, -.04), (q * .21, .06), (q * .12, .13), (0, .03)], 8), .055, .035, 0), (0, y, 0), scale=s), "felt", color)
+    m.add(up(knob(.050, 0, 6, 1, 4), (0, y + .02, 0), scale=s), "felt", color)
+@prop("crate_desert")
+def crate_desert(m):
+    # A painted building block.
+    m.add(up(block(.88, .88, .88, .07), (0, .44, 0)), "wood", "ECC48A"); face, gem_ = plank(.66, .66, .012, .012), plank(.30, .30, .012, .010)
+    for t, c in ((0, "22A99C"), (90, "F2694A"), (180, "22A99C"), (270, "F2694A")): m.add(up(up(face, (0, 0, .442)), (0, .44, 0), (0, t, 0)), "clay", c); m.add(up(up(up(gem_, turn=(0, 0, 45)), (0, 0, .456)), (0, .44, 0), (0, t, 0)), "clay", "FFF0D2")
+    m.add(up(face, (0, .882, 0), (-90, 0, 0)), "clay", "FFC53D"); m.add(up(gem_, (0, .896, 0), (-90, 45, 0)), "clay", "FFF0D2")
+@prop("crate_frozen")
+def crate_frozen(m):
+    # A present in blue paper.
+    m.add(up(block(.86, .66, .86, .04), (0, .33, 0)), "paper", "5FA8E8"); m.add(up(block(.93, .20, .93, .04), (0, .73, 0)), "paper", "93CBFA")
+    for t in (0, 90): m.add(up(block(.17, .67, .885, .012), (0, .335, 0), (0, t, 0)), "felt", "FFF0D8"); m.add(up(block(.17, .215, .955, .012), (0, .73, 0), (0, t, 0)), "felt", "FFF0D8")
+    bow(m, .845, "FFF0D8", 1.25)
+@prop("crate_future")
+def crate_future(m):
+    # A supply case with four little lamps.
+    m.add(up(block(.96, .90, .96, .10), (0, .46, 0)), "plastic", "FFB347"); m.add(up(block(1.02, .17, 1.02, .04), (0, .48, 0)), "plastic", "F8F4FF")
+    m.add(up(sides(plate(outline("circle", .165, steps=10), .030, .030, back=False), .505), (0, .48, 0)), "plastic", "343C86"); m.add(up(sides(decal(outline("circle", .115, steps=10), 0, False), .5365), (0, .48, 0)), "glow", "4FDCFF")
+    m.add(tube([(-.22, .89, 0), (-.18, 1.0, 0), (.18, 1.0, 0), (.22, .89, 0)], [.042, .042], 6), "plastic", "343C86")
+@prop("crate_library")
+def crate_library(m):
+    # Three books, returned by post and tied with string.
+    for k, (c, t) in enumerate((("3F8A62", -5), ("35568C", 0), ("2F8088", 5))):
+        y = .125 + k * .25
+        for me, mat, col in ((up(block(.60, .16, .76, .005, back=True, crease=20), (.03, y, 0)), "paper", "F6EAD0"), (up(block(.70, .86, .024, .020, edge=0), (0, y - .100, 0), (90, 0, 0)), "leather", c), (up(block(.70, .86, .024, .020, edge=0), (0, y + .100, 0), (90, 0, 0)), "leather", c), (up(plank(.86, .24, .030, .025), (-.325, y, 0), (0, -90, 0)), "leather", c)): m.add(up(me, turn=(0, t, 0)), mat, col)
+    m.add(up(block(.80, .775, .045, .005), (0, .387, 0)), "knit", "FFF6E0"); m.add(up(block(.045, .775, .94, .005), (0, .387, 0)), "knit", "FFF6E0"); bow(m, .785, "FFF6E0", .95)
+def suit(k, r):
+    """Heart, club, diamond, spade."""
+    foot = [(-.35 * r, -r), (.35 * r, -r), (0, -.1 * r)]
+    if k == 0: return decal(outline("heart", r, steps=10), 0, False)
+    if k == 1: return merged([decal(outline("circle", .46 * r, steps=7) + np.array(q) * r, 0, False) for q in ((0, .48), (-.44, -.20), (.44, -.20))] + [decal(foot, .0005, False)])
+    if k == 2: return decal([(0, -r), (.72 * r, 0), (0, r), (-.72 * r, 0)], 0, False)
+    return merged([decal(outline("heart", r * .95, steps=10) * [1, -1], 0, False), decal(foot, .0005, False)])
+@prop("crate_table")
+def crate_table(m):
+    # Two board games on top of each other, a card on top.
+    for (w, h, d), y, c, lid, t in (((.92, .40, .76), .20, "3F5F94", "5F82BC", 0), ((.80, .34, .66), .57, "4B9270", "6BB890", 17)):
+        turn = (0, t, 0); m.add(up(block(w, h, d, .02), (0, y, 0), turn), "paper", c); m.add(up(block(w * 1.05, h * .52, d * 1.05, .025), (0, y + h * .25, 0), turn), "paper", lid)
+        for q in range(4): out = (d if q % 2 == 0 else w) * .525 + .003; m.add(up(up(suit(q, .085), (0, h * .25, out)), (0, y, 0), (0, t + q * 90, 0)), "paper", "FFF2D8")
+    m.add(up(up(block(.42, .56, .016, .006, edge=0), turn=(-90, 0, 0)), (0, .755, 0), (0, 30, 0)), "paper", "FFF2D8"); m.add(up(up(suit(0, .15), turn=(-90, 0, 0)), (0, .765, 0), (0, 30, 0)), "paper", "C23F6B")
 for name, wood, light in (("shop_crate", ("C98545", "BE7A3D", "C98545"), "E8B06C"), ("shop_crate_gold", ("F0B93C", "E3A62C", "F0B93C"), "FFE08A")):
     def side_(m, wood=wood, light=light, mat="brass" if name.endswith("gold") else "wood"):
         for me, c in crate_side(.92, wood, light)[:5]: m.add(up(me, (0, .5, 0)), mat, c)

@@ -16,7 +16,7 @@ func _init(info: Dictionary, colors: Dictionary) -> void:
 	scale = Vector3.ONE * (1.45 if info.grand else 1.0)
 	add_child(_body)
 	if LookParts.crafted:
-		_handmade("chest_grand" if info.grand else "chest")
+		_handmade("chest_grand" if info.grand else "chest", Color(colors.grand if info.grand else colors.plain), Color(colors.trim))
 		return
 	var wood := Color(colors.grand if info.grand else colors.plain)
 	var gold := Color(colors.trim)
@@ -43,11 +43,19 @@ func _init(info: Dictionary, colors: Dictionary) -> void:
 	top.node(_lid)
 	_lock = LevelKit.new().box(Vector3(0.34, 0.34, 0.16), Vector3.ZERO, Color("fff0d2"), 0.06).ball(0.07, Vector3(0, 0, 0.09), Color("3b2140"), 6).node(_body, Vector3(0, 0.62, 0.55))
 
-func _handmade(kind: String) -> void:
-	CraftThings.prop(kind, _body)
+static var _paints := {}          # one material for all chests of one colour
+
+func _handmade(kind: String, wood: Color, trim: Color) -> void:
+	var id := wood.to_html() + trim.to_html()
+	if not _paints.has(id):
+		var dyes := LookPlan.palette()
+		dyes[10] = wood
+		dyes[9] = trim
+		_paints[id] = Toy.look(dyes)
+	CraftThings.prop(kind, _body).material_override = _paints[id]
 	_lid.position = Vector3(0, 0.66, -0.46)
 	_body.add_child(_lid)
-	CraftThings.prop(kind + "_lid", _lid)
+	CraftThings.prop(kind + "_lid", _lid).material_override = _paints[id]
 	_lock = CraftThings.prop("chest_lock", _body, Vector3(0, 0.62, 0.55))
 
 func _process(delta: float) -> void:
