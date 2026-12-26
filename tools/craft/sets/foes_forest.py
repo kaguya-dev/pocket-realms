@@ -31,8 +31,8 @@ def skull_shape():
     f = carve(f, twin(ball((.63, 1.66, .10), (.185, .19, .22))), k=.09); f = carve(f, twin(ball((.335, 1.36, .30), (.120, .105, .16))), k=.04)
     socks = [ball((-.188, 1.655, .475), (.128, .132, .215)), ball((.186, 1.660, .475), (.112, .116, .215))]; nose = join(*[pill((x, 1.508, .50), (x * .25, 1.565, .49), .030, .016) for x in (-.034, .034)])
     return carve(f, *socks, k=.028), socks, nose
-@piece("foe_minion", 6150)
-def minion(m):
+def skull_head(m, tris=1360, thread=PINK, light="9A3A00", gold=None):
+    """Head, jaw, teeth and eyes; gold = which upper tooth is a gold one."""
     f, socks, nose = skull_shape(); f = carve(f, lambda p: nose(p * [1, 1, .55] + [0, 0, .22]), k=.01); sk = Skin(f, (0, 1.66, .02)); D, B, L = rgb("8A5A34"), rgb(IVORY), rgb("EBCF9C")
     jaw = twin(lock([(0, 1.205, .385), (.165, 1.215, .325), (.285, 1.29, .12), (.345, 1.47, -.02)], [.092, .088, .074, .060], steps=9)); all_ = join(f, jaw)
     on = lambda pts: [lay(f, (x, y, 1.3) if z is None else (x * 2, y * 2 - 1.75, z * 2), (0, 0, -1) if z is None else (-x, 1.75 - y, -z))[0] for x, y, z in pts]
@@ -41,16 +41,19 @@ def minion(m):
         c = mix(mix(D, B, step(-.80, .20, n[:, 1])), L, step(.20, .95, n[:, 1]) * .85); c = mix(c, rgb("B98A54"), .45 * step(.05, .75, noise(p, 1.6))); c = mix(c, rgb("F2DDB2"), .35 * step(.35, .9, noise(p + 3, 2.6)))
         c = mix(c, rgb("6A3D2A"), .85 * (1 - ao) ** .8); inside = np.minimum(np.minimum(socks[0](p), socks[1](p)), nose(p * [1, 1, .55] + [0, 0, .22]) + .012); c = mix(c, rgb("5A3227"), step(.035, .010, inside) * .7); c = mix(c, rgb(NIGHT), step(.012, -.012, inside))
         k = np.minimum(line(p, crack), line(p, twig) + .004); c = mix(c, rgb("F6E6C2"), .7 * step(.030, .020, k)); c = mix(c, rgb("4A2A26"), step(.015, .009, k)); c = mix(c, rgb("8B5D38"), .75 * step(.011, .006, line(p, seam)))
-        th = cross_stitches(p, crack[1:], .085, .042, .009); return mix(mix(c, rgb("5A2A35"), step(.007, .002, th - .004)), rgb(PINK), step(.003, -.002, th))
-    sk.put(m, cut(f, 1360, .036), "clay", "head", sk.bake(paint, all_))
+        th = cross_stitches(p, crack[1:], .085, .042, .009); return mix(mix(c, rgb("5A2A35"), step(.007, .002, th - .004)), rgb(thread), step(.003, -.002, th))
+    sk.put(m, cut(f, tris, .036), "clay", "head", sk.bake(paint, all_))
     J = cut(jaw, 300, .040); m.add(J, "clay", IVORY, "head", tone(J, IVORY, deep=.50, high=.35, extra=lambda v: .8 * step(1.36, 1.46, v[:, 1])))
     add(m, knob((0, 1.345, .13), (.245, .125, .225), 10, 5), "clay", NIGHT, "head")
     def teeth(arc, up):
         for k, (a, L_, r, lean) in enumerate(arc):
             a = np.radians(a); x, z = (np.sin(a) * .178, .275 + np.cos(a) * .160) if up else (np.sin(a) * .176, .215 + np.cos(a) * .168); y = 1.415 - .03 * abs(np.sin(a)) if up else 1.235 + .05 * np.sin(a) ** 2; e = y - L_ if up else y + L_
-            T = fang((x, y, z), (x + lean, e, z + (.010 if up else 0)), r); m.add(T, "clay", "E8CF9E", "head", tone(T, "E6CD9C", deep=.55, high=.45, wear=.2, extra=lambda v, y=y, e=e: .75 * step(.55, .05, np.abs(v[:, 1] - y) / abs(e - y))))
+            T = fang((x, y, z), (x + lean, e, z + (.010 if up else 0)), r); gold_ = up and k == gold; m.add(T, "brass" if gold_ else "clay", "E8CF9E", "head", tone(T, "D0922A" if gold_ else "E6CD9C", deep=.55, high=.45, wear=.2, extra=lambda v, y=y, e=e: .75 * step(.55, .05, np.abs(v[:, 1] - y) / abs(e - y))))
     teeth([(-78, .100, .036, 0), (-46, .125, .044, -.004), (-15, .190, .056, -.006), (18, .172, .054, .010), (49, .118, .043, .004), (79, .098, .036, 0)], True); teeth([(-62, .100, .036, .004), (-31, .108, .040, 0), (34, .118, .041, -.006), (64, .096, .036, 0)], False)
-    for s, r, z in ((-1, .058, .335), (1, .050, .335)): m.add(knob((.188 * s, 1.645, z), (r, r * 1.05, r), 10, 6), "glow", "9A3A00", "head")
+    for s, r, z in ((-1, .058, .335), (1, .050, .335)): m.add(knob((.188 * s, 1.645, z), (r, r * 1.05, r), 10, 6), "glow", light, "head")
+@piece("foe_minion", 6150)
+def minion(m):
+    skull_head(m)
     cap = dict(by=(.12, 2.165, -.06), turn=(-8, 0, -17), scale=.60); C = placed(fluted([(0, -.03), (.385, -.03), (.425, .02), (.375, .17), (.325, .215), (0, .22)], 30, lambda a, y, r: .026 * np.cos(a * 15) * step(.18, .02, y) * step(.2, .34, r)), **cap); metal(m, C, "head", "D63A78", extra=lambda v: .6 * step(.3, .8, noise(v, 4)))
     metal(m, placed(placed(slab(outline("star", .24, inner=.5), .012, .004), (0, .23, 0), (-90, 0, 0)), **cap), "head", "F3E3BF")
     # a stuffed pink belly inside three fat ribs
