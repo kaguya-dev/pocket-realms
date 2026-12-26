@@ -175,6 +175,25 @@ static func _lumps(v: PackedVector3Array, list: PackedInt32Array) -> Dictionary:
 
 static func _edge(a: Vector3, b: Vector3) -> Vector3i: return Vector3i(((a + b) * 5000.0).round())
 
+## The same for the arrays of a mesh that a script made for the handmade materials (CUSTOM1 as bytes, tangents, no bones).
+static func both_arrays(arrays: Array) -> void:
+	var count: int = arrays[Mesh.ARRAY_VERTEX].size()
+	for at in Mesh.ARRAY_MAX:
+		if arrays[at] == null or at == Mesh.ARRAY_INDEX: continue
+		var list: Variant = arrays[at]
+		var more: Variant = list.duplicate()
+		if at == Mesh.ARRAY_NORMAL:
+			for i in count: more[i] = -more[i]
+		elif at == Mesh.ARRAY_CUSTOM1:
+			for i in count:
+				for j in 3: more.encode_s8(i * 4 + j, -maxi(more.decode_s8(i * 4 + j), -127))
+				more.encode_s8(i * 4 + 3, -1 - more.decode_s8(i * 4 + 3))
+		list.append_array(more)
+		arrays[at] = list
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	for i in range(0, index.size(), 3): index.append_array([index[i] + count, index[i + 2] + count, index[i + 1] + count])
+	arrays[Mesh.ARRAY_INDEX] = index
+
 static func _shows(whole: TriangleMesh, a: Vector3, b: Vector3, c: Vector3, ways: Array[Vector3]) -> bool:
 	var front := (c - a).cross(b - a).normalized()
 	if front == Vector3.ZERO: return false

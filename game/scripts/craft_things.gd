@@ -113,7 +113,12 @@ static func shade(whole: ArrayMesh) -> ArrayMesh:
 		var to := PackedInt32Array()
 		to.resize(v.size())
 		for i in v.size(): to[i] = first[Vector3i((v[i] / cell).round())]
+		var kinds: Variant = arrays[Mesh.ARRAY_CUSTOM1]
+		var before := 0
+		var after := 0
 		for i in range(0, many.size(), 3):
+			if kinds is PackedByteArray and kinds[many[i] * 4 + 3] > 127: continue       # a second side, see CraftBacks
+			before += 1
 			var a := to[many[i]]
 			var b := to[many[i + 1]]
 			var c := to[many[i + 2]]
@@ -123,13 +128,14 @@ static func shade(whole: ArrayMesh) -> ArrayMesh:
 			if seen.has(id): continue
 			seen[id] = true
 			few.append_array([a, b, c])
+			after += 1
 			# So coarse a shape has holes: it throws its shadow with both sides.
 			var back := Vector3i(low, id.z, id.y)
 			if not seen.has(back):
 				seen[back] = true
 				few.append_array([back.x, back.y, back.z])
 		var out: ArrayMesh = null
-		if few.size() < many.size() * 1.4:
+		if after < before * 0.7:
 			arrays[Mesh.ARRAY_INDEX] = few
 			out = ArrayMesh.new()
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, whole.surface_get_format(0) & ~0x1fff)
