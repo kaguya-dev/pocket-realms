@@ -24,6 +24,7 @@ signal burst(rarity: int)
 var cam := LobbyCamera.new()
 var tic := ShopTic.new()
 var at_mirror := false
+var life := Pokes.new()          ## Tic, your toy and the mirror answer when you press them
 
 var _goods := {}                 # key -> {root, spot, model, turn}
 var _up := ""                    # the thing in your hand
@@ -55,6 +56,9 @@ func _ready() -> void:
 	tic.scale = Vector3.ONE * 1.14
 	tic.stamped.connect(_stamp_receipt)
 	_glow = _make_glow()
+	add_child(life)
+	life.cam = cam
+	life.add(_pad, 1.0, 0.75, func(_node): poke())
 
 # --- Goods ---------------------------------------------------------------------------------------------------
 
@@ -143,6 +147,16 @@ func dress(loadout: Dictionary) -> void:
 		_pet.sit(_toy, Vector3(0.74, 0, 0.52), _pad)
 
 func turn(by: float) -> void: _turn += by
+
+## Your toy hops, and its pet with it.
+func poke() -> void:
+	if _toy:
+		_toy.once("Jump_Full_Short", 0.55)
+		_toy.squash(-1.1)
+		_toy.life.feel("joy", 1.6)
+		life._click()
+	if is_instance_valid(_pet):
+		_pet.tickle()
 
 func admire() -> void:
 	if _toy:
@@ -403,6 +417,7 @@ func _build_mirror() -> void:
 	glass.position = Vector3(1.28, 2.05, -0.95)
 	glass.rotation = Vector3(-0.05, -0.42, 0)
 	corner.add_child(glass)
+	life.add(glass, 0.0, 1.1, life.rattle)
 	var gold := ShopKit.hard(Color("e8b33c"))
 	var oval := Vector3(0.98, 1.0, 1.72)
 	ShopKit.put(glass, ShopKit.ring(1.04, 0.1), gold, Vector3.ZERO, Vector3(PI / 2.0, 0, 0), oval)

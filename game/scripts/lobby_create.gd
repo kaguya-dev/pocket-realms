@@ -112,7 +112,7 @@ func _show_step(classes: bool) -> void:
 	_classes.visible = classes
 	_editor.visible = not classes
 	var room := get_viewport_rect().size.x
-	width = minf(800.0, room - 250.0) if classes else 620.0
+	width = minf(800.0, room - 250.0) if classes else minf(700.0, room - 250.0)
 	_panel.offset_left = -width - 16
 	_plate.visible = not classes
 	_back.visible = not only_class
@@ -128,7 +128,7 @@ func _show_step(classes: bool) -> void:
 		_hint.text = "You can change all of this later, too."
 		_go.text = "Bring it to life"
 		_editor.show_look(_look)
-		_editor.open_group("face")
+		_editor.open_part("hair")
 	var wide := UiKit.title_font().get_string_size(tr(_heading.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x
 	_heading.add_theme_font_size_override("font_size", clampi(int(36.0 * (room - width - 62.0) / wide), 24, 36))
 	_focus.call_deferred()

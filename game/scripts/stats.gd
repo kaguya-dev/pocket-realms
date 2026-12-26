@@ -133,7 +133,14 @@ static func of_item(item: Dictionary, level := MAX_LEVEL) -> Dictionary:
 		out[stat] *= part if out[stat] > 0.0 else 1.0
 	return out
 
-## loadout: {class, equip: {weapon, armor, charm}, talents: {perk id: points}}
+## What the body adds: {stat: amount}. Its health is a share of `health`, all that the rest of the build gives.
+static func of_body(look: Dictionary, health: float) -> Dictionary:
+	var out := LookBody.stats(look)
+	if out.has("max_hp"):
+		out.max_hp = roundf(out.max_hp * health)
+	return out
+
+## loadout: {class, equip: {weapon, armor, charm}, talents: {perk id: points}, look}
 static func compute(loadout: Dictionary) -> Dictionary:
 	var total := {}
 	for stat in NAMES:
@@ -153,6 +160,7 @@ static func compute(loadout: Dictionary) -> Dictionary:
 			_add(total, known[perk].get("gives", {}), loadout.talents[perk])
 	for spec in specs(loadout):
 		_add(total, spec.gives)
+	_add(total, of_body(loadout.get("look", {}), total.max_hp))
 	for stat in CAPS:
 		total[stat] = minf(total[stat], CAPS[stat])
 	total.own = own_types(loadout)

@@ -36,6 +36,9 @@ var _turn := 0.0          ## extra turn of your own toy, from dragging
 var _facing := 0.0
 var _look_back := false
 var _free := 0.67
+var _part := "whole"      ## which part of it the camera leans towards
+var _between := Vector2.ZERO      ## or it stands between two heights of the screen, see view_between()
+var _alone := false       ## your toy without its pet, see dress()
 var _trying := {}         ## an item from the bag shown on your toy before you equip it
 var _trying_look := {}    ## the same for a part of its look: {part: choice}
 
@@ -142,6 +145,8 @@ func _show_toy(slot: int, loadout: Dictionary) -> void:
 	visual.loop("Idle")
 	visual.rotation.y = old.visual.rotation.y if old else cam.facing(spot(slot))
 	_toys[slot] = {"visual": visual, "key": key, "pet": _show_pet(slot, visual, loadout, old)}
+	if slot == _me:
+		_aim()
 	hop(slot, old.is_empty())
 	if old.is_empty():
 		came.emit(slot)
@@ -207,33 +212,51 @@ func take_back(slot: int) -> void:
 
 ## free: the share of the screen, from the left, that panels leave open.
 func view(close: bool, free: float) -> void:
+	_alone = false
 	_turn = 0.0
 	_look_back = false
 	_free = free
 	_close = close
 	if _gazing or _lent:
 		return
+	_part = "whole"
+	_between = Vector2.ZERO
 	if close:
-		frame("whole")
+		_aim()
 	else:
 		cam.view({"focus": Vector3(0, 2.15, 0), "height": (WIDE_WIDTH if _wide else PARTY_WIDTH) / (free * cam.aspect()), "free": free, "lift": 2.6})
 
-## Shows one part of your toy; see LobbyCamera.FRAMES.
-func frame(part: String) -> void:
-	if _gazing:
+## Points the camera at your toy again: as tall as it is now, with every hat and whatever it carries.
+func _aim() -> void:
+	if _gazing or _lent or not _close:
 		return
-	cam.view(LobbyCamera.on_toy(spot(_me) + Vector3.UP * STAND, part, _free))
+	var feet := spot(_me) + Vector3.UP * STAND
+	var top: float = _toys[_me].visual.top() if _toys.has(_me) else 2.6
+	if _between != Vector2.ZERO:
+		var tall := maxf(top + 0.45, 2.95) / maxf(_between.y - _between.x, 0.2)
+		cam.view({"focus": feet + Vector3.UP * (maxf(top + 0.1, 2.65) / 2.0 - 0.12 + ((_between.x + _between.y) / 2.0 - 0.5) * tall), "height": tall, "lift": 0.15 * tall, "free": 1.0})
+	else:
+		cam.view(LobbyCamera.on_part(feet, maxf(top, 2.5), _part, _free, Vector2(0.125, 0.05 if _alone or _part == "pet" else 0.16), cam.aspect()))
+
+## Leans towards the part of your toy that is being changed. The pet waits outside, unless it is the one.
+func dress(part: String) -> void:
+	if _gazing or not _toys.has(_me):
+		return
+	_alone = part != "pet"
+	_part = part
+	_aim()
 
 ## Your toy alone in the middle, between two heights of the screen (0 is the top, 1 the bottom).
 func view_between(top: float, bottom: float) -> void:
-	var tall := 2.95 / maxf(bottom - top, 0.2)
-	var feet := spot(_me) + Vector3.UP * STAND
-	cam.view({"focus": feet + Vector3.UP * (1.2 + ((top + bottom) / 2.0 - 0.5) * tall), "height": tall, "lift": 0.15 * tall, "free": 1.0})
+	_between = Vector2(top, bottom)
+	_aim()
 
 func _process(delta: float) -> void:
 	if _lent:
 		return
 	_little.rotation.y += delta * 0.12
+	if _toys.has(_me) and _toys[_me].pet:
+		_toys[_me].pet.visible = not _alone
 	for slot: int in _toys:
 		var visual: CharacterVisual = _toys[slot].visual
 		var goal := cam.facing(spot(slot))

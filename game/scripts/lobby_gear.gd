@@ -32,6 +32,8 @@ var _equip: Button
 var _sell: Button
 var _asked := 1                         # up to this rarity you said yes once, until you leave the page
 var _raise: LobbyKit.SignedButton        # up to your own level, for gold
+var _raise_at: Node               # where it stands while there is more to do
+var _actions: HBoxContainer
 var _why: Label
 var _sure := false
 var _show_it: Button
@@ -132,8 +134,12 @@ func _about() -> Control:
 	right.add_child(window)
 	var clear := MarginContainer.new()       # keeps numbers clear of the scroll bar
 	clear.add_theme_constant_override("margin_right", 10)
+	clear.add_theme_constant_override("margin_left", 6 if is_short() else 0)
+	clear.add_theme_constant_override("margin_bottom", 6)
 	LobbyKit.grow(clear)
-	clear.add_child(_stats)
+	var lines := LobbyKit.column(8)
+	clear.add_child(lines)
+	lines.add_child(_stats)
 	window.add_child(clear)
 	_why = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL, UiKit.MUTED))
 	right.add_child(_why)
@@ -141,7 +147,8 @@ func _about() -> Control:
 	_raise.pressed.connect(func():
 		if Profile.raise(_picked):
 			refresh())
-	right.add_child(_raise)
+	(lines if is_short() else right).add_child(_raise)      # a low screen needs the room for the numbers
+	_raise_at = _raise.get_parent()
 	var actions := LobbyKit.row(8)
 	right.add_child(actions)
 	_keep = LobbyKit.sign_button("lock", UiKit.SAND, 58, "Keep: it can't be sold")
@@ -154,6 +161,7 @@ func _about() -> Control:
 	_sell.pressed.connect(_sell_picked)
 	_equip = LobbyKit.go_button("Equip", UiKit.BUTTON, "ui_equip")
 	_equip.pressed.connect(_equip_picked)
+	_actions = actions
 	for b in [_keep, _show_it, _sell, _equip]:
 		b.custom_minimum_size.y = LobbyKit.tap(58)
 		if b != _keep:
@@ -400,8 +408,17 @@ func _buttons(item: Dictionary) -> void:
 	_show_it.visible = on and slot != "weapon"
 	if _show_it.visible:
 		_show_button(Profile.data.look.hide[slot])
-	_equip.text = "Take off" if on and slot != "weapon" else "In use" if on else "Equip"
-	LobbyKit.enable(_equip, not (on and slot == "weapon") and (on or not Stats.too_high(item, Profile.data.level)))
+	# The weapon in your hand can't be taken off: raising it is all there is to do.
+	_equip.visible = not (on and slot == "weapon")
+	var beside: Node = _raise_at if _equip.visible else _actions
+	if _raise.get_parent() != beside:
+		_raise.reparent(beside, false)
+	if beside == _actions:
+		_raise.words = LobbyKit.t("To level %d: %d gold") % [Profile.data.level, Profile.raise_price(item)]
+	LobbyKit.grow(_raise)
+	_raise.custom_minimum_size.y = LobbyKit.tap(58 if beside == _actions else 44)
+	_equip.text = "Take off" if on else "Equip"
+	LobbyKit.enable(_equip, (on or not Stats.too_high(item, Profile.data.level)))
 	LobbyKit.recolor(_equip, UiKit.SAND if on else UiKit.TEAL)
 	_equip.set_meta("sfx", "ui_back" if on else "ui_equip")
 	var users := []

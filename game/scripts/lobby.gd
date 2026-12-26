@@ -4,7 +4,7 @@ extends Node3D
 
 const BEAM := 74.0             ## how tall the wooden beam with the tags is
 ## width and felt colour of each page
-const PAGES := {"play": [440.0, "3b7f6e"], "gear": [844.0, "3f6f9e"], "build": [844.0, "6d4f9a"], "look": [572.0, "b04f78"], "shop": [844.0, "2f7d5b"]}
+const PAGES := {"play": [440.0, "3b7f6e"], "gear": [844.0, "3f6f9e"], "build": [844.0, "6d4f9a"], "look": [676.0, "b04f78"], "shop": [844.0, "2f7d5b"]}
 const TABS := [["play", "Play", "play", "ff6b52"], ["gear", "Gear", "shield", "3f8fe0"], ["build", "Build", "cog", "9a63d8"],
 	["look", "Look", "hat", "f0709f"], ["shop", "Shop", "bag", "2f9e6a"]]
 
@@ -49,6 +49,9 @@ var _pointed := {}             # guest -> when they last pointed at something
 var _view: TrophyView          # standing in front of the cabinet
 var _made_for := []            # language and size the screen was made for
 var _footer := MarginContainer.new()
+var _bar := Control.new()      # the beam with everything on it
+var _bar_shown := true
+var _bar_glide: Tween
 
 func _ready() -> void:
 	Toy.set_world_bend(false)
@@ -100,6 +103,8 @@ func open_page(id: String) -> void:
 		_pages[key].visible = key == id
 	for key in _tags:
 		_tags[key].chosen = key == id
+	if not _bar_shown:
+		show_bar(true)
 	var shown: LobbyPage = _pages[id]
 	stage.view(id != "play", 1.0 - (shown.width + 24.0) / _root_width())
 	shown.opened()
@@ -112,6 +117,27 @@ func open_page(id: String) -> void:
 	tw.tween_property(shown, "modulate:a", 1.0, 0.15)
 	_focus_page.call_deferred()
 	_follow_host.call_deferred()
+
+## Slides the beam with the tags out of view and back, while something wants the whole screen. The line with
+## the keys stays at the bottom left and may be as wide as the screen meanwhile. A page that opens brings it back.
+func show_bar(on: bool, seconds := 0.25) -> void:
+	_bar_shown = on
+	_bar.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if on else Control.FOCUS_BEHAVIOR_DISABLED
+	_bar.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED if on else Control.MOUSE_BEHAVIOR_DISABLED
+	if _bar_glide:
+		_bar_glide.kill()
+	var to := 0.0 if on else -(BEAM + 40.0 + _main.position.y)
+	if on:
+		_bar.visible = true
+	if seconds <= 0.0:
+		_bar.position.y = to
+		_bar.visible = on
+		return
+	_bar_glide = _bar.create_tween()
+	_bar_glide.tween_property(_bar, "position:y", to, seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT if on else Tween.EASE_IN)
+	_bar_glide.tween_callback(func(): _bar.visible = on)
+
+func bar_shown() -> bool: return _bar_shown
 
 ## Which keys work here. Pages have theirs beside the tags.
 func _fill_footer() -> void:
@@ -327,7 +353,7 @@ func popup(box: LobbyPopup) -> void:
 			_check_made.call_deferred())
 	box.open(_root, _main)
 
-func _wanted() -> Array: return [TranslationServer.get_locale(), LobbyKit.tap(), get_viewport().get_visible_rect().size.y < 640.0, _is_narrow()]
+func _wanted() -> Array: return [TranslationServer.get_locale(), LobbyKit.tap(), get_viewport().get_visible_rect().size.y <= 640.0, _is_narrow()]
 
 ## Settings may have changed the language or the size: make every page again.
 func _check_made() -> void:
@@ -343,9 +369,13 @@ func _check_made() -> void:
 	_pages.clear()
 	_notes = LobbyKit.column(4)
 	_footer = MarginContainer.new()
+	_bar = Control.new()
 	_plates.clear()
 	_build_ui()
+	var bar := _bar_shown
 	open_page(shown)
+	if not bar:
+		show_bar(false, 0.0)
 	if map.is_open:
 		map.put_signs(_main)
 	_refresh()
@@ -390,7 +420,7 @@ func _tell_choice(value: int, world: String, rule := "") -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _shelf or _view:
 		return
-	if _popup == null and (map.hear(event) if map.is_open else stage.life.hear(event)):
+	if _popup == null and (map.hear(event) if map.is_open else _life().hear(event)):
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
@@ -423,7 +453,10 @@ func _page_key(event: InputEvent) -> bool:
 func can_turn_toy() -> bool: return _shelf == null and _popup == null and page != "play"
 
 ## And into a pointing one over the small things on the bench.
-func can_press(at: Vector2) -> bool: return _shelf == null and _popup == null and _view == null and (map.stop_at(at) != "" if map.is_open else not stage.life.at(at).is_empty())
+func can_press(at: Vector2) -> bool: return _shelf == null and _popup == null and _view == null and (map.stop_at(at) != "" if map.is_open else not _life().at(at).is_empty())
+
+## The things that can be pressed where the camera is now.
+func _life() -> Pokes: return _pages.shop.stall.life if page == "shop" else stage.life
 
 func _is_steering(event: InputEvent) -> bool:
 	return ["ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next", "ui_accept"].any(func(a): return event.is_action_pressed(a))
@@ -478,13 +511,21 @@ func _refresh() -> void:
 func _process(delta: float) -> void:
 	var gold: float = Profile.data.gold
 	_gold_shown = move_toward(_gold_shown, gold, maxf(40.0, absf(gold - _gold_shown) * 6.0) * delta)
-	_gold.text = str(roundi(_gold_shown))
+	_gold.text = _brief(roundi(_gold_shown))
+	_gold.tooltip_text = str(int(gold))
 	_gems.text = str(int(Profile.account.gems))
 	_level.text = str(Profile.data.level)
 	_xp.show_xp(Profile.data.xp, Profile.xp_needed())
 	_place_plates()
-	_footer.visible = not LobbyKit.touch() and (page == "play" or _footer.size.x < _root_width() - _pages[page].covers() - 24.0)
+	_footer.visible = not LobbyKit.touch() and (page == "play" or not _bar_shown or _footer.size.x < _root_width() - _pages[page].covers() - 24.0)
 	_xp.visible = not _is_narrow()
+
+## 1234567 is 1.23M where the beam has little room.
+func _brief(many: int) -> String:
+	if not _is_narrow() or many < 100000:
+		return str(many)
+	var out := "%.2fM" % (many / 1000000.0) if many >= 1000000 else "%dk" % (many / 1000)
+	return out.replace(".", ",") if TranslationServer.get_locale().begins_with("pt") else out
 
 ## Numbers on the tags: something waits for you there.
 func _refresh_badges() -> void:
@@ -547,33 +588,40 @@ func _make_page(id: String) -> void:
 	var kind: GDScript = {"play": LobbyPlay, "gear": LobbyGear, "build": LobbyBuild, "look": LobbyLook, "shop": LobbyShop}[id]
 	var made: LobbyPage = kind.new()
 	_trays.add_child(made)
-	made.setup(self, PAGES[id][0], Color(PAGES[id][1]))
+	made.setup(self, minf(PAGES[id][0] + (64.0 if id == "look" and LobbyKit.tap() > 44.0 else 0.0), _root_width() - 32.0), Color(PAGES[id][1]))
 	made.visible = false
 	_pages[id] = made
 
 func _build_beam() -> void:
 	var press := LobbyKit.tap(48)
-	var tags := LobbyKit.row(6)
-	_main.add_child(tags)
-	tags.add_child(LobbyKit.centered(HudKeycap.new("prev", UiKit.SMALL)))
+	var tags := LobbyKit.row(3 if _is_narrow() else 6)
+	_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_main.add_child(_bar)
+	_bar.add_child(tags)
+	if not _is_narrow():      # there the tags need the room, and the arrows of Q and E are missed least
+		tags.add_child(LobbyKit.centered(HudKeycap.new("prev", UiKit.SMALL)))
 	for tab in TABS:
 		var tag := LobbyKit.Tag.new(tab[1], tab[2], Color(tab[3]), true)
+		if _is_narrow():
+			tag.custom_minimum_size.x = 102
 		tag.pressed.connect(open_page.bind(tab[0]))
 		tags.add_child(tag)
 		_tags[tab[0]] = tag
-	tags.add_child(LobbyKit.centered(HudKeycap.new("next", UiKit.SMALL)))
+	if not _is_narrow():
+		tags.add_child(LobbyKit.centered(HudKeycap.new("next", UiKit.SMALL)))
 	tags.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	tags.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	tags.offset_right = -(2.0 * press + 12.0 + 16.0 + 14.0)
 	var beam := LobbyKit.board(LobbyKit.DARK_OAK, 8, 0)
-	_main.add_child(beam)
+	_bar.add_child(beam)
 	beam.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	beam.offset_left = -8 - Handheld.safe_margins(get_window()).x
 	beam.offset_right = 8 + Handheld.safe_margins(get_window()).z
 	beam.offset_top = -8
 	beam.offset_bottom = BEAM
 	beam.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_main.move_child(tags, beam.get_index())      # strings hang in front of the beam
+	_bar.move_child(tags, beam.get_index())      # strings hang in front of the beam
 	var line := LobbyKit.row(12)
 	line.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	line.offset_left = 18
@@ -581,7 +629,7 @@ func _build_beam() -> void:
 	line.offset_top = 0
 	line.offset_bottom = BEAM - 6
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_main.add_child(line)
+	_bar.add_child(line)
 	line.add_child(_level_badge())
 	_xp = XpBar.new()
 	_xp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -678,14 +726,18 @@ func _refresh_plates() -> void:
 	var invited := false
 	# Six plates side by side only have room for a short name and a level.
 	var small := _is_narrow() or stage.is_wide()
+	var tiny := _is_narrow() and stage.is_wide()
 	for slot in Net.MAX_PLAYERS:
 		var p: Dictionary = _plates[slot]
 		p.plate.custom_minimum_size.x = (_root_width() - PAGES.play[0] - 24.0) / 6.0 - 8.0 if stage.is_wide() else 138.0 if _is_narrow() else 176.0
 		for label: Label in [p.name, p.word]:
 			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if small else TextServer.OVERRUN_NO_TRIMMING
 			label.clip_text = small
+		p.name.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY if tiny else TextServer.AUTOWRAP_OFF      # a long name in two lines
+		p.name.max_lines_visible = 2 if tiny else -1
+		p.name.add_theme_constant_override("line_spacing", -5)
 		p.word.size_flags_horizontal = Control.SIZE_EXPAND_FILL if small else Control.SIZE_FILL
-		p.name.add_theme_font_size_override("font_size", 18 if small else 21)
+		p.name.add_theme_font_size_override("font_size", UiKit.SMALL if tiny else 18 if small else 21)
 		p.word.add_theme_font_size_override("font_size", UiKit.SMALL if small else 17)
 		p.plate.reset_size()
 		var style := UiKit.block(LobbyKit.PAPER if by_slot.has(slot) else Color("d9c19a"), 12, 8, 7)
@@ -700,18 +752,18 @@ func _refresh_plates() -> void:
 			p.sign.kind = "crown" if id == 1 else "check"
 			p.sign.color = Color("b87a00") if id == 1 else LobbyKit.GOOD
 			var level: int = Profile.data.level if id == Net.my_id() else int(who.loadout.level)
-			var line := "Level %d" if small else "Level %d, host" if id == 1 else "Level %d" if Bots.is_id(id) else "Level %d, ready" if who.ready else "Level %d"
+			var line := "Lv. %d" if tiny else "Level %d" if small else "Level %d, host" if id == 1 else "Level %d" if Bots.is_id(id) else "Level %d, ready" if who.ready else "Level %d"
 			var trying: bool = id == Net.my_id() and stage.is_trying()
 			p.word.text = "Trying it on" if trying else LobbyKit.t(line) % level
 			p.sign.visible = p.sign.visible and not (trying and small)
-			p.kind.visible = not stage.is_wide() and not (trying and small)      # words need the room, and the toy shows its class
+			p.kind.visible = not stage.is_wide() and not _is_narrow() and not (trying and small)      # words need the room, and the toy shows its class
 			p.kind.kind = LobbyClasses.SIGNS.get(who.loadout["class"], "shield")
 			p.kind.color = Color(GameData.classes().get(who.loadout["class"], GameData.classes().guard).color).darkened(0.4)
 		else:
 			p.sign.visible = false
 			p.kind.visible = false
 			p.name.text = _address()
-			p.word.text = "Join here" if small else "Friends join here"
+			p.word.text = "Join" if tiny else "Join here" if small else "Friends join here"
 			p.needed = not invited      # one sign tells how to join; the other empty places keep quiet
 			invited = true
 		p.plate.add_theme_stylebox_override("panel", style)
@@ -723,7 +775,7 @@ func _address() -> String:
 	return ips[0] if ips else LobbyKit.t("No network")
 
 func _place_plates() -> void:
-	_trophies.place(page == "play" and not map.is_open, Rect2(-_main.position + Vector2(0, BEAM + 4.0), Vector2(_root_width() - _pages[page].covers() - 24.0, _root.size.y)))
+	_trophies.place(page == "play" and not map.is_open, Rect2(-_main.position + Vector2(0, BEAM + 4.0), Vector2(maxf(_root_width() - _pages[page].covers() - 24.0, 0.0), _root.size.y)))
 	var open: float = _root_width() - _pages[page].covers() - 24.0
 	if not _pages[page].uses_bench():
 		for p in _plates:
@@ -747,7 +799,7 @@ func _place_plates() -> void:
 			# Close up you know who you are. The plate only says when you're trying something on.
 			var fits := at.x + plate.size.x / 2 < open + 20
 			plate.visible = page == "play" or fits and stage.is_trying()
-			_switch.visible = page == "play" or at.x + _switch.size.x / 2 < open and not stage.is_trying()
+			_switch.visible = page == "play" or _pages[page].shows_helpers() and at.x + _switch.size.x / 2 < open and not stage.is_trying()
 			_switch.position.x = maxf(8.0, plate.position.x + (plate.size.x - _switch.size.x) / 2)
 			_switch.position.y = plate.position.y + plate.size.y + 8 if page == "play" else minf(at.y, floor - _switch.size.y) - _main.position.y
 
@@ -818,7 +870,7 @@ func _show_gains() -> void:
 func _welcome_pet(id: String) -> void:
 	for entry in GameData.looks().parts.pet:
 		if entry[0] == id:
-			note(LobbyKit.t("%s followed you home! Find it under Look, Extras.") % LobbyKit.t(entry[1]))
+			note(LobbyKit.t("%s followed you home! Find it under Look, Pet.") % LobbyKit.t(entry[1]))
 
 ## Experience as a filling glass tube.
 class XpBar extends Control:

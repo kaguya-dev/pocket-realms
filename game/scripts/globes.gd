@@ -28,6 +28,43 @@ static func put(id: String, at: Transform3D, small: bool, shown: bool) -> void:
 			for node: Node3D in realm.find_children("*", kind, true, false):
 				node.visible = not small
 
+## Whether its trees and houses throw shadows. Far from the eye nobody sees them, and they cost as much as the rest.
+static func shade(id: String, on: bool) -> void:
+	if not is_instance_valid(_shelf) or not _shelf._kept.has(id) or _shelf._kept[id].shade == on:
+		return
+	_shelf._kept[id].shade = on
+	for part in _shelf._kept[id].casts:
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+const FINE := 2.0             ## metres in the little world; what is smaller is under five pixels when the whole map is seen
+
+## Whether its flowers, fences and pebbles are drawn. A globe the size of a coin has as many draws as a big one.
+static func fine(id: String, on: bool) -> void:
+	if not is_instance_valid(_shelf) or not _shelf._kept.has(id) or _shelf._kept[id].get("fine", true) == on:
+		return
+	var one: Dictionary = _shelf._kept[id]
+	one.fine = on
+	if not one.has("tiny"):
+		one.tiny = []
+		for part: GeometryInstance3D in one.realm.find_children("*", "GeometryInstance3D", true, false):
+			if _grain(part) < FINE:
+				one.tiny.append([part, part.layers])
+	for part in one.tiny:
+		if is_instance_valid(part[0]):
+			part[0].layers = part[1] if on else 0
+
+## How big one piece of it is, at most.
+static func _grain(part: GeometryInstance3D) -> float:
+	if part is MeshInstance3D and part.mesh:
+		return (part.get_aabb().size * part.scale).length()
+	if part is MultiMeshInstance3D and part.multimesh and part.multimesh.mesh and part.multimesh.transform_format == MultiMesh.TRANSFORM_3D:
+		var many: MultiMesh = part.multimesh
+		var most := 0.0
+		for i in many.instance_count:
+			most = maxf(most, many.get_instance_transform(i).basis.get_scale().length() / sqrt(3.0))
+		return many.mesh.get_aabb().size.length() * most
+	return INF
+
 static func put_away(id: String) -> void:
 	if is_instance_valid(_shelf) and _shelf._kept.has(id):
 		_wake(_shelf._kept[id].realm, false)
@@ -60,7 +97,8 @@ func _build(id: String) -> Dictionary:
 	realm.build(SEED, true, id)
 	for body in realm.find_children("*", "CollisionObject3D", true, false):
 		body.queue_free()
-	return {"realm": realm, "leaves": _own_materials(realm), "small": null}
+	return {"realm": realm, "leaves": _own_materials(realm), "small": null, "shade": true,
+		"casts": realm.find_children("*", "GeometryInstance3D", true, false).filter(func(p): return p.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON)}
 
 ## Missions share their materials with these worlds, so the globes get copies to change.
 func _own_materials(realm: Realm) -> Array:

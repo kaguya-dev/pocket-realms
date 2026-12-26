@@ -1,6 +1,6 @@
 extends Node
 ## Development only: settings, keys, credits, tips and the calmer display do what they say.
-##   LIMIT=60 tools/run --headless res://dev/menus_check.tscn -- --autopilot= --port=44520
+##   LIMIT=240 tools/run --headless res://dev/menus_check.tscn -- --autopilot= --port=44520
 ##   without --autopilot= it only checks that settings are written and read again (in the tests' own folder)
 
 var failures := 0
@@ -17,7 +17,9 @@ func _ready() -> void:
 	_tips()
 	get_tree().current_scene = null
 	await _pages()
+	await _presses()
 	await _mission()
+	await _cuts()
 	print("MENUS CHECK %s failures=%d" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures else 0)
 
@@ -26,6 +28,24 @@ func ok(good: bool, what: String) -> void:
 	failures += int(not good)
 
 func wait(seconds: float) -> void: await get_tree().create_timer(seconds).timeout
+
+# --- Nothing is cut off --------------------------------------------------------------
+
+## The two screens most people have. cut_check.tscn looks at all of them, and at every state.
+func _cuts() -> void:
+	var before := [get_window().size, Settings.get_value("ui_size"), TranslationServer.get_locale()]
+	var check := CutCheck.new()
+	add_child(check)
+	check.only = ["menu", "play", "gear", "build", "look", "shop"]
+	await check.look_over("1280x720", "normal", "pt_BR")
+	await check.look_over("phone", "large", "pt_BR")
+	for problem in check.problems:
+		ok(false, "%s [%s]" % [problem, check.problems[problem][0]])
+	ok(check.seen > 60, "looked for cut things in %d views" % check.seen)
+	check.queue_free()
+	get_window().size = before[0]
+	Settings.set_value("ui_size", before[1])
+	TranslationServer.set_locale(before[2])
 
 # --- Settings ------------------------------------------------------------------------
 
@@ -192,6 +212,54 @@ func _pages() -> void:
 		await get_tree().process_frame
 		ok(menu._popup._page.get_child_count() > 1, "credits page %s" % tab[0])
 	menu._popup.close()
+
+# --- Pressing things that are not buttons --------------------------------------------
+
+func _point(at: Vector2, press := false) -> void:
+	for kind in ([0, 1, 2] if press else [0]):
+		var event: InputEventMouse = InputEventMouseMotion.new() if kind == 0 else InputEventMouseButton.new()
+		if kind > 0:
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.pressed = kind == 1
+		event.position = get_viewport().get_screen_transform() * at
+		event.global_position = event.position
+		get_viewport().push_input(event)
+	await get_tree().process_frame
+
+func _presses() -> void:
+	var menu: Node = get_tree().current_scene
+	await wait(0.3)
+	var life: Pokes = menu._life
+	await _point(life.cam.unproject_position(menu._hero_spot.global_position + Vector3.UP) if Profile.has_character() else life.cam.unproject_position(menu._globe.global_position), true)
+	ok(menu._whirl > 0.0 or life._last_sound > 0.0, "the title screen answers a press")
+	BuildPeek.dress("maker", 12)
+	Net.host()
+	await wait(2.0)
+	var lobby: Node = get_tree().current_scene
+	lobby.open_page("shop")
+	var shop: LobbyShop = lobby._pages.shop
+	shop._tabs.chosen = "mirror"
+	shop._show_tab("mirror", false)
+	await wait(0.6)
+	var cell: LobbyMirror.LookCell = shop._mirror._cells[1]
+	var middle := cell.get_global_rect().get_center() - Vector2(20, 30)
+	await _point(middle)
+	await wait(1.0)
+	ok(get_viewport().get_embedded_subwindows().size() == 1, "a tooltip shows")
+	await _point(middle + Vector2(18, 22))
+	await _point(middle + Vector2(20, 24), true)
+	ok(shop._mirror._picked == [cell.look.part, cell.look.choice], "a tooltip never swallows a press")
+	shop._mirror.let_go()
+	for thing in shop.stall.life._things:
+		var before: float = shop.stall.life._last_sound
+		shop.stall.life._last_sound = -9.0
+		var at: Vector2 = shop.stall.cam.unproject_position(thing.node.global_position + Vector3.UP * thing.high)
+		ok(shop.stall.life.at(at).get("node") == thing.node and lobby.can_press(at), "at the mirror something answers there: %s" % thing.node.name)
+		await _point(at, true)
+		shop.stall.life._last_sound = maxf(before, shop.stall.life._last_sound)
+	ok(shop.stall.tic.is_busy(), "Tic feels it")
+	Net.leave()
+	await wait(1.0)
 
 # --- In a mission ----------------------------------------------------------------------
 

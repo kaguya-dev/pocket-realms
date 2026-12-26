@@ -44,6 +44,8 @@ func _set_grown(value: float) -> void:
 	custom_minimum_size.x = lerpf(narrow, wide, clampf(_grown, 0.0, 1.0))
 	queue_redraw()
 
+func _enter_tree() -> void: set_meta("ring", 0.0)      # drawn inside its own box
+
 func _draw() -> void:
 	var zoom := lerpf(0.8, 1.0, _grown) * minf(size.y / 124.0, 1.0)
 	var stand := Vector2(size.x / 2.0, size.y - 5.0)            # where it touches the plank

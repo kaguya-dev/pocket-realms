@@ -1,202 +1,256 @@
 class_name MapParty
 extends Node3D
-## The party on the map: the host's toy in front, friends in its footsteps, pets behind their toys.
+## The party on the map: everybody in one big ride, and the pets behind it.
 ## The toys are the ones from the workbench, only borrowed. Where they go is up to WorldMap.
 
 signal arrived
 
-const SIZE := 0.64             ## of a toy, compared to the workbench
-const PACE := 6.5              ## metres per second
-const LONGEST := 1.9           ## seconds, however far it is
-const BEHIND := 1.05           ## metres between two walkers
-const PLACES := [Vector3(0, 0, 0.3), Vector3(-1.0, 0, 0.1), Vector3(1.0, 0, 0.1), Vector3(-1.9, 0, 0.3), Vector3(1.9, 0, 0.3), Vector3(0.5, 0, -0.55)]
-const PET_BACK := Vector3(0.46, 0, -0.45)
+const PACE := 7.0              ## metres per second
+const LONGEST := 3.0           ## seconds, however far it is
+const TAIL := 8.0              ## metres of the way behind the ride that are remembered, for the pets
+const AXLE := 0.85             ## metres from its middle to where it follows the road, front and back
+const PET_SIZE := 0.5
+const PET_GAP := 0.62
 
 var stage: LobbyStage
-var _walkers := {}             ## slot -> Node3D
+var roads: MapRoads
+var world := ""                ## where it stands or goes
+var ride: MapRide
+var _riders: Array = []        ## slots, the host first
 var _pets := {}                ## slot -> Pet
-var _order: Array = []         ## slots, the host first
-var _way := PackedVector3Array()
-var _along := 0.0              ## metres walked on it
-var _long := 0.0
+var _trip := MapRoads.Trip.new()
+var _along := 0.0              ## where it is on the way
+var _goal := 0.0
+var _end := MapRoads.PARK      ## the angle at the end of the trip
+var _park := MapRoads.PARK     ## and where it should stand, see park()
+var _speed := 0.0
 var _pace := PACE
-var _trail: Array[Vector3] = []      ## where the first one was, newest first, a point every TRAIL metres
-var _home := Vector3.ZERO
-
-const TRAIL := 0.12
+var _riding := false
+var _next := 3.0               ## seconds until somebody waves or looks around
 
 # --- Borrowing the toys ----------------------------------------------------------------------------
 
 ## Takes everybody who stands on the bench. Safe to call again whenever something changed.
 func gather() -> void:
+	var fresh := ride == null
+	if fresh:
+		ride = MapRide.new(Net.party_ride())
+		add_child(ride)
+	elif ride.kind != Net.party_ride():
+		ride.show_ride(Net.party_ride())
+		Fx.dust(self, ride.global_position + Vector3.UP * 0.5, Color("fff0d2"), 14, 0.5)
 	var host: int = Net.players[1].slot if Net.players.has(1) else 0
-	_order = range(Net.MAX_PLAYERS).filter(func(s): return stage.toy(s) != null)
-	_order.sort_custom(func(a, b): return [int(a != host), a] < [int(b != host), b])
-	for slot: int in _walkers.keys():
-		if not slot in _order:
-			_walkers[slot].queue_free()
-			_walkers.erase(slot)
+	var before := _riders
+	_riders = range(Net.MAX_PLAYERS).filter(func(s): return stage.toy(s) != null)
+	_riders.sort_custom(func(a, b): return [int(a != host), a] < [int(b != host), b])
+	for slot in before:
+		if not slot in _riders:
+			ride.leave(slot)
+			for friend: int in _riders:      # nobody looks after a toy that is about to be freed
+				if stage.toy(friend).life:
+					stage.toy(friend).life.interest = null
 	for slot: int in _pets.keys():
 		if not is_instance_valid(_pets[slot]) or _pets[slot] != stage.pet(slot):
 			_pets.erase(slot)
-	for slot: int in _order:
-		if not _walkers.has(slot):
-			_walkers[slot] = Node3D.new()
-			_walkers[slot].scale = Vector3.ONE * SIZE
-			add_child(_walkers[slot])
-			_walkers[slot].position = _place(_order.find(slot))
+	for i in _riders.size():
+		var slot: int = _riders[i]
+		var seat := ride.place(slot, i, fresh)
 		var toy := stage.toy(slot)
-		if toy.get_parent() != _walkers[slot]:
-			toy.reparent(_walkers[slot], false)
-			toy.position = Vector3.ZERO
-			toy.rotation = Vector3.ZERO
-			toy.scale = Vector3.ONE
+		if toy.get_parent() != seat:
+			toy.reparent(seat, false)
+			toy.transform = Transform3D.IDENTITY
+			toy.waddle = 0.0
+			toy.loop("Sit_Floor_Idle")
 		var pet := stage.pet(slot)
 		if pet and pet.get_parent() != self:
 			pet.reparent(self, false)
-			pet.scale = Vector3.ONE * SIZE
-			pet.position = _walkers[slot].position + PET_BACK
+			pet.scale = Vector3.ONE * PET_SIZE
+			pet.position = ride.position
 			_pets[slot] = pet
 
 ## Everybody goes back to their stand.
 func give_back() -> void:
-	_way = PackedVector3Array()
-	for slot: int in _walkers:
+	_riding = false
+	_speed = 0.0
+	for slot: int in _riders:
 		var toy := stage.toy(slot)
-		if toy and toy.get_parent() == _walkers[slot]:
-			toy.waddle = 0.0
+		if toy and ride.is_ancestor_of(toy):
+			toy.show_weapon(true)
 			toy.loop("Idle")
 			stage.take_back(slot)
-		_walkers[slot].queue_free()
-	_walkers.clear()
+	if ride:
+		ride.queue_free()
+		ride = null
 	_pets.clear()
+	_riders = []
 
-func toy_at(slot: int) -> Node3D: return _walkers.get(slot)
+func toy_at(slot: int) -> Node3D: return ride.rider(slot) if ride else null
 
-# --- Walking -----------------------------------------------------------------------------------------
+func size() -> int: return _riders.size()
 
-func stand_at(spot: Vector3) -> void:
-	_home = spot
-	_way = PackedVector3Array()
-	_trail.clear()
-	for i in _order.size():
-		_walkers[_order[i]].position = _place(i)
-		_walkers[_order[i]].rotation.y = 0.0
-		if _pets.has(_order[i]):
-			_pets[_order[i]].position = _place(i) + PET_BACK
+# --- Riding -----------------------------------------------------------------------------------------
 
-func _place(index: int) -> Vector3: return _home + PLACES[mini(index, PLACES.size() - 1)]
+func stand(id: String) -> void:
+	world = id
+	_riding = false
+	_speed = 0.0
+	_end = _park
+	_trip = roads.parked(id, _end)
+	_along = _trip.long
+	_goal = _along
+	_place(0.0, 0.0)
+	var k := 0
+	for slot: int in _pets:
+		_pets[slot].position = _pet_spot(k)
+		k += 1
 
-## Where the first one is.
-func front() -> Vector3:
-	return _walkers[_order[0]].position if _order and _walkers.has(_order[0]) else _home
-
-func is_walking() -> bool: return not _way.is_empty()
-
-## Which way it goes, for the camera.
-func heading() -> Vector3:
-	if not is_walking():
-		return Vector3.ZERO
-	return _point(minf(_along + 1.5, _long)) - _point(_along)
-
-func walk(way: PackedVector3Array) -> void:
-	if way.size() < 2:
+## The lantern it stands beside. When that changes the ride rolls on a little, or back; on the way it simply
+## stops there.
+func park(difficulty: int) -> void:
+	var angle := MapRoads.park_angle(difficulty)
+	if is_equal_approx(angle, _park):
 		return
-	_way = way
-	_along = 0.0
-	_long = MapRoads.length(way)
-	_pace = maxf(PACE, _long / LONGEST)
-	_home = way[-1]
-	if _trail.is_empty():
-		_trail.append(way[0])
+	_park = angle
+	if world == "":
+		return
+	if angle < _end - 0.0001:      # further round than the way leads so far
+		roads._arc(_trip, world, _end, _end - angle, -1)
+		_end = angle
+	_goal = _trip.long - (angle - _end) * MapRoads.RING
 
-## What is left of the walk.
-func rest() -> PackedVector3Array:
-	var out := PackedVector3Array([front()])
-	var sum := 0.0
-	for i in range(1, _way.size()):
-		sum += _way[i - 1].distance_to(_way[i])
-		if sum > _along:
-			out.append(_way[i])
-	return out
+func is_riding() -> bool: return _riding
 
-## The way back to a place this walk came through, or [].
-func back_to(spot: Vector3) -> PackedVector3Array:
-	var out := PackedVector3Array([front()])
-	var been := PackedVector3Array()
-	var sum := 0.0
-	for i in _way.size():
-		if i > 0:
-			sum += _way[i - 1].distance_to(_way[i])
-		if sum > _along:
-			break
-		been.append(_way[i])
-	for i in range(been.size() - 1, -1, -1):
-		out.append(been[i])
-		if been[i].is_equal_approx(spot):
-			return out
-	return PackedVector3Array()
+func is_at(id: String) -> bool: return not _riding and world == id
 
-func _point(along: float) -> Vector3:
-	var left := along
-	for i in _way.size() - 1:
-		var step := _way[i].distance_to(_way[i + 1])
-		if left <= step:
-			return _way[i].lerp(_way[i + 1], left / maxf(step, 0.001))
-		left -= step
-	return _way[-1]
+func go(id: String) -> void:
+	for ring in _trip.rings:      # the next round road ahead is where the way can change
+		if _along > ring[1] + 0.001 and not is_same(ring, _trip.rings[-1]):
+			continue
+		var cut := clampf(_along, ring[0], ring[1])
+		var from := maxf(_along - TAIL, 0.0)
+		var all := _trip.part(from, cut)
+		all.join(roads.ride(ring[2], ring[3] + ring[4] * (cut - ring[0]) / MapRoads.RING, ring[4], id, _park))
+		_trip = all
+		_along -= from
+		break
+	world = id
+	_end = _park
+	_goal = _trip.long
+	_pace = maxf(PACE, (_goal - _along) / (LONGEST - 0.55))
+	_riding = true
+
+## Where it is now.
+func middle() -> Vector3: return _trip.at(_along)
+func heading() -> Vector3: return _trip.at(_along + 1.0) - _trip.at(_along) if _riding else Vector3.ZERO
 
 func _process(delta: float) -> void:
+	if ride == null:
+		return
 	delta = minf(delta, 0.05)
-	var walking := is_walking()
-	if walking:
-		_along += _pace * delta
-		var at := _point(_along)
-		while _trail[0].distance_to(at) > TRAIL:
-			_trail.push_front(_trail[0].move_toward(at, TRAIL))
-		if _trail.size() > 60:
-			_trail.resize(60)
-		if _along >= _long:
-			_way = PackedVector3Array()
-	for i in _order.size():
-		var slot: int = _order[i]
-		var goal := _place(i)
-		if is_walking():
-			goal = _point(_along) if i == 0 else _trail[mini(int(i * BEHIND / TRAIL), _trail.size() - 1)]
-		_move(slot, goal, delta, i == 0 and is_walking())
-	if walking and not is_walking():
-		_hop.call_deferred()
-		arrived.emit()
+	var before := _along
+	if _riding:
+		_speed = move_toward(_speed, minf(_pace, sqrt(maxf(_goal - _along, 0.0) * _pace * 4.0) + 0.5), _pace * 4.0 * delta)
+		_along = minf(_along + _speed * delta, _goal)
+		for bump in _trip.bumps:
+			if before < bump and _along >= bump:
+				ride.hop(0.6)
+		if _along >= _goal - 0.002:
+			_riding = false
+			_speed = 0.0
+			_arrive()
+	else:
+		_along = move_toward(_along, _goal, (1.6 + 3.0 * absf(_goal - _along)) * delta)
+	_place(delta, _along - before)
+	_social(delta)
 
-func _move(slot: int, goal: Vector3, delta: float, exact: bool) -> void:
-	var walker: Node3D = _walkers[slot]
-	var before := walker.position
-	walker.position = goal if exact else before.move_toward(goal, maxf(_pace * 1.15, 4.0) * delta)
-	var step := walker.position - before
-	var toy := stage.toy(slot)
-	var runs := step.length() > 0.6 * delta
-	var turn := atan2(step.x, step.z) if runs else 0.0
-	walker.rotation.y = lerp_angle(walker.rotation.y, turn, 1.0 - exp(-14.0 * delta))
-	if toy:
-		toy.waddle = 1.0 if runs else 0.0
-		toy.loop("Running_A" if runs else "Idle", clampf(_pace / 6.0, 1.0, 1.8) if runs else 1.0)
-	if _pets.has(slot) and is_instance_valid(_pets[slot]):
+## Front and back follow the road, so it swings through a bend like something long.
+func _place(delta: float, rolled: float) -> void:
+	var b := _trip.at(_along - AXLE)
+	var a := _trip.at(_along + AXLE)
+	if _along + AXLE > _trip.long:      # the last piece of way isn't there: it goes on round the globe
+		var ring: Array = _trip.rings[-1]
+		a = roads.on_ring(ring[2], ring[3] + ring[4] * (_along + AXLE - ring[0]) / MapRoads.RING)
+	var way := a - b
+	if way.length_squared() > 0.0001:
+		ride.transform = Transform3D(Basis.looking_at(-way.normalized(), Vector3.UP).scaled(Vector3.ONE * MapRide.SIZE), (a + b) / 2.0 + Vector3.UP * MapWay.HIGH)
+	if delta <= 0.0:
+		return
+	var ahead := _trip.at(_along + AXLE + 1.0) - a
+	var bend := signf(way.z * ahead.x - way.x * ahead.z) * way.angle_to(ahead) if _riding and ahead.length_squared() > 0.01 else 0.0
+	ride.live(delta, rolled, rolled / delta, -bend * 1.6)
+	_lead_pets(delta)
+
+# --- Pets and good manners ---------------------------------------------------------------------------------
+
+## In a row on the round road in front of the globe, clear of the ride wherever it parks.
+func _pet_spot(index: int) -> Vector3:
+	var angle := MapRoads.park_angle(4) - 0.95 - index * PET_GAP / MapRoads.RING
+	return roads.on_ring(world, angle) + Vector3.UP * MapWay.HIGH
+
+func _lead_pets(delta: float) -> void:
+	var k := 0
+	for slot: int in _riders:
+		if not _pets.has(slot) or not is_instance_valid(_pets[slot]):
+			continue
 		var pet: Pet = _pets[slot]
-		var spot := walker.position + Basis(Vector3.UP, walker.rotation.y) * PET_BACK
-		var gap := spot - pet.position
-		pet.position += gap * (1.0 - exp(-7.0 * delta))
+		var goal := _trip.at(_along - 2.1 - k * PET_GAP) + Vector3.UP * MapWay.HIGH if _riding else _pet_spot(k)
+		k += 1
+		var gap := goal - pet.position
+		var step := gap * (1.0 - exp(-(9.0 if _riding else 4.0) * delta))
+		if not _riding:      # round the ride, not through it
+			var next := (pet.position + step - ride.position) * Vector3(1, 0, 1)
+			if next.length() < 1.7:
+				step += next.normalized() * (1.7 - next.length()) * 0.4
+		pet.position += step
 		pet.look.pace = gap.length() * 7.0
 		pet.rotation.y = lerp_angle(pet.rotation.y, atan2(gap.x, gap.z) if gap.length() > 0.12 else 0.0, 1.0 - exp(-10.0 * delta))
 
-## They are there: a hop, one after the other.
-func _hop() -> void:
-	for i in _order.size():
-		get_tree().create_timer(0.07 * i).timeout.connect(_hop_one.bind(_order[i]))
+## Everybody bobs; where a boss still waits they cheer.
+func _arrive() -> void:
+	ride.hop()
+	var boss: String = GameData.world(world).get("boss", "")
+	var cheers := boss != "" and int(Profile.account.medals.get(boss, 0)) == 0
+	for i in _riders.size():
+		get_tree().create_timer(0.09 * i).timeout.connect(_greet.bind(_riders[i], cheers))
+	arrived.emit()
 
-func _hop_one(slot: int) -> void:
-	if is_walking() or not _walkers.has(slot) or stage.toy(slot) == null or stage.toy(slot).emote:
+func _greet(slot: int, cheers: bool) -> void:
+	var toy := stage.toy(slot)
+	if _riding or ride == null or toy == null or not slot in _riders:
 		return
-	stage.toy(slot).once("Jump_Full_Short", 0.5)
-	stage.toy(slot).squash(-0.9)
+	toy.squash(-0.7)
+	if cheers and toy.emote == null:
+		toy.once("Cheer", 1.1)
 	if _pets.has(slot) and is_instance_valid(_pets[slot]):
 		_pets[slot].hop()
+
+## Hands stay empty while sitting. Now and then somebody looks at you, at a friend, or waves.
+func _social(delta: float) -> void:
+	for slot: int in _riders:
+		var toy := stage.toy(slot)
+		if toy and toy.emote == null:
+			toy.show_weapon(false)
+	_next -= delta
+	if _next > 0.0 or _riders.is_empty():
+		return
+	_next = randf_range(3.0, 6.0)
+	var who: int = _riders.pick_random()
+	var toy := stage.toy(who)
+	if toy == null or toy.life == null:
+		return
+	var friends := _riders.filter(func(s): return s != who)
+	if friends and randf() < 0.4:
+		var friend: int = friends.pick_random()
+		_look(who, stage.toy(friend))
+		_look(friend, toy)
+	else:
+		_look(who, stage.cam)
+		toy.feel("happy", 2.0)
+		if randf() < 0.4 and toy.emote == null and not _riding:
+			toy.show_emote("wave")
+
+func _look(who: int, at: Node3D) -> void:
+	var toy := stage.toy(who)
+	if toy and toy.life:
+		toy.life.interest = at
+		toy.life.interest_left = 2.6

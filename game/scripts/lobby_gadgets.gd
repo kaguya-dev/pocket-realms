@@ -114,7 +114,8 @@ func _fill_upgrade(c: Dictionary, id: String) -> void:
 			line.add_child(LobbyGlyph.new("star", 18, Color("b87a00")))
 		line.add_child(LobbyKit.title("Best", 18))
 	else:
-		line.add_child(LobbyGlyph.new("up", 15, LobbyKit.GOOD))
+		if LobbyKit.tap() < 60.0:
+			line.add_child(LobbyGlyph.new("up", 15, LobbyKit.GOOD))
 		line.add_child(LobbyKit.centered(LobbyKit.price(Profile.GADGET_PRICES[step], 17)))
 		line.modulate.a = 1.0 if Profile.data.gold >= Profile.GADGET_PRICES[step] else 0.55
 	LobbyKit.fill(c.up, line, Vector4(4, 3, 4, 9))

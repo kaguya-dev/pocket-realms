@@ -25,7 +25,15 @@ func _init() -> void:
 	add_theme_constant_override("separation", 12)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var left := LobbyKit.column(8)
-	add_child(left)
+	if (Engine.get_main_loop() as SceneTree).root.get_visible_rect().size.y <= 640.0:      # six thumbs high is more than there is
+		var window := ScrollContainer.new()
+		window.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		window.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE      # a bar that comes and goes would wrap the words beside it anew, for ever
+		window.follow_focus = true
+		window.add_child(LobbyKit.inset(left, 6, 5))
+		add_child(window)
+	else:
+		add_child(left)
 	for id in GameData.classes():
 		var b := LobbyKit.button("", UiKit.SAND, UiKit.BUTTON, "class_pick")
 		b.custom_minimum_size = Vector2(236, LobbyKit.tap(62))
@@ -41,7 +49,15 @@ func _init() -> void:
 		_tabs[id] = b
 	var right := LobbyKit.column(8)
 	LobbyKit.grow(right)
-	add_child(right)
+	if (Engine.get_main_loop() as SceneTree).root.get_visible_rect().size.y <= 640.0:
+		var sheets := ScrollContainer.new()
+		sheets.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		sheets.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+		sheets.follow_focus = true
+		sheets.add_child(LobbyKit.inset(right, 6, 5))
+		add_child(LobbyKit.grow(sheets))
+	else:
+		add_child(right)
 	var about := LobbyKit.paper(LobbyKit.PAPER, 9)
 	right.add_child(about)
 	var words := LobbyKit.column(2)
@@ -63,7 +79,7 @@ func _init() -> void:
 
 ## Three pictures; the one you point at, press or focus is explained below them.
 func _ready() -> void:
-	var short := get_viewport_rect().size.y < 640.0
+	var short := get_viewport_rect().size.y <= 640.0
 	_later.visible = not short
 	if short:
 		_perk_text.custom_minimum_size.y = 24
@@ -86,10 +102,10 @@ func _show_ultimates() -> void:
 		b.custom_minimum_size = Vector2(80, LobbyKit.tap(56))
 		LobbyKit.grow(b)
 		var line := LobbyKit.row(6)
-		line.add_child(LobbyKit.centered(IconView.new("ultimate", id, 42)))
+		line.add_child(LobbyKit.centered(IconView.new("ultimate", id, 42 if LobbyKit.tap() <= 44.0 else 34)))
 		var name := LobbyKit.wrapped(LobbyKit.title(GameData.ultimate(id).name, UiKit.SMALL))
 		name.add_theme_constant_override("line_spacing", -4)
-		name.max_lines_visible = 2
+		name.max_lines_visible = 3 if LobbyKit.tap() > 44.0 else 2
 		name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		line.add_child(name)
 		LobbyKit.fill(b, line, Vector4(7, 2, 4, 8))

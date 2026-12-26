@@ -172,7 +172,7 @@ class Side extends PanelContainer:
 			words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_thing.add_child(words)
 			return
-		var short := get_viewport_rect().size.y < 640.0
+		var short := get_viewport_rect().size.y <= 640.0
 		var top: BoxContainer = LobbyKit.row(6) if short else LobbyKit.column(4)      # a phone has no room for a big picture
 		top.add_child(LobbyItems.icon(item, 50 if short else 84))
 		var names := LobbyKit.column(0)

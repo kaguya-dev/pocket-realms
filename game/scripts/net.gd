@@ -28,7 +28,7 @@ const ANSWER_LIMIT := 2.5      ## seconds a connected player gets to show that t
 var PORT := 24565            ## tests may move it with --port=
 var DISCOVERY_PORT := 24566
 
-var players := {}            ## peer id -> {name, slot, ready, loadout}
+var players := {}            ## peer id -> {name, slot, ready, loadout}, and for the host also "ride", see choose_ride
 var phase := "lobby"         ## "lobby" or "mission"
 var mission := {"seed": 7, "difficulty": 0, "world": "forest", "level": 1, "modifier": "", "run": 0, "boss": "boss"}   ## level: of the enemies, run: a number that is only this mission's, boss: which of the world's bosses waits
 var games := {}              ## ip -> {name, players, max, v, seen}
@@ -216,6 +216,7 @@ func _on_peer_left(id: int) -> void:
 		if phase == "mission":
 			comeback.left(id, players[id])
 		players.erase(id)
+		_check_ride()
 		_sync_players.rpc(players)
 		comeback.forget(id)
 		_notice.rpc("%s left", who)
@@ -369,7 +370,40 @@ func _submit_loadout(player_name: String, loadout: Dictionary) -> void:
 	if is_host() and players.has(id) and phase == "lobby":
 		players[id].name = clean_name(player_name)
 		players[id].loadout = Loadout.clean(loadout)
+		_check_ride()
 		_sync_players.rpc(players)
+
+# --- The ride on the map ---
+
+## Every ride somebody in the party owns: [{id, owners: [peer ids]}, ...], the wagon first; everybody has that one.
+func party_rides() -> Array:
+	var out := []
+	for entry in GameData.looks().parts.ride:
+		var owners := players.keys().filter(func(id): return entry[0] == "wagon" or entry[0] in players[id].loadout.get("rides", []))
+		if owners:
+			out.append({"id": entry[0], "owners": owners})
+	return out
+
+## The one ride the whole party sits in: what the host chose, or else the host's own favourite.
+func party_ride() -> String:
+	if not players.has(1):
+		return "wagon"
+	var chosen: String = players[1].get("ride", "")
+	return chosen if chosen != "" else players[1].loadout.look.ride
+
+## Host only, in the lobby: takes a ride that anybody in the party owns; "" goes back to the host's favourite.
+## Everybody hears of it through players_changed, and whoever comes later gets it with the list of players.
+func choose_ride(id: String) -> bool:
+	if not is_host() or phase != "lobby" or id != "" and not party_rides().any(func(r): return r.id == id):
+		return false
+	players[1].ride = id
+	_sync_players.rpc(players)
+	return true
+
+## Host: the chosen ride leaves together with its owner.
+func _check_ride() -> void:
+	if players.has(1) and players[1].get("ride", "") != "" and not party_rides().any(func(r): return r.id == players[1].ride):
+		players[1].ride = ""
 
 func set_ready(on: bool) -> void:
 	_submit_ready.rpc_id(1, on)

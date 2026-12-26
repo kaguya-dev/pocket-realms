@@ -8,6 +8,10 @@ const FOV := 30.0
 ## Where to look on a toy: [height above its feet, view height].
 const FRAMES := {"whole": [1.1, 4.9], "head": [1.72, 3.1], "hat": [1.95, 3.7], "body": [1.0, 3.7], "legs": [0.62, 2.9], "pet": [0.75, 3.2]}
 
+## The same while a toy is dressed. It is always seen from head to foot, whatever it wears; the camera only comes a
+## bit closer and looks down on hats and straight at boots: [lowest point shown, how high the camera stands].
+const PARTS := {"whole": [-0.35, 0.10], "head": [-0.12, 0.10], "hat": [-0.12, 0.20], "body": [-0.15, 0.08], "legs": [-0.40, 0.03], "pet": [-0.35, 0.12]}
+
 var goal := {}
 var now := {}
 
@@ -24,6 +28,14 @@ func _init() -> void:
 static func on_toy(feet: Vector3, frame: String, free: float) -> Dictionary:
 	var f: Array = FRAMES[frame]
 	return {"focus": feet + Vector3(0, f[0], 0), "height": f[1], "lift": 0.15 * f[1], "free": free}
+
+## top: how tall the toy is. covered: the shares of the height that something lies over, above and below.
+static func on_part(feet: Vector3, top: float, part: String, free: float, covered: Vector2, aspect_now := 1.78, width := 1.75) -> Dictionary:
+	var f: Array = PARTS[part]
+	var high := top + 0.14
+	var height: float = (high - f[0]) / (1.0 - covered.x - covered.y)
+	height = maxf(height, width / maxf(free * aspect_now, 0.05))      # arms and brims, too
+	return {"focus": feet + Vector3(0, f[0] - covered.y * height + height / 2.0, 0), "height": height, "lift": f[1] * height, "free": free}
 
 func view(wanted: Dictionary) -> void:
 	goal = wanted

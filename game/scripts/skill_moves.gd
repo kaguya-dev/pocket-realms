@@ -54,7 +54,7 @@ func host_move(id: int, step: int) -> Array:
 
 func host_shoot(id: int, step: int, move: Dictionary, facing: Vector3, amount: float, type: String) -> void:
 	var s: Dictionary = world.sheets[id]
-	var shot := {"from": s.pos + Vector3.UP * 1.05 + facing * 0.8, "dir": facing, "speed": move.bolt, "life": move.range / move.bolt, "radius": 0.55,
+	var shot := {"from": s.pos + Vector3.UP * 1.05 + facing * 0.8, "dir": facing, "speed": move.bolt, "life": move.range * (1.0 + s.stats.range) / move.bolt, "radius": 0.55,
 		"damage": amount, "team": "player", "owner": id, "push": move.knockback, "heavy": step == Charge.PERFECT, "look": "dart", "type": type}
 	if step == Charge.PERFECT:
 		shot.look = "dart_gold"
@@ -84,14 +84,14 @@ func host_do(id: int, kind: String, move: Dictionary, facing: Vector3, amount: f
 				var back: Vector3 = (world.sheets[id].pos - from - facing * move.range) * Vector3(1, 0, 1)
 				_lane(id, from + facing * move.range, back.normalized(), move, amount, type)
 		"wand":
-			world.spawn_shot({"from": from + Vector3.UP * 0.8 + facing * 0.9, "dir": facing, "speed": move.bolt, "life": move.range / move.bolt, "radius": 1.15,
+			world.spawn_shot({"from": from + Vector3.UP * 0.8 + facing * 0.9, "dir": facing, "speed": move.bolt, "life": move.range * (1.0 + world.sheets[id].stats.range) / move.bolt, "radius": 1.15,
 				"damage": amount, "team": "player", "owner": id, "push": move.knockback, "heavy": true, "look": "spark_ball", "spark": true, "type": type, "pierce": 99})
 		"bow":
 			amount *= world.archers.gate(id, facing)
 			for i in int(move.darts):
 				var turn: float = deg_to_rad(move.spread) * (float(i) / (move.darts - 1.0) - 0.5)
 				var way := facing.rotated(Vector3.UP, turn)
-				world.spawn_shot({"from": from + Vector3.UP * 1.05 + way * 0.7, "dir": way, "speed": move.bolt, "life": move.range / move.bolt, "radius": 0.55,
+				world.spawn_shot({"from": from + Vector3.UP * 1.05 + way * 0.7, "dir": way, "speed": move.bolt, "life": move.range * (1.0 + world.sheets[id].stats.range) / move.bolt, "radius": 0.55,
 					"damage": amount, "team": "player", "owner": id, "push": move.knockback, "heavy": true, "look": "dart", "source": source, "type": type})
 
 ## Hits everybody in a straight strip once, from here to its end.

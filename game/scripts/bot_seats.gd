@@ -46,10 +46,15 @@ func _process(_delta: float) -> void:
 		if id != 0:      # on the corner of its name plate
 			b.text = ""
 			_cogs[slot].visible = true
+			b.custom_minimum_size = Vector2.ZERO
 			b.size = Vector2.ONE * maxf(LobbyKit.tap(34.0) * 0.75, 34.0)
 			b.position = plate.position + Vector2(plate.size.x - b.size.x * 0.7, -b.size.y * 0.55)
 			continue
 		_cogs[slot].visible = false
 		b.text = "+" if _lobby.stage.is_wide() else "Add a bot"      # where nobody stands yet
+		b.custom_minimum_size = Vector2.ONE * LobbyKit.tap(44.0)
 		b.reset_size()
-		b.position = Vector2(maxf(at.x - b.size.x / 2.0, 0.0), at.y - b.size.y - 22.0)
+		var foot := at.y - 22.0
+		if plate.visible:      # never on the words that say how to join
+			foot = minf(foot, plate.position.y - 6.0)
+		b.position = Vector2(maxf(at.x - b.size.x / 2.0, 0.0), foot - b.size.y)

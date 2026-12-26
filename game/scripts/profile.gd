@@ -484,7 +484,7 @@ func loadout() -> Dictionary:
 	for slot in SLOTS:
 		equip[slot] = equipped(slot)
 	return {"class": data["class"], "look": data.look, "equip": equip, "abilities": build().abilities, "talents": build().talents, "level": data.level,
-		"specs": data.specs, "ult": build().ult, "gadgets": data.gadgets, "picks": data.picks, "golden": data.gold_toy and Mastery.is_golden(data)}
+		"specs": data.specs, "ult": build().ult, "gadgets": data.gadgets, "picks": data.picks, "golden": data.gold_toy and Mastery.is_golden(data), "rides": rides()}
 
 # --- Gold, items, experience ---------------------------------------------------------
 
@@ -742,12 +742,24 @@ static func gem_price(part: String, choice: String) -> int:
 			return int(entry[2].gems)
 	return 0
 
+## What stands between this profile and a ride of the world map: {owned, world, boss}. A ride is won by beating
+## the main boss of its world, never bought. `boss` is an id for GameData.enemies(), "" for the wagon everybody has.
+func ride(id: String) -> Dictionary:
+	var world: String = GameData.looks().ride_worlds.get(id, "")
+	var boss: String = GameData.world(world).boss if world != "" else ""
+	return {"owned": id == "wagon" or boss != "" and TrophyShelf.medal(boss) > 0, "world": world, "boss": boss}
+
+## The rides this profile has won. The wagon isn't among them: everybody has it.
+func rides() -> Array: return GameData.looks().ride_worlds.keys().filter(func(id): return ride(id).owned)
+
 func owns(part: String, choice: String) -> bool:
+	if part == "ride":
+		return ride(choice).owned
 	return gem_price(part, choice) == 0 or (choice in account.pets if part == "pet" else "%s:%s" % [part, choice] in account.cosmetics)
 
 func buy_cosmetic(part: String, choice: String) -> bool:
 	var price := gem_price(part, choice)
-	if owns(part, choice) or account.gems < price:
+	if part == "ride" or owns(part, choice) or account.gems < price:
 		return false
 	account.gems -= price
 	if part == "pet":

@@ -54,10 +54,9 @@
       ["teapot", "Teapot tortoise", {"world": "desert", "gems": 18}],
       ["checker", "Checkers frog", {"world": "table", "gems": 22}],
       ["bookend", "Bookend elephant", {"world": "library", "gems": 24}]],
-    "height": [["short", "Little"], ["regular", "Regular"], ["tall", "Tall"]],
-    "shape": [["slim", "Slim"], ["regular", "Regular"], ["chunky", "Chunky"]],
-    "head_size": [["small", "Small"], ["regular", "Regular"], ["big", "Big"]]
+    "ride": [["wagon", "Steam wagon"], ["beetle", "Armoured beetle"], ["batcoach", "Ghost coach"], ["starship", "Neon starship"], ["wolfsled", "Wolf sled"], ["sandship", "Sand ship"], ["warhorse", "War horse"], ["paperdragon", "Paper dragon"]]
   },
+  "ride_worlds": {"beetle": "forest", "batcoach": "haunted", "starship": "future", "wolfsled": "frozen", "sandship": "desert", "warhorse": "table", "paperdragon": "library"},
   "colors": {
     "skin": [["porcelain", "Porcelain", "f7d9c4"], ["peach", "Peach", "f0bd98"], ["honey", "Honey", "d99a68"], ["chestnut", "Chestnut", "a5683f"], ["cocoa", "Cocoa", "6f4328"], ["mint", "Mint", "9ed8b4"], ["sky", "Sky", "9cc4ee"], ["lilac", "Lilac", "c3a8e6"], ["tin", "Tin", "b3bcc9"]],
     "hair": [["ink", "Ink", "33283f"], ["brown", "Brown", "6b4028"], ["auburn", "Auburn", "a94f2c"], ["ginger", "Ginger", "e07a35"], ["blond", "Blond", "efc566"], ["silver", "Silver", "c9ccd6"], ["white", "White", "f5f0e8"], ["pink", "Pink", "f583b4"], ["teal", "Teal", "2fb8ae"], ["blue", "Blue", "4a83e0"], ["violet", "Violet", "8d5fd3"]],

@@ -70,14 +70,13 @@ func build_page() -> void:
 	_tabs = LobbyKit.Chips.new([["goods", "Toys"], ["mirror", "Mirror"]], "goods", 20, true)
 	_tabs.picked.connect(_show_tab)
 	_side.add_child(_tabs)
-	_card = LobbyKit.paper(LobbyKit.PAPER, 14)
+	_card = LobbyKit.paper(LobbyKit.PAPER, 11)
 	_side.add_child(_card)
 	var stack := LobbyKit.column(9)
 	_card.add_child(stack)
 	_window.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	stack.add_child(_window)
-	LobbyKit.grow(_about)
-	_window.add_child(_about)
+	_window.add_child(LobbyKit.inset(_about, 7, 6))
 	_why = LobbyKit.wrapped(UiKit.label("", 17, LobbyKit.BAD))
 	stack.add_child(_why)
 	_buy = LobbyKit.button("", UiKit.TEAL, UiKit.BUTTON, "")
@@ -89,6 +88,7 @@ func build_page() -> void:
 	_tidy.pressed.connect(func(): lobby.popup(LobbyGear.TidyUp.new()))
 	stack.add_child(_tidy)
 	_side.add_child(_mirror)
+	stall.life.add(stall.tic, 1.0, 1.05, _poke_tic)
 	_mirror.trying.connect(func(_part, _choice): _dress())
 	_mirror.chosen.connect(func(): _tic("look", "mirror", 0.45))
 	_mirror.too_dear.connect(func(): _tic("poor", "gems"))
@@ -183,7 +183,7 @@ func _fit_card() -> void:
 	for node: Control in [_why, _buy, _tidy]:
 		if node.visible:
 			rest -= node.get_combined_minimum_size().y + 9.0
-	_window.custom_minimum_size.y = clampf(_about.get_combined_minimum_size().y, 60.0, maxf(rest, 100.0))
+	_window.custom_minimum_size.y = clampf(_about.get_combined_minimum_size().y + 12.0, 60.0, maxf(rest, 100.0))
 
 func _process(delta: float) -> void:
 	if not visible:
@@ -198,6 +198,10 @@ func _process(delta: float) -> void:
 			button.position = at.position - global_position
 			button.size = at.size
 	var room := Rect2(Vector2(8, TOP + 2.0), Vector2(size.x - 24.0 - (SIDE_MIRROR if stall.at_mirror else SIDE), size.y - TOP))
+	if not stall.at_mirror:      # beside the goods, never over them
+		for key in _spots:
+			if _spots[key].button.visible and _spots[key].button.position.y < size.y * 0.6:
+				room.end.x = minf(room.end.x, maxf(_spots[key].button.position.x - 6.0, 200.0))
 	_bubble.place(stall.tic_on_screen() - global_position, room)
 	_get_sleepy(delta)
 
@@ -240,6 +244,11 @@ func _hoot() -> void:
 	if Time.get_ticks_msec() - _hooted > HOOT_EVERY:
 		_hooted = Time.get_ticks_msec()
 		get_tree().create_timer(0.75).timeout.connect(func(): if visible: Sound.play("tic_hoot"))
+
+func _poke_tic(_node: Node3D) -> void:
+	if not stall.tic.is_busy():
+		_hoot()
+		_tic("look", "poked")
 
 func _sold() -> void:
 	Sound.play("ui_buy")
@@ -621,7 +630,7 @@ class Reveal extends LobbyPopup:
 		Sound.play("item" if _item.rarity < 2 else "item_rare")
 		var rays := Rays.new(Color(GameData.rarity(_item.rarity).color))
 		body.add_child(rays)
-		var short := get_viewport_rect().size.y < 640.0
+		var short := get_viewport_rect().size.y <= 640.0
 		if short:
 			rays.custom_minimum_size.y = 118
 		var icon := IconView.new("item", _item.id, 92 if short else 124, int(_item.rarity))

@@ -9,6 +9,8 @@ var bar := LobbyKit.row(12)          ## the buttons under it
 var card: PanelContainer
 var tabbed := false                  ## its tabs say enough, so a short screen can do without the heading
 var _window := ScrollContainer.new()
+var _bars := 0                       # how often its scroll bar came
+var _bars_at := Vector2.ZERO         # on which size of screen
 var _behind: Control
 var _had_focus: Control
 
@@ -30,7 +32,7 @@ func _init(heading: String, width := 460.0, color := LobbyKit.OAK) -> void:
 		var sign := UiKit.sign_text(heading, 34)
 		sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		stack.add_child(sign)
-	var sheet := LobbyKit.paper(LobbyKit.PAPER, 20)
+	var sheet := LobbyKit.paper(LobbyKit.PAPER, 12)
 	sheet.custom_minimum_size.x = width
 	stack.add_child(sheet)
 	var inside := LobbyKit.column(14)
@@ -39,9 +41,11 @@ func _init(heading: String, width := 460.0, color := LobbyKit.OAK) -> void:
 	_window.follow_focus = true
 	inside.add_child(_window)
 	LobbyKit.grow(body)
-	_window.add_child(body)
-	inside.add_child(bar)
+	_window.add_child(LobbyKit.inset(body, 8, 8))
+	inside.add_child(LobbyKit.inset(bar, 8, 0))
 	bar.visible = false
+	bar.visibility_changed.connect(func(): bar.get_parent().visible = bar.visible)
+	bar.get_parent().visible = false
 	body.minimum_size_changed.connect(_fit)
 	card.minimum_size_changed.connect(_fit)
 	resized.connect(_fit)
@@ -51,19 +55,31 @@ func _fit() -> void:
 	if not is_inside_tree():
 		return
 	if tabbed:
-		card.get_child(0).get_child(0).visible = size.y >= 640.0
-	var need := body.get_combined_minimum_size().y
+		card.get_child(0).get_child(0).visible = size.y > 640.0
+	var need := (body.get_parent() as Control).get_combined_minimum_size().y
 	var rest := card.get_combined_minimum_size().y - _window.get_combined_minimum_size().y
 	var tall := minf(need, maxf(size.y - rest - 16.0, 80.0))
-	_window.clip_contents = tall < need      # rays and focus rings may reach outside when all of it fits
+	# A bar that comes and goes makes the words beside it wrap anew, and that brings or takes the bar again, for
+	# ever. Words that haven't been wrapped yet bring it once by mistake, so after the third time it stays.
+	if _bars_at != size:
+		_bars_at = size
+		_bars = 0
+	var had := _window.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	var scrolls := tall < need - 0.5 or had and _bars > 2
+	if scrolls and not had:
+		_bars += 1
+	var mode := ScrollContainer.SCROLL_MODE_SHOW_ALWAYS if scrolls else ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	if _window.vertical_scroll_mode != mode:
+		_window.vertical_scroll_mode = mode
+	_window.clip_contents = scrolls      # rays and focus rings may reach outside when all of it fits
 	if not is_equal_approx(_window.custom_minimum_size.y, tall):
 		_window.custom_minimum_size.y = tall
 
 ## For a sign with tabs: its list takes the height the screen has left, so nothing jumps between pages.
 func _fit_list(list: ScrollContainer, most: float) -> void:
-	card.get_child(0).get_child(0).visible = size.y >= 640.0       # the tabs say enough on a short screen
+	card.get_child(0).get_child(0).visible = size.y > 640.0       # the tabs say enough on a short screen
 	var others := card.get_combined_minimum_size().y - _window.get_combined_minimum_size().y
-	others += body.get_combined_minimum_size().y - list.get_combined_minimum_size().y
+	others += (body.get_parent() as Control).get_combined_minimum_size().y - list.get_combined_minimum_size().y
 	var tall := clampf(size.y - others - 24.0, 120.0, most)
 	if not is_equal_approx(list.custom_minimum_size.y, tall):
 		list.custom_minimum_size.y = tall

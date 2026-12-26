@@ -3,6 +3,7 @@ extends "res://dev/balance_check.gd"
 ## perks, new worlds. They see with a person's delay, get distracted, and lose for real. What they do goes
 ## into the same file a playtester's game writes, so both can be compared (tools/telemetry/report.py --players).
 ##   LIMIT=600 tools/run --headless --fixed-fps 60 res://dev/sim_player_check.tscn -- --autopilot= --port=N --who=average --class=guard --missions=3 --seed=1 --telemetry=/abs/file.prdata
+##   [--body=-2,0,1]     height, weight and head, -2 to 2
 ##   [--level=10 --gear=1 --world=desert --difficulty=1]     one kind of mission, instead of a career
 ##   [--fit --charm=ruby_gear --cans=9]      sturdy things and perks, as somebody who knows the game wears them; a charm; Oil Cans
 ##   --party=3 on one, --join=2 and --join=3 on two others with the same --port: a party, each a program of its own.
@@ -51,6 +52,7 @@ func _ready() -> void:
 	var charm := ""
 	var fit := false
 	var cans := 3
+	var body := PackedStringArray()
 	for arg in OS.get_cmdline_user_args():
 		var value := arg.get_slice("=", 1)
 		if arg.begins_with("--who="): _who = value
@@ -72,6 +74,7 @@ func _ready() -> void:
 			Engine.time_scale = float(value)
 			Engine.physics_ticks_per_second = roundi(60.0 * float(value))
 			Engine.max_physics_steps_per_frame = 16
+		elif arg.begins_with("--body="): body = value.split(",")
 	Autopilot.world_id = ""
 	_p = WHO[_who]
 	await get_tree().process_frame
@@ -79,6 +82,8 @@ func _ready() -> void:
 	Engine.max_fps = 0
 	Profile.data = Profile.fresh(cls)
 	Profile.account.characters[Profile.account.current] = Profile.data
+	for i in body.size():
+		LookBody.set_step(Profile.data.look, LookBody.PARTS[i], int(body[i]))
 	if level > 0:
 		Profile.data.level = level
 		_dress(cls, level, rarity)

@@ -342,6 +342,10 @@ func _lobby() -> void:
 			var box: AABB = place.node.mesh.get_aabb()
 			ok(box.size.y <= TrophyFigure.TALL + 0.01 and box.size.x <= TrophyFigure.WIDE + 0.01 and absf(box.position.y) < 0.01, "%s fits its place: %.2v" % [place.boss, box.size])
 	ok(lobby._trophies.visible and lobby._trophies.size.y >= 48.0, "the cabinet can be pressed: %s" % lobby._trophies.get_rect())
+	while lobby._popup:      # a sign that came by itself, for instance about the story
+		print("closes ", lobby._popup.get_script().get_global_name())
+		lobby._popup.close()
+		await wait(0.3)
 	lobby._trophies.pressed.emit()
 	await wait(1.6)
 	var view: TrophyView = lobby._view

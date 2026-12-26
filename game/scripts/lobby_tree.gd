@@ -37,7 +37,7 @@ func setup(the_lobby: Node, short: bool) -> void:
 		return
 	_patches["class"].custom_minimum_size.x = 292
 	add_child(_patches["class"])
-	var right := LobbyKit.column(10)
+	var right := LobbyKit.column(6)
 	LobbyKit.grow(right)
 	add_child(right)
 	var pair := LobbyKit.row(10)
@@ -206,7 +206,7 @@ class Patch extends LobbyKit.Felt:
 		_board.custom_minimum_size = Vector2(210, tall)
 		_place()
 
-	func _row_tall(i: int) -> float: return Knob.TALL + (20.0 if branch == "class" and i == _rows.size() - 1 else 0.0)
+	func _row_tall(i: int) -> float: return Knob.TALL + (20.0 if branch == "class" and i == _rows.size() - 1 else 0.0 if branch == "class" else -3.0)
 
 	func _place() -> void:
 		var wide := _board.size.x
@@ -289,8 +289,8 @@ class Patch extends LobbyKit.Felt:
 
 ## A round button sewn on: the perk's picture, a ring with a piece for every point, and its name.
 class Knob extends Button:
-	const DISC := 62.0
-	const TALL := 84.0
+	const DISC := 56.0
+	const TALL := 88.0
 	var tree: LobbyTree
 	var id := ""
 	var ultimate := false
@@ -327,11 +327,9 @@ class Knob extends Button:
 		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_label.add_theme_constant_override("line_spacing", -5)
-		if ultimate:
-			_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_label.max_lines_visible = 2
+		_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_label.max_lines_visible = 2
 		_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		_label.clip_text = not ultimate
 		add_child(_label)
 		resized.connect(_place)
 		mouse_entered.connect(func():
@@ -360,7 +358,7 @@ class Knob extends Button:
 		disc.position = Vector2((size.x - DISC) / 2.0, 0)
 		disc.pivot_offset = disc.size / 2.0
 		_label.position = Vector2(1, DISC)
-		_label.size = Vector2(size.x - 2.0, 40.0 if ultimate else 24.0)
+		_label.size = Vector2(size.x - 2.0, 40.0 if ultimate else 33.0)
 
 	func _draw() -> void: disc.queue_redraw()
 
@@ -421,9 +419,9 @@ class Card extends PanelContainer:
 	func _init(the_tree: LobbyTree, short: bool) -> void:
 		tree = the_tree
 		_short = short
-		add_theme_stylebox_override("panel", UiKit.block(LobbyKit.PAPER, 12, 12, 7))
+		add_theme_stylebox_override("panel", UiKit.block(LobbyKit.PAPER, 12, 12 if short else 7, 7))
 		material = LobbyKit.surface("paper")
-		var stack := LobbyKit.column(4 if short else 6)
+		var stack := LobbyKit.column(4 if short else 2)
 		add_child(stack)
 		var top := LobbyKit.row(10)
 		stack.add_child(top)
@@ -432,7 +430,7 @@ class Card extends PanelContainer:
 		words.alignment = BoxContainer.ALIGNMENT_CENTER
 		LobbyKit.grow(words)
 		top.add_child(words)
-		_name = LobbyKit.wrapped(LobbyKit.title("", 20 if short else 24))
+		_name = LobbyKit.wrapped(LobbyKit.title("", 20 if short else 23))
 		words.add_child(_name)
 		_count = UiKit.label("", UiKit.SMALL, UiKit.MUTED)
 		words.add_child(_count)
@@ -472,7 +470,7 @@ class Card extends PanelContainer:
 		var info: Dictionary = GameData.ultimate(id) if ult else Stats.perks(cls)[id]
 		_name.text = info.name
 		_text.text = info.text
-		_text.add_theme_font_size_override("font_size", UiKit.SMALL if _short or LobbyKit.large() or LobbyKit.t(info.text).length() > 90 else UiKit.BODY)
+		_text.add_theme_font_size_override("font_size", UiKit.SMALL if _short or LobbyKit.large() or LobbyKit.t(info.text).length() > 60 else UiKit.BODY)
 		var have := Profile.talent(id)
 		var why := "full" if id == cls else Profile.why_not(id)
 		var used: bool = ult and Profile.build().ult == id

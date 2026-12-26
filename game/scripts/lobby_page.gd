@@ -45,6 +45,9 @@ func covers() -> float: return width
 ## Whether your toy on the workbench is what you look at beside the page.
 func uses_bench() -> bool: return true
 
+## Whether "Change toy" and the emotes stay under it. They would lie on its feet while it is dressed.
+func shows_helpers() -> bool: return true
+
 ## The toy beside the page was dragged round.
 func turn_toy(by: float) -> void: lobby.stage.turn(by)
 
@@ -58,4 +61,4 @@ func heading(text: String, size := 24) -> Label:
 	return UiKit.sign_text(text, size)
 
 ## A small screen or large letters: leave out what isn't needed.
-func is_short() -> bool: return get_viewport_rect().size.y < 640.0
+func is_short() -> bool: return get_viewport_rect().size.y <= 640.0
