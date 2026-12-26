@@ -101,6 +101,7 @@ func make(kind: String) -> CharacterVisual:
 		add_child(_holder)
 		look.bar.reparent(_holder, false)
 		for s in look._strings: s[0].reparent(_holder, false)
+	if look is DesertSnakeLook: look.move(1.4, 0.0, 0.016, false)      # its beads lie in a heap until it moves
 	return toy
 
 func string_up(toy: CharacterVisual) -> void:
