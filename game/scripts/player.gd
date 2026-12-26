@@ -432,6 +432,7 @@ func _count_roll(wish: Vector3) -> void:
 	if band_wait <= 0.0:
 		band_wait = ArcherRules.BAND_REST * (0.5 if has_rule("trapper") else 1.0)
 	Diary.write("roll", [roll_row])
+	Telemetry.rolled(roll_row)
 
 func clear_rolls() -> void:
 	roll_row = 0
@@ -521,4 +522,5 @@ func _return_to_ground() -> void:
 	global_position = _safe_pos + Vector3.UP * 0.2
 	velocity = Vector3.ZERO
 	visual.once("Jump_Land", 0.4)
+	Telemetry.fell()
 	Net.submit_fell.rpc_id(1)

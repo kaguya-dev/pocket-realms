@@ -20,6 +20,7 @@ Trade="*res://scripts/trade.gd"
 Pointer="*res://scripts/pointer.gd"
 Autopilot="*res://dev/autopilot.gd"
 Diary="*res://scripts/diary.gd"
+Telemetry="*res://scripts/telemetry.gd"
 
 [display]
 window/size/viewport_width=1280

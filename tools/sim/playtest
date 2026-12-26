@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds a Linux test version with the play diary on and a save folder of its own ("Pocket Realms Test"), so a
+# Builds a Linux test version, which asks about play data like every other, with a save folder of its own ("Pocket Realms Test"), so a
 # real save is never touched. The project is put back afterwards. Prints where the game is.
 #   tools/sim/playtest /abs/folder
 set -e
@@ -8,7 +8,7 @@ OUT=$1; [ "$OUT" ] || { echo "Where to?"; exit 1; }; mkdir -p "$OUT"
 cp game/project.godot /tmp/pocketrealms-project.$$; trap 'cp /tmp/pocketrealms-project.$$ game/project.godot; rm -f /tmp/pocketrealms-project.$$' EXIT
 python3 - <<'P'
 p='game/project.godot'; t=open(p).read(); a='[application]\n'; assert t.count(a)==1
-open(p,'w').write(t.replace(a, a+'\nconfig/playtest=true\nconfig/use_custom_user_dir=true\nconfig/custom_user_dir_name="PocketRealmsTest"\n'))
+open(p,'w').write(t.replace(a, a+'\nconfig/use_custom_user_dir=true\nconfig/custom_user_dir_name="PocketRealmsTest"\n'))
 P
 cp CHANGELOG.md game/assets/CHANGELOG.txt
 tools/run --headless --export-release Linux "$OUT/PocketRealms.x86_64"

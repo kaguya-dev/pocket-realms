@@ -1,12 +1,9 @@
 extends Node
-## The play diary: what happens while you play, written to a file on this PC and nowhere else. Off unless
-## the player turns it on (setting "diary"). It shows where people get stuck and how they really fight, and
-## lets the test players be compared with them (tools/sim/report.py).
+## Development only: every step of a mission, one line each, to study a single one closely (tools/sim/report.py).
+## Players never have it; what they share is in telemetry.gd.
 ## One JSON list per line: [seconds since the start, what, details...]. No names, no addresses, nothing typed.
-##   --diary=/abs/file.jsonl writes there, whatever the setting says (tests).
+##   --diary=/abs/file.jsonl writes there.
 
-const FOLDER := "user://diary"
-const KEEPS := 30              ## files; older ones go
 const LONGEST := 24_000_000    ## letters in one file
 const EVERY := 0.25            ## seconds between two looks at the fight
 const ACTIONS := ["attack", "dodge", "ability_1", "ability_2", "ultimate", "together", "belt_1", "belt_2", "belt_3", "belt_4", "map", "emote", "pause"]
@@ -38,31 +35,15 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--diary="):
 			_forced = arg.get_slice("=", 1)
-	Settings.changed.connect(_obey)
 	Profile.changed.connect(_note_toy)
 	Net.mission_over.connect(_on_over)
-	_obey.call_deferred()
+	if _forced:
+		_open.call_deferred()
 
 func is_on() -> bool: return _file != null
 
-## Where the files are, for the settings.
-func folder() -> String: return ProjectSettings.globalize_path(FOLDER)
-
-func _obey() -> void:
-	var wanted: bool = _forced != "" or Settings.get_value("diary") and not Autopilot.active
-	if wanted == is_on():
-		return
-	if wanted:
-		_open()
-	else:
-		_close()
-
 func _open() -> void:
 	_path = _forced
-	if _path == "":
-		DirAccess.make_dir_recursive_absolute(FOLDER)
-		_tidy()
-		_path = "%s/%s.jsonl" % [FOLDER, Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")]
 	_file = FileAccess.open(_path, FileAccess.WRITE)
 	if _file == null:
 		return
@@ -83,12 +64,6 @@ func _exit_tree() -> void:
 	if is_on():
 		_close()
 
-func _tidy() -> void:
-	var old := Array(DirAccess.get_files_at(FOLDER)).filter(func(f): return f.get_extension() in ["jsonl", "jpg"])
-	old.sort()
-	for file: String in old.slice(0, maxi(old.size() - KEEPS + 1, 0)):
-		DirAccess.remove_absolute(FOLDER + "/" + file)
-
 func write(what: String, details: Array) -> void:
 	if _file == null or _wrote > LONGEST:
 		return
@@ -107,7 +82,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().get_texture().get_image().save_jpg(picture, 0.8)
 		write("note", [_screen, _room, picture.get_file()])
 		if _world and is_instance_valid(_world):
-			_world.hud.toast("Noted in your play diary.")
+			_world.hud.toast("Noted in your play data.")
 		return
 	if _in_mission():
 		for action in ACTIONS:

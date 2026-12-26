@@ -15,8 +15,7 @@ const PAGES := {
 			["numbers", "Damage numbers", "How much every hit took.", [["all", "Everybody's"], ["mine", "Only mine"], ["off", "Off"]]],
 			["name_tags", "Names above friends", "Out of the way in a fight, always there, or never.", [["calm", "Not in fights"], ["always", "Always"], ["off", "Off"]]],
 			["scenes", "Scenes", "Brief ones show only the best part.", [["full", "In full"], ["short", "Brief"], ["off", "Off"]]],
-			["pointer_size", "Pointer size", "The arrow in menus and the ring you aim with.", [["small", "Small"], ["normal", "Normal"], ["large", "Large"]]],
-			["diary", "Play diary", "Writes how you play to a file on this PC, to make the game better. Nothing is sent.", OFF_ON]]]],
+			["pointer_size", "Pointer size", "The arrow in menus and the ring you aim with.", [["small", "Small"], ["normal", "Normal"], ["large", "Large"]]]]]],
 	"picture": [
 		["The whole picture", [
 			["preset", "Quality", "Sets everything under Details in one go.", [["low", "Low"], ["medium", "Medium"], ["high", "High"]]],
@@ -152,6 +151,8 @@ func show_page(id: String, from_the_top := true) -> void:
 			if group[0] != "":
 				_add_heading(group[0])
 			_add_options(options)
+	if id == "game":
+		_page.add_child(TelemetryPopup.line(_open_over))
 
 func _fitting(list: Array) -> Array:
 	return list.map(func(option): return PHONE_PACE if Handheld.is_phone() and option[0] == "fps_limit" else option).filter(func(option):

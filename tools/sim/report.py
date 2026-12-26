@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Reads play diaries (game/scripts/diary.gd) and says how somebody plays, in the same numbers for people,
-test players and slow thinkers, so they can be compared.
+"""Reads play diaries (game/scripts/diary.gd, tests only) and says how somebody plays. For the data of playtesters, and to
+compare both, use tools/telemetry/report.py --players, which takes diaries too.
    tools/sim/report.py file.jsonl ...            one line per mission, and one row per diary
    tools/sim/report.py --menus file.jsonl        where the time outside missions went, presses on nothing, notes"""
 import json, statistics as st, sys, os, collections

@@ -52,8 +52,11 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
   `menus_peek` (with `tools/peek`, `--logo`) photographs the logo, credits, keys, changes between screens and the warnings with patterns
 - `balance_check` (headless, `--autopilot=`): a middling player plays a whole mission alone, fast; compares worlds and difficulties
 
-- `sim_player_check` (headless, `--autopilot=`, `--fixed-fps 60`): test players with a person's reactions play missions or a whole career; `tools/sim/report.py`
-  compares them with the play diary (Settings, Game) of a real person
+- `sim_player_check` (headless, `--autopilot=`, `--fixed-fps 60`): test players with a person's reactions play missions or a whole career; `tools/telemetry/report.py --players`
+  compares them with real people
+- `telemetry_check` (headless, `--autopilot=`): the play data survives crashes, damage and a full file, and holds nothing about the person.
+- `tools/telemetry/report.py file.prdata ...`: what the files of playtesters show; format in `tools/telemetry/FORMAT.md`. Players are asked once,
+  the file stays on their device until they send it. Tests write only with `--telemetry=/abs/file.prdata`
 - `tools/far <test>`: the same test on a second PC over SSH, see the file
 - `first_steps_peek` (with `tools/peek`): a newcomer's first quarter of an hour with a real mouse, one picture per step
 - `touch_peek` (with `tools/peek`): plays with real touch events. `--touch` forces touch controls on a PC,

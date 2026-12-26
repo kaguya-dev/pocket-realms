@@ -1,8 +1,8 @@
 extends "res://dev/balance_check.gd"
 ## Development only: players with a character of their own play a whole career alone: missions, finds, shop,
 ## perks, new worlds. They see with a person's delay, get distracted, and lose for real. What they do goes
-## into a play diary, the same a person's game writes, so both can be compared (tools/sim/report.py).
-##   LIMIT=600 tools/run --headless --fixed-fps 60 res://dev/sim_player_check.tscn -- --autopilot= --port=N --who=average --class=guard --missions=3 --seed=1 --diary=/abs/file.jsonl
+## into the same file a playtester's game writes, so both can be compared (tools/telemetry/report.py --players).
+##   LIMIT=600 tools/run --headless --fixed-fps 60 res://dev/sim_player_check.tscn -- --autopilot= --port=N --who=average --class=guard --missions=3 --seed=1 --telemetry=/abs/file.prdata
 ##   [--level=10 --gear=1 --world=desert --difficulty=1]     one kind of mission, instead of a career
 ## Every number of a person is a guess until real diaries say better: change them in WHO only.
 
@@ -67,6 +67,7 @@ func _ready() -> void:
 	Net.host()
 	await Autopilot.wait(0.5)
 	Diary.write("who", [_who, cls, number])
+	Telemetry.mark_test([_who, cls, number])
 	seed(number)
 	for i in _missions:
 		await _one_mission()
@@ -194,6 +195,7 @@ func _walk_on(delta: float) -> void:
 	_goal_far = minf(_goal_far, to.length()) if _stuck > 0.0 else to.length()
 	if _stuck > 3.0:
 		Diary.write("helped_on", [snappedf(to.length(), 0.1)])
+		Telemetry.count("helped")
 		Autopilot.follow_goal()
 		_stuck = 0.0
 		_goal_far = INF

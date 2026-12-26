@@ -74,6 +74,10 @@ func _tell_all() -> void:
 		if not is_inside_tree():
 			return
 	UpdateFilm.seen()            # somebody new has nothing to catch up on
+	if Telemetry.should_ask():
+		await _ask_playtest()
+		if not is_inside_tree():
+			return
 	if Story.opening_due():
 		_open_story()
 
@@ -82,6 +86,16 @@ func _exit_tree() -> void:
 
 ## The trailer of this version; also from "About the game".
 func show_news() -> void: await UpdateFilm.show_on(self, [_globe, _sky, _hero_spot, _page])
+
+## Whether this player wants to share how they play. Asked once.
+func _ask_playtest() -> void:
+	while _shelf:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	_popup = TelemetryPopup.new(true)
+	_popup.open(_root, _page)
+	await _popup.closed
 
 func _open_story() -> void:
 	await StoryScenes.tell(self, "opening", [_globe, _sky, _hero_spot, _page])
