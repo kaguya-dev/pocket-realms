@@ -68,137 +68,140 @@
 	},
 	"palettes": {
 		"leather": {
-			"grass": "478468",
-			"lip": "74b492",
-			"patch": "3a7059",
-			"tuft": "6fae78",
-			"path": "a3c69c",
+			"grass": "35604a",
+			"lip": "9a8250",
+			"patch": "2b5140",
+			"tuft": "5e9470",
+			"path": "a08f64",
 			"soil": [
-				"35568c",
-				"2f7480"
+				"7a2f44",
+				"5b2436"
 			],
 			"leaves": [
-				"4f9a72",
-				"4a78b8",
-				"e0b04a",
-				"4f9a72"
+				"3f8a5e",
+				"9c3a52",
+				"c79a4a",
+				"3f8a5e"
 			],
 			"flowers": [
-				"fff2d8",
-				"f0c85a"
+				"e0a63c",
+				"c9ae78"
 			]
 		},
 		"midnight": {
-			"grass": "3d6088",
-			"lip": "6f97bc",
-			"patch": "315174",
-			"tuft": "6f9ac0",
-			"path": "8fb0c4",
+			"grass": "33496b",
+			"lip": "8f7a4e",
+			"patch": "293c5a",
+			"tuft": "5f86a0",
+			"path": "8c8a72",
 			"soil": [
-				"3c7a5e",
-				"2c6a78"
+				"2f6349",
+				"24503c"
 			],
 			"leaves": [
-				"4f9a72",
-				"3f8f98",
-				"e0b04a",
-				"4a78b8"
+				"3f8a5e",
+				"9c3a52",
+				"c79a4a",
+				"3f8a5e"
 			],
 			"flowers": [
-				"fff2d8",
-				"f0c85a"
+				"e0a63c",
+				"c9ae78"
 			]
 		},
 		"atlas": {
 			"map": true,
-			"grass": "4a93a0",
-			"lip": "8cc8c8",
-			"patch": "84ab74",
-			"tuft": "7ab07a",
-			"path": "dcd6a4",
+			"grass": "3b7a7a",
+			"lip": "b39a5e",
+			"patch": "6a8a56",
+			"tuft": "6a9c68",
+			"path": "c0ab74",
 			"soil": [
-				"3c7a5e",
-				"35568c"
+				"7a2f44",
+				"2f6349"
 			],
 			"leaves": [
-				"4f9a72",
-				"e0b04a",
-				"4a78b8",
-				"4f9a72"
+				"3f8a5e",
+				"9c3a52",
+				"c79a4a",
+				"3f8a5e"
 			],
 			"flowers": [
-				"fff2d8",
-				"9fd8e0"
+				"e0a63c",
+				"c9ae78"
 			]
 		},
 		"petrol": {
-			"grass": "357a86",
-			"lip": "62aab2",
-			"patch": "2b6673",
-			"tuft": "5fa49a",
-			"path": "93c4bc",
+			"grass": "2c5c60",
+			"lip": "8f7a4e",
+			"patch": "234c50",
+			"tuft": "4f8f80",
+			"path": "8f9270",
 			"soil": [
-				"35568c",
-				"3c7a5e"
+				"7a2f44",
+				"35507e"
 			],
 			"leaves": [
-				"4f9a72",
-				"4a78b8",
-				"3f8f98",
-				"e0b04a"
+				"3f8a5e",
+				"9c3a52",
+				"c79a4a",
+				"3f8a5e"
 			],
 			"flowers": [
-				"fff2d8",
-				"f0c85a"
+				"e0a63c",
+				"c9ae78"
 			]
 		},
 		"rug": {
-			"grass": "6a8f68",
-			"lip": "9cc090",
-			"patch": "577a5a",
-			"tuft": "7fae78",
-			"path": "bcd29e",
+			"grass": "6b3444",
+			"lip": "b08a4e",
+			"patch": "5a2a3a",
+			"tuft": "9a5a5e",
+			"path": "b09266",
 			"soil": [
-				"2f7480",
-				"35568c"
+				"2f6349",
+				"24503c"
 			],
 			"leaves": [
-				"4f9a72",
-				"e0b04a",
-				"4a78b8"
+				"3f8a5e",
+				"9c3a52",
+				"c79a4a",
+				"3f8a5e"
 			],
 			"flowers": [
-				"fff2d8",
-				"9fd8e0"
+				"e0a63c",
+				"c9ae78"
 			]
 		},
 		"hall": {
-			"grass": "34557c",
-			"lip": "6690b4",
-			"patch": "2a476a",
-			"tuft": "6f9ac0",
-			"path": "4d87a0",
+			"grass": "2f5144",
+			"lip": "a8874a",
+			"patch": "264437",
+			"tuft": "5e9470",
+			"path": "7d3a4a",
 			"soil": [
-				"3c7a5e",
-				"2f7480"
+				"6b2c40",
+				"4d2032"
 			],
 			"leaves": [
-				"4f9a72",
-				"4a78b8"
+				"3f8a5e",
+				"9c3a52",
+				"c79a4a",
+				"3f8a5e"
 			],
 			"flowers": [
-				"fff2d8",
-				"f0c85a"
+				"e0a63c",
+				"c9ae78"
 			]
 		}
 	},
 	"ground": {
 		"style": "books",
 		"rock": [
-			"3c7a5e",
-			"2c5f74",
-			"2c4272",
-			"1c2c50"
+			"7a2f44",
+			"2f6349",
+			"5b2436",
+			"2a1c2c"
 		],
 		"cool": [
 			0.88,
@@ -227,32 +230,33 @@
 		]
 	},
 	"gate": {
-		"foot": "23405c",
-		"light": "fff2d8",
-		"stripe": "2f7a62",
-		"cap": "e8b04a",
-		"ball": "fff2d8"
+		"foot": "4a2a2c",
+		"light": "ffd98a",
+		"stripe": "8e3148",
+		"cap": "e0a63c",
+		"ball": "ffd98a"
 	},
 	"shrine": {
-		"foot": "23405c",
-		"step": "f0e4c0",
-		"top": "2f7a62",
+		"foot": "4a2a2c",
+		"step": "c9ae78",
+		"top": "2f6349",
 		"key": "ffc53d"
 	},
 	"crate_dust": [
-		"f0e4c0",
-		"5f86c0",
-		"6fae90"
+		"dcc591",
+		"8e3148",
+		"2f7352"
 	],
 	"chest": {
-		"plain": "2f7a62",
-		"grand": "35568c",
+		"plain": "2f7352",
+		"grand": "8e3148",
 		"trim": "ffd45a"
 	},
 	"scripts": {
 		"dressing": "res://scripts/library_dressing.gd",
 		"sky": "res://scripts/library_sky.gd",
-		"twist": "res://scripts/library_twist.gd"
+		"twist": "res://scripts/library_twist.gd",
+		"craft": "res://scripts/craft_library.gd"
 	},
 	"foes": {
 		"l_worm": {

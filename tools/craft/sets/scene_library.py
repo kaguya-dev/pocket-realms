@@ -2,6 +2,7 @@
 Trees are sculpted at 4.2 m, books that lie about (heap) at one unit, everything else at its real size."""
 from scene_library_kit import *
 from shapes import _len
+DYES = {"scene_library_tree_a": {"felt": "extra"}, "scene_library_tree_c": {"felt": "extra"}, "scene_library_bush": {"felt": "extra"}, "scene_library_tuft": {"felt": "extra"}, "scene_library_bit_star": {"felt": "extra"}}      # the world colours these, however dark their folds
 def leaf(m, me, s=None, mat="felt"): return add(m, me, mat, "FFFFFF", s)
 def star(r, d=.22, inner=.48): return both_star(r, d, inner)
 def both_star(r, d, inner): o = np.c_[outline("star", r, 5, inner), np.zeros(10)]; a = fan(o, (0, 0, r * d)); return merged([a, (lambda q: placed(q, turn=(0, 180, 0)))(a)])

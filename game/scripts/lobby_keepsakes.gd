@@ -25,8 +25,8 @@ func _ready() -> void:
 	book.pressed.connect(func(): _lobby.popup(LobbyBook.new()))
 	for b in [album, book]:
 		_signs.add_child(b)
-	_cat = _animal("Cat", LobbyCat) as LobbyCat
-	_duck = _animal("Duck", LobbyDuck) as LobbyDuck
+	_cat = _animal("Cat", CraftLobby.cat()) as LobbyCat
+	_duck = _animal("Duck", CraftLobby.duck()) as LobbyDuck
 	_cat.looks = _may_look
 	_press_on(_cat, "The workshop cat", _cat.pet)
 	_press_on(_duck, "The rubber duck", func(): _duck.talk(self))

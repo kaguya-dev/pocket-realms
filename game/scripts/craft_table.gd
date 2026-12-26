@@ -24,6 +24,15 @@ func _space_mesh(number: int) -> Mesh: return piece("space_%d" % number)
 func _stray_mesh(look: int) -> Mesh: return piece("stray_" + LETTER[look])
 func _lamp_mesh() -> Mesh: return piece("lamp")
 func _bulb_mesh() -> Mesh: return null         # part of the lamp
+static var _crates := {}
+
+## Two boxed games, a tin and a cup. LevelCrate asks this script itself, not the one it grew from.
+static func crate_mesh(look: int) -> Mesh:
+	if not _crates.has(look):
+		_crates[look] = CraftThings.mesh(["toy_t_crate%d" % look]).duplicate()
+		_crates[look].surface_set_material(0, Toy.craft_inked())
+	return _crates[look]
+
 static func dye(color: Color) -> String: return {NAVY: "navy", IVORY: "ivory", PLUM: "plum"}.get(color, "brass")
 
 ## The small things the dressing makes where it needs them.

@@ -34,7 +34,7 @@ func _ready() -> void:
 		layer[0].multimesh = many
 		layer[0].material_override = layer[3] if layer[3] else Toy.craft() if many.mesh.has_meta("handmade") else TableFlip.paint()
 		layer[0].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		layer[0].custom_aabb = AABB(Vector3(-30, -6, -30), Vector3(60, 14, 60))
+		layer[0].custom_aabb = AABB((_spots[0] if _spots else Vector3.ZERO) + Vector3(-30, -6, -30), Vector3(60, 14, 60))      # the layers stand at 0,0,0, the board does not
 		layer[0].top_level = true
 		add_child(layer[0])
 	for i in _spots.size():
