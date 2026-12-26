@@ -20,7 +20,7 @@ func _ready() -> void:
 	many.mesh = HauntedKit.once("lb_blob", _drop)
 	many.instance_count = _hops.size()
 	_drops.multimesh = many
-	_drops.material_override = BossPaper.clay()
+	_drops.material_override = CraftThings.paint_for(many.mesh, BossPaper.clay())
 	_drops.custom_aabb = AABB(Vector3(-30, -5, -30), Vector3(60, 20, 60))
 	global_position = _hops[0][1]        # the box above lies around it
 	add_child(_drops)

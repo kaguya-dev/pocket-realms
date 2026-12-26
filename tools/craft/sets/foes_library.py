@@ -31,26 +31,12 @@ def dart(m, s, mark_, paper_=SHEET, wide=.5):
     for x in (-1, 1):
         inn, tip, up = P(x * .07, .02, -.5), P(x * wide, .09, -.5), P(x * (wide + .05), .24, -.46); e = N + (tip - N) * .45; fold(m, [[N, e, tip, inn]], paper_); fold(m, [[e, up, tip]], mark_); fold(m, [[N, inn, K0, K1]], PAGE, dark=.55); j = lambda t, u: (N + (tip - N) * t) * (1 - u) + (N + (inn - N) * t) * u + P(0, .014, 0)
         m.add(L.both_sides(quad_strip([(j(.30, .0), j(.30, .30)), (j(1, 0), j(1, .16))])), "paper", mark_); lines(m, [([j(t, .35), j(t, .85)], (0, 1, 0), .022 * s) for t in (.60, .72, .84)])
-def quad_strip(rows): v = np.array([p for r in rows for p in r]); return soften(v, np.array([t for k in range(len(rows) - 1) for t in ((2 * k, 2 * k + 1, 2 * k + 3), (2 * k, 2 * k + 3, 2 * k + 2))]), 80)
 for k_, c_ in enumerate((PINE, OCHRE, WINE)):
     @piece(f"toy_t_l_wing{k_}", 260)
     def wing(m, c=c_): dart(m, .86, c); put(m, knob((0, .02, .50), (.05, .045, .09), 6, 4), "clay", c)
 @piece("toy_t_l_leader", 1500)
 def leader(m):
-    """The plane himself is cross: his face is drawn across the fold of his nose, his goggles sit on his forehead, two ends of a scarf fly behind."""
-    V = lambda *p: np.array(p, float); N, T, K = V(0, -.02, 1.0), V(0, .47, .02), V(0, -.40, -.50); a = T - N; a /= _len(a[None])[0]
-    side = lambda s: (V(s * .40, .08, .27), V(s * 1.02, .20, -.80), V(s * .10, .12, -.84)); S = side(1)[0]; e = S - N - a * ((S - N) @ a); e /= _len(e[None])[0]
-    def at(x, y, lift=.012): s = -1 if x < 0 else 1; d = e * [s, 1, 1]; n = np.cross(a, d) * -s; n = n if n[1] > 0 else -n; return N + a * y + d * abs(x) + n * lift
-    for s in (-1, 1):
-        S, W, I = side(s); fold(m, [[N, S, T]], "FBF1DC", dark=.80); fold(m, [[S, W, I, T]], SHEET, dark=.70); fold(m, [[N, I, K]], PAGE, dark=.55); fold(m, [[T, I, V(0, .10, -.84)]], PAGE); E = S + (W - S) * .45; U = W + V(s * .07, .30, .02); fold(m, [[E, U, W]], CREST, dark=.7)
-        q = lambda t, u: (S + (W - S) * t) * (1 - u) + (T + (I - T) * t) * u + V(0, .016, 0); m.add(L.both_sides(quad_strip([(q(.80, .0), q(.80, .92)), (q(.93, 0), q(.93, .96))])), "paper", CREST); lines(m, [([q(t, .22), q(t, u)], (0, 1, 0), .030) for t, u in ((.30, .70), (.45, .82), (.60, .76))])
-        stroke(m, [N + V(0, .012, 0), S + V(0, .014, 0)], (0, 1, .3), .030, OLD, "paper")
-        dab(m, at, s * .155, .60, .060, .088); dab(m, at, s * .155 + .020, .632, .019, .024, "FFF6E6", lift=.020)
-        stroke(m, [at(s * .035, .690, .018), at(s * .14, .755, .018), at(s * .245, .800, .018)], (0, .88, .47), [.050, .062, .034])
-        put(m, placed(hoop(.115, .030, 12, 5), (s * .135, .50, -.09), (28, 0, s * -16)), "brass", BRASS); put(m, placed(lathe([(.10, 0), (0, .035)], 10, 100), (s * .135, .50, -.09), (28, 0, s * -16)), "glass", "6FB0A8")
-    M = [at(x, y, .018) for x, y in ((-.150, .360), (-.095, .425), (-.045, .375), (0, .43), (.045, .375), (.095, .425), (.150, .360))]; stroke(m, M, (0, .88, .47), .030)
-    put(m, tube([(-.27, .30, -.10), (-.14, .49, -.13), (.14, .49, -.13), (.27, .30, -.10)], [.028], 4, 8, crease=100), "leather", WALNUT)
-    for s, l in ((-1, .55), (1, .38)): fold(m, [[(s * .03, .06, -.74), (s * .19, .08, -.74), (s * .27, .22, -.78 - l * .5), (s * .10, .20, -.78 - l * .5)], [(s * .10, .20, -.78 - l * .5), (s * .27, .22, -.78 - l * .5), (s * .22, .10, -.80 - l), (s * .05, .08, -.80 - l)]], PINE, "knit")
+    paper_plane(m)
 # --- Blotty
 def bottle(p): return turned([(0, .13), (.47, .13), (.60, .30), (.60, .62), (.50, .88), (.31, 1.02), (.29, 1.16), (0, 1.17)], round=.03)(p)
 @piece("toy_t_l_ink", 2500)

@@ -11,6 +11,11 @@ func add_life(island: Dictionary, rng: RandomNumberGenerator) -> void:
 	# The threads end high above the picture, so nobody asks who holds them.
 	for i in 2:
 		var at := LevelPlan.rim(island, LevelPlan.UP + rng.randf_range(-1.2, 1.2), rng.randf_range(1.12, 1.3))
+		var made := CraftThings.toy("l_star%d" % i)
+		if made:
+			var hung := HauntedKit.put(self, made, null, island.center + at + Vector3.UP * rng.randf_range(2.2, 4.0), false)
+			hung.rotation.y = GameCamera.YAW + rng.randf_range(-0.5, 0.5)
+			continue
 		var kit := LevelKit.new().box(Vector3(0.025, 9.0, 0.025), Vector3(0, 4.9, 0), LibraryKit.EDGE, 0.002)
 		LibraryKit.star(kit, 0.5, Vector3.ZERO, Basis.IDENTITY, LibraryKit.GLOW if i else LibraryKit.PAPER)
 		var star := kit.node(self, island.center + at + Vector3.UP * rng.randf_range(2.2, 4.0))
@@ -22,6 +27,10 @@ func _add_book(home: Vector3, color: Color, phase: float) -> void:
 	var root := Node3D.new()
 	add_child(root)
 	for side: float in [-1.0, 1.0]:
+		var made := CraftThings.toy("l_fly%d_%d" % [COVERS.find(color.to_html(false)), side])
+		if made:
+			HauntedKit.put(root, made, null, Vector3.ZERO, false)
+			continue
 		var wing := LevelKit.new().box(Vector3(0.32, 0.025, 0.46), Vector3(side * 0.17, -0.02, 0), color, 0.008).box(Vector3(0.28, 0.05, 0.4), Vector3(side * 0.15, 0.012, 0), LibraryKit.PAPER, 0.008)
 		wing.node(root).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_butterflies.append([root, home + Vector3.UP * 0.4, phase])

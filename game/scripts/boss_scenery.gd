@@ -25,7 +25,7 @@ func _ready() -> void:
 	multi.mesh = HauntedKit.once("lb_scenery%d" % _look, _cutout.bind(_look))
 	multi.instance_count = maxi(roundi(_length / PIECE), 1) * 2
 	_many.multimesh = multi
-	_many.material_override = BossPaper.clay()
+	_many.material_override = CraftThings.paint_for(multi.mesh, BossPaper.clay())
 	_many.custom_aabb = AABB(Vector3(-4, -3, -2), Vector3(8, 8, _length + 4))
 	add_child(_many)
 	_pose()
