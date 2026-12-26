@@ -3,6 +3,14 @@ from foes_haunted_kit import *
 from scene_table_kit import *
 from shapes import _len
 import scene_forest_kit as K
+def clean(me):
+    """Without triangles that have no area and the corners only they used (a slab without a bevel makes some; Blender falls over them)."""
+    v, n, i = np.asarray(me[0], float), np.asarray(me[1], float), np.asarray(me[2]); a = _len(np.cross(v[i[:, 1]] - v[i[:, 0]], v[i[:, 2]] - v[i[:, 0]])); i = i[a > 1e-9]; used, j = np.unique(i, return_inverse=True)
+    return v[used], n[used], j.reshape(-1, 3)
+_put = put
+def put(m, me, mat, c, bone_="", **kw):
+    if isinstance(c, str): me = clean(me)
+    return _put(m, me, mat, c, bone_, **kw)
 SKINW, GOLDEN = "D59C64", "F0B73A"
 def brows(m, f, pts, r=.034, c=OAK, up=(0, 0), z=1.6, mat="felt"):
     """One brow per side: pts from the inside out for the left one; up: how much higher each sits."""

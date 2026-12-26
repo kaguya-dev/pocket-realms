@@ -34,7 +34,7 @@ func _hole() -> Mesh:
 		for k in rows:
 			# The first and the last bit of every stripe has its own length.
 			var from := maxf(a, 0.5 * pow(absf(k - 3.0) / 3.0, 2.0)) if i == 0 else a
-			var to := b - [0.25, 0.0, 0.55, 0.1, 0.7, 0.05, 0.4][k] if i == parts - 1 else b
+			var to: float = b - [0.25, 0.0, 0.55, 0.1, 0.7, 0.05, 0.4][k] if i == parts - 1 else b
 			var tone: float = tones[k]
 			var color := _color.lightened(tone) if tone >= 0.0 else _color.darkened(-tone)
 			FoeMark.quad(st, Vector3(_edge(k, from, inner), 0, from), Vector3(_edge(k + 1, from, inner), 0, from), Vector3(_edge(k, to, inner), 0, to), Vector3(_edge(k + 1, to, inner), 0, to), color)

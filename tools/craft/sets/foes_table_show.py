@@ -9,7 +9,7 @@ def glass_(m, x=0): bring(m, "toy_t_glass", (x, .95, 0)); bring(m, "toy_t_glass_
 @piece("zz_tf_all", 99999)
 def s_all(m):
     q = Piece("x", 0); pawn_(q, -3.6); card_(q, -1.9); cup_(q, 0); book_(q, 1.85); glass_(q, 3.6)
-    for p in q.parts: c = p["c"]; m.add((p["v"] * .42, p["n"], p["i"]), p["mat"], "FFFFFF", tint=lambda v, c=c: c)
+    for p in q.parts: c = p["c"]; m.add((p["v"] * .30, p["n"], p["i"]), p["mat"], "FFFFFF", tint=lambda v, c=c: c)
 def boss_(m, k, x=0, lift=0.0, tilt=0.0):
     """Bones about as in the rest pose of the big skeleton; the arms hang."""
     n = "toy_" + k + "_"; b = lambda w, *a, **q: bring(m, n + w, *a, **q); L = lift; b("keep", (x, 0, 0)); b("chest", (x, .84 + L, 0)); H = (x, 1.241 + .13 + L, .02); b("helmet", H, (np.degrees(tilt) + 12, 0, 0), .92); b("eyes", H, (np.degrees(tilt) + 12, 0, 0), .92)
@@ -21,4 +21,4 @@ def boss_(m, k, x=0, lift=0.0, tilt=0.0):
 @piece("zz_tf_bosses", 99999)
 def s_bosses(m):
     q = Piece("x", 0); boss_(q, "baron", -4.5, .3, -.26); boss_(q, "domino", -1.5, .5, -.42); boss_(q, "shuffle", 1.5, .3, -.26); boss_(q, "dragon", 4.6, .25, -.26)
-    for p in q.parts: c = p["c"]; m.add((p["v"] * .34, p["n"], p["i"]), p["mat"], "FFFFFF", tint=lambda v, c=c: c)
+    for p in q.parts: c = p["c"]; m.add((p["v"] * .23, p["n"], p["i"]), p["mat"], "FFFFFF", tint=lambda v, c=c: c)
