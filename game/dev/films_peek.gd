@@ -31,11 +31,21 @@ func _ready() -> void:
 		Settings._data.scenes = "short"
 	await get_tree().process_frame
 	get_tree().current_scene = null
-	Net.host()
+	if not _hosts():
+		return
 	await wait(0.6)
 	for boss in bosses:
 		await _one(where, boss)
 	get_tree().quit()
+
+## A taken port must end the run at once, or it waits for a world that never comes.
+func _hosts() -> bool:
+	var trouble: String = Net.host()
+	if trouble != "":
+		print("FAIL  ", trouble)
+		print("FILMS FAIL failures=1")
+		get_tree().quit(1)
+	return trouble == ""
 
 func _one(where: String, boss: String) -> void:
 	Autopilot.boss_id = boss
