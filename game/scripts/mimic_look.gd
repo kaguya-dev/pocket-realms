@@ -11,6 +11,15 @@ var _open := 0.0
 var _hold := 0.0               ## a pose has the lid in hand
 
 func _build() -> void:
+	if handmade("foe_mimic"):
+		var clay: Material = paint.get_meta("handmade")
+		FoeLook.part_on(root, "foe_mimic", Vector3.ZERO, Vector3.ZERO, clay)
+		_lid.position = Vector3(0, 0.62, -0.42)
+		root.add_child(_lid)
+		FoeLook.part_on(_lid, "foe_mimic_lid", _lid.position, Vector3.ZERO, clay)
+		_tongue = FoeLook.part_on(root, "foe_mimic_tongue", Vector3(0.08, 0.64, 0.30), Vector3(0.08, 0.64, 0.30), clay)
+		FoeLook.new_key(visual, "foe_mimic", Vector3(0, 0.523, 0), clay, root)
+		return
 	piece("box", root, Vector3.ZERO, func(wood: LevelKit, _light: LevelKit):
 		EggModels.biter_box(wood)
 		for i in 5:

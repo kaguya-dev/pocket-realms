@@ -1,0 +1,7 @@
+#!/bin/bash
+# Blender without a window, sound or graphics card, in the tests' shared memory limit, one place in the queue: at most 2.5 GB and 2 cores each.
+R=$(cd "$(dirname "$0")/../.." && pwd); cd "$R" || exit 1
+[ "$POCKET_TICKET" ] || exec tools/queue -t ${LIMIT:-240} tools/craft/blend "$@"
+. tools/limits; C=${CRAFT_CORES:-2}; B=blender; OWN=()
+[ -x .tools/blender/bin/blender ] && { T=$(readlink -f .tools/blender); B=$T/bin/blender; OWN=("LD_LIBRARY_PATH=$T/lib" "BLENDER_SYSTEM_RESOURCES=$(ls -d $T/share/blender/5.* | head -1)"); }
+exec env -u DISPLAY -u WAYLAND_DISPLAY CUDA_VISIBLE_DEVICES= CRAFT_CORES=$C systemd-run --user --scope --quiet --slice=prtests.slice -p MemoryMax=2500M -p MemorySwapMax=0 -p CPUQuota=${C}00% nice -n 19 env "${OWN[@]}" $B --background --factory-startup -noaudio -t $C "$@"

@@ -3,6 +3,8 @@ extends Node3D
 ## A toy character: animations, held items, wind-up key, waddle, squash and hit flash.
 ## Heroes also have a LookLife: a face with feelings, glances and habits.
 
+const KEY_LOWER := 0.15      ## handmade toys have a rounder back and their key sits in the middle of it, clear of the hair
+
 static var around: Array[CharacterVisual] = []      ## every toy in the game, so toys can notice each other
 
 var anim: AnimationPlayer
@@ -19,6 +21,7 @@ var _held: Array[Node] = []
 static var _rig: PackedScene               # kept, so its animations are loaded only once
 var _skeleton: Skeleton3D
 var _worn := {}                             # the parts, where they sit and the look, for LookSpace
+var _crafted := false                       # which look it was made in, see LookParts.crafted
 var _tall := 1.0
 var _bend := 1.0
 var _top := 2.4                             # see top()
@@ -34,6 +37,8 @@ var _loop := ""
 var _busy := false
 var _weapon_paint: ShaderMaterial
 var _bow: ArcherBow         # the string and the dart of a bow
+var _bow_model := ""        # which handmade bow, or ""
+var _bow_up := -1.0         # 0 = carried at the side, 1 = raised to shoot
 var _flash_tween: Tween
 var _squash := 0.0
 var _squash_speed := 0.0
@@ -69,6 +74,7 @@ func setup(scene_path: String, show_items: Array = [], key_color := Color("ffc53
 ## Builds a player's toy from its look, class and equipment: {look, equip}. See LookPlan.
 func setup_hero(loadout: Dictionary, bend := 1.0) -> void:
 	add_child(_body)
+	_crafted = LookParts.crafted
 	var look: Dictionary = loadout.look
 	var plan := LookPlan.new(loadout)
 	_worn = {"parts": plan.parts, "moved": plan.moved, "look": look}
@@ -85,6 +91,10 @@ func setup_hero(loadout: Dictionary, bend := 1.0) -> void:
 	_bend = bend
 	var paint := Toy.look(plan.dyes, bend)
 	paint.set_shader_parameter("glass", plan.glass)
+	if _crafted and look.face != "none":      # the eyes stay behind their glasses
+		paint.set_shader_parameter("face_lift", Vector2(0.0, 0.045 if look.beard in ["none", "stubble"] else 0.0))
+	elif _crafted and not look.beard in ["none", "stubble"]:
+		paint.set_shader_parameter("face_lift", Vector2(0.025, 0.0))
 	_keep(paint)
 	var toy := MeshInstance3D.new()
 	toy.mesh = LookParts.mesh(plan.parts, plan.moved)
@@ -121,7 +131,8 @@ func _add_key(plan: LookPlan, look: Dictionary) -> void:
 	brass[9] = GameData.look_color("key", look.key_color)
 	key = _piece(["key_" + plan.key_shape], Toy.look(brass, _bend))
 	_keep(key.material_override)
-	key.position = Vector3(0, 0.12 - plan.key_low, -0.72 * lerpf(1.0, LookBody.wide(look), 0.5) - plan.key_back + (1.0 - plan.key_size) * 0.35)
+	var low := plan.key_low if plan.key_low > 0.0 or not _crafted else KEY_LOWER
+	key.position = Vector3(0, 0.12 - low, -0.72 * lerpf(1.0, LookBody.wide(look), 0.5) - plan.key_back + (1.0 - plan.key_size) * 0.35)
 	key.scale = Vector3.ONE * plan.key_size
 	_ride("chest").add_child(key)
 
@@ -150,12 +161,15 @@ func hold(item: Dictionary, bend := 1.0) -> void:
 	_held.clear()
 	if item.is_empty():
 		return
+	var now := LookParts.crafted
+	LookParts.crafted = _crafted
 	var plan := LookPlan.weapon(item)
 	var paint := Toy.look(plan.dyes, bend, 0.02)
 	paint.set_shader_parameter("glow", 0.10)      # blades stay readable in shade
 	_keep(paint)
 	_weapon_paint = paint
 	_bow = null
+	_bow_model = ""
 	for hand in [["right", "handslot.r"], ["left", "handslot.l"]]:
 		if plan[hand[0]].is_empty():
 			continue
@@ -167,6 +181,10 @@ func hold(item: Dictionary, bend := 1.0) -> void:
 		if GameData.items()[item.id].moves == "bow":
 			_bow = ArcherBow.new(item, _ride("handslot.r") if bend > 0.0 else null, bend)
 			node.add_child(_bow)
+			_bow_model = GameData.items()[item.id].model if _crafted else ""
+			_bow_up = -1.0
+			if _crafted: _hold_bow(0.0)
+	LookParts.crafted = now
 
 ## Loose cloth and hair trail behind while the toy moves, and swing on when it stops.
 func _blow(delta: float) -> void:
@@ -190,7 +208,8 @@ func _blow(delta: float) -> void:
 		return
 	for paint in _cloth:
 		paint.set_shader_parameter(&"drag", _drag)
-		(paint.next_pass as ShaderMaterial).set_shader_parameter(&"drag", _drag)
+		if paint.next_pass:
+			(paint.next_pass as ShaderMaterial).set_shader_parameter(&"drag", _drag)
 
 ## Leans into starting, stopping and turning.
 func _lean_into(push: Vector3, delta: float) -> void:
@@ -224,6 +243,8 @@ func _process(delta: float) -> void:
 		key.rotation.z += delta * (1.2 + 9.0 * _sway) * wind
 	if _spinner:
 		_spinner.rotate_object_local(Vector3.UP, delta * (3.0 + 16.0 * _sway) * key_speed)
+	if _bow_model != "":
+		_hold_bow(delta)
 	_blow(delta)
 
 ## Plays an emote until it ends or the toy does something else.
@@ -236,7 +257,12 @@ func show_emote(id: String) -> void:
 	_play_loop()
 
 ## Where this toy is solid. Ready a moment later, or at once when `now`.
-func space(now := false) -> LookSpace: return LookSpace.of(_worn.parts, _worn.moved, _worn.look, now)
+func space(now := false) -> LookSpace:
+	var before := LookParts.crafted
+	LookParts.crafted = _crafted
+	var out := LookSpace.of(_worn.parts, _worn.moved, _worn.look, now)
+	LookParts.crafted = before
+	return out
 
 func stop_emote() -> void:
 	if emote and not emote.ending():
@@ -332,6 +358,15 @@ func unpose() -> void:
 func show_weapon(on: bool) -> void:
 	if emote == null:
 		_lay_down(not on)
+
+## Raises a bow to shoot and lowers it again.
+func _hold_bow(delta: float) -> void:
+	var want := 1.0 if _bow.part > 0.0 or str(anim.current_animation).begins_with("2H_Ranged") else 0.0
+	if want == _bow_up:
+		return
+	_bow_up = move_toward(maxf(_bow_up, 0.0), want, delta * 9.0)
+	var bow: Node3D = _bow.get_parent()
+	bow.transform = ArcherBow.held(_bow_model, smoothstep(0.0, 1.0, _bow_up)).scaled(Vector3.ONE / _tall)
 
 ## How much the weapon shines.
 func light_weapon(glow: float) -> void:

@@ -240,6 +240,7 @@
 		"trim": "ffd45a"
 	},
 	"scripts": {
+		"craft": "res://scripts/craft_desert.gd",
 		"dressing": "res://scripts/desert_dressing.gd",
 		"sky": "res://scripts/desert_sky.gd",
 		"twist": "res://scripts/desert_twist.gd"

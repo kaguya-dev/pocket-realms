@@ -50,7 +50,7 @@ func _shape(part: String) -> Mesh:
 
 ## 0 is whole. Every phase costs him a tower, and his eyes get brighter.
 func set_phase(number: int) -> void:
-	_eyes.set_shader_parameter("glow", 0.6 + number * 0.6)
+	CraftThings.shine(_eyes, 0.6 + number * 0.6)
 	for i in mini(number, towers.size()):
 		if is_instance_valid(towers[i]):
 			towers[i].visible = false

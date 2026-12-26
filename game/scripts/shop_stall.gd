@@ -22,7 +22,7 @@ const STEP_LOW := 1.75
 signal burst(rarity: int)
 
 var cam := LobbyCamera.new()
-var tic := ShopTic.new()
+var tic := CraftLobby.tic()
 var at_mirror := false
 var life := Pokes.new()          ## Tic, your toy and the mirror answer when you press them
 

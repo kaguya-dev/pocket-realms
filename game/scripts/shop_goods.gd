@@ -58,16 +58,15 @@ static func _gear(root: Node3D, id: String, rarity: int) -> void:
 
 ## A piece of clothing without its gloves, which would hang in the air on a tailor's stand.
 static func _without_hands(part: String) -> String:
-	var models := LookParts.all().models
-	var bare := "stand_" + part
-	if models.has(bare) or not models.has(part):
+	var bare := "stand_%s%s" % ["new_" if LookParts.crafted else "", part]
+	if LookParts.has(bare) or not LookParts.has(part):
 		return bare
 	var arms := []
 	for i in LookParts.all().bones.size():
 		var bone: String = LookParts.all().bones[i]
 		if "wrist" in bone or "hand" in bone:
 			arms.append(i)
-	var piece: Dictionary = models[part].duplicate()
+	var piece: Dictionary = LookParts.part(part).duplicate()
 	@warning_ignore("integer_division")
 	var each: int = piece.b.size() / piece.v.size()
 	var on_arm := func(v: int) -> bool:
@@ -82,7 +81,7 @@ static func _without_hands(part: String) -> String:
 			if not on_arm.call(piece[level][t]):
 				kept.append_array(piece[level].slice(t, t + 3))
 		piece[level] = kept
-	models[bare] = piece
+	LookParts.keep(bare, piece)
 	return bare
 
 ## Joins the parts, turns them, and puts them on the ground at `at`, `tall` high at most.

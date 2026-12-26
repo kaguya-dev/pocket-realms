@@ -11,7 +11,7 @@ static func make(kind: String, on: Node) -> CharacterVisual:
 	on.add_child(visual)
 	visual.setup(data.scene, [], Color(data.look.key))
 	visual.scale = Vector3.ONE * float(data.look.size)
-	FoeLook.dress(visual, data.look)
+	FoeLook.dress(visual, data.look, kind)
 	var dress: String = data.get("dress", OWN.get(kind, ""))
 	if dress != "":
 		var look: Object = load(dress).new(visual)

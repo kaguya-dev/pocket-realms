@@ -1,6 +1,6 @@
 extends Node
 ## Development only: pictures of Frozen Music Box: its enemies, its boss, its twist and the clock.
-##   tools/peek res://dev/frozen_peek.tscn -- --autopilot=none --port=N --world=frozen --out=/abs/dir --what=close|play|boss|twist|clock|globe [--moves=baton,pipes,slide,notes,stage,chorus,snooze,die] [--kinds=i_dancer]
+##   tools/peek res://dev/frozen_peek.tscn -- --autopilot=none --port=N --world=frozen --out=/abs/dir --what=close|marks|play|boss|twist|clock|globe [--moves=baton,pipes,slide,notes,stage,chorus,snooze,die] [--kinds=i_dancer]
 ## What a guest sees: --what=host headless and --what=guest in a window, both on the same --port.
 var out := ""
 var what := "close"
@@ -41,7 +41,7 @@ func _ready() -> void:
 	world.sheets[1].safe_until = INF
 	var plan: LevelPlan = world.realm.plan
 	if kinds.is_empty():
-		kinds = plan.world.kinds.values() + ([plan.world.boss] if what == "close" else [])
+		kinds = plan.world.kinds.values() + ([plan.world.boss, "i_yeti", "i_mouse", "i_globe"] if what == "close" else [])
 	home = plan.boss_spot if what in ["boss", "host"] else plan.islands[1].center
 	_go(home + Vector3(0, 0, 5))
 	await call("_" + what)
@@ -73,17 +73,33 @@ func _close() -> void:
 		var foe: Enemy = world.spawn_enemy(kind, home + Vector3(0, 0.1, 0))
 		var tall: float = foe.look.size
 		foe.set_physics_process(false)
-		await wait(3.0 if tall > 2.0 else 1.2)
-		var far := 17.0 if tall > 2.0 else 5.5 * tall
+		await wait(3.0 if tall > 1.7 else 1.2)
+		var far := 17.0 if tall > 1.7 else 5.5 * tall
 		for turn: float in [0.5, 2.6]:
 			foe.visual.rotation.y = 0.0
 			cam.global_position = foe.global_position + Vector3(sin(turn), 0.42, cos(turn)) * far + Vector3.UP * tall
-			cam.look_at(foe.global_position + Vector3.UP * (3.0 if tall > 2.0 else 1.15 * tall))
+			cam.look_at(foe.global_position + Vector3.UP * (3.0 if tall > 1.7 else 1.15 * tall))
 			await wait(0.15)
 			await shot("close_%s_%d" % [kind, int(turn)])
 		foe.gone = true
 		world._remove_enemy(foe.id)
 		await wait(0.2)
+
+## The six landmarks one after another on the same spot, with a toy in front, through the game's camera.
+func _marks() -> void:
+	var realm: Realm = world.realm
+	home = realm.plan.islands[1].center
+	world.hud.visible = false
+	var dresser = LevelDressing.of(realm.plan.world).new(realm, 1)
+	for mark: String in realm.plan.world.landmarks:
+		var before := realm.get_child_count()
+		dresser.call("_mark_" + mark, home)
+		world.local_player().global_position = home + Vector3(0.4, 0.1, 4.4).rotated(Vector3.UP, GameCamera.YAW)
+		world.camera.snap()
+		await wait(0.8)
+		await shot("mark_" + mark)
+		for i in range(before, realm.get_child_count()):      # hidden, not freed: some of them turn
+			if realm.get_child(i) is Node3D: realm.get_child(i).hide()
 
 ## Each kind doing its thing, through the game's camera.
 func _play() -> void:

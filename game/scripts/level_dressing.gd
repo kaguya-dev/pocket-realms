@@ -17,6 +17,10 @@ var realm: Realm
 var rng := RandomNumberGenerator.new()
 var _batches := {}       # mesh -> [transforms]
 
+## What dresses this world (data/worlds/ID.json): its handmade look, once it has one, else the old one.
+static func of(world: Dictionary) -> Script:
+	return load(world.scripts.craft if LookParts.crafted and world.scripts.has("craft") else world.scripts.dressing)
+
 func _init(the_realm: Realm, the_seed: int) -> void:
 	realm = the_realm
 	rng.seed = hash([the_seed, "dressing"])
@@ -72,6 +76,16 @@ func _flush(island: Dictionary, shadows: bool) -> void:
 			Settings.thin_out(multi)
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		realm.add_child(node)
+		# A handmade tree has many corners; a lighter shape throws its shadow.
+		var light: ArrayMesh = CraftThings.shade(mesh) if shadows and CraftThings.casts_simply(mesh.resource_name) else null
+		if light:
+			var below: MultiMeshInstance3D = node.duplicate()
+			below.multimesh = multi.duplicate()
+			below.multimesh.mesh = light
+			below.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.add_child(below)
+			below.position = Vector3.ZERO
 	_batches.clear()
 
 # --- Plants ------------------------------------------------------------------------------
@@ -405,6 +419,12 @@ func _mark_top(pos: Vector3) -> void:
 	realm.spin(top, Vector3.UP, 2.4)
 	realm.spin(tilt, Vector3.UP, 0.5)
 
+func _islet_home(root: Node3D) -> void:
+	var home: Node3D = load("res://assets/props/building_home_%s_red.gltf" % ["A", "B"][rng.randi() % 2]).instantiate()
+	home.scale = Vector3.ONE * 2.6
+	root.add_child(home)
+	Toy.paint(home)
+
 # --- Far away ---------------------------------------------------------------------------------
 
 ## Little islets that bob below the path, some with a home on them. Only for looks.
@@ -418,10 +438,7 @@ func islet(pos: Vector3, colors: Dictionary) -> void:
 	LevelKit.new().lathe([[0.1, -size * 1.7, Color(realm.plan.world.ground.rock[2])], [size * 0.45, -size * 1.1, Color(realm.plan.world.ground.rock[1])], [size * 0.8, -size * 0.5, Color(colors.soil[0])],
 		[size * 0.97, -0.3, Color(colors.lip)], [size, 0.0, grass], [0.0, 0.0, grass]], 11).node(root)
 	if rng.randf() < 0.45:
-		var home: Node3D = load("res://assets/props/building_home_%s_red.gltf" % ["A", "B"][rng.randi() % 2]).instantiate()
-		home.scale = Vector3.ONE * 2.6
-		root.add_child(home)
-		Toy.paint(home)
+		_islet_home(root)
 	for i in rng.randi_range(2, 3):
 		var a := i * 2.1 + rng.randf()
 		var node := LevelKit.place(root, _tree_mesh(rng.randi_range(0, 3), Color(colors.leaves[rng.randi() % colors.leaves.size()])), Vector3(sin(a), 0, cos(a)) * size * 0.65)

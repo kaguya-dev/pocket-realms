@@ -34,7 +34,7 @@ func _shape(part: String) -> Mesh:
 		"arm": _sleeve, "fist": _glove, "spade": _bell, "shield": _ledger, "open": _pulled_out}[part])
 
 ## How bright his lamp burns.
-func light(glow: float) -> void: _eyes.set_shader_parameter("glow", glow)
+func light(glow: float) -> void: CraftThings.shine(_eyes, glow)
 
 ## All his drawers at once, when he has lost his place.
 func open(on: bool) -> void:

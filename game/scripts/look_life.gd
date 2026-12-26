@@ -73,6 +73,7 @@ var _sent_eyes := Vector4(9, 0, 0, 0)
 var _pointer := Vector2.ZERO
 var _pointer_still := 99.0
 var _breath := randf() * TAU
+var _apart := 0.0                     # how much further out the arms of a wide handmade toy hang, clear of its belly
 var _screen := VisibleOnScreenNotifier3D.new()
 var _bones := {}
 
@@ -80,11 +81,16 @@ func _init(visual: CharacterVisual, paint: ShaderMaterial, look: Dictionary) -> 
 	_visual = visual
 	_paint = paint
 	_tall = LookBody.tall(look)
+	if LookParts.crafted:
+		_apart = maxf(LookBody.wide(look) - 1.0, 0.0) * 0.16
 	_base = PackedFloat32Array(FACES[look.mood])
 	_goal = _base
 	_now = _base.duplicate()
 	_lid = 0.44 if look.eyes == "sleepy" else 0.0
 	_slant = 0.34 if look.eyes == "sharp" else 0.0
+	if LookParts.crafted:         # there the shape of the eye says it already
+		_lid = 0.0
+		_slant = 0.0
 	paint.set_shader_parameter("eye_kind", EYES.find(look.eyes))
 	paint.set_shader_parameter("stubble", 1.0 if look.beard == "stubble" else 0.0)
 	_next_blink = randf_range(0.6, 3.5)
@@ -237,6 +243,9 @@ func _aim(delta: float) -> void:
 	var rest := want - _head
 	_eyes = _eyes.lerp(Vector2(clampf(rest.x / 0.42, -1.0, 1.0), clampf(rest.y / 0.34, -1.0, 1.0)), 1.0 - exp(-22.0 * delta))
 	_breath += delta * (1.9 if _still < 38.0 else 1.2)
+	if _apart > 0.0 and _visual.emote == null:         # an emote puts the hands where it wants them
+		nudge("upperarm.l", Vector3(_apart, 0, 0))
+		nudge("upperarm.r", Vector3(-_apart, 0, 0))
 	var nod := 0.10 if _goal == _faces("sleepy") else 0.0
 	_turn("chest", Vector3.RIGHT, sin(_breath) * 0.016)
 	_turn("head", Vector3.UP, _head.x)
@@ -322,7 +331,7 @@ func moved(bone: String) -> Transform3D:
 
 ## The middle of a mitt.
 func palm(side: String) -> Vector3:
-	var at := LookSpace.PALM * Vector3(1.0 if side == "l" else -1.0, 1, 1)
+	var at := (LookSpace.PALM_NEW if LookParts.crafted else LookSpace.PALM) * Vector3(1.0 if side == "l" else -1.0, 1, 1)
 	return moved("hand." + side) * (get_skeleton().get_bone_global_rest(_bones["hand." + side]).origin + at)
 
 ## Shifts a joint; shoulders do that when they shrug.

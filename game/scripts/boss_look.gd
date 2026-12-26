@@ -14,14 +14,43 @@ var mallet: Node3D
 var gems: Array[ShaderMaterial] = []      ## glow brighter with every phase
 var _visual: CharacterVisual
 
+## The sculpted ones, by the name of their script: [piece, on which bone, what it turns around]. The gem rides on the crown, but for the chef's nose.
+const SCULPTED := {
+	"boss": {"piece": "boss_winder", "crown": ["_crown", Vector3(0, 2.101, -0.02)], "gem": ["_gems", Vector3(0, 2.101, -0.02)], "key": Vector3(0, 0.973, -1.2)},
+	"boss_drummer": {"piece": "boss_drummer", "crown": ["_hat", Vector3(0, 1.901, -0.02)], "gem": ["_star", Vector3(0, 1.901, -0.02)], "left": "_mallet_left", "key": Vector3(0, 0.973, -1.2)},
+	"boss_pirate": {"piece": "boss_pirate", "crown": ["_hat", Vector3(0, 1.981, -0.03)], "gem": ["_badge", Vector3(0, 1.981, -0.03)], "left": "_hook", "key": Vector3(0, 0.973, -1.2)},
+	"boss_chef": {"piece": "boss_chef", "crown": ["_hat", Vector3(0, 1.981, -0.03)], "gem": ["_nose", Vector3(0, 1.611, 0.49)], "left": "_whisk", "key": Vector3(0, 0.923, -1.62)}}
+const HAND := Vector3(0.883, 1.049, 0)
+
 func _init(visual: CharacterVisual) -> void:
 	_visual = visual
+	var its: Dictionary = SCULPTED.get(get_script().resource_path.get_file().trim_suffix("_look.gd"), {})
+	if LookParts.crafted and its and CraftThings.has(its.piece):
+		_sculpted(its)
+		return
 	for mesh: MeshInstance3D in visual.find_children("*Helmet", "MeshInstance3D", true, false):
 		mesh.visible = false
 	_build_body(FoeLook.on_bone(visual, "chest"))
 	_build_head(FoeLook.on_bone(visual, "head"))
 	_build_mallet(FoeLook.on_bone(visual, "handslot.r"))
 	_build_key()
+
+func _sculpted(its: Dictionary) -> void:
+	HauntedKit.bare(_visual)
+	var paint := CraftThings.wear([its.piece], _visual.find_child("Skeleton3D", true, false))
+	var shine := CraftThings.twin(paint, true, 0.2)
+	_visual._materials.append_array([paint, shine])
+	gems.append(shine)
+	crown = FoeLook.part(_visual, its.piece + its.crown[0], "head", its.crown[1], paint)
+	var gem := FoeLook.part(_visual, its.piece + its.gem[0], "head", its.gem[1], shine)
+	if its.gem[1] == its.crown[1]:
+		gem.reparent(crown, false)
+		gem.position = Vector3.ZERO
+	mallet = FoeLook.part(_visual, its.piece + "_mallet", "handslot.r", HAND * Vector3(-1, 1, 1), paint)
+	if its.has("left"):
+		FoeLook.part(_visual, its.piece + its.left, "handslot.l", HAND, paint)
+	FoeLook.new_key(_visual, its.piece, its.key, paint)
+	key = _visual.key
 
 func _paint(color: Color) -> ShaderMaterial:
 	var mat: ShaderMaterial = Toy.solid(color, 0.8).duplicate()

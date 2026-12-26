@@ -79,7 +79,7 @@ func _add_clouds() -> void:
 	super()
 	for node in find_children("*", "MultiMeshInstance3D", false, false):
 		var multi: MultiMesh = node.multimesh
-		multi.visible_instance_count = multi.instance_count / 2
+		multi.visible_instance_count = (multi.instance_count + 1) / 2
 		for m in multi.mesh.get_surface_count():
 			multi.mesh.surface_get_material(m).set_shader_parameter("tint", Color("7fa4dc"))
 

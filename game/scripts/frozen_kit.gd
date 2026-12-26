@@ -111,6 +111,7 @@ static func ice(visual: CharacterVisual, glow := 0.16) -> ShaderMaterial:
 	mat.set_shader_parameter("glint", 0.0)
 	mat.set_shader_parameter("flash", Color(1, 1, 1, 0))
 	visual._materials.append(mat)
+	if LookParts.crafted: visual._materials.append(CraftThings.twin(mat, true, glow * 0.5))
 	return mat
 
 ## Ice for scenery.
@@ -123,6 +124,11 @@ static func scenery_ice() -> ShaderMaterial:
 ## A piece with sharp edges and a clean ink line. `build` fills the kit it gets. Returns the piece;
 ## its line is its first child.
 static func piece(key: String, parent: Node3D, build: Callable, mat: Material, pos := Vector3.ZERO, line := 0.026) -> MeshInstance3D:
+	var made := CraftThings.toy(key)
+	if made:                        # sculpted: its ink line is part of the paint, so the child stays empty
+		var crafted := put(parent, made, mat, pos)
+		crafted.add_child(MeshInstance3D.new())
+		return crafted
 	if not _made.has(key):
 		var kit := FrozenKit.new()
 		build.call(kit)

@@ -9,6 +9,15 @@ var _legs: Array[MeshInstance3D] = []
 var _tail: MeshInstance3D
 
 func _build() -> void:
+	if handmade("foe_piggy"):
+		var clay: Material = paint.get_meta("handmade")
+		FoeLook.part_on(root, "foe_piggy", Vector3.ZERO, Vector3.ZERO, clay)
+		for x: float in [-0.34, 0.34]:
+			for z: float in [-0.42, 0.42]:
+				_legs.append(FoeLook.part_on(root, "foe_piggy_leg_%d" % (_legs.size() + 1), Vector3(x, 0.36, z), Vector3(x, 0.36, z), clay))
+		_tail = FoeLook.part_on(root, "foe_piggy_tail", Vector3(0, 1.08, -0.72), Vector3(0, 1.08, -0.72), clay)
+		FoeLook.new_key(visual, "foe_piggy", Vector3(0, 0.773, 0), clay, root)
+		return
 	piece("pig", root, Vector3(0, 0.85, 0), func(china: LevelKit, light: LevelKit):
 		china.ball(0.72, Vector3.ZERO, PINK, 18, Vector3(0.95, 0.86, 1.15))
 		china.at(Vector3(0, 0.02, 0.78), Basis(Vector3.RIGHT, PI / 2)).lathe([[0.0, 0.0, DEEP], [0.3, 0.0, DEEP], [0.29, 0.16, DEEP.lightened(0.15)], [0.0, 0.18, DEEP.lightened(0.15)]], 14).at(Vector3.ZERO)

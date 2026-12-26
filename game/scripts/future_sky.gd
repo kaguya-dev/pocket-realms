@@ -17,6 +17,9 @@ func _process(delta: float) -> void:
 func add_life(island: Dictionary, rng: RandomNumberGenerator) -> void:
 	for i in 2 if island.radius < 10.0 else 3:
 		var color: Color = D.BULBS[rng.randi() % 4]
+		if LookParts.crafted and CraftThings.has("scene_future_drone"):
+			_flies(LevelKit.place(self, CraftFuture.bit("drone", 1.0, 0.0, color), Vector3.ZERO), island, rng)
+			continue
 		var kit := LevelKit.new()
 		kit.ball(0.2, Vector3.ZERO, D.WHITE, 9, Vector3(1, 0.75, 1.15))
 		kit.ball(0.09, Vector3(0, 0.0, 0.19), D.NAVY, 7).ball(0.04, Vector3(0.02, 0.03, 0.27), D.lit(D.CYAN), 5)
@@ -26,9 +29,11 @@ func add_life(island: Dictionary, rng: RandomNumberGenerator) -> void:
 		# Its trail: beads of light, smaller and smaller.
 		for bead in 4:
 			kit.ball(0.085 - bead * 0.017, Vector3(0, 0.02, -0.42 - bead * 0.27), D.lit(color), 5)
-		var node := kit.node(self, Vector3.ZERO, D.plastic(false))
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_butterflies.append([node, island.center + LevelPlan.rim(island, rng.randf() * TAU, rng.randf_range(0.6, 0.95)), rng.randf() * 90.0])
+		_flies(kit.node(self, Vector3.ZERO, D.plastic(false)), island, rng)
+
+func _flies(node: GeometryInstance3D, island: Dictionary, rng: RandomNumberGenerator) -> void:
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_butterflies.append([node, island.center + LevelPlan.rim(island, rng.randf() * TAU, rng.randf_range(0.6, 0.95)), rng.randf() * 90.0])
 
 func _fly(node: Node3D, home: Vector3, t: float) -> void:
 	var here := home + Vector3(sin(t * 0.5) * 2.6, 2.3 + sin(t * 1.3) * 0.25, cos(t * 0.5) * 2.0)
@@ -98,7 +103,7 @@ func _add_clouds() -> void:
 	super()
 	for node in find_children("*", "MultiMeshInstance3D", false, false):
 		var multi: MultiMesh = node.multimesh
-		multi.visible_instance_count = multi.instance_count * 2 / 5
+		multi.visible_instance_count = ceili(multi.instance_count * 0.4)
 		for m in multi.mesh.get_surface_count():
 			multi.mesh.surface_get_material(m).set_shader_parameter("tint", Color("a99cf6"))
 
@@ -117,7 +122,7 @@ func _hanging_stars() -> void:
 			kit.tri(Vector3(0, 0, side), p, q, D.lit(Color("ffe08a")), Vector3(0, 0, side))
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.mesh = kit.mesh(D.plastic(false))
+	multi.mesh = CraftFuture.bit("star") if LookParts.crafted and CraftThings.has("scene_future_star") else kit.mesh(D.plastic(false))
 	multi.instance_count = centers.size() * 7
 	for i in multi.instance_count:
 		var pos: Vector3 = centers[i % centers.size()] + LevelPlan.toward(rng.randf() * TAU) * rng.randf_range(19, 34) + Vector3.DOWN * rng.randf_range(7, 20)
@@ -130,6 +135,9 @@ func _hanging_stars() -> void:
 func _add_planet() -> void:
 	_planet = Node3D.new()
 	add_child(_planet)
+	if LookParts.crafted and CraftThings.has("scene_future_planet"):
+		_sculpted_planet()
+		return
 	var mat := ShaderMaterial.new()
 	mat.shader = D.NEON
 	mat.set_shader_parameter("bend", 0.0)
@@ -151,3 +159,20 @@ func _add_planet() -> void:
 	for part: GeometryInstance3D in [node, moon]:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		part.extra_cull_margin = 200.0
+
+## A stuffed ball with cardboard rings, and a pincushion for a moon. They shine a little by themselves, as it is night.
+func _sculpted_planet() -> void:
+	var ahead := LevelPlan.toward(LevelPlan.UP)
+	var right := ahead.cross(Vector3.UP)
+	var paint := Toy.craft_own(0.0, 0.0)
+	paint.set_shader_parameter("glow", 0.3)
+	for info: Array in [["planet", 13.0, ahead * 112.0 - right * 50.0 + Vector3.DOWN * 52.0, Vector3(0.45, 0.0, 0.35)], ["moon", 4.5, ahead * 115.0 + right * 52.0 + Vector3.DOWN * 40.0, Vector3(0.7, 0.0, 0.2)]]:
+		var node := MeshInstance3D.new()
+		node.mesh = CraftThings.mesh(["scene_future_" + info[0]])
+		node.material_override = paint
+		node.position = info[2]
+		node.rotation = info[3]
+		node.scale = Vector3.ONE * float(info[1])
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.extra_cull_margin = 200.0
+		_planet.add_child(node)

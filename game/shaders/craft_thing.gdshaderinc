@@ -2,6 +2,7 @@
 global uniform vec3 hero_pos;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 leaves : source_color = vec4(0.0);   // colours leaves and petals (points with a dye, see PACKING.md) while a > 0; in a MultiMesh its custom data does
+uniform vec4 glow_tint : source_color = vec4(0.0);    // the colour of the lamps (glow), and how much of their own colour it takes away
 uniform bool vertex_tint = true;         // false: all of it in the tint, as a golden champion
 uniform float sway = 0.0;               // leaves and grass in the wind: how far the top moves
 
@@ -21,26 +22,11 @@ void vertex() {
 	if (!vertex_tint) COLOR.rgb = tint.rgb * (0.35 + 0.9 * dot(pow(max(COLOR.rgb / max(tint.rgb, vec3(0.02)), 0.0), vec3(0.4545)), vec3(0.3, 0.59, 0.11)));
 	if (leaf.a > 0.0 && COLOR.a * 255.0 > 0.5) COLOR.rgb *= leaf.rgb;
 	KNOW_STUFF
+	if (stuff == 14) COLOR.rgb = mix(COLOR.rgb, glow_tint.rgb, glow_tint.a);
 	soft_shadow = pow(UV.x, 2.2);
 }
 
-#ifdef SEE_THROUGH
-uniform int peers = 0;                  // the same for more toys than your own, see toy.gdshader
-uniform vec3 peer_pos[8];
-// How much stays of a spot that stands between the camera and a toy, both as the camera sees them.
-float hole(vec3 spot, vec3 toy, float from, float to) {
-	return spot.z > toy.z + 0.6 ? smoothstep(from, to, length(spot.xy * (toy.z / spot.z) - toy.xy)) : 1.0;
-}
-#endif
-
 void fragment() {
-#ifdef SEE_THROUGH
-	if (!IN_SHADOW_PASS) {
-		float keep = hole(VERTEX, (VIEW_MATRIX * vec4(hero_pos + vec3(0.0, 1.0, 0.0), 1.0)).xyz, 2.3, 3.8);
-		for (int i = 0; i < peers; i++) keep = min(keep, hole(VERTEX, (VIEW_MATRIX * vec4(peer_pos[i], 1.0)).xyz, 1.1, 2.0));
-		if (keep < fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))))) discard;
-	}
-#endif
 	vec3 c = COLOR.rgb;
 	show_picture(c);
 	vec3 n = NORMAL;

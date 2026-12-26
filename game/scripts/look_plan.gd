@@ -32,6 +32,7 @@ const GEAR := {
 const WRAP := {"squire_blade": "2f4f9e", "crate_cleaver": "8a3f3a", "rubber_bow": "5a4a8c", "hanger_bow": "6a4fb0", "ruler_greatsword": "3a78d6", "spark_wand": "f3c04a", "crayon_staff": "6a4fb0"}
 ## Plain cord, polished tin, gold, then amber gold. The alpha is how much of it gleams.
 const TRIM := [Color(0.80, 0.64, 0.45, 0.55), Color(0.89, 0.93, 0.97, 1.0), Color(1.0, 0.79, 0.22, 1.0), Color(1.0, 0.70, 0.26, 1.0)]
+const EYES_LOWER := 0.075         ## how much lower the eyes of a handmade toy are, for borrowed glasses
 const FULL_HATS := ["knight"]     ## no room for hair inside
 const HORN_LIFT := {"knight": 0.16, "barbarian": 0.12, "beanie": 0.10, "cap": 0.06, "mage": 0.05}
 ## How far things on the back move out for big hair.
@@ -48,6 +49,7 @@ const BACKS := {"backpack": [0.30, "backpack"], "quiver": [0.0, "quiver"], "wing
 	"ladybug": [0.27, "backpack"], "battery": [0.34, "backpack"], "surfboard": [0.32, "quiver"], "hourglass": [0.31, "backpack", 0.24], "inkwell": [0.33, "backpack", 0.20]}
 const ON_TOP := ["sprout", "candles", "cactus", "party", "halo", "crab", "lamp"]     ## stand on whatever hat is under them
 const CHARM_SPOT := {"": Vector3(0.40, 0.56, 0.15), "button_mail": Vector3(0.46, 0.60, 0.17), "acorn_plate": Vector3(0.50, 0.60, 0.18), "patchwork_robe": Vector3(0.55, 0.62, 0.27)}
+const CHARM_BELT := Vector3(0.530, 0.66, 0.282)         ## the same for handmade charms, without armour
 
 var parts: Array[String] = ["head"]
 var moved := {}                 ## part -> Transform3D
@@ -79,8 +81,32 @@ func _init(loadout: Dictionary) -> void:
 	_back(look, armor)
 	if not charm.is_empty():
 		_charm(charm, armor)
+	if LookParts.crafted:
+		_fit_body(look)
 	key_shape = look.key
 	sparkles = sparkles or hat.get("rarity", 0) == 3 or armor.get("rarity", 0) == 3 or charm.get("rarity", 0) == 3 or loadout.equip.get("weapon", {}).get("rarity", 0) == 3
+
+## Everything grows with the bone it hangs on (see LookBody), and that is nearly all it needs. What is left: things on
+## different bones that touch each other. Pieces are fitted on the regular body, where all of this does nothing.
+func _fit_body(look: Dictionary) -> void:
+	var wide := LookBody.wide(look)
+	var big := LookBody.head_size(look)
+	for part in parts:
+		var more := Transform3D()
+		if part.begins_with("neck_"):            # around a neck that may be thinner than the head above it
+			more = Transform3D(Basis.from_scale(Vector3(maxf(big / wide, 1.0), 1.0, maxf(big / wide, 1.0))), Vector3(0, -0.12 * maxf(big - 1.0, 0.0), 0))
+		elif part.begins_with("beard_") and wide > 1.0:       # hangs in front of a wide belly: the lower, the further out
+			var out := (wide - 1.0) * 0.95 / big
+			more = Transform3D(Basis(Vector3.RIGHT, Vector3(0, 1, -out), Vector3.BACK), Vector3(0, 0, out * 1.36))
+		if more != Transform3D():
+			moved[part] = more * moved.get(part, Transform3D())
+	if look.back != "none":
+		if big > 1.0 and BACKS[look.back][1] != "":
+			var room := (big - 1.0) * 0.35 / wide
+			moved["back_" + look.back] = Transform3D(Basis(), Vector3(0, 0, -room)) * moved.get("back_" + look.back, Transform3D())
+			key_back += room
+		if wide > 1.0:
+			key_back += (0.36 + key_back) * (wide - 1.0)         # CharacterVisual does the first half of the 0.72 by itself
 
 ## A palette for LookParts slots: fixed, skin, hair, top, legs, boots, hat, cape, extra (ears and ribbons), trim, gear, (face), worn on the face, neck, back.
 static func palette() -> PackedColorArray:
@@ -117,6 +143,8 @@ func _face(look: Dictionary) -> void:
 		spins = look.hat == "cap"
 	if look.face != "none":
 		parts.append("face_" + look.face)
+		if LookParts.crafted and not LookParts.is_new("face_" + look.face):
+			moved["face_" + look.face] = Transform3D(Basis(), Vector3(0, -EYES_LOWER, 0.015))
 		if look.face == "snorkel" and not look.hat in WIDE_HATS:
 			parts.append("face_snorkel_tube")
 		if GLASS.has(look.face) and (dyes[12].a > 0.5 or GLASS[look.face][1] != ""):
@@ -139,10 +167,10 @@ func _top_of(look: Dictionary) -> float:
 		if look.hair == "none":
 			return 0.0
 	var horns: String = look.horns
-	var id := under + horns
+	var id := under + horns + str(LookParts.crafted)
 	if not _tops.has(id):
 		var top := 0.0
-		for v: Vector3 in LookParts.all().models[under].v:
+		for v: Vector3 in LookParts.part(under).v:
 			if Vector2(absf(v.x) - (0.22 if horns in ["candles", "cactus"] else 0.0), v.z).length() < 0.09:
 				top = maxf(top, v.y)
 		_tops[id] = maxf(top - 2.17, 0.0)
@@ -205,6 +233,8 @@ func _back(look: Dictionary, armor: Dictionary) -> void:
 func _charm(charm: Dictionary, armor: Dictionary) -> void:
 	var spot: Vector3 = CHARM_SPOT.get(armor.get("id", ""), CHARM_SPOT[""])
 	var at := Transform3D(Basis(Vector3.UP, deg_to_rad(58)).scaled(Vector3.ONE * (1.08 + 0.09 * charm.rarity)), spot)
+	if LookParts.is_new("charm_" + charm.id):      # sculpted to hang from the doll's belt, further out over thick armour
+		at = Transform3D(Basis(Vector3.UP, deg_to_rad(62)), CHARM_BELT + (spot - CHARM_SPOT[""]))
 	var pieces := ["charm_hook", "charm_" + charm.id]
 	for rank in range(1, charm.rarity + 1):
 		pieces.append("charm_%d" % rank)

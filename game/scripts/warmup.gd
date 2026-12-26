@@ -53,7 +53,7 @@ static func _foes(stage: Node3D, plan: Dictionary) -> void:
 		var visual := CharacterVisual.new()
 		stage.add_child(visual)
 		visual.setup(data.scene, [], Color(data.look.key))
-		FoeLook.dress(visual, data.look)
+		FoeLook.dress(visual, data.look, kind)
 		if data.has("dress"):
 			var look: Object = load(data.dress).new(visual)       # foes and bosses built in code
 			if look.has_method("hang"):

@@ -207,6 +207,7 @@
 	},
 	"scripts": {
 		"dressing": "res://scripts/level_dressing.gd",
+		"craft": "res://scripts/craft_forest.gd",
 		"sky": "res://scripts/level_sky.gd",
 		"twist": ""
 	},

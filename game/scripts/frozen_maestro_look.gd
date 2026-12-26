@@ -114,7 +114,7 @@ func move(delta: float, beat: float, lean: float) -> void:
 	head.rotation.x = lerpf(head.rotation.x, nod, 1.0 - exp(-9.0 * delta))
 
 func glow(strength: float) -> void:
-	_eyes.set_shader_parameter("glow", strength)
+	CraftThings.shine(_eyes, strength)
 
 # --- Shapes ----------------------------------------------------------------------------------
 
