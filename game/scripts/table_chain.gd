@@ -25,7 +25,7 @@ func _ready() -> void:
 	many.mesh = HauntedKit.once("t_big_domino", _stone)
 	many.instance_count = _spots.size()
 	_stones.multimesh = many
-	_stones.material_override = DesertKit.clay(0.05)
+	_stones.material_override = CraftThings.paint_for(many.mesh, DesertKit.clay(0.05))
 	_stones.custom_aabb = AABB(Vector3(-30, -5, -30), Vector3(60, 12, 60))
 	add_child(_stones)
 	_pose()

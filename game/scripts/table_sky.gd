@@ -22,15 +22,30 @@ func add_life(island: Dictionary, rng: RandomNumberGenerator) -> void:
 	for i in 2:
 		var spot := LevelPlan.rim(island, rng.randf() * TAU, 0.86)
 		if LevelPlan.is_clear(island, spot, 1.3):
-			var pawn := TableKit.pawn(LevelKit.new(), 0.5, TableKit.BRASS if i else TableKit.SKY, Vector3.ZERO, 8).node(self, island.center + spot, LevelKit.tinted(true))
+			var pawn := _handmade("walker_" + "ab"[i], self, island.center + spot)
+			if pawn == null:
+				pawn = TableKit.pawn(LevelKit.new(), 0.5, TableKit.BRASS if i else TableKit.SKY, Vector3.ZERO, 8).node(self, island.center + spot, LevelKit.tinted(true))
 			pawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_walkers.append([pawn, island.center + spot, rng.randf() * 90.0])
+
+## The sculpted piece, or null while there is none.
+static func _handmade(name: String, on: Node3D, at: Vector3) -> MeshInstance3D:
+	if not (LookParts.crafted and CraftThings.has("scene_table_" + name)): return null
+	var node := CraftThings.node("scene_table_" + name)
+	node.position = at
+	on.add_child(node)
+	return node
 
 ## A card folded down the middle, whose halves are wings.
 func _add_card(home: Vector3, paint: Array, phase: float) -> void:
 	var root := Node3D.new()
 	add_child(root)
 	for side: float in [-1.0, 1.0]:
+		var half := _handmade("wing", root, Vector3.ZERO)
+		if half:
+			if side < 0.0: half.mesh = CraftThings.mesh_at("scene_table_wing", Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO))
+			half.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			continue
 		var wing := LevelKit.new().box(Vector3(0.3, 0.012, 0.42), Vector3(side * 0.15, 0, 0), Color(paint[0]), 0.004).box(Vector3(0.2, 0.014, 0.3), Vector3(side * 0.15, 0.002, 0), Color(paint[1]), 0.004)
 		wing.node(root).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_butterflies.append([root, home, phase])

@@ -12,7 +12,10 @@ static func hide(realm: Realm, island: Dictionary, rng: RandomNumberGenerator) -
 	root.position = island.center + spot
 	root.rotation = Vector3(-0.12, GameCamera.YAW + rng.randf_range(-0.3, 0.3), 0.06)
 	realm.add_child(root)
-	_build().node(root)
+	if LookParts.crafted and CraftThings.has("scene_table_clock"):
+		root.add_child(CraftThings.node("scene_table_clock"))
+	else:
+		_build().node(root)
 	return root
 
 static func is_here(plan: LevelPlan, island: Dictionary) -> bool: return DesertClock.is_here(plan, island)
