@@ -20,6 +20,27 @@ static func mesh(names: Array, bones := false) -> ArrayMesh:
 		_meshes[id] = LookParts.joined(names.map(func(n): return all().models[n]), names.map(func(_n): return null), bones, names.all(func(n): return all().models[n].has("o")))
 	return _meshes[id]
 
+## The sculpted stand-in for a shape that HauntedKit.once() or FutureToy.piece() would build: the piece `toy_KEY`, around the same
+## origin. null: nobody has made it yet, so the old shape stays. This is how whole worlds of enemies are dressed, see WORLDS.md.
+static func toy(key: String) -> Mesh:
+	if not LookParts.crafted or not has("toy_" + key): return null
+	var out := mesh(["toy_" + key])
+	out.set_meta("handmade", true)
+	return out
+
+## A handmade material that lives beside an old one of the same toy and flashes with it; paint_for() finds it.
+static func twin(old: ShaderMaterial, inked := true, glow := 0.0) -> ShaderMaterial:
+	var out := Toy.craft_own()
+	out.set_shader_parameter("glow", glow)
+	if inked: Toy.ink(out)
+	old.set_meta("handmade", out)
+	return out
+
+## What to paint a shape with: its old material, or for a sculpted one the twin of it.
+static func paint_for(shape: Mesh, old: Material) -> Material:
+	if shape == null or not shape.has_meta("handmade"): return old
+	return old.get_meta("handmade") if old and old.has_meta("handmade") else Toy.craft_inked()
+
 ## Many pieces, each with its own place, as one mesh with this material inside. Not kept.
 static func put_together(names: Array, where: Array, material: Material) -> ArrayMesh:
 	var out := LookParts.joined(names.map(func(n): return all().models[n]), where, false, false)
@@ -27,10 +48,10 @@ static func put_together(names: Array, where: Array, material: Material) -> Arra
 	return out
 
 ## A piece that only stands there. The same mesh and material every time, so many of them are cheap.
-static func node(name: String, tall := false, sway := 0.0, leaves := Color(0, 0, 0, 0)) -> MeshInstance3D:
+static func node(name: String, sway := 0.0, leaves := Color(0, 0, 0, 0)) -> MeshInstance3D:
 	var out := MeshInstance3D.new()
 	out.mesh = mesh([name])
-	out.material_override = Toy.craft(tall, sway, 1.0, leaves)
+	out.material_override = Toy.craft(sway, 1.0, leaves)
 	return out
 
 ## Something to pick up, open or smash, with the ink line around it. Shares one material with all the others.
@@ -48,7 +69,7 @@ static func prop_of(name: String, on: Node3D, at := Vector3.ZERO) -> MeshInstanc
 static func wear(names: Array, skeleton: Skeleton3D, bend := 1.0) -> ShaderMaterial:
 	var out := MeshInstance3D.new()
 	out.mesh = mesh(names, true)
-	out.material_override = Toy.craft_own(false, 0.0, bend)
+	out.material_override = Toy.craft_own(0.0, bend)
 	if names.all(func(n): return all().models[n].has("o")): Toy.ink(out.material_override, Toy.INK_WIDTH, bend)
 	out.extra_cull_margin = 0.6
 	out.lod_bias = 0.5

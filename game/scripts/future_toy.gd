@@ -28,6 +28,7 @@ func _init(on: CharacterVisual) -> void:
 	paint = LevelKit.tinted(false, 0.0, 0.0, 0.9).duplicate()
 	neon = LevelKit.tinted(false, 0.0, 0.9).duplicate()
 	visual._materials.append_array([paint, neon])
+	if LookParts.crafted: visual._materials.append(CraftThings.twin(paint))
 	visual._body.add_child(root)
 	_build()
 
@@ -55,6 +56,9 @@ func pop_up() -> void:
 
 ## `build` gets two kits: one for plastic and one for things that glow.
 func piece(key: String, parent: Node3D, pos: Vector3, build: Callable, outline := 0.035) -> MeshInstance3D:
+	var made := CraftThings.toy("%s_%s" % [get_script().resource_path.get_file().trim_suffix("_look.gd").trim_suffix(".gd"), key])
+	if made:
+		return HauntedKit.put(parent, made, paint, pos)
 	var id := "%s/%s" % [get_script().resource_path, key]
 	if not _made.has(id):
 		var plastic := LevelKit.new()

@@ -183,7 +183,7 @@ func hold(item: Dictionary, bend := 1.0) -> void:
 			node.add_child(_bow)
 			_bow_model = GameData.items()[item.id].model if _crafted else ""
 			_bow_up = -1.0
-			_hold_bow(0.0)
+			if _crafted: _hold_bow(0.0)
 	LookParts.crafted = now
 
 ## Loose cloth and hair trail behind while the toy moves, and swing on when it stops.

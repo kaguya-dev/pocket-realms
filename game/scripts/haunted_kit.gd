@@ -13,6 +13,8 @@ var _colors := PackedColorArray()
 var _index := PackedInt32Array()
 
 static func once(key: String, build: Callable) -> Mesh:
+	var made := CraftThings.toy(key)
+	if made: return made
 	if not _made.has(key):
 		_made[key] = build.call()
 	return _made[key]
@@ -125,12 +127,13 @@ static func paint(visual: CharacterVisual, line := 0.026, glow := 0.0) -> Shader
 		edge.set_shader_parameter("width", line)
 		mat.next_pass = edge
 	visual._materials.append(mat)
+	if LookParts.crafted: visual._materials.append(CraftThings.twin(mat, line > 0.0, glow))
 	return mat
 
 static func put(parent: Node3D, what: Mesh, mat: Material, pos := Vector3.ZERO, shadow := true) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = what
-	node.material_override = mat
+	node.material_override = CraftThings.paint_for(what, mat)
 	node.position = pos
 	if not shadow:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -24,23 +24,7 @@ void vertex() {
 	soft_shadow = pow(UV.x, 2.2);
 }
 
-#ifdef SEE_THROUGH
-uniform int peers = 0;                  // the same for more toys than your own, see toy.gdshader
-uniform vec3 peer_pos[8];
-// How much stays of a spot that stands between the camera and a toy, both as the camera sees them.
-float hole(vec3 spot, vec3 toy, float from, float to) {
-	return spot.z > toy.z + 0.6 ? smoothstep(from, to, length(spot.xy * (toy.z / spot.z) - toy.xy)) : 1.0;
-}
-#endif
-
 void fragment() {
-#ifdef SEE_THROUGH
-	if (!IN_SHADOW_PASS) {
-		float keep = hole(VERTEX, (VIEW_MATRIX * vec4(hero_pos + vec3(0.0, 1.0, 0.0), 1.0)).xyz, 2.3, 3.8);
-		for (int i = 0; i < peers; i++) keep = min(keep, hole(VERTEX, (VIEW_MATRIX * vec4(peer_pos[i], 1.0)).xyz, 1.1, 2.0));
-		if (keep < fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))))) discard;
-	}
-#endif
 	vec3 c = COLOR.rgb;
 	show_picture(c);
 	vec3 n = NORMAL;

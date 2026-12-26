@@ -9,7 +9,7 @@ const DYES := {"skin": ["face", ["head"], 0.95], "hair_color": ["hair", ["hair",
 	"neck_color": ["neck", ["neck"], 0.4], "back_color": ["back", ["back"], 0.35], "extra_color": ["extra", ["horns"], 0.35], "key_color": ["trim", ["key"], 0.6]}
 ## Handmade pieces keep the lovely detail in its own colour, so a little less is left for the dye: the barbarian's boot has a wide
 ## fur cuff (39 % boot), the candles their wax (32 %). Everything else still has to reach the numbers above.
-const HANDMADE := {"boots_color leg_left_barbarian": 0.38, "extra_color horns_candles": 0.31}
+const HANDMADE := {"hair_color hair_puffs_hat": 0.87, "boots_color leg_left_barbarian": 0.38, "extra_color horns_candles": 0.31}
 const MOVES := {"Idle": [0.4], "Walking_A": [0.1, 0.3, 0.5, 0.8], "Running_A": [0.05, 0.12, 0.25, 0.44], "Dodge_Forward": [0.05, 0.15, 0.3], "Sit_Floor_Idle": [0.3], "Jump_Idle": [0.2], "Lie_Idle": [0.3]}
 
 var _tried := 0

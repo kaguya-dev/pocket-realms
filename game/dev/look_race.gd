@@ -39,7 +39,9 @@ func _ready() -> void:
 	var sides := race if race else PackedStringArray(str(_args.sides).split(","))
 	_wear(sides[0])
 	await _start()
-	if race:
+	if _args.has("tally"):
+		_tally()
+	elif race:
 		await _race(race)
 	else:
 		for shot: String in str(_args.shots).split(","):
@@ -152,7 +154,7 @@ func _things(side: String) -> Node3D:
 	if LookParts.crafted:
 		x = -3.6
 		for thing: String in str(_args.things).split(",", false):
-			var node := CraftThings.node(thing, false, 0.0, Color("ff7fa6"))
+			var node := CraftThings.node(thing, 0.0, Color("ff7fa6"))
 			node.position = Vector3(x, 0, -2.2).rotated(Vector3.UP, GameCamera.YAW)
 			node.rotation.y = GameCamera.YAW
 			root.add_child(node)
@@ -262,6 +264,35 @@ func _pose(own: Camera3D, look: Dictionary, named: String, views: Array, high: f
 		var all := get_viewport().get_texture().get_image()
 		var side := all.get_height()
 		all.get_region(Rect2i((all.get_width() - side) / 2, 0, side, side)).save_png("%s/alvo_%s_%s.png" % [_args.dir, named, view])
+
+## What the camera sees, by hand: --tally=1, works --headless. Triangles of the full meshes; shadows count again, once or twice.
+func _tally() -> void:
+	var sums := {}
+	for thing: Node3D in Net.world.players.values() + Net.world.enemies.values(): thing.visible = false
+	var planes: Array[Plane] = Net.world.camera.get_frustum()
+	for node: GeometryInstance3D in Net.world.find_children("*", "GeometryInstance3D", true, false):
+		if not node.is_visible_in_tree(): continue
+		var multi: MultiMesh = node.multimesh if node is MultiMeshInstance3D else null
+		var mesh: Mesh = multi.mesh if multi else (node.mesh if node is MeshInstance3D else null)
+		if mesh == null: continue
+		var box := node.global_transform * node.get_aabb()
+		if planes.any(func(p: Plane): return p.is_point_over(box.get_support(-p.normal))): continue
+		var many := 1 if multi == null else (multi.visible_instance_count if multi.visible_instance_count >= 0 else multi.instance_count)
+		var one := 0
+		for i in mesh.get_surface_count():
+			var list: Array = mesh.surface_get_arrays(i)
+			one += (list[Mesh.ARRAY_INDEX].size() if list[Mesh.ARRAY_INDEX] else list[Mesh.ARRAY_VERTEX].size()) / 3
+		var paint: Material = node.material_override if node.material_override else (mesh.surface_get_material(0) if mesh.get_surface_count() else null)
+		var name: String = "%s%s%s in %s" % [mesh.resource_name if mesh.resource_name else mesh.get_class(), " +ink" if paint and paint.next_pass else "", " no shadow" if node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else "", node.get_parent().get_script().get_global_name() if node.get_parent().get_script() else node.get_parent().get_class()]
+		var row: Array = sums.get_or_add([name, one], [0, 0])
+		row[0] += many
+		row[1] += many * one * (2 if paint and paint.next_pass else 1)
+	var order := sums.keys()
+	order.sort_custom(func(a, b): return sums[a][1] > sums[b][1])
+	var all := 0
+	for key: Array in order: all += sums[key][1]
+	for key: Array in order.slice(0, 32): print("TALLY %6d = %4d x %5d  %s" % [sums[key][1], sums[key][0], key[1], key[0]])
+	print("TALLY %d in all" % all)
 
 # --- The race --------------------------------------------------------------------------------
 

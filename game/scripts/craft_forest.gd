@@ -12,23 +12,27 @@ const FLAT := ["stone_a", "stone_b"]     ## too low for a shadow anybody sees
 static var _meshes := {}
 var _turn := 0                        # for pieces that come in two kinds
 
-## One piece as a mesh with its material inside, for a MultiMesh or a node.
-static func piece(name: String, size := 1.0, tall := false, sway := 0.0, leaves := Color(0, 0, 0, 0), bend := 1.0) -> ArrayMesh:
-	var id := "%s/%s/%s/%s/%s/%s" % [name, size, tall, sway, leaves.to_html(), bend]
+## One piece as a mesh with its material inside, for a MultiMesh or a node. Every world may use it.
+static func made(name: String, size := 1.0, sway := 0.0, leaves := Color(0, 0, 0, 0), bend := 1.0) -> ArrayMesh:
+	var id := "%s/%s/%s/%s/%s" % [name, size, sway, leaves.to_html(), bend]
 	if not _meshes.has(id):
-		_meshes[id] = CraftThings.put_together([PIECE + name], [Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3.ZERO)], Toy.craft(tall, sway, bend, leaves))
+		_meshes[id] = CraftThings.put_together([name], [Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3.ZERO)], Toy.craft(sway, bend, leaves))
+		_meshes[id].resource_name = name
 	return _meshes[id]
 
-func _tree_mesh(look: int, leaves: Color) -> Mesh: return piece("tree_" + "abcd"[look], TREE, true, 0.09, leaves)
+static func piece(name: String, size := 1.0, sway := 0.0, leaves := Color(0, 0, 0, 0), bend := 1.0) -> ArrayMesh: return made(PIECE + name, size, sway, leaves, bend)
+
+func _tree_mesh(look: int, leaves: Color) -> Mesh: return piece("tree_" + "abcd"[look], TREE, 0.09, leaves)
 func _rock_mesh(look: int) -> Mesh: return piece("rock_" + "abcd"[look], ROCK)
-func _bush_mesh(leaves: Color) -> Mesh: return piece("bush", 1.0, true, 0.25, leaves)
-func _tuft_mesh(color: Color) -> Mesh: return piece("tuft", 1.0, false, 1.0, color)
+func _bush_mesh(leaves: Color) -> Mesh: return piece("bush", 1.0, 0.25, leaves)
+static func cloud_mesh(kind: String) -> Mesh: return piece("cloud_" + kind, CLOUD, 0.0, Color(0, 0, 0, 0), 0.4)
+func _tuft_mesh(color: Color) -> Mesh: return piece("tuft", 1.0, 1.0, color)
 func _lamp_mesh() -> Mesh: return piece("lamp")
 func _bulb_mesh() -> Mesh: return null         # part of the lamp
 
 func _flower_mesh(color: Color) -> Mesh:
 	_turn += 1
-	return piece("flower_" + "ab"[_turn % 2], 1.0, false, 1.0, color)
+	return piece("flower_" + "ab"[_turn % 2], 1.0, 1.0, color)
 
 ## The small things LevelDressing makes where it needs them.
 func _once(key: Variant, build: Callable) -> Mesh:
@@ -121,18 +125,18 @@ func _garlands(island: Dictionary) -> void:
 		names.append(PIECE + "bunting")
 		where.append(Transform3D(Basis(Vector3.UP, atan2(b.x - a.x, b.z - a.z)) * Basis.from_scale(Vector3(1, 1, a.distance_to(b) / 8.2)), middle))
 	if not names.is_empty():
-		LevelKit.place(realm, CraftThings.put_together(names, where, Toy.craft(true)), island.center)
+		LevelKit.place(realm, CraftThings.put_together(names, where, Toy.craft()), island.center)
 
 # --- Landmarks --------------------------------------------------------------------------------
 
 func _mark(name: String, pos: Vector3, yaw := 0.0) -> MeshInstance3D:
-	var node := LevelKit.place(realm, piece(name, 1.0, true), pos)
+	var node := LevelKit.place(realm, piece(name), pos)
 	node.rotation.y = yaw
 	return node
 
 func _mark_windmill(pos: Vector3) -> void:
 	var mill := _mark("windmill", pos, GameCamera.YAW - 0.2)
-	realm.spin(LevelKit.place(mill, piece("windmill_sails", 1.0, true), Vector3(0, 4.45, 2.72)), Vector3.BACK, 0.9)
+	realm.spin(LevelKit.place(mill, piece("windmill_sails"), Vector3(0, 4.45, 2.72)), Vector3.BACK, 0.9)
 	LevelKit.place(mill, piece("sack"), Vector3(2.6, 0, 1.9))
 	LevelKit.place(mill, piece("sack", 0.85), Vector3(1.9, 0, 2.7)).rotation.y = 2.0
 
@@ -156,7 +160,7 @@ func _mark_top(pos: Vector3) -> void:
 	tilt.position = pos
 	tilt.rotation = Vector3(0.12, 0, 0.1)
 	realm.add_child(tilt)
-	realm.spin(LevelKit.place(tilt, piece("top", 1.0, true)), Vector3.UP, 2.4)
+	realm.spin(LevelKit.place(tilt, piece("top")), Vector3.UP, 2.4)
 	realm.spin(tilt, Vector3.UP, 0.5)
 
 func _islet_home(root: Node3D) -> void:

@@ -85,7 +85,7 @@ func setup(the_world: Node) -> void:
 		_chests.append(LevelChest.new(info, plan.world.chest))
 		add_child(_chests[-1])
 	for info in plan.crates:
-		_crates.append(LevelCrate.new(info, load(plan.world.scripts.dressing), plan.world.get("crate_dust", LevelCrate.DUST)))
+		_crates.append(LevelCrate.new(info, LevelDressing.of(plan.world), plan.world.get("crate_dust", LevelCrate.DUST)))
 		add_child(_crates[-1])
 	_build_shrine()
 	# Ways onward stay shut until the room before them is beaten.

@@ -105,11 +105,12 @@ func _add_clouds() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = realm.plan.rng.seed if realm.plan else 1
 	var centers := realm.islands.map(func(island): return island.center) if realm.islands else [Vector3.ZERO]
+	var made: Script = LevelDressing.of(realm.plan.world) if realm.plan else null
 	for kind: String in ["big", "small"]:
 		var multi := MultiMesh.new()
 		multi.transform_format = MultiMesh.TRANSFORM_3D
-		if LookParts.crafted and realm.world_id == "forest":
-			multi.mesh = CraftForest.piece("cloud_" + kind, CraftForest.CLOUD, false, 0.0, Color(0, 0, 0, 0), 0.4)
+		if made and made.has_method("cloud_mesh"):
+			multi.mesh = made.cloud_mesh(kind)
 		else:
 			multi.mesh = LevelKit.model("nature/cloud_" + kind, Color(0, 0, 0, 0), Color("ffe9dc")).duplicate()
 			var mat: ShaderMaterial = multi.mesh.surface_get_material(0).duplicate()

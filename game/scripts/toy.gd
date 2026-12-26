@@ -9,7 +9,6 @@ const LOOK_OUTLINE := preload("res://shaders/look_outline.gdshader")
 const CRAFT_TOY := preload("res://shaders/craft_toy.gdshader")
 const CRAFT_INK := preload("res://shaders/craft_ink.gdshader")
 const CRAFT := preload("res://shaders/craft.gdshader")
-const CRAFT_TALL := preload("res://shaders/craft_tall.gdshader")
 const STUFFS := preload("res://assets/craft/stuffs.png")
 const PICTURES := preload("res://assets/craft/pictures.png")
 const INK_WIDTH := 0.020            ## metres, the same around everything
@@ -123,12 +122,12 @@ static func _crafted(shader: Shader, bend: float) -> ShaderMaterial:
 	return m
 
 ## The one material of all handmade scenery, enemies and weapons; every point knows what it is made of. See CraftThings.
-## tall: dissolves in front of your toy. sway: leaves in the wind. leaves: their colour, for white
+## sway: leaves in the wind. leaves: their colour, for white
 ## foliage; in a MultiMesh put it into the custom data instead, and one material does for all colours. Don't change what you get.
-static func craft(tall := false, sway := 0.0, bend := 1.0, leaves := Color(0, 0, 0, 0)) -> ShaderMaterial:
-	var key := "craft/%s/%s/%s/%s" % [tall, sway, bend, leaves.to_html()]
+static func craft(sway := 0.0, bend := 1.0, leaves := Color(0, 0, 0, 0)) -> ShaderMaterial:
+	var key := "craft/%s/%s/%s" % [sway, bend, leaves.to_html()]
 	if not _shared.has(key):
-		_shared[key] = craft_own(tall, sway, bend)
+		_shared[key] = craft_own(sway, bend)
 		_shared[key].set_shader_parameter("leaves", leaves)
 	return _shared[key]
 
@@ -141,8 +140,8 @@ static func craft_inked() -> ShaderMaterial:
 	return _shared["craft_inked"]
 
 ## The same for one thing alone, which may flash, glow or take another tint.
-static func craft_own(tall := false, sway := 0.0, bend := 1.0) -> ShaderMaterial:
-	var m := _crafted(CRAFT_TALL if tall else CRAFT, bend)
+static func craft_own(sway := 0.0, bend := 1.0) -> ShaderMaterial:
+	var m := _crafted(CRAFT, bend)
 	m.set_shader_parameter("sway", sway)
 	m.set_shader_parameter("flash", Color(1, 1, 1, 0))
 	return m

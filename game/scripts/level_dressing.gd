@@ -17,6 +17,10 @@ var realm: Realm
 var rng := RandomNumberGenerator.new()
 var _batches := {}       # mesh -> [transforms]
 
+## What dresses this world (data/worlds/ID.json): its handmade look, once it has one, else the old one.
+static func of(world: Dictionary) -> Script:
+	return load(world.scripts.craft if LookParts.crafted and world.scripts.has("craft") else world.scripts.dressing)
+
 func _init(the_realm: Realm, the_seed: int) -> void:
 	realm = the_realm
 	rng.seed = hash([the_seed, "dressing"])

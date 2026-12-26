@@ -21,7 +21,7 @@ func build(realm_seed: int, only_main := false, the_world := "forest") -> void:
 	# Painting the ground is slow arithmetic, so every island gets its own worker thread.
 	var grounds := islands.map(func(island): return LevelGround.new(island, realm_seed))
 	var job := WorkerThreadPool.add_group_task(func(i: int): grounds[i].compute(), grounds.size(), -1, true)
-	var dressing := (CraftForest if LookParts.crafted and world_id == "forest" else load(plan.world.scripts.dressing)).new(self, realm_seed) as LevelDressing
+	var dressing := LevelDressing.of(plan.world).new(self, realm_seed) as LevelDressing
 	_make_sky()
 	for island in islands:
 		dressing.dress(island)
