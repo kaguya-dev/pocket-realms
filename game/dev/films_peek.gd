@@ -1,10 +1,18 @@
 extends Node
 ## Development only: the entrance and the defeat of every boss of a world, as one sheet of small pictures each.
-##   LIMIT=110 tools/peek res://dev/films_peek.tscn -- --autopilot=none --port=42500 --world=forest --dir=/abs/folder [--boss=b_chef] [--party=6] [--short]
+##   LIMIT=110 tools/peek res://dev/films_peek.tscn -- --autopilot=none --port=42500 --world=forest --dir=/abs/folder [--boss=b_chef] [--party=6] [--short] [--big]
 
 var folder := ""
 var party := 4
 var bosses := []
+var big := false              ## the tallest and widest toys there are
+
+const BIG := [{"hat": "mage", "back": "balloon"}, {"hat": "chef", "back": "wings"}, {"hat": "none", "horns": "antlers", "back": "surfboard"}, {"hat": "sandcastle", "back": "wings"}, {"hat": "top_hat", "back": "spade"}, {"hat": "none", "horns": "bunny", "back": "inkwell"}]
+
+static func grow(info: Dictionary) -> void:
+	info.loadout = info.loadout.duplicate(true)
+	info.loadout.look.merge(BIG[int(info.slot) % BIG.size()], true)
+	info.loadout.look.merge({"height": "tall", "head_size": "big", "shape": "chunky"}, true)
 var pictures: Array[Image] = []
 
 func wait(t: float) -> void: await get_tree().create_timer(t, true, false, true).timeout
@@ -18,15 +26,26 @@ func _ready() -> void:
 		elif arg.begins_with("--party="): party = int(arg.get_slice("=", 1))
 	if bosses.is_empty():
 		bosses = GameData.bosses(where)
+	big = "--big" in OS.get_cmdline_user_args()
 	if "--short" in OS.get_cmdline_user_args():
 		Settings._data.scenes = "short"
 	await get_tree().process_frame
 	get_tree().current_scene = null
-	Net.host()
+	if not _hosts():
+		return
 	await wait(0.6)
 	for boss in bosses:
 		await _one(where, boss)
 	get_tree().quit()
+
+## A taken port must end the run at once, or it waits for a world that never comes.
+func _hosts() -> bool:
+	var trouble: String = Net.host()
+	if trouble != "":
+		print("FAIL  ", trouble)
+		print("FILMS FAIL failures=1")
+		get_tree().quit(1)
+	return trouble == ""
 
 func _one(where: String, boss: String) -> void:
 	Autopilot.boss_id = boss
@@ -45,6 +64,9 @@ func _one(where: String, boss: String) -> void:
 			info.loadout.look.top = ["barbarian", "mage", "rogue", "knight", "mage"][i]
 			info.loadout.look.hat = ["barbarian", "mage", "none", "knight", "none"][i]
 			Net.players[i + 2] = info
+	if big:
+		for id in Net.players:
+			grow(Net.players[id])
 	Net.players_changed.emit()
 	m.state.next = m.plan.arena
 	for id in world.sheets:
@@ -55,21 +77,29 @@ func _one(where: String, boss: String) -> void:
 	while not m.films.holding():
 		await get_tree().process_frame
 	var full := Cinema.wanted() == "full"
-	await _roll(world, [0.3, 1.7, 3.1, 3.55, 4.2, 5.2, 5.45] if full else [0.3, 1.3, 1.6, 2.2, 3.3])
+	await _roll(world, [0.3, 1.7, 2.6, 3.1, 3.55, 3.9, 4.3, 4.8, 5.3] if full else [0.3, 1.3, 1.6, 2.2, 3.3])
 	_save(boss + "_in")
 	while m.state.boss == -1 or world.enemies[m.state.boss]._safe:
 		await get_tree().process_frame
 	await wait(2.0)
 	var foe: Enemy = world.enemies[m.state.boss]
+	await _fight(world, foe)
 	foe.phase = 2
 	foe._host_die()
-	await _roll(world, [0.2, 1.1, 1.9, 2.6, 3.4, 4.3, 5.0, 5.6, 6.2, 8.2] if full else [0.2, 0.9, 1.6, 2.3, 3.0])
+	await _roll(world, [0.2, 0.7, 1.2, 1.6, 2.2, 2.8, 3.4, 3.9, 4.5, 5.1, 5.6, 6.0, 6.6, 7.4, 8.2] if full else [0.2, 0.9, 1.6, 2.3, 3.0])
 	_save(boss + "_out")
 	while not world.over:
 		await get_tree().process_frame
 	await wait(0.3)
+	await _after(world)
 	Net.return_to_lobby()
 	await wait(1.0)
+
+## For films_check: the fight has begun.
+func _fight(_world: Node, _foe: Enemy) -> void: pass
+
+## And the results are on their way.
+func _after(_world: Node) -> void: pass
 
 func _put(world: Node, id: int, pos: Vector3) -> void:
 	world.players[id].position = pos
@@ -98,13 +128,13 @@ func _roll(world: Node, at: Array) -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var image := get_viewport().get_texture().get_image()
-		image.resize(640, 360)
+		image.resize(640, 640 * image.get_height() / image.get_width())
 		pictures.append(image)
 
 func _save(called: String) -> void:
-	var rows := ceili(pictures.size() / 3.0)
-	var sheet := Image.create(1920, 360 * rows, false, pictures[0].get_format())
+	var high := pictures[0].get_height()
+	var sheet := Image.create(1920, high * ceili(pictures.size() / 3.0), false, pictures[0].get_format())
 	for i in pictures.size():
-		sheet.blit_rect(pictures[i], Rect2i(0, 0, 640, 360), Vector2i(i % 3 * 640, i / 3 * 360))
-	sheet.save_png(folder.path_join(called + ".png"))
+		sheet.blit_rect(pictures[i], Rect2i(0, 0, 640, high), Vector2i(i % 3 * 640, i / 3 * high))
+	sheet.save_jpg(folder.path_join(called + ".jpg"), 0.85)
 	print("saved ", called)
