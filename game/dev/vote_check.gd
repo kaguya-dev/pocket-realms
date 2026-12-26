@@ -2,12 +2,12 @@ extends "res://dev/net_check.gd"
 ## Development only: voting to skip, with 1, 2, 3 and 6 players in real processes, some of them on a slow line.
 ## Its scene has the same root name as net_check, whose guests it extends.
 ##   LIMIT=400 tools/run --headless res://dev/vote_check.tscn -- --autopilot= --port=44100
-##   ... --parts=alone,two,ends,three,six,slow      only some of it
+##   ... --parts=alone,hands,two,ends,three,six,slow      only some of it
 
 const PAGE := "before_forest"
 const LATE := 200            ## ms each way on the slow line
 
-var parts := ["alone", "two", "ends", "three", "six", "slow"]
+var parts := ["alone", "hands", "two", "ends", "three", "six", "slow"]
 var tokens := []             ## of the guests, in the order they came
 var went_on := 0             ## how often the story said "what now?"
 var news := 0                ## how many messages about votes came
@@ -44,6 +44,7 @@ func _my_view() -> Dictionary:
 func order(what: String, data: Array) -> void:
 	match what:
 		"key": key(data[0])
+		"hand": hand(data[0], data[1], data[2])
 		"say": Net.submit_vote.rpc_id(1, data[0], data[1])
 		"hammer":
 			for i in 300:
@@ -63,6 +64,29 @@ func key(action: String) -> void:
 		e.action = action
 		e.pressed = on
 		Input.parse_input_event(e)
+
+## What a real device sends: a mouse click, a finger, a gamepad's button or a key, for `what`: "vote" and "keep"
+## (mouse and finger on the sign), "attack" (the fight's own button, anywhere in the picture).
+func hand(device: String, what: String, on: bool) -> void:
+	var e: InputEvent
+	if device in ["mouse", "finger"]:
+		var at_ := Vector2(300, 300)
+		if what != "attack":
+			var sign_ := vote()._sign
+			var box: Rect2 = sign_._plate if what == "vote" else sign_._keep
+			at_ = sign_.get_global_transform_with_canvas() * box.get_center()
+		e = InputEventMouseButton.new() if device == "mouse" else InputEventScreenTouch.new()
+		e.position = get_tree().root.get_final_transform() * at_
+		if device == "mouse":
+			e.button_index = MOUSE_BUTTON_LEFT
+	elif device == "pad":
+		e = InputEventJoypadButton.new()
+		e.button_index = {"vote": JOY_BUTTON_RIGHT_STICK, "keep": JOY_BUTTON_B, "attack": JOY_BUTTON_X}[what]
+	else:
+		e = InputEventKey.new()
+		e.physical_keycode = {"vote": KEY_V, "keep": KEY_ESCAPE, "attack": KEY_SPACE}[what]
+	e.pressed = on
+	Input.parse_input_event(e)
 
 # --- Helpers --------------------------------------------------------------------------------------------
 
@@ -129,6 +153,7 @@ func _votes() -> void:
 	if "alone" in parts:
 		await _alone()
 		await _home()
+	if "hands" in parts: await _hands()
 	if "two" in parts or "ends" in parts:
 		bring()
 		await until("a friend joins", func(): return Net.players.size() == 2 and seen(0).get("scene") == "Lobby", 40.0)
@@ -170,6 +195,70 @@ func _held(action: String, on: bool) -> InputEventAction:
 	e.action = action
 	e.pressed = on
 	return e
+
+## One press of a device, by the host (-1) or a guest.
+func press_by(who: int, device: String, what := "vote", long := 0.1) -> void:
+	for on in [true, false]:
+		if who < 0:
+			hand(device, what, on)
+		else:
+			tell_one(who, "hand", [device, what, on])
+		await wait(long)
+
+const DEVICES := ["key", "mouse", "finger", "pad"]
+
+func _hands() -> void:
+	print("--- real devices, alone")
+	await _mission()
+	for device in DEVICES:
+		await _held_from_fight(device)
+		await press_by(-1, device, "attack", 0.15)
+		ok(Cinema.is_on(), "%s: a short press skips nothing" % device)
+		await press_by(-1, device, "vote" if device in ["key", "pad"] else "attack", 0.1 if device in ["key", "pad"] else 0.8)
+		await no_film("%s: skips" % device, 0.5)
+	await _home()
+	print("--- real devices, two; the friend on a phone")
+	bring(["--phone", "--safe=90,0,30,40"])
+	await until("a friend joins", func(): return Net.players.size() == 2 and seen(0).get("scene") == "Lobby", 40.0)
+	await _mission()
+	for device in DEVICES:
+		await _held_from_fight(device)
+		for who in [-1, 0]:
+			var name_ := "%s, %s" % [device, "host" if who < 0 else "friend"]
+			await press_by(who, device)
+			await count(name_ + " votes", 1, 2)
+			ok(vote().now.who == [1 if who < 0 else at(0)], "and it is theirs")
+			await press_by(who, device, "vote", 0.9)      # long, so it would count twice if the film heard it, too
+			await count(name_ + " takes it back", 0, 2)
+		var asked := -1 if device in ["mouse", "pad"] else 0      # who is asked takes turns
+		await press_by(-1 - asked, device)
+		await count("the other votes", 1, 2)
+		await until("a clock, and a question", func(): return (vote().may_keep() if asked < 0 else seen(0).may_keep) and vote().left() > 0.0, 2.0)
+		await press_by(asked, device, "keep")
+		await until("%s: keep watching" % device, func(): return vote().left() < 0.0 and seen(0).left < 0.0, 2.0)
+		ok(Cinema.is_on() and seen(0).film and vote().now.who.size() == 1 and not Net.world.hud.pause_menu.visible, "the film goes on, and no menu opens")
+		await press_by(asked, device)
+		await no_film("%s: both agree" % device)
+	tell_one(0, "leave")
+	await until("the friend goes", func(): return Net.players.size() == 1, 5.0)
+	views.clear()
+	tokens.clear()
+	await _home()
+
+## The attack button is down when the film begins, and stays down.
+func _held_from_fight(device: String) -> void:
+	hand(device, "attack", true)
+	if Net.players.size() > 1:
+		tell_one(0, "hand", [device, "attack", true])
+	await wait(0.2)
+	await film_for_all()
+	await wait(1.4)
+	ok(Cinema.is_on() and vote().now.who.is_empty() and all_see(func(v): return not v.mine), "%s: an attack held since the fight casts nothing" % device)
+	hand(device, "attack", false)
+	if Net.players.size() > 1:
+		tell_one(0, "hand", [device, "attack", false])
+	await wait(0.3)
+	ok(Cinema.is_on() and vote().now.who.is_empty() and all_see(func(v): return not v.mine), "nor does letting go")
 
 func _two() -> void:
 	print("--- two")
