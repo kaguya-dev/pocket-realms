@@ -107,7 +107,7 @@ func landed(id: int, enemy: Enemy, amount: float, heavy: bool, spark: bool, crit
 				break
 	if crit and has(id, "high_note"):
 		for other in _near(id):
-			world.host_heal(other, 1.0 * points(id, "high_note"), false, id)
+			world.host_heal(other, 1.0 * points(id, "high_note"), false, id, "perk")
 
 func beat(id: int, enemy: Enemy, heavy: bool, echo: bool, spark := false) -> void:
 	var s: Dictionary = world.sheets[id]
@@ -134,4 +134,4 @@ func used_gadget(id: int, slot := 0) -> void:
 		world.sheets[id].perk.overclock = world.now() + 4.0
 	if has(id, "encore"):
 		for other in _near(id):
-			world.host_heal(other, 8.0, other == id, id)
+			world.host_heal(other, 8.0, other == id, id, "perk")

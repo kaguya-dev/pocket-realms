@@ -54,11 +54,11 @@
       "brawler_punch": {"name": "Surprise Punch", "text": "A giant boxing glove bursts out of a box in front of you."}
     },
     "specs": {
-      "10": {"berserker": {"name": "Berserker", "text": "+10% attack speed and +4% life on hit.", "gives": {"haste": 0.1, "lifesteal": 0.04}}, "crusher": {"name": "Crusher", "text": "Heavy hits deal 20% more damage.", "gives": {}, "rule": "crusher"}},
+      "10": {"berserker": {"name": "Berserker", "text": "+10% attack speed and +2% life on hit.", "gives": {"haste": 0.1, "lifesteal": 0.02}}, "crusher": {"name": "Crusher", "text": "Heavy hits deal 20% more damage.", "gives": {}, "rule": "crusher"}},
       "20": {"acrobat": {"name": "Acrobat", "text": "+8% move speed and 20% faster dodge recharge.", "gives": {"speed": 0.08, "dodge": 0.2}}, "wrecker": {"name": "Wrecker", "text": "+18% physical damage.", "gives": {"phys": 0.18}}},
       "30": {"unstoppable": {"name": "Unstoppable", "text": "Nothing can throw you around. +10% to both protections.", "gives": {"armor": 0.1, "ward": 0.1}, "rule": "unstoppable"}, "champion": {"name": "Champion", "text": "+15% damage, +10% attack speed and +8% swing reach.", "gives": {"power": 0.15, "haste": 0.1, "range": 0.08}}},
       "40": {"earthshaker": {"name": "Earthshaker", "text": "Every fifth enemy you beat shakes the floor and hurts everything around you.", "gives": {"power": 0.06}, "rule": "earthshaker"}, "one_two": {"name": "One, Two, Ten", "text": "Every tenth hit lands three times as hard.", "gives": {"haste": 0.05}, "rule": "one_two"}},
-      "50": {"big_appetite": {"name": "Big Appetite", "text": "Beating an enemy gives back 3% of your health. +10% damage.", "gives": {"power": 0.1}, "rule": "big_appetite"}, "knockout": {"name": "Knockout", "text": "Your heavy hits finish normal enemies below 20% health at once. +10% swing reach.", "gives": {"range": 0.1}, "rule": "knockout"}}
+      "50": {"big_appetite": {"name": "Big Appetite", "text": "Beating an enemy gives back 2% of your health. +10% damage.", "gives": {"power": 0.1}, "rule": "big_appetite"}, "knockout": {"name": "Knockout", "text": "Your heavy hits finish normal enemies below 20% health at once. +10% swing reach.", "gives": {"range": 0.1}, "rule": "knockout"}}
     }
   },
   "tinker": {
@@ -97,7 +97,7 @@
     "color": "b58cff",
     "text": "Quick, sneaky and full of critical hits.",
     "favorite": "daggers",
-    "stats": {"lifesteal": 0.02, "max_hp": 25, "crit": 0.08, "speed": 0.03},
+    "stats": {"lifesteal": 0.01, "max_hp": 25, "crit": 0.08, "speed": 0.03},
     "weapons": ["letter_openers", "letter_openers", "tin_sword"],
     "perks": {
       "sharp_scissors": {"name": "Sharp Scissors", "max": 3, "text": "+4% critical hits per point.", "gives": {"crit": 0.04}},
@@ -120,7 +120,7 @@
       "20": {"dancer": {"name": "Dancer", "text": "+8% attack speed and +8% move speed.", "gives": {"haste": 0.08, "speed": 0.08}}, "cutthroat": {"name": "Sharp Edge", "text": "Critical hits deal 30% more damage.", "gives": {}, "rule": "cutthroat"}},
       "30": {"phantom": {"name": "Phantom", "text": "You take 40% less damage for 2 seconds after a dodge.", "gives": {}, "rule": "phantom"}, "maestro": {"name": "Star of the Show", "text": "+18% damage and 25% faster ultimate charge.", "gives": {"power": 0.18, "ult": 0.25}}},
       "40": {"ambush": {"name": "Ambush", "text": "Your hits deal 60% more damage to enemies nobody has hurt yet.", "gives": {"crit": 0.04}, "rule": "ambush"}, "perfect_exit": {"name": "Perfect Exit", "text": "For 3 seconds after a dodge you deal 25% more damage.", "gives": {"dodge": 0.1}, "rule": "perfect_exit"}},
-      "50": {"grand_finale": {"name": "Grand Finale", "text": "Every critical hit fills 1% of your ultimate. +15% damage.", "gives": {"power": 0.15}, "rule": "grand_finale"}, "last_act": {"name": "Last Act", "text": "Beating an enemy gives back 2% of your health, and your next hit is critical.", "gives": {"speed": 0.05}, "rule": "last_act"}}
+      "50": {"grand_finale": {"name": "Grand Finale", "text": "Every critical hit fills 1% of your ultimate. +15% damage.", "gives": {"power": 0.15}, "rule": "grand_finale"}, "last_act": {"name": "Last Act", "text": "Beating an enemy gives back 1.5% of your health, and your next hit is critical.", "gives": {"speed": 0.05}, "rule": "last_act"}}
     }
   },
   "maker": {

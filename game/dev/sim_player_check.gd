@@ -4,6 +4,10 @@ extends "res://dev/balance_check.gd"
 ## into a play diary, the same a person's game writes, so both can be compared (tools/sim/report.py).
 ##   LIMIT=600 tools/run --headless --fixed-fps 60 res://dev/sim_player_check.tscn -- --autopilot= --port=N --who=average --class=guard --missions=3 --seed=1 --diary=/abs/file.jsonl
 ##   [--level=10 --gear=1 --world=desert --difficulty=1]     one kind of mission, instead of a career
+##   [--fit --charm=ruby_gear --cans=9]      sturdy things and perks, as somebody who knows the game wears them; a charm; Oil Cans
+##   --party=3 on one, --join=2 and --join=3 on two others with the same --port: a party, each a program of its own.
+##   These need the clock on the wall, so no --fixed-fps; --pace=2 runs everything twice as fast.
+## The host prints one HEAL line per mission: where everybody's life came from.
 ## Every number of a person is a guess until real diaries say better: change them in WHO only.
 
 ## react: seconds until a warning is understood (middle, spread). sees: share of the warnings noticed at all.
@@ -31,6 +35,12 @@ var _stuck := 0.0
 var _goal_far := INF
 var _hard := 0
 var _streak := 0
+var _party := 1
+var _join := 0
+var _lowest := 1.0
+var _foes := 0                ## --foes: their level, whatever the world and the difficulty say
+var _rule := ""
+var _seen_hp := {}            ## player id -> {half, up, low}: seconds below half health and seconds standing, in fights
 
 func _ready() -> void:
 	var cls := "guard"
@@ -39,6 +49,9 @@ func _ready() -> void:
 	var rarity := 0
 	var world := ""
 	var difficulty := 0
+	var charm := ""
+	var fit := false
+	var cans := 3
 	for arg in OS.get_cmdline_user_args():
 		var value := arg.get_slice("=", 1)
 		if arg.begins_with("--who="): _who = value
@@ -49,6 +62,17 @@ func _ready() -> void:
 		elif arg.begins_with("--gear="): rarity = int(value)
 		elif arg.begins_with("--world="): world = value
 		elif arg.begins_with("--difficulty="): difficulty = int(value)
+		elif arg.begins_with("--charm="): charm = value
+		elif arg == "--fit": fit = true
+		elif arg.begins_with("--cans="): cans = int(value)
+		elif arg.begins_with("--foes="): _foes = int(value)
+		elif arg.begins_with("--rule="): _rule = value
+		elif arg.begins_with("--party="): _party = int(value)
+		elif arg.begins_with("--join="): _join = int(value)
+		elif arg.begins_with("--pace="):
+			Engine.time_scale = float(value)
+			Engine.physics_ticks_per_second = roundi(60.0 * float(value))
+			Engine.max_physics_steps_per_frame = 16
 	Autopilot.world_id = ""
 	_p = WHO[_who]
 	await get_tree().process_frame
@@ -59,11 +83,23 @@ func _ready() -> void:
 	if level > 0:
 		Profile.data.level = level
 		_dress(cls, level, rarity)
-		Profile.data.consumables = {"oil_can": 3, "firecracker": 2, "candy": 1, "spare_key": 1}
+		Profile.data.consumables = {"oil_can": cans, "firecracker": 2, "candy": 1, "spare_key": 1}
+		if charm != "":
+			var worn := Loot.make(charm, rarity, level)
+			Profile.data.bag.append(worn)
+			Profile.build().equip.charm = worn.uid
+		if fit:
+			_wear_well(rarity)
+	if cls == "maker" and Profile.data.level >= 3:
+		Profile.build().abilities = ["music_box", "whirl"]
 	if world != "":
 		_fixed = [world, difficulty]
 		Profile.account.beaten = {"forest": 1, "haunted": 1, "future": 1, "frozen": 1, "desert": 1, "table": 1}
 	Lean.start()
+	if _join > 0:
+		seed(number * 10 + _join)
+		await _be_guest()
+		return
 	Net.host()
 	await Autopilot.wait(0.5)
 	Diary.write("who", [_who, cls, number])
@@ -75,24 +111,24 @@ func _ready() -> void:
 
 func _one_mission() -> void:
 	_prepare()
+	while Net.players.size() < _party:
+		await get_tree().process_frame
+	await Autopilot.wait(1.0 if _party > 1 else 0.0)
 	var where := _choose()
 	var loading := Lean.busy()
-	Net.start_mission(where[1], where[0])
+	Net.start_mission(where[1], where[0], _rule)
+	if _foes > 0:
+		Net.mission.level = _foes
+	_seen_hp = {}
+	var from_level: int = Profile.data.level
 	while Net.world == null or Net.world.local_player() == null or Net.world.realm == null:
 		await get_tree().process_frame
-	_world = Net.world
-	_me = _world.local_player()
-	Lean.world(_world)
+	_enter()
 	var ready := Lean.busy()
 	var frame := Engine.get_physics_frames()
-	_seen = {}
-	_due = {}
-	_rooms = {}
-	_foe = null
-	_ult_at = -1.0
-	_stuck = 0.0
 	var began: float = _world.now()
 	var hurt := 0.0
+	var fought := 0.0
 	_hp = _me.hp
 	var won := [false]
 	var heard := func(victory: bool): won[0] = victory
@@ -104,6 +140,22 @@ func _one_mission() -> void:
 		var s: Dictionary = _world.sheets[1]
 		hurt += maxf(_hp - s.hp, 0.0)
 		_hp = s.hp
+		if not s.down:
+			_lowest = minf(_lowest, s.hp / s.stats.max_hp)
+		if _world.living_enemies() > 0 and _world.mission.state.get("fight", -1) != -1:
+			fought += get_physics_process_delta_time()
+			for id in _world.sheets:
+				var one: Dictionary = _world.sheets[id]
+				var seen: Dictionary = _seen_hp.get_or_add(id, {"half": 0.0, "up": 0.0, "low": 1.0})
+				if not one.down:
+					var part: float = one.hp / one.stats.max_hp
+					seen.up += get_physics_process_delta_time()
+					seen.half += get_physics_process_delta_time() if part < 0.5 else 0.0
+					seen.low = minf(seen.low, part)
+		if "--progress" in OS.get_cmdline_user_args() and Engine.get_physics_frames() % 6000 == 0:
+			var m: Dictionary = _world.mission.state
+			print("PROGRESS %d s, room %s, fight %s, %d foes, health %d of %d, down %s, at %s, foe %s, held %s %s" % [_world.now() - began, m.get("at"), m.get("fight"), _world.living_enemies(), s.hp, s.stats.max_hp, s.down, _me.global_position.round(),
+				[_foe.kind, _foe.global_position.round(), roundi(_foe.hp)] if is_instance_valid(_foe) else [], _world.mission.films.holding(), _world.mission.scenes.on])
 		if _world.now() - began > 1500.0:
 			Diary.write("gave_up", [])
 			_world.host_finish(false)
@@ -114,10 +166,67 @@ func _one_mission() -> void:
 	print("ROLLS %.1f a minute, %.2f m/s on the way, %d blows rolled through, %d close calls" % [did.call("rolls") * 60.0 / (_world.now() - began), did.call("walked") / (_world.now() - began), did.call("dodged"), did.call("close_calls")])
 	print("SPEED loading %d ms, then %.2f ms a frame, %.1f times real time" % [ready - loading, (Lean.busy() - ready) / maxi(Engine.get_physics_frames() - frame, 1), (Engine.get_physics_frames() - frame) * 1000.0 / 60.0 / maxf(Lean.busy() - ready, 1.0)])
 	print("SIM %s %s | %s %s | %s in %d s, %d health lost of %d, level %d" % [_who, Profile.data["class"], where[0], GameData.DIFFICULTIES[where[1]], "won" if won[0] else "lost", _world.now() - began, hurt, _me.max_hp, Profile.data.level])
+	var all := []
+	for id in _world.sheets:
+		var had: Dictionary = {}
+		for from in _world.healing.got.get(id, {}):
+			had[from] = snappedf(_world.healing.got[id][from], 0.1)
+		all.append({"class": _world.sheets[id]["class"], "max": roundi(_world.sheets[id].stats.max_hp), "leech": snappedf(_world.sheets[id].stats.lifesteal, 0.0001), "got": had, "half": snappedf(_seen_hp.get(id, {}).get("half", 0.0) / maxf(_seen_hp.get(id, {}).get("up", 0.0), 1.0), 0.001), "low": snappedf(_seen_hp.get(id, {}).get("low", 1.0), 0.01), "hurt": roundi(_world.tally.of(id, "hurt")), "damage": roundi(_world.tally.of(id, "damage")),
+			"armor": snappedf(_world.sheets[id].stats.armor, 0.01), "downs": int(_world.tally.of(id, "downs")), "snacks": int(_world.tally.of(id, "snacks"))})
+	print("HEAL ", JSON.stringify({"who": _who, "world": where[0], "difficulty": where[1], "won": won[0], "secs": roundi(_world.now() - began), "fought": roundi(fought), "foes": _world.level, "rule": _rule, "hunts": [_world.hunt.began, _world.hunt.turned] if "hunt" in _world else [], "from_level": from_level,
+		"level": Profile.data.level, "party": _world.sheets.size(), "lowest": snappedf(_lowest, 0.01), "players": all}))
 	_streak = maxi(_streak, 0) + 1 if won[0] else mini(_streak, 0) - 1
 	await Autopilot.wait(4.0)
 	Net.return_to_lobby()
 	await Autopilot.wait(1.5)
+
+func _enter() -> void:
+	_world = Net.world
+	_me = _world.local_player()
+	Lean.world(_world)
+	_seen = {}
+	_due = {}
+	_rooms = {}
+	_foe = null
+	_ult_at = -1.0
+	_stuck = 0.0
+	_lowest = 1.0
+
+## Armour, hat and perks as somebody chooses them who has played for a while: sturdy first, some life on hit.
+func _wear_well(rarity: int) -> void:
+	var level: int = Profile.data.level
+	for slot in {"armor": "acorn_plate", "hat": "cozy_beanie"}:
+		var item := Loot.make({"armor": "acorn_plate", "hat": "cozy_beanie"}[slot], rarity, level)
+		Profile.data.bag.append(item)
+		Profile.build().equip[slot] = item.uid
+	Profile.data.branches = ["body", "tricks"]
+	Profile.build().talents = {}
+	var own: Array = GameData.classes()[Profile.data["class"]].perks.keys().filter(func(id): return not GameData.classes()[Profile.data["class"]].perks[id].has("ult"))
+	for plan in [[own.slice(0, 4), 9], [["vigor"], 4], [["mending"], 3], [own, 99], [["vigor", "might"], 99], [["mending", "tempo"], 99]]:
+		for i in plan[1]:
+			for perk in plan[0]:
+				if Profile.why_not(perk) == "" and Profile.talent_points_free() > 0:
+					Profile.change_talent(perk, 1)
+					break
+
+## One of the others in a party. Joins, plays every mission the host starts, and goes when the host goes.
+func _be_guest() -> void:
+	await Autopilot.wait(1.5 + _join)
+	Net.join("127.0.0.1")
+	var waited := 0.0
+	while true:
+		await get_tree().physics_frame
+		if Net.world and is_instance_valid(Net.world) and Net.world.local_player() and Net.world.realm and Net.world != _world:
+			_enter()
+		waited = 0.0 if Net.active else waited + get_physics_process_delta_time()
+		if waited > 20.0:
+			get_tree().quit()
+			return
+		if is_instance_valid(_world) and is_instance_valid(_me) and not _world.over and _world.mission.state.has("fight"):
+			_hp = _me.hp
+			_live(get_physics_process_delta_time())
+		elif Input.is_action_pressed("move_up") or Input.is_action_pressed("move_down") or Input.is_action_pressed("move_left") or Input.is_action_pressed("move_right"):
+			_let_go_of_everything()
 
 # --- Between missions ------------------------------------------------------------------------
 
@@ -164,18 +273,43 @@ func _choose() -> Array:
 func _live(delta: float) -> void:
 	if _me.is_down():
 		_steer(Vector3.ZERO)
-		if Profile.count("spare_key") > 0 and randf() < delta * 1.5:
+		if Net.players.size() == 1 and Profile.count("spare_key") > 0 and randf() < delta * 1.5:
 			_press("belt_4")
 		return
 	var state: Dictionary = _world.mission.state
 	if state.is_empty() or _world.mission.films.holding() or _world.mission.scenes.on != "":
 		_steer(Vector3.ZERO)
 		return
+	if _help_up():
+		return
 	if state.fight == -1 or _world.living_enemies() == 0:
 		_walk_on(delta)
 		return
 	_stuck = 0.0
 	_think(delta)
+
+## Goes to a fallen friend, unless the floor there is about to hurt.
+func _help_up() -> bool:
+	if _world.players.size() < 2:
+		return false
+	for friend: Player in _world.players.values():
+		if friend == _me or not friend.is_down():
+			continue
+		var to := (friend.global_position - _me.global_position) * Vector3(1, 0, 1)
+		if to.length() > 14.0 or _escape(_me.global_position) != Vector3.ZERO:
+			continue
+		_steer(to.normalized() if to.length() > 1.4 else Vector3.ZERO)
+		return true
+	return false
+
+## A Music Maker puts the box down when somebody close needs it.
+func _play_music() -> void:
+	if _me.cls != "maker" or not "music_box" in _me.abilities or _me.ability_wait[_me.abilities.find("music_box")] > 0.0:
+		return
+	for one: Player in _world.players.values():
+		if not one.is_down() and one.hp < one.max_hp * 0.7 and one.global_position.distance_to(_me.global_position) < 4.0:
+			_press("ability_%d" % (_me.abilities.find("music_box") + 1))
+			return
 
 ## To the goal on foot, straight ahead. Whoever gets nowhere for a while is set there, and it is noted.
 func _walk_on(delta: float) -> void:
@@ -241,6 +375,8 @@ func _think(delta: float) -> void:
 		_tap = randf_range(_p.tap[0], _p.tap[1])
 		if near and not Charge.is_bow(_me.weapon):
 			_press("attack")
+	if randf() < delta * 2.0:
+		_play_music()
 	if near and randf() < delta * _p.gadget:
 		_press(["ability_1", "ability_2"].pick_random())
 	if _hp < _me.max_hp * _p.heals and randf() < delta * 2.0:

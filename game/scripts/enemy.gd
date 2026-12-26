@@ -173,6 +173,8 @@ func on_show(what: String, d: Array) -> void:
 		return
 	match what:
 		"act": visual.once(d[0], d[1])
+		"hunt": Hunt.show_on(self, d)
+		"hunt_off": Hunt.show_off(self, d)
 		"strike": FoeLook.strike(visual, d[0], d[1], d[2], d[3])
 		"ghost": _ghost = d[0]
 		"dizzy": FoeLook.dizzy(self, d[0], 2.45 * float(look.size))
@@ -223,7 +225,7 @@ func _physics_process(delta: float) -> void:
 	if not Net.is_host():
 		return
 	_stun = maxf(_stun - delta, 0.0)
-	_rest = maxf(_rest - delta * Champion.of(mark, "pace"), 0.0)
+	_rest = maxf(_rest - delta * Champion.of(mark, "pace") * Modifiers.value("eager"), 0.0)
 	if state == State.DEAD:
 		_dead_time += delta
 		gone = _dead_time > _dead_for
@@ -249,6 +251,9 @@ func _host_think(delta: float) -> Vector3:
 	if _target.is_empty():
 		_attacking = 0
 		return _stay()
+	if world.hunt.waits(self):
+		_face(_to_target(), delta)
+		return _stay()
 	return _host_move(delta)
 
 ## Each kind replaces this: walk somewhere, or start a plan.
@@ -260,7 +265,11 @@ func _choose_target() -> void:
 	var all: Array = world.foe_targets()
 	var nearest: Dictionary = world.host_nearest_target(global_position, all)
 	var current := {}
+	var prey: int = world.hunt.prey_of(self)
 	for t in all:
+		if t.id == prey:
+			_target = t
+			return
 		if not _target.is_empty() and t.id == _target.id:
 			current = t
 	if current.is_empty() and (nearest.is_empty() or global_position.distance_to(nearest.pos) > (NOTICE if hp >= max_hp else 60.0)):
@@ -356,7 +365,7 @@ func _walk(dir: Vector3, speed: float, delta: float) -> Vector3:
 	if _way == Vector3.ZERO:
 		return _stay()
 	_show_state(State.WALK)
-	return _way * speed * Champion.of(mark, "pace") * Weather.value("foes") * Weather.push(_way) * LibraryBlot.pace(global_position)
+	return _way * speed * Champion.of(mark, "pace") * world.hunt.pace(self) * Weather.value("foes") * Weather.push(_way) * LibraryBlot.pace(global_position)
 
 ## Away from other toys, so a group spreads out instead of stacking.
 func _crowd_push() -> Vector3:

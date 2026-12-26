@@ -424,6 +424,12 @@ func _show_me(me: Player) -> void:
 		gadgets[i].show_wait(me.ability_wait[i], kind.cooldown * (1.0 - me.stats.cooldown))
 	for i in belt.size():
 		belt[i].show_count(Profile.count(GameData.BELT[i]), me.is_down())
+		belt[i].show_wait(me.belt_wait.get(GameData.BELT[i], [0.0, 1.0]))
+
+## Pressed before it is ready again.
+func belt_not_yet(id: String) -> void:
+	if belt:
+		belt[GameData.BELT.find(id)].not_yet()
 
 func _count_gold(delta: float) -> void:
 	var goal := float(Profile.run.gold)

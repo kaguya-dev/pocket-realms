@@ -57,7 +57,7 @@
     "patchwork_robe": {"name": "Patchwork Robe", "slot": "armor", "base": {"max_hp": 5, "ward": 0.08, "focus": 0.18}, "text": "Every patch hums a little."},
     "lucky_coin": {"name": "Lucky Coin", "slot": "charm", "base": {"gold_find": 0.2, "luck": 0.06}, "text": "Always lands on its feet."},
     "spare_spring": {"name": "Spare Spring", "slot": "charm", "base": {"haste": 0.1}, "text": "Boing."},
-    "ruby_gear": {"name": "Ruby Gear", "slot": "charm", "base": {"lifesteal": 0.04}, "text": "Turns hits into health."},
+    "ruby_gear": {"name": "Ruby Gear", "slot": "charm", "base": {"lifesteal": 0.02}, "text": "Turns hits into health."},
     "tiny_top": {"name": "Tiny Top", "slot": "charm", "base": {"cooldown": 0.12}, "text": "Gadgets recharge sooner."},
     "loaded_die": {"name": "Loaded Die", "slot": "charm", "base": {"crit": 0.1}, "text": "It keeps rolling sixes."},
     "marble_heart": {"name": "Marble Heart", "slot": "charm", "base": {"max_hp": 25}, "text": "Smooth, cool, reassuring."},
@@ -71,7 +71,7 @@
     "cozy_beanie": {"name": "Cosy Beanie", "slot": "hat", "wears": "beanie", "base": {"max_hp": 18, "ward": 0.04}, "text": "Knitted by somebody who worries about you."},
     "sun_hat": {"name": "Sharp Straw Hat", "slot": "hat", "wears": "straw", "base": {"crit": 0.08}, "text": "Keeps the sun out of your aim."},
     "chef_hat": {"name": "Chef's Hat", "slot": "hat", "wears": "chef", "base": {"healing": 0.15, "max_hp": 8}, "text": "Everything heals better with a pinch of salt."},
-    "market_leek": {"name": "Crunchy Leek", "slot": "weapon", "moves": "sword", "model": "leek", "base": {"healing": 0.08, "lifesteal": 0.015}, "text": "Fresh from the market. Makes a fine soup afterwards."},
+    "market_leek": {"name": "Crunchy Leek", "slot": "weapon", "moves": "sword", "model": "leek", "base": {"healing": 0.08, "lifesteal": 0.0075}, "text": "Fresh from the market. Makes a fine soup afterwards."},
     "trusty_towel": {"name": "Trusty Towel", "slot": "charm", "base": {"max_hp": 12, "ward": 0.05}, "text": "Dries, wraps, waves and shields. Pack it first."}
   }
 }

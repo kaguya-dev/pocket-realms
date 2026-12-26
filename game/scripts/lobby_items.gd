@@ -29,7 +29,7 @@ static func describe(stat: String, value: float) -> String:
 	return "%s %s" % [amount(stat, value), LobbyKit.t(GameData.item_rules().stats[stat].name)]
 
 static func amount(stat: String, value: float) -> String:
-	return "%+d%%" % roundi(value * 100.0) if GameData.item_rules().stats[stat].percent else "%+d" % roundi(value)
+	return Stats.percent(stat, value) if GameData.item_rules().stats[stat].percent else "%+d" % roundi(value)
 
 ## What an item does for you, with the bonus for weapons your class loves.
 static func gives(item: Dictionary) -> Dictionary:

@@ -10,7 +10,7 @@ const SHARED := {
 	"quick_roll": {"name": "Quick Roll", "max": 5, "text": "Dodge recharges 6% faster per point.", "gives": {"dodge": 0.06}},
 	"warm_up": {"name": "Warm-up", "max": 5, "text": "Your ultimate charges 6% faster per point.", "gives": {"ult": 0.06}},
 	"handy": {"name": "Handy", "max": 5, "text": "+4% gadget power and +1% gadget recharge per point.", "gives": {"focus": 0.04, "cooldown": 0.01}},
-	"mending": {"name": "Mending", "max": 5, "text": "+1% life on hit per point.", "gives": {"lifesteal": 0.01}},
+	"mending": {"name": "Mending", "max": 5, "text": "+0.5% life on hit per point.", "gives": {"lifesteal": 0.005}},
 	"treasure_nose": {"name": "Treasure Nose", "max": 5, "text": "+8% gold found per point.", "gives": {"gold_find": 0.08}},
 	"lucky_star": {"name": "Lucky Star", "max": 5, "text": "Better finds, more often made for your class. +6% luck per point, and friends get half of it.", "gives": {"luck": 0.06}},
 }
@@ -26,7 +26,7 @@ const MAX_LEVEL := 50
 const SPEC_LEVELS := [10, 20, 30, 40, 50]      ## a class path is chosen at each of these
 const FAVORITE_BONUS := 0.10
 const REACH := 3            ## things this many levels above yours can still be worn, each level costing a fifth of what they give
-const CAPS := {"armor": 0.6, "ward": 0.6, "speed": 0.4, "crit": 0.75, "haste": 0.8, "lifesteal": 0.2, "cooldown": 0.5, "dodge": 0.6, "range": 0.4, "luck": 0.6}
+const CAPS := {"armor": 0.6, "ward": 0.6, "speed": 0.4, "crit": 0.75, "haste": 0.8, "lifesteal": 0.08, "cooldown": 0.5, "dodge": 0.6, "range": 0.4, "luck": 0.6}
 
 ## Every perk this class can take: its own first, then the shared ones.
 static func perks(cls: String) -> Dictionary:
@@ -128,7 +128,7 @@ static func of_item(item: Dictionary, level := MAX_LEVEL) -> Dictionary:
 		var type := GameData.damage_type(item)
 		out[type] = out.get(type, 0.0) + 0.05 * (int(item.level) - 1) + (grade - 1.0) * 0.5
 	for affix in item.affixes:
-		out[affix.stat] = out.get(affix.stat, 0.0) + affix.value
+		out[affix.stat] = out.get(affix.stat, 0.0) + affix.value * (0.5 if affix.stat == "lifesteal" else 1.0)      # saved before 0.7.0, when it was twice as much
 	for stat in out:
 		out[stat] *= part if out[stat] > 0.0 else 1.0
 	return out
@@ -175,9 +175,16 @@ static func _add(total: Dictionary, gives: Dictionary, times := 1.0) -> void:
 	for stat in gives:
 		total[stat] += gives[stat] * times
 
+## Life on hit comes in halves, so it keeps one decimal.
+static func percent(stat: String, value: float) -> String:
+	if stat != "lifesteal" or absf(fposmod(value * 100.0 + 0.05, 1.0)) < 0.1:
+		return "%+d%%" % roundi(value * 100.0)
+	var out := "%+.1f%%" % (value * 100.0)
+	return out.replace(".", ",") if TranslationServer.get_locale().begins_with("pt") else out
+
 static func describe(stat: String, value: float) -> String:
 	var info: Dictionary = GameData.item_rules().stats[stat]
-	var number := "%+d%%" % roundi(value * 100.0) if info.percent else "%+d" % roundi(value)
+	var number := percent(stat, value) if info.percent else "%+d" % roundi(value)
 	return number + " " + _tr(info.name)
 
 static func item_name(item: Dictionary) -> String:

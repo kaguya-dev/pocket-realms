@@ -551,6 +551,7 @@ func world_ready() -> void:
 		comeback.loaded(id)
 		mission_state.rpc_id(id, world.mission.state)
 		world.finisher.host_greet(id)
+		world.healing.host_greet(id)
 		if world.twist and world.twist.has_method("host_greet"):
 			world.twist.host_greet(id)       # shows a latecomer what is going on
 		if world.over:

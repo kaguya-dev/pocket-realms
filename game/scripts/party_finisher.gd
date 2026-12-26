@@ -134,7 +134,7 @@ func _host_part(cls: String, id: int, pos: Vector3, might: float) -> void:
 				if world.sheets[s].down:
 					world.host_help_up(s, 0.5)
 				else:
-					world.host_heal(s, world.sheets[s].stats.max_hp * 0.35, true, id)
+					world.host_heal(s, world.sheets[s].stats.max_hp * 0.35, true, id, "ultimate")
 
 func _friends_near(pos: Vector3) -> Array:
 	return world.sheets.keys().filter(func(id): return world.sheets[id].pos.distance_to(pos) <= REACH)

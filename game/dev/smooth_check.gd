@@ -210,6 +210,7 @@ func _gadgets() -> void:
 	for item in GameData.consumables():
 		_doing = "game: using " + item
 		sheet.next_item = 0.0
+		sheet.item_ready = {}
 		sheet.down = item == "spare_key"
 		if sheet.down:
 			sheet.hp = 0.0

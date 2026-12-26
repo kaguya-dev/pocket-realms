@@ -383,6 +383,7 @@ func _card_useful(id: String) -> void:
 	var have := Profile.count(id)
 	_heading(kind.name, IconView.new("consumable", id, 58), LobbyKit.t("Have %d/%d") % [have, kind.stack])
 	_say(kind.text)
+	_say(LobbyKit.t("Ready again after %d seconds, sooner on Cosy and Lively.") % int(kind.rest), UiKit.MUTED)
 	if id == "spare_key":
 		_about.add_child(_alone_sign())
 	else:
