@@ -222,16 +222,14 @@ func _run_host() -> void:
 ## The host presses the globe button. Every PC expects the same world: --world, or the haunted one.
 func _expected_world() -> String: return world_id if world_id != "" else "haunted"
 
-## The globes on tables switch wind and see-through off on their own copies. Real trees keep theirs.
+## The globes on tables switch the wind off on their own copies. Real trees keep theirs.
 func _check_trees() -> void:
-	var clear := 0
 	var windy := 0
 	for part: MultiMeshInstance3D in Net.world.realm.find_children("*", "MultiMeshInstance3D", true, false):
 		for i in part.multimesh.mesh.get_surface_count():
 			var m := part.multimesh.mesh.surface_get_material(i) as ShaderMaterial
-			if m and m.get_shader_parameter("see_through"): clear += 1
 			if m and m.get_shader_parameter("sway"): windy += 1
-	check(clear > 0 and windy > 0, "trees still dissolve and sway after the lobby (%d, %d)" % [clear, windy])
+	check(windy > 0, "trees still sway after the lobby (%d)" % windy)
 
 func _pick_world() -> void:
 	var lobby := get_tree().current_scene

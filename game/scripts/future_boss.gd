@@ -21,7 +21,6 @@ var phase := 0
 var _next := 0
 var _safe := true           ## can't be hurt: entrance and phase changes
 var _bubble: MeshInstance3D
-var _seen_through := false
 var _walked := 0.0
 var _clockwise := false
 
@@ -104,23 +103,12 @@ func _process(delta: float) -> void:
 	if state == State.DEAD:
 		return
 	visual.key_speed = 0.0 if toy.hanging else 1.5 + phase * 0.8
-	# While it blocks the view of your own toy, it turns see-through around it.
-	var me: Player = world.local_player() if world else null
-	var hides := false
-	if me:
-		var to := (me.global_position - global_position) * Vector3(1, 0, 1)
-		var away := Vector3(-sin(GameCamera.YAW), 0, -cos(GameCamera.YAW))
-		hides = to.dot(away) > -1.5 and to.dot(away) < 11.0 and absf(to.cross(away).y) < 4.5
-	if hides != _seen_through:
-		_seen_through = hides
-		toy.set_ghost(hides)
 
 ## The screen goes dark, then its fists fly off and it slumps to one side.
 func _show_death() -> void:
 	super()
 	world.camera.forget_boss()
 	_bubble.visible = false
-	toy.set_ghost(false)
 	Sound.play("boss_die", global_position)
 	for i in 4:
 		Fx.star(world, world.bent(global_position) + Vector3(randf_range(-1.5, 1.5), randf_range(1.5, 5.0), randf_range(-1.5, 1.5)), 3.0 + i, FutureToy.CYAN)

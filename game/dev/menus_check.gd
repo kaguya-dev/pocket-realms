@@ -46,7 +46,7 @@ func _settings() -> void:
 						ok(false, "%s can be %s" % [option[0], choice[0]])
 				Settings.set_value(option[0], before)
 	Settings.set_value("preset", "high")
-	for key in ["shake", "flashes", "numbers", "name_tags", "scenes", "subtitles", "patterns", "brightness", "menu_sounds", "surroundings", "attack_mode", "aim_help"]:
+	for key in ["shake", "flashes", "numbers", "name_tags", "scenes", "subtitles", "patterns", "hidden_line", "brightness", "menu_sounds", "surroundings", "attack_mode", "aim_help"]:
 		ok(seen.has(key), "%s can be changed" % key)
 	Settings.set_value("shake", 7.0)
 	ok(Settings.get_value("shake") == 1.0, "nonsense is brought back into range")

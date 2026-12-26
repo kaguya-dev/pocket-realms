@@ -4,10 +4,8 @@ shader_type spatial;
 render_mode world_vertex_coords, cull_back;
 global uniform vec3 bend_center;
 global uniform float bend_amount;
-global uniform vec3 hero_pos;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 flash : source_color = vec4(1.0, 1.0, 1.0, 0.0);
-uniform bool see_through = false;   // dissolve when standing between the camera and the player
 uniform float glow = 0.12;
 uniform float glint = 1.0;          // 0 for toys that move, or the glints would swim over them
 varying vec3 place;
@@ -21,15 +19,6 @@ void vertex() {
 }
 
 void fragment() {
-	if (see_through && !IN_SHADOW_PASS) {
-		vec3 hero = (VIEW_MATRIX * vec4(hero_pos + vec3(0.0, 1.0, 0.0), 1.0)).xyz;
-		if (VERTEX.z > hero.z + 0.6) {
-			float gap = length(VERTEX.xy * (hero.z / VERTEX.z) - hero.xy);
-			float keep = smoothstep(2.3, 3.8, gap);
-			float dither = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
-			if (keep < dither) discard;
-		}
-	}
 	vec3 c = tint.rgb * pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	float edge = 1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 	vec3 deep = c * vec3(0.52, 0.74, 0.95);

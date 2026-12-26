@@ -29,6 +29,7 @@ func _ready() -> void:
 	_mesh.mesh = _ring
 	_mat.shader = preload("res://shaders/wave.gdshader")
 	_mat.set_shader_parameter("stripes", float(FoeMark.patterns()))
+	_mat.next_pass = FoeFx.seen_through()
 	_mesh.material_override = _mat
 	_mesh.custom_aabb = AABB(Vector3(-_reach - 1.0, -6, -_reach - 1.0), Vector3(_reach * 2.0 + 2.0, 8, _reach * 2.0 + 2.0))
 	_show()
@@ -57,8 +58,9 @@ func _host_hurt() -> void:
 
 ## It rises where it starts and sinks into the floor at the end of its run.
 func _show() -> void:
-	_mat.set_shader_parameter("radius", _radius)
-	_mat.set_shader_parameter("height", 0.55 * smoothstep(0.0, 0.25, (_reach - _radius) / _reach) * smoothstep(0.0, HOLD, _held))
+	for mat: ShaderMaterial in [_mat, _mat.next_pass]:
+		mat.set_shader_parameter("radius", _radius)
+		mat.set_shader_parameter("height", 0.55 * smoothstep(0.0, 0.25, (_reach - _radius) / _reach) * smoothstep(0.0, HOLD, _held))
 
 ## A tent with ink feet, as the shader expects it: direction, distance from the crest, share of the height.
 static func _build() -> Mesh:

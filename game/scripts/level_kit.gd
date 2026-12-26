@@ -130,14 +130,14 @@ static func place(parent: Node3D, what: Mesh, pos := Vector3.ZERO) -> MeshInstan
 	parent.add_child(out)
 	return out
 
-## The toy material that takes its color from the vertices.
-static func tinted(see_through := false, sway := 0.0, glow := 0.0, rim := 0.4) -> ShaderMaterial:
-	var key := "%s/%s/%s/%s" % [see_through, sway, glow, rim]
+## The toy material that takes its color from the vertices. `_tall` is left from when scenery dissolved in front of your toy (now see
+## HiddenLine). It does nothing; it stays so every world's calls still fit.
+static func tinted(_tall := false, sway := 0.0, glow := 0.0, rim := 0.4) -> ShaderMaterial:
+	var key := "%s/%s/%s" % [sway, glow, rim]
 	if not _materials.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = Toy.TOY
 		m.set_shader_parameter("vertex_tint", true)
-		m.set_shader_parameter("see_through", see_through)
 		m.set_shader_parameter("sway", sway)
 		m.set_shader_parameter("glow", glow)
 		m.set_shader_parameter("rim", rim)
@@ -145,8 +145,8 @@ static func tinted(see_through := false, sway := 0.0, glow := 0.0, rim := 0.4) -
 	return _materials[key]
 
 ## An imported model as one mesh with a toy material, kept for next time.
-static func model(path: String, leaves := Color(0, 0, 0, 0), tint := Color.WHITE, sway := 0.0, see_through := false) -> Mesh:
-	var key := "%s/%s/%s/%s" % [path, leaves, tint, see_through]
+static func model(path: String, leaves := Color(0, 0, 0, 0), tint := Color.WHITE, sway := 0.0) -> Mesh:
+	var key := "%s/%s/%s" % [path, leaves, tint]
 	if not _models.has(key):
 		var root: Node3D = load("res://assets/%s.gltf" % path).instantiate()
 		var materials := Toy.paint(root, 0.0, 1.0, sway, tint)
@@ -156,7 +156,6 @@ static func model(path: String, leaves := Color(0, 0, 0, 0), tint := Color.WHITE
 			out.surface_set_material(i, source.get_surface_override_material(i))
 		for m in materials:
 			m.set_shader_parameter("leaves", leaves)
-			m.set_shader_parameter("see_through", see_through)
 		root.free()
 		_models[key] = out
 	return _models[key]

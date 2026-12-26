@@ -19,13 +19,12 @@ static var _plastics := {}
 
 static func lit(color: Color) -> Color: return Color(color, 0.0)
 
-## The glossy material. `flow` makes light run along the glowing parts in that direction.
-static func plastic(see_through := true, sway := 0.0, flow := Vector2.ZERO) -> ShaderMaterial:
-	var key := [see_through, sway, flow]
+## The glossy material. `_tall` does nothing any more, see LevelKit.tinted. `flow` makes light run along the glowing parts in that direction.
+static func plastic(_tall := true, sway := 0.0, flow := Vector2.ZERO) -> ShaderMaterial:
+	var key := [sway, flow]
 	if not _plastics.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = NEON
-		m.set_shader_parameter("see_through", see_through)
 		m.set_shader_parameter("sway", sway)
 		m.set_shader_parameter("flow", flow)
 		if flow != Vector2.ZERO:
@@ -35,10 +34,9 @@ static func plastic(see_through := true, sway := 0.0, flow := Vector2.ZERO) -> S
 
 func _init(the_realm: Realm, the_seed: int) -> void:
 	super(the_realm, the_seed)
-	# The lobby switches wind and dissolving off for its little globe; switch them back on.
+	# The lobby switches wind off for its little globe; switch it back on.
 	for key: Array in _plastics:
-		_plastics[key].set_shader_parameter("see_through", key[0])
-		_plastics[key].set_shader_parameter("sway", key[1])
+		_plastics[key].set_shader_parameter("sway", key[0])
 
 func dress(island: Dictionary) -> void:
 	super(island)

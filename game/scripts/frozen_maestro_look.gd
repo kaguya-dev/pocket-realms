@@ -21,7 +21,6 @@ var _arms: Array[Node3D] = []    ## right (with the baton), left
 var _pose := ""                  ## "" = keeps time; "up", "point", "wide", "limp", "bow"
 var _eyes: ShaderMaterial
 var _lids: MeshInstance3D
-var _lines: Array[MeshInstance3D] = []
 
 func _init(visual: CharacterVisual) -> void:
 	_visual = visual
@@ -58,12 +57,10 @@ func _spot(part: String) -> Vector3:
 	return {"head": Vector3(0, 1.28, 0.12), "arm": Vector3(0.68, 0.98, 0.1), "key": Vector3(0, 0.78, -0.98)}[part]
 
 func _add_more(_mat: Material, ice: Material) -> void:
-	_lines.append(FrozenKit.piece("maestro_tusks", head, _tusks, ice, Vector3.ZERO, 0.035).get_child(0))
+	FrozenKit.piece("maestro_tusks", head, _tusks, ice, Vector3.ZERO, 0.035)
 
 func _put_baton(hand: Node3D, _mat: Material, ice: Material) -> MeshInstance3D:
-	var stick := FrozenKit.piece("maestro_baton", hand, _stick, ice, Vector3(0, -0.72, 0.1), 0.03)
-	_lines.append(stick.get_child(0))
-	return stick
+	return FrozenKit.piece("maestro_baton", hand, _stick, ice, Vector3(0, -0.72, 0.1), 0.03)
 
 func rest() -> void:
 	strike("")
@@ -118,19 +115,6 @@ func move(delta: float, beat: float, lean: float) -> void:
 
 func glow(strength: float) -> void:
 	_eyes.set_shader_parameter("glow", strength)
-
-## While he stands between you and the camera he turns into a see-through toy.
-func set_ghost(on: bool) -> void:
-	for line in _lines:
-		line.visible = not on
-	for mat in _visual._materials:
-		mat.set_shader_parameter("see_through", on)
-		if on and mat.next_pass:
-			mat.set_meta("line", mat.next_pass)
-			mat.next_pass = null
-		elif not on and mat.has_meta("line"):
-			mat.next_pass = mat.get_meta("line")
-			mat.remove_meta("line")
 
 # --- Shapes ----------------------------------------------------------------------------------
 

@@ -24,7 +24,7 @@ func _init(number: int, angles: PackedFloat32Array, speed: float, life: float, d
 	_damage = damage
 
 func _ready() -> void:
-	for pair in [[_bolts, Fx.ball(RADIUS, FoeFx.ink_ball(Color("ff5fa8"), 0.09))], [_spots, FoeMark.disc_mesh(RADIUS * 1.1, Color(Fx.INK, 0.5))]]:
+	for pair in [[_bolts, Fx.ball(RADIUS, FoeFx.bolt_ball(Color("ff5fa8"), 0.09))], [_spots, FoeMark.disc_mesh(RADIUS * 1.1, Color(Fx.INK, 0.5))]]:
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
 		many.mesh = pair[1]

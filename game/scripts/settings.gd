@@ -27,7 +27,7 @@ const VOLUMES := ["music", "sfx", "menu_sounds", "surroundings"]
 const LETTERS := {"small": 0.8, "normal": 1.0, "large": 1.4}      ## "subtitles"
 ## What may be shown to others in a bug report. "learned" and "world" say what somebody does, not what went wrong.
 const SHARED := ["preset", "scale", "shadows", "smoothing", "blur", "scenery", "effects", "fps_limit", "vsync", "fullscreen", "brightness", "language", "ui_size", "scenes",
-	"numbers", "name_tags", "shake", "flashes", "patterns", "attack_mode", "aim_help", "moves_by", "cam_far", "cam_follow", "cam_lead", "cam_sway"]
+	"numbers", "name_tags", "shake", "flashes", "patterns", "hidden_line", "attack_mode", "aim_help", "moves_by", "cam_far", "cam_follow", "cam_lead", "cam_sway"]
 const BACKGROUND_FPS := 60
 const RESTING_FPS := 30      ## a phone lying in the menus, to save its battery
 const RESTS_AFTER := 5.0     ## seconds without a touch
@@ -89,7 +89,7 @@ func set_value(key: String, value: Variant) -> void:
 func _defaults() -> Dictionary:
 	var out := {"v": 1, "preset": _fitting_preset() if _keep else "high", "fps_limit": 60 if Handheld.is_phone() else 0, "vsync": true, "fullscreen": false, "show_fps": false, "pointer_size": "normal",
 		"music": 0.7, "sfx": 0.9, "world": GameData.WORLDS[0], "scenes": "full", "menu_sounds": 0.9, "surroundings": 0.9,
-		"shake": 1.0, "cam_sway": true, "cam_lead": 1.0, "cam_far": "normal", "cam_follow": "soft", "flashes": true, "numbers": "all", "name_tags": "calm", "subtitles": "normal", "patterns": false, "brightness": 1.0,
+		"shake": 1.0, "cam_sway": true, "cam_lead": 1.0, "cam_far": "normal", "cam_follow": "soft", "flashes": true, "numbers": "all", "name_tags": "calm", "subtitles": "normal", "patterns": false, "hidden_line": true, "brightness": 1.0,
 		"attack_mode": "hold", "aim_help": "pad", "moves_by": "mouse", "crate_sell": "off", "crate_show": "on", "vibration": 0.7, "keys": KeyMap.clean({}), "learned": [], "news_seen": "", "diary": bool(ProjectSettings.get_setting("application/config/playtest", false)), "language": "pt_BR" if _keep and OS.get_locale().begins_with("pt") else "en"}
 	out.merge(_preset(out.preset))
 	out.ui_size = "large" if Handheld.is_phone() else "normal"

@@ -12,7 +12,7 @@ func _init(number: int, angles: PackedFloat32Array, speed: float, life: float, d
 func _ready() -> void:
 	super()
 	_bolts.multimesh.mesh = HauntedKit.once("bat", bat)
-	var mat := FoeFx.ink_ball(Color.WHITE, 0.07)
+	var mat := FoeFx.bolt_ball(Color.WHITE, 0.07)
 	mat.set_shader_parameter("vertex_tint", true)
 	_bolts.material_override = mat
 

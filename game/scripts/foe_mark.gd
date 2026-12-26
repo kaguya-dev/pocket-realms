@@ -56,6 +56,7 @@ static func paint() -> ShaderMaterial:
 	if _paint == null:
 		_paint = filling(Color.WHITE)
 		_paint.set_shader_parameter("stripe", Color(1.0, 0.94, 0.82, 0.85))
+		_paint.next_pass = FoeFx.seen_through()      # behind a boss, too
 	return _paint
 
 ## The same for the part that fills up. Its colour may be changed: it belongs to one mark.

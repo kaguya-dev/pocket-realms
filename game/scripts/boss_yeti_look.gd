@@ -15,7 +15,7 @@ func _spot(part: String) -> Vector3:
 	return {"head": Vector3(0, 1.22, 0.34), "arm": Vector3(0.94, 1.18, 0.12), "key": Vector3(0, 0.75, -1.12)}[part]
 
 func _add_more(_mat: Material, ice: Material) -> void:
-	_lines.append(FrozenKit.piece("yeti_icicles", upper, _icicles, ice, Vector3.ZERO, 0.03).get_child(0))
+	FrozenKit.piece("yeti_icicles", upper, _icicles, ice, Vector3.ZERO, 0.03)
 
 func _put_baton(hand: Node3D, mat: Material, _ice: Material) -> MeshInstance3D:
 	return HauntedKit.put(hand, HauntedKit.once("yeti_lolly", _lolly), mat, Vector3(0, -1.0, 0.12))
