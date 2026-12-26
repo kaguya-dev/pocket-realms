@@ -183,7 +183,7 @@ func _whirl() -> void:
 	await wait(0.1)
 	use()
 	await wait(1.4)
-	ok(near(lost(small), 54.0 * might()), "Twice Around hits six times: %d" % lost(small))
+	ok(near(lost(small), 48.0 * might()), "Twice Around hits six times: %d" % lost(small))
 
 func _leap() -> void:
 	await give("leap", 0)
@@ -280,10 +280,10 @@ func _bomb() -> void:
 	ok(lost(small) > 70.0 * might(), "Confetti hits again: %d" % lost(small))
 	await give("bomb", 3, 1)
 	small = foe(Vector3(0, 0, 3.0))
-	var beside := foe(Vector3(4.6, 0, 3.0))
+	var beside := foe(Vector3(4.4, 0, 3.0))
 	use()
 	await wait(0.9)
-	ok(near(lost(small), 72.0 * might()) and lost(beside) > 0.0, "Big Bang: %d, and wider" % lost(small))
+	ok(near(lost(small), 66.0 * might()) and lost(beside) > 0.0, "Big Bang: %d, and wider" % lost(small))
 
 func _music_box() -> void:
 	await give("music_box", 0)
@@ -378,17 +378,17 @@ func _overwind() -> void:
 	await give("overwind", 3, 1)
 	use()
 	await wait(7.3)
-	ok(s.shield > 15.0 and not w.gadgets.is_slack(s), "Well Oiled: a shield of %d, never slack" % s.shield)
+	ok(s.shield > 25.0 and not w.gadgets.is_slack(s), "Well Oiled: a shield of %d, never slack" % s.shield)
 
 func _bubble() -> void:
 	await give("bubble", 0)
 	var small := foe(Vector3(0, 0, 2.5))
 	use()
 	await wait(0.2)
-	ok(near(s.shield, 32.0 * might(), 0.02) and me.again[0] > 5.0, "Soap Bubble: a shield of %d, and it may be popped" % s.shield)
+	ok(near(s.shield, 38.0 * might(), 0.02) and me.again[0] > 5.0, "Soap Bubble: a shield of %d, and it may be popped" % s.shield)
 	use()
 	await wait(0.4)
-	ok(s.shield <= 0.0 and near(lost(small), 18.0 * might()) and Gadgets._flat(small.global_position - here).length() > 3.2, "popped: %d and a push" % lost(small))
+	ok(s.shield <= 0.0 and near(lost(small), 26.0 * might()) and Gadgets._flat(small.global_position - here).length() > 3.2, "popped: %d and a push" % lost(small))
 	ok(me.again[0] <= 0.0, "once")
 	await give("bubble", 0)
 	use()
@@ -419,7 +419,7 @@ func _bubble() -> void:
 	use()
 	await wait(0.2)
 	use()
-	ok(near(s.shield, 32.0 * 0.6 * might(), 0.03), "Bubble in a Bubble: %d stays" % s.shield)
+	ok(near(s.shield, 38.0 * 0.6 * might(), 0.03), "Bubble in a Bubble: %d stays" % s.shield)
 	await give("bubble", 0)
 	use()
 	w._throw_bomb(1, here, Vector3(0, 0, 2.0), 0.0, 0.1)

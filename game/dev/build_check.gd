@@ -208,7 +208,7 @@ func _no_scroll(frame: Control, where: String) -> void:
 
 func _look_over(where: String, page: Control) -> void:
 	failures += MenuAudit.report(page, where, true)
-	var short := page.is_short()
+	var short := get_viewport().get_visible_rect().size.y < 640.0
 	for node: Control in page.find_children("*", "Control", true, false):
 		if not node.is_visible_in_tree():
 			continue

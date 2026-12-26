@@ -85,7 +85,7 @@ func _choice(i: int, which: int, on: bool, has: bool, stats: Dictionary) -> Butt
 	said.modulate.a = 1.0 if has or on else 0.8
 	LobbyKit.fill(b, said, Vector4(10, 6, 10, 13))
 	var fit := func():
-		var tall := said.get_combined_minimum_size().y + 20.0
+		var tall := maxf(said.get_combined_minimum_size().y + 20.0, LobbyKit.tap(48))
 		if not is_equal_approx(b.custom_minimum_size.y, tall):
 			b.custom_minimum_size.y = tall
 	said.minimum_size_changed.connect(fit)
