@@ -77,7 +77,7 @@ func _flush(island: Dictionary, shadows: bool) -> void:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		realm.add_child(node)
 		# A handmade tree has many corners; a lighter shape throws its shadow.
-		var light: ArrayMesh = CraftThings.shade(mesh) if shadows and CraftThings.casts_simply(mesh.resource_name) else null
+		var light: ArrayMesh = CraftThings.shade(mesh) if shadows and DisplayServer.get_name() != "headless" and CraftThings.casts_simply(mesh.resource_name) else null
 		if light:
 			var below: MultiMeshInstance3D = node.duplicate()
 			below.multimesh = multi.duplicate()
