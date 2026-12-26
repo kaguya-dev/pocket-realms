@@ -87,6 +87,7 @@ static func _visitors(stage: Node3D) -> void:
 	StoryProps.note(stage, Vector3.ZERO)
 
 static func _effects(stage: Node3D) -> void:
+	GadgetFx.warm(stage)
 	var at := stage.global_position
 	Fx.dust(stage, at)
 	Fx.star(stage, at, 1.0, Color.WHITE)

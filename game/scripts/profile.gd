@@ -12,7 +12,7 @@ const BUILDS := 3
 const BAG_SIZE := 60               ## before any extra pockets, see bag_size()
 const POCKETS := 10                ## room one pocket adds
 const POCKET_PRICES := [250, 600, 1200, 2000]
-const GADGET_PRICES := [150, 400, 900]      ## per step; each makes the gadget 15% stronger
+const GADGET_PRICES := [150, 400, 900]      ## per step; what each changes is in data/abilities.json
 const FUSE_PRICES := [60, 180, 500]         ## by the rarity of the two items
 const RAISE_PRICES := [14, 26, 45, 80]     ## per level, by rarity; higher levels cost more, see raise_price
 const PATH_PRICE := 300            ## times 1, 2 or 3: choosing another class path later
@@ -55,7 +55,7 @@ func fresh(cls := "guard", called := "Player", look := {}) -> Dictionary:
 		builds.append({"name": "Build %d" % (i + 1), "equip": {"weapon": weapons[kind.weapons[i]].uid, "hat": "", "armor": vest.uid, "charm": ""},
 			"abilities": ["whirl", "leap"], "talents": {}, "ult": cls})
 	return {"name": called, "class": cls, "gold": 30, "xp": 0, "level": 1, "wins": 0, "best": 0, "look": Loadout.look(look),
-		"bag": bag, "builds": builds, "build": 0, "branches": [], "specs": {}, "gadgets": {}, "pockets": 0, "feats": {}, "gold_toy": true, "consumables": {"oil_can": 2, "firecracker": 1}, "offers": {}}
+		"bag": bag, "builds": builds, "build": 0, "branches": [], "specs": {}, "gadgets": {}, "picks": {}, "pockets": 0, "feats": {}, "gold_toy": true, "consumables": {"oil_can": 2, "firecracker": 1}, "offers": {}}
 
 ## All five slots; an empty one is null.
 func characters() -> Array: return account.characters
@@ -258,6 +258,8 @@ func _complete(hero: Dictionary) -> Dictionary:
 			out.builds[i].ult = out["class"]
 	for id in out.gadgets.keys():
 		out.gadgets[id] = Loadout._int(out.gadgets[id], 0, GADGET_PRICES.size())
+	for id in out.picks.keys():
+		out.picks[id] = Loadout._int(out.picks[id], 0, 1)
 	return out
 
 func _fill_item(item: Dictionary) -> void:
@@ -452,6 +454,14 @@ func upgrade_gadget(id: String) -> bool:
 	save()
 	return true
 
+## Which of the two last steps this gadget has. Changing it costs nothing.
+func gadget_pick(id: String) -> int: return int(data.picks.get(id, 0))
+
+func pick_gadget(id: String, which: int) -> void:
+	if GameData.abilities().has(id) and gadget_pick(id) != which:
+		data.picks[id] = clampi(which, 0, 1)
+		save()
+
 func reset_talents() -> void:
 	build().talents = {}
 	build().ult = data["class"]
@@ -474,7 +484,7 @@ func loadout() -> Dictionary:
 	for slot in SLOTS:
 		equip[slot] = equipped(slot)
 	return {"class": data["class"], "look": data.look, "equip": equip, "abilities": build().abilities, "talents": build().talents, "level": data.level,
-		"specs": data.specs, "ult": build().ult, "gadgets": data.gadgets, "golden": data.gold_toy and Mastery.is_golden(data)}
+		"specs": data.specs, "ult": build().ult, "gadgets": data.gadgets, "picks": data.picks, "golden": data.gold_toy and Mastery.is_golden(data)}
 
 # --- Gold, items, experience ---------------------------------------------------------
 

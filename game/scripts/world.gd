@@ -19,6 +19,7 @@ var mission := Mission.new()
 var camera := GameCamera.new()
 var hud := Hud.new()
 var ults := Ultimates.new()      ## the ultimates
+var gadgets := Gadgets.new()     ## what the six gadgets do
 var combos := Combos.new()       ## two friends' moves together
 var finisher := PartyFinisher.new()      ## everybody's ultimates as one
 var close_calls := CloseCall.new()      ## rolling away in the last moment
@@ -53,6 +54,8 @@ func _ready() -> void:
 	add_child(camera)
 	ults.world = self
 	add_child(ults)
+	gadgets.world = self
+	add_child(gadgets)
 	combos.world = self
 	add_child(combos)
 	finisher.world = self
@@ -279,12 +282,13 @@ func host_player_state(id: int, pos: Vector3, yaw: float, state: int) -> void:
 		if state == Player.State.DODGE and sheets[id].state != state:
 			close_calls.rolled(id, before)
 			perks.dodged(id)
+			gadgets.rolled(id)
 			tally.add(id, "rolls")
 		# Only the host decides who is down; an old message must not undo a revive.
 		sheets[id].state = Player.State.IDLE if state == Player.State.DOWN else state
 
 func _haste(s: Dictionary) -> float:
-	return 1.0 + s.stats.haste + (0.5 if now() < s.overwind_until else 0.0) + (0.2 if now() < s.concert_until else 0.0) + (0.25 if now() < s.perk.get("overclock", 0.0) else 0.0) + (0.2 if now() < s.perk.get("march", 0.0) else 0.0) + ArcherRules.RHYTHM * archers.rhythm(s)
+	return (1.0 + s.stats.haste + (Gadgets.overwound("haste") if now() < s.overwind_until else 0.0) + (0.2 if now() < s.concert_until else 0.0) + (0.25 if now() < s.perk.get("overclock", 0.0) else 0.0) + (0.2 if now() < s.perk.get("march", 0.0) else 0.0) + ArcherRules.RHYTHM * archers.rhythm(s)) * (1.0 - Gadgets.overwound("slower") if gadgets.is_slack(s) else 1.0)
 
 func host_attack(id: int, step: int, pos: Vector3, yaw: float) -> void:
 	if not sheets.has(id) or over:
@@ -348,7 +352,7 @@ func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heav
 	if sheets.has(owner_id):
 		var s: Dictionary = sheets[owner_id]
 		crit = randf() < s.stats.crit or perks.sure_crit(owner_id)
-		amount *= randf_range(0.9, 1.1) * perks.dealt(owner_id, enemy, heavy, spark) * ((2.0 + 0.2 * perks.points(owner_id, "deep_cuts") + (0.3 if perks.path(owner_id, "cutthroat") else 0.0)) if crit else 1.0)
+		amount *= randf_range(0.9, 1.1) * gadgets.dealt(owner_id) * perks.dealt(owner_id, enemy, heavy, spark) * ((2.0 + 0.2 * perks.points(owner_id, "deep_cuts") + (0.3 if perks.path(owner_id, "cutthroat") else 0.0)) if crit else 1.0)
 		if s.stats.lifesteal > 0.0 and not s.down:
 			s.hp = minf(s.hp + amount * s.stats.lifesteal, s.stats.max_hp)
 	amount *= Modifiers.value("dealt")
@@ -377,6 +381,7 @@ func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heav
 			perks.landed(owner_id, enemy, amount, heavy, spark, crit)
 		if killed:
 			perks.beat(owner_id, enemy, heavy, echo, spark)
+			gadgets.beaten(owner_id)
 
 func host_blast(pos: Vector3, radius: float, amount: float, owner_id: int, push := 12.0, type := "") -> void:
 	for enemy: Enemy in enemies.values():
@@ -384,44 +389,7 @@ func host_blast(pos: Vector3, radius: float, amount: float, owner_id: int, push 
 		if not enemy.is_dead() and to.length() <= radius + enemy.body_radius:
 			host_strike(enemy, amount, owner_id, to.normalized() * push, true, false, false, type)
 
-func host_ability(id: int, slot: int, pos: Vector3, yaw: float, aim: Vector3) -> void:
-	if not sheets.has(id) or over:
-		return
-	var s: Dictionary = sheets[id]
-	var ability: String = Net.players[id].loadout.abilities[slot]
-	var kind: Dictionary = GameData.abilities()[ability]
-	if s.down or now() < s.ready_at[slot] or pos.distance_to(s.pos) > 4.0 or s.level < kind.level:
-		return
-	s.ready_at[slot] = now() + kind.cooldown * (1.0 - s.stats.cooldown) * Weather.value("gadgets") * 0.93
-	var might: float = (1.0 + s.stats.focus + (s.stats.power + s.stats[own_type(id)]) * 0.5) * (1.0 + 0.15 * int(Net.players[id].loadout.gadgets.get(ability, 0))) * (1.3 if now() < s.candy_until else 1.0)
-	aim = (aim * Vector3(1, 0, 1)).limit_length(9.0)
-	Net.world_event.rpc("ability", [id, ability, pos, yaw, aim])
-	perks.used_gadget(id, slot)
-	tally.add(id, "gadgets")
-	combos.host_note(id, ability, pos + aim if ability in ["bomb", "leap"] else pos, ability in ["bomb", "leap", "music_box"])
-	match ability:
-		"whirl":
-			for i in 3:
-				await get_tree().create_timer(0.14).timeout
-				if sheets.has(id):
-					host_blast(s.pos, 3.5, 13.0 * might, id, 9.0 if i == 2 else 2.0)
-		"leap":
-			await get_tree().create_timer(Player.LEAP_TIME).timeout
-			if sheets.has(id):
-				host_blast(s.pos, 3.8, 34.0 * might, id, 16.0)
-				Net.world_event.rpc("boom", [s.pos, 3.8, "land"])
-		"bomb": _throw_bomb(id, pos, aim, 55.0 * might, 3.8)
-		"music_box":
-			for i in 12:
-				await get_tree().create_timer(0.5).timeout
-				for other in sheets:
-					if not sheets[other].down and sheets[other].pos.distance_to(pos) < 4.5:
-						host_heal(other, 4.0 * might, false, id)
-		"overwind": s.overwind_until = now() + 7.0 * (1.0 + 0.15 * int(Net.players[id].loadout.gadgets.get(ability, 0)))
-		"bubble":
-			for other in sheets:
-				if sheets[other].pos.distance_to(pos) < 6.0:
-					sheets[other].shield = maxf(sheets[other].shield, 35.0 * might)
+func host_ability(id: int, slot: int, pos: Vector3, yaw: float, aim: Vector3) -> void: gadgets.host_use(id, slot, pos, yaw, aim)
 
 func _throw_bomb(id: int, pos: Vector3, aim: Vector3, amount: float, radius: float) -> void:
 	var time := 0.65
@@ -553,7 +521,8 @@ func _send_snapshot() -> void:
 	for id in sheets:
 		var s: Dictionary = sheets[id]
 		var buffs := (1 if now() < s.overwind_until else 0) + (2 if now() < s.candy_until else 0) + (4 if perks.momentum(id) > 0 else 0) \
-			+ (8 if now() < s.puppets_until else 0) + (16 if now() < s.concert_until else 0) + (32 if now() < s.perk.get("march", 0.0) else 0) + Player.RHYTHM * archers.rhythm(s)
+			+ (8 if now() < s.puppets_until else 0) + (16 if now() < s.concert_until else 0) + (32 if now() < s.perk.get("march", 0.0) else 0) + Player.RHYTHM * archers.rhythm(s) \
+			+ (Player.SLACK if gadgets.is_slack(s) else 0)
 		player_rows.append_array([players[id].slot, s.pos.x, s.pos.y, s.pos.z, s.yaw, Player.State.DOWN if s.down else s.state, s.hp, s.stats.max_hp, s.shield, buffs, s.revive, s.ult])
 	player_rows.append_array(mission.helper_row())
 	var enemy_rows := PackedFloat32Array()
@@ -626,6 +595,8 @@ func on_event(kind: String, d: Array) -> void:
 		return
 	if kind.begins_with("mission_"):
 		mission.on_event(kind, d)
+	elif kind.begins_with("gad_"):
+		gadgets.on_event(kind, d)
 	elif kind.begins_with("archer_"):
 		ArcherFx.on_event(self, kind, d)
 	elif kind.begins_with("foe_"):
