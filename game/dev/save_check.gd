@@ -66,7 +66,11 @@ func _five_heroes() -> void:
 ## Collects one gold at a time and saves at once. Says how much is safe in a file of its own.
 func _be_saver() -> void:
 	Profile._load()
-	while true:
+	var parent := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--parent=") and DirAccess.dir_exists_absolute("/proc/self"):
+			parent = "/proc/" + arg.get_slice("=", 1)
+	while parent == "" or DirAccess.dir_exists_absolute(parent):      # a check that was stopped leaves nobody behind
 		Profile.collect({"gold": 1, "xp": 0, "items": [Loot.item(3)], "consumables": []})
 		Profile._backed_up = -Profile.BACKUP_EVERY
 		Profile.flush()
@@ -74,6 +78,7 @@ func _be_saver() -> void:
 		note.store_string(str(Profile.data.gold))
 		note.close()
 		DirAccess.rename_absolute("user://save_check.told.tmp", "user://save_check.told")
+	get_tree().quit()
 
 func _killed() -> void:
 	Profile.use_character(0)
@@ -84,7 +89,7 @@ func _killed() -> void:
 	for i in KILLS:
 		var from: int = Profile.data.gold
 		var pid := OS.create_process(OS.get_executable_path(), ["--headless", "--audio-driver", "Dummy", "--path", ProjectSettings.globalize_path("res://"),
-			"res://dev/save_check.tscn", "--", "--autopilot=", "--port=25351", "--role=saver"])
+			"res://dev/save_check.tscn", "--", "--autopilot=", "--port=25351", "--role=saver", "--parent=%d" % OS.get_process_id()])
 		var old := FileAccess.get_file_as_string("user://save_check.told")
 		for n in 600:      # however long the game takes to start, it has to be in the middle of saving
 			await get_tree().create_timer(0.02).timeout

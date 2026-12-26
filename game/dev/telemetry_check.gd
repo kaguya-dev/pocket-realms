@@ -412,6 +412,7 @@ func _alpha() -> void:
 	s.safe_until = 0.0
 	s.hp = s.stats.max_hp * 0.55
 	world.host_hurt_player(1, s.stats.max_hp * 0.4, me.global_position + Vector3.RIGHT)
+	s.safe_until = INF      # with so little left the three minions could end it here
 	await wait(6.0)
 	_alpha_cost()
 	_unseen()

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds a Linux test version, which asks about play data like every other, with a save folder of its own (PocketRealmsTest, or
 # PocketRealmsAlpha with ALPHA=1: the two must never share one), so a real save is never touched. The project is put back afterwards. Prints where the game is.
-#   [SAVES=FolderName] [ALPHA=1] tools/sim/playtest /abs/folder
+#   [SAVES=FolderName] [ALPHA=1 [VERSION=0.7.0-alpha]] tools/sim/playtest /abs/folder
 # ALPHA=1: a private version all about play data. It writes without asking, takes pictures by itself and asks
 # three questions after a mission, see game/scripts/telemetry_alpha.gd. Never give that one to strangers.
 set -e
@@ -9,9 +9,11 @@ cd "$(dirname "$(readlink -f "$0")")/../.."
 OUT=$1; [ "$OUT" ] || { echo "Where to?"; exit 1; }; mkdir -p "$OUT"
 cp game/project.godot /tmp/pocketrealms-project.$$; trap 'cp /tmp/pocketrealms-project.$$ game/project.godot; rm -f /tmp/pocketrealms-project.$$' EXIT
 python3 - <<'P'
-import os; p='game/project.godot'; t=open(p).read(); a='[application]\n'; assert t.count(a)==1
+import os, re; p='game/project.godot'; t=open(p).read(); a='[application]\n'; assert t.count(a)==1
 alpha=os.environ.get("ALPHA") == "1"
 t=t.replace(a, a+'\nconfig/use_custom_user_dir=true\nconfig/custom_user_dir_name="%s"\n' % (os.environ.get("SAVES") or ("PocketRealmsAlpha" if alpha else "PocketRealmsTest")) + ('config/alpha=true\n' if alpha else ''))
+if alpha:      # its own number, so nobody takes its data or its bugs for those of a real version
+    t=re.sub(r'(config/version=")[^"]*"', r'\g<1>%s"' % (os.environ.get("VERSION") or "0.7.0-alpha"), t, count=1)
 if alpha:      # the list of who called whom tells the source of every blow
     assert '[debug]' not in t; t+='\n[debug]\n\nsettings/gdscript/always_track_call_stacks=true\n'
 open(p,'w').write(t)
