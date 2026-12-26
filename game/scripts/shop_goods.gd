@@ -22,7 +22,9 @@ static func _gear(root: Node3D, id: String, rarity: int) -> void:
 		var plan := LookPlan.weapon(item)
 		dyes = plan.dyes
 		parts = plan.right
-		if plan.left:
+		if parts.is_empty():      # a bow is held in the left hand alone
+			parts = plan.left
+		elif plan.left:
 			_fit(root, plan.left, dyes, Vector3(0.2, 0, -0.06), Vector3(0, 0.3, 0.32), 1.0)
 			_fit(root, parts, dyes, Vector3(-0.2, 0, 0.06), Vector3(0, -0.3, -0.32), 1.0)
 			return
