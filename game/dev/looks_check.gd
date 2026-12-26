@@ -5,8 +5,11 @@ extends Node
 const SLOTS := ["fixed", "skin", "hair", "top", "legs", "boots", "hat", "cape", "extra", "trim", "gear", "face", "worn", "neck", "back"]     # as in tools/looks/model.py
 ## colour choice -> [the slot it dyes, the parts it is for, the least of their surface it must reach]
 const DYES := {"skin": ["face", ["head"], 0.95], "hair_color": ["hair", ["hair", "beard"], 0.9], "top_color": ["top", ["top"], 0.4], "legs_color": ["legs", ["leg_left"], 0.2],
-	"boots_color": ["boots", ["leg_left"], 0.35], "hat_color": ["hat", ["hat"], 0.35], "cape_color": ["cape", ["cape"], 0.55], "face_color": ["worn", ["face"], 0.3],
-	"neck_color": ["neck", ["neck"], 0.4], "back_color": ["back", ["back"], 0.35], "extra_color": ["extra", ["horns"], 0.3], "key_color": ["trim", ["key"], 0.6]}
+	"boots_color": ["boots", ["leg_left"], 0.4], "hat_color": ["hat", ["hat"], 0.35], "cape_color": ["cape", ["cape"], 0.55], "face_color": ["worn", ["face"], 0.3],
+	"neck_color": ["neck", ["neck"], 0.4], "back_color": ["back", ["back"], 0.35], "extra_color": ["extra", ["horns"], 0.35], "key_color": ["trim", ["key"], 0.6]}
+## Handmade pieces keep the lovely detail in its own colour, so a little less is left for the dye: the barbarian's boot has a wide
+## fur cuff (39 % boot), the candles their wax (32 %). Everything else still has to reach the numbers above.
+const HANDMADE := {"boots_color leg_left_barbarian": 0.38, "extra_color horns_candles": 0.31}
 const MOVES := {"Idle": [0.4], "Walking_A": [0.1, 0.3, 0.5, 0.8], "Running_A": [0.05, 0.12, 0.25, 0.44], "Dodge_Forward": [0.05, 0.15, 0.3], "Sit_Floor_Idle": [0.3], "Jump_Idle": [0.2], "Lie_Idle": [0.3]}
 
 var _tried := 0
@@ -63,7 +66,7 @@ func _colors() -> void:
 				var found := painted(LookParts.join([part]))
 				var sum := 0.0
 				for slot in found: sum += found[slot]
-				_ok(found.get(rule[0], 0.0) / sum >= rule[2], "%s reaches only %d%% of %s" % [color, 100.0 * found.get(rule[0], 0.0) / sum, part])
+				_ok(found.get(rule[0], 0.0) / sum >= (HANDMADE.get(color + " " + part, rule[2]) if LookParts.is_new(part) else rule[2]), "%s reaches only %d%% of %s" % [color, 100.0 * found.get(rule[0], 0.0) / sum, part])
 	# Picking a colour changes that dye, on the toy or on its key, and no other.
 	var plain := _dyes(_toy({"face": "round_glasses"}))
 	for color: String in looks.color_slots:

@@ -15,6 +15,9 @@ func _init(info: Dictionary, colors: Dictionary) -> void:
 	rotation.y = info.yaw
 	scale = Vector3.ONE * (1.45 if info.grand else 1.0)
 	add_child(_body)
+	if LookParts.crafted:
+		_handmade("chest_grand" if info.grand else "chest")
+		return
 	var wood := Color(colors.grand if info.grand else colors.plain)
 	var gold := Color(colors.trim)
 	var box := LevelKit.new().box(Vector3(1.36, 0.62, 0.92), Vector3(0, 0.33, 0), wood, 0.05).box(Vector3(1.46, 0.14, 1.0), Vector3(0, 0.6, 0), gold, 0.04)
@@ -39,6 +42,13 @@ func _init(info: Dictionary, colors: Dictionary) -> void:
 	_body.add_child(_lid)
 	top.node(_lid)
 	_lock = LevelKit.new().box(Vector3(0.34, 0.34, 0.16), Vector3.ZERO, Color("fff0d2"), 0.06).ball(0.07, Vector3(0, 0, 0.09), Color("3b2140"), 6).node(_body, Vector3(0, 0.62, 0.55))
+
+func _handmade(kind: String) -> void:
+	CraftThings.prop(kind, _body)
+	_lid.position = Vector3(0, 0.66, -0.46)
+	_body.add_child(_lid)
+	CraftThings.prop(kind + "_lid", _lid)
+	_lock = CraftThings.prop("chest_lock", _body, Vector3(0, 0.62, 0.55))
 
 func _process(delta: float) -> void:
 	_wait -= delta

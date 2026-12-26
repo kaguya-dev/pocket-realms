@@ -15,7 +15,10 @@ func _init(info: Dictionary, dressing: Script = null, dust: Array = DUST) -> voi
 	rotation.y = info.yaw
 	var look: Array = LOOKS[info.look]
 	var mesh: Mesh
-	if dressing and dressing.has_method("crate_mesh"):
+	var handmade: bool = LookParts.crafted and not (dressing and dressing.has_method("crate_mesh"))
+	if handmade:
+		CraftThings.prop(["crate", "barrel", "pot"][info.look], self)
+	elif dressing and dressing.has_method("crate_mesh"):
 		look = ["", 1.0]
 		mesh = dressing.crate_mesh(info.look)
 	elif look[0] == "pot":
@@ -23,7 +26,8 @@ func _init(info: Dictionary, dressing: Script = null, dust: Array = DUST) -> voi
 		mesh = LevelKit.new().lathe([[0.26, 0.0, clay], [0.44, 0.22, clay], [0.46, 0.42, Color("fff0d2")], [0.4, 0.58, clay], [0.24, 0.74, clay], [0.32, 0.86, clay.lightened(0.12)], [0.2, 0.86, Color("7a4458")], [0.0, 0.7, Color("7a4458")]], 10).mesh()
 	else:
 		mesh = LevelKit.model(look[0])
-	LevelKit.place(self, mesh).scale = Vector3.ONE * look[1]
+	if not handmade:
+		LevelKit.place(self, mesh).scale = Vector3.ONE * look[1]
 	var shape := CollisionShape3D.new()
 	var cylinder := CylinderShape3D.new()
 	cylinder.radius = 0.45

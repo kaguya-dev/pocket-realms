@@ -93,7 +93,7 @@ def beanie(m):
     """Knitted by somebody who worries about you, and mended by them too."""
     C = "35A39B"; f = join(grow(dome, .080), ball((0, .33, -.05), (.47, .34, .48)), k=.10); rib = lambda v: 1 - .26 * (np.round(around_(v) / (2 * np.pi) * 44) % 2)
     g = bumpy(f, lambda p: .013 * np.cos(around_(p) * 22) * np.clip(flat_(p) * 5, 0, 1)); v, n, i = wrap(g, 8, 44, -2)
-    def stripes(q): c = shade(C, .92, 1.1, rib)(q); k = (q[:, 1] > .27) & (q[:, 1] < .41); c[k] = rgb(CREAM) * rib(q)[k][:, None]; return c
+    def stripes(q): c = shade(C, .92, 1.1, rib)(q); k = np.isin(np.arange(len(q)) // 44, (4, 5)); c[k] = rgb(CREAM) * rib(q)[k][:, None]; return c
     put(m, (v, n, i), "knit", C, stripes)
     put(m, bent(lathe([(.50, -.05), (.590, -.055), (.622, .015), (.612, .085), (.555, .115)], 44, 180), lambda q: q * (1 + .022 * (rib(q) > .9))[:, None] ** [1, 0, 1], 180), "knit", C, shade(C, .98, 1.18, rib))
     put(m, fluff((0, .82, -.05), .175, .062), "plush", CREAM)
@@ -163,7 +163,7 @@ def straw(m):
     near = lambda v: np.argmin(np.abs(np.hypot(flat_(v), v[:, 1])[:, None] * 0 + np.abs(v[:, 1][:, None] - line[:, 1]) + np.abs(flat_(v)[:, None] - line[:, 0])), 1); put(m, crown_, "wood", C, shade(C, .96, 1.08, lambda v: .86 + .22 * (near(v) % 2)))
     put(m, on_brim(lathe([(.570, .012), (.606, .035), (.588, .13), (.55, .145)], 30, 60), lift, .44), "felt", RED)
     for s in (-1, 1): put(m, tube([(.58, .08, -.17), (.69, .07 + s * .03, -.25), (.77, -.02 + s * .07, -.28 - s * .07)], [.035, .065, .055], 6, 5, .3, (0, 0, 1)), "felt", RED)
-    p, d = pt(40, .610, .17), pt(40, 1, .35)
+    p, d = pt(40, .605, .215), pt(40, 1, .35)
     petals = merged([placed(egg((0, .088, .01), (.040, .066, .018), 6, 3), turn=(0, 0, 45 * k)) for k in range(8)]); put(m, facing(petals, p, d), "felt", "FFFAF0"); pin(m, .052, p + d / np.linalg.norm(d) * .015, d, GOLD, .032, sides=8)
 
 @piece("hat_chef", 1600)
@@ -186,7 +186,7 @@ def mushroom(m):
     """A fat felt toadstool; a little one grows on it."""
     C = "DE3F38"; rise = lambda z: .30 * np.clip(z, 0, 1) ** 1.2; f = both(ball((0, .09, -.02), (.78, .58, .78)), lambda p: -.06 + rise(p[:, 2]) - p[:, 1], k=.07)
     put(m, wrap(f, 9, 34, -11, c=(0, .16, 0), hem=.92), "felt", C, shade(C, .80, 1.06)); up = lambda v: v + np.c_[0 * v[:, 0], rise(v[:, 2]) * np.clip((flat_(v) - .5) * 5, 0, 1), 0 * v[:, 0]]
-    put(m, bent(lathe([(.50, -.02), (.53, -.05), (.545, .015), (.62, -.005), (.755, -.040)], 40, 180), up), "felt", CREAM, lambda q: rgb(CREAM) * (.80 + .20 * (np.round(around_(q) / 2 / np.pi * 40) % 2))[:, None])
+    put(m, bent(lathe([(.50, -.04), (.53, -.095), (.545, -.055), (.62, -.075), (.735, -.082)], 40, 180), up), "felt", CREAM, lambda q: rgb(CREAM) * (.80 + .20 * (np.round(around_(q) / 2 / np.pi * 40) % 2))[:, None])
     spots(m, f, ((6, .40, .140), (66, .26, .115), (112, .43, .14), (176, .28, .15), (232, .44, .115), (292, .24, .135), (326, .50, .085)), "felt", "FFF6E2", .024)
     p, nn = spot(f, 38, .52); at = dict(by=p, turn=(24, 0, -20)); put(m, placed(lathe([(.060, -.05), (.048, .06), (.050, .15)], 8, 180), **at), "felt", CREAM)
     put(m, placed(lathe([(.03, .115), (.135, .12), (.150, .15), (.125, .215), (.07, .255), (0, .268)], 12, 100), **at), "felt", "F08A3C"); put(m, placed(placed(dot(.035, .014, 6), (0, .235, .085), (-52, 0, 0)), **at), "felt", "FFF6E2")
@@ -194,7 +194,7 @@ def mushroom(m):
 @piece("hat_acorn", 1600)
 def acorn(m):
     """Felt scales sewn on in rows, a twig on top, and a caterpillar that came with it."""
-    C = "B06F3A"; f = both(ball((0, .03, -.01), (.67, .52, .67)), lambda p: -.05 - p[:, 1], k=.08); put(m, wrap(f, 6, 26, -8, hem=.86), "felt", "6E4226", shade("6E4226", .8, 1.0))
+    C = "B06F3A"; f = both(ball((0, .03, -.01), (.67, .52, .67)), lambda p: -.05 - p[:, 1], k=.08); put(m, wrap(f, 6, 26, -8, hem=.86), "felt", "8A5532", shade("8A5532", .8, 1.0))
     V, N, I, T = [], [], [], []; b = 0
     for row, (count, y0) in enumerate(((15, .035), (14, .155), (12, .275), (9, .385), (6, .475))):
         for k in range(count):
@@ -308,10 +308,10 @@ def sandcastle(m):
 @piece("hat_die", 1600)
 def die_hat(m):
     """A lucky die, stuffed and sewn, worn a little askew. The six is on top, of course."""
-    C, half = "F6E9CC", np.array([.55, .43, .55]); at = dict(by=(0, .405, -.01), turn=(-4, 14, 7))
+    C, half = "F6E9CC", np.array([.575, .43, .575]); at = dict(by=(0, .405, -.01), turn=(-4, 14, 7))
     def f(p): q = p / half; fat = .030 * np.prod(np.clip(1 - np.sort(np.abs(q), 1)[:, :2] ** 2, 0, 1), 1); return box((0, 0, 0), half, .13)(p) - fat
-    hollow = lambda p: carve(f, lambda q: dome(q @ euler(at["turn"]).T + at["by"]) - .105)(p)
-    put(m, placed(mesh(hollow, -half - .05, half + .05, .110, .70), **at), "felt", C, shade(C, .86, 1.05))
+    v, n, i = mesh(f, -half - .05, half + .05, .110, .72); low = (n[:, 1] < -.5) & (flat_(v) < .555); v[low, 1] += .26      # tucked up inside: room for hair
+    put(m, placed(bent((v, n, i), lambda q: q, 65), **at), "felt", C, shade(C, .86, 1.05))
     PIPS = {2: [(-1, 1), (1, -1)], 3: [(-1, 1), (0, 0), (1, -1)], 4: [(-1, -1), (-1, 1), (1, -1), (1, 1)], 5: [(-1, -1), (-1, 1), (0, 0), (1, -1), (1, 1)], 6: [(-1, -1), (-1, 0), (-1, 1), (1, -1), (1, 0), (1, 1)]}
     for number, n in ((5, (0, 0, 1)), (6, (0, 1, .0001)), (2, (0, 0, -1)), (3, (1, 0, 0)), (4, (-1, 0, 0))):
         n = np.array(n, float); x, y = basis(n)
@@ -350,4 +350,4 @@ def book_hat(m):
     rib = [(.10, .60, h - .02), (.12, .56, h + .045), (.15, .40, h + .055), (.13, .26, h + .06), (.17, .16, h + .085)]; put(m, tube(rib, [.050], 6, 8, .22, (1, 0, 0)), "felt", RED)
     c = np.array(rib[-1]) + [0, -.03, 0]; put(m, egg(c, (.055, .055, .045), 8, 5), "felt", GOLD); put(m, lathe_at(c), "felt", GOLD); ledge(m, "leather", TEAL, (0, 2.52), (.22, 2.34), (-.22, 2.34))
 lathe_at = lambda c: placed(lathe([(.030, 0), (.062, -.11), (0, -.10)][::-1], 8, 60), c)
-DYES = {"hat_igloo": {"DCEBF8": "hat", "CFE2F6": "hat"}, "hat_acorn": {"B06F3A": "hat", "6E4226": "hat"}, "hat_cap": {"3C7FD0": "hat", "F7C948": "fixed"}, "hat_mage": {"5A4BA6": "hat"}, "hat_knight": {"tin": "hat"}, "hat_cauldron": {"56557A": "hat"}, "hat_dish": {"4F7FC8": "hat"}, "hat_book": {"26878F": "hat", "FBEFD2": "fixed"}}
+DYES = {"hat_igloo": {"DCEBF8": "hat", "CFE2F6": "hat"}, "hat_acorn": {"B06F3A": "hat", "8A5532": "hat"}, "hat_cap": {"3C7FD0": "hat", "F7C948": "fixed"}, "hat_mage": {"5A4BA6": "hat"}, "hat_knight": {"tin": "hat"}, "hat_cauldron": {"56557A": "hat"}, "hat_dish": {"4F7FC8": "hat"}, "hat_book": {"26878F": "hat", "FBEFD2": "fixed"}}

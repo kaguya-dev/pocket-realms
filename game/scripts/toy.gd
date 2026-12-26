@@ -12,6 +12,7 @@ const CRAFT := preload("res://shaders/craft.gdshader")
 const CRAFT_TALL := preload("res://shaders/craft_tall.gdshader")
 const STUFFS := preload("res://assets/craft/stuffs.png")
 const PICTURES := preload("res://assets/craft/pictures.png")
+const INK_WIDTH := 0.020            ## metres, the same around everything
 const BEND := 0.0042
 
 static var _shared := {}
@@ -89,10 +90,8 @@ static func look(dyes: PackedColorArray, bend := 1.0, outline := 0.026) -> Shade
 	if LookParts.crafted:
 		var made := _crafted(CRAFT_TOY, bend)
 		made.set_shader_parameter("dyes", dyes)
-		made.set_shader_parameter("plain", LookStyle.now().flat)
-		made.set_shader_parameter("eye_plan", LookStyle.now().eyes)
 		if outline > 0.0:
-			ink(made, outline * 1.15 * LookStyle.now().ink, bend, dyes)
+			ink(made, INK_WIDTH, bend, dyes)
 		return made
 	var line := ShaderMaterial.new()
 	line.shader = LOOK_OUTLINE
@@ -106,8 +105,8 @@ static func look(dyes: PackedColorArray, bend := 1.0, outline := 0.026) -> Shade
 	m.next_pass = line
 	return m
 
-## Draws a dark violet line around a handmade material. Its mesh needs LookParts' "o".
-static func ink(around: ShaderMaterial, width := 0.034, bend := 1.0, dyes := PackedColorArray()) -> void:
+## Draws a thin brown-violet line around a handmade material. Its mesh needs LookParts' "o".
+static func ink(around: ShaderMaterial, width := INK_WIDTH, bend := 1.0, dyes := PackedColorArray()) -> void:
 	var line := ShaderMaterial.new()
 	line.shader = CRAFT_INK
 	line.set_shader_parameter("width", width)
@@ -132,6 +131,14 @@ static func craft(tall := false, sway := 0.0, bend := 1.0, leaves := Color(0, 0,
 		_shared[key] = craft_own(tall, sway, bend)
 		_shared[key].set_shader_parameter("leaves", leaves)
 	return _shared[key]
+
+## The same with the ink line, for things that matter in play: chests, crates, loot. The mesh needs LookParts' "o".
+static func craft_inked() -> ShaderMaterial:
+	if not _shared.has("craft_inked"):
+		var m := craft_own()
+		ink(m)
+		_shared["craft_inked"] = m
+	return _shared["craft_inked"]
 
 ## The same for one thing alone, which may flash, glow or take another tint.
 static func craft_own(tall := false, sway := 0.0, bend := 1.0) -> ShaderMaterial:

@@ -99,29 +99,35 @@ def swept(hat):
     roll = bumpy(roll, lambda p: .024 * (np.abs(np.sin((p[:, 0] + .35 * (p[:, 2] - .3)) * 14)) * 2 - 1.2) * step(-.25, .05, p[:, 2]))
     tail = [strand((180 + x, 30, .04), (180 + x, 4, .06), (180 + x, -18, .06), (180 + x * 1.1, -32, .13), fat=[.08, .11, .105, .035]) for x in (-46, 0, 46)]
     return (join(top, roll, *tail, k=.05),)
-_doll = next(faces.heads())[2][0][0]
 @style("bob", goal=3300, small=2100, h=.032)
-def bob(hat): return (_doll,)                           # the approved doll's own hair
+def bob(hat):
+    """The approved doll's own hair; only its side locks curl back below the cheek, out of the way of raised arms."""
+    S = lambda f: faces.squash(f, 1.05, .955, 1.03)
+    top = S(bumpy(faces.scalp(.085, 1.95, 1.42, 1.24, 1.42, .05), faces.combed(14, .016)))
+    fringe = S(join(*[faces.strand(*p, fat=[.10, .12, .055]) for p in (((-34, 78, .05), (-32, 46, .080), (-24, 30, .060)), ((8, 78, .05), (4, 48, .085), (2, 32, .062)), ((44, 76, .05), (37, 46, .080), (29, 30, .058)))], k=.045))
+    sides = twin(lock([(.40, 1.80, .06), (.50, 1.57, .05), (.485, 1.38, -.05), (.43, 1.23, -.15)], [.12, .125, .115, .05], steps=12))
+    back = lock([(0, 1.9, -.36), (0, 1.55, -.47), (0, 1.28, -.42)], [.22, .24, .12], steps=10)
+    return (join(top, fringe, sides, back, k=.05),)
 def parted(low_=-18):
     return [strand((s * 3, 72, .04), (s * 26, 47, .085), (s * 50, 24, .075), (s * 66, 0, .07), (s * 74, low_, .06), fat=[.08, .125, .12, .105, .06]) for s in (-1, 1)]
 @style("long", low=(-.85, .7, -.9), goal=3100, small=2100, bone=draped(1.02, 1.30))
 def long(hat):
     top = bumpy(cap(.080, 1.97, 1.42, 1.25, 1.46), combed(12, .015))
     fall = twin(join(lock([(.13, 1.84, -.32), (.14, 1.46, -.46), (.13, 1.22, -.47), (.12, 1.13, -.45)], [.18, .185, .15, .07]),       # shorter in the middle: the key turns there
-                     lock([(.40, 1.80, -.20), (.46, 1.44, -.30), (.43, 1.14, -.41), (.38, .90, -.42)], [.17, .175, .145, .06]), k=.045))
-    sides = twin(lock([(.42, 1.80, .04), (.515, 1.55, .03), (.505, 1.36, -.05), (.46, 1.18, -.20)], [.11, .12, .115, .06]))
+                     lock([(.40, 1.80, -.20), (.46, 1.44, -.30), (.43, 1.14, -.435), (.38, .92, -.44)], [.17, .175, .130, .06]), k=.045))
+    sides = twin(lock([(.42, 1.80, .04), (.515, 1.55, .03), (.500, 1.38, -.08), (.44, 1.23, -.25)], [.11, .12, .11, .06]))
     return (join(top, *parted(), fall, sides, k=.045),)
 @style("long_tucked", low=(-.85, .7, -.8), goal=3100, small=2100, bone=draped(1.02, 1.30))
 def long_tucked(hat):
     top = bumpy(cap(.080, 1.97, 1.42, 1.25, 1.46), combed(12, .015))
-    front = [lock([(s * .43, 1.72, .0), (s * .480, 1.50, .10), (s * .41, 1.31, .29), (s * .32, 1.14, .39), (s * .29, .98, .42)], [.12, .115, .110, .10, .045], steps=16) for s in (-1, 1)]
+    front = [lock([(s * .43, 1.72, .0), (s * .465, 1.54, .13), (s * .34, 1.41, .355), (s * .215, 1.23, .445), (s * .17, 1.09, .475)], [.12, .105, .085, .08, .04], steps=16) for s in (-1, 1)]
     return (join(top, *parted(), *front, k=.045),)
 @style("ponytail", low=(-.75, .75, -1.32))
 def ponytail(hat):
     c = np.array([0, 1.46, -.50] if hat else [0, 2.05, -.555])          # tied low under a hat or crown
     top = bumpy(cap(.062, 1.96, 1.60, 1.36, 1.52, nape=.7), gathered(c, 13))
-    path = [(0, 1.46, -.40), (0, 1.48, -.62), (0, 1.34, -.79), (0, 1.16, -.79), (0, 1.0, -.88)] if hat else [(0, 1.96, -.40), (0, 2.12, -.70), (0, 1.84, -.95), (0, 1.46, -.92), (0, 1.18, -1.04)]
-    tail = bumpy(lock(path, [.075, .145, .18, .15, .045] if hat else [.075, .165, .21, .175, .045], steps=16), lambda p: .020 * (np.abs(np.cos(p[:, 0] * 17)) * 2 - 1.2) * step(-.62, -.78, p[:, 2]))
+    path = [(0, 1.46, -.40), (0, 1.49, -.62), (0, 1.44, -.80), (0, 1.35, -.94), (0, 1.35, -1.07)] if hat else [(0, 1.96, -.40), (0, 2.12, -.70), (0, 1.84, -.95), (0, 1.46, -.92), (0, 1.18, -1.04)]
+    tail = bumpy(lock(path, [.075, .135, .155, .115, .035] if hat else [.075, .165, .21, .175, .045], steps=16), lambda p: .020 * (np.abs(np.cos(p[:, 0] * 17)) * 2 - 1.2) * step(-.62, -.78, p[:, 2]))
     fringe = [strand((-34, 68, .04), (-4, 47, .085), (24, 32, .07), (46, 14, .045), (56, -4, .03), fat=[.08, .125, .115, .075, .035]), strand((-36, 62, .03), (-50, 34, .065), (-62, 8, .04), fat=[.08, .105, .04])]
     return hang(join(top, *fringe, k=.04), tail), (scrunchie(c, .125, (0, .1 if hat else .55, -1), .05), True)
 @style("bun", high=(.8, 2.95, .75))
@@ -160,6 +166,14 @@ def pigtails(hat):
     part = [strand((s * 7, 70, .04), (s * 27, 46, .08), (s * 50, 25, .065), (s * 64, 4, .035), fat=[.08, .12, .105, .04]) for s in (-1, 1)]
     tail = twin(bumpy(lock([(.46, 1.84 - d, -.10 + b), (.72, 1.86 - d, -.12 + b), (.86, 1.58 - d, -.10 + b), (.80, 1.28 - d * .8, -.06 + b), (.90, 1.08 - d * .6, -.03 + b)], [.07, .15, .185, .15, .04], steps=14), lambda p: .018 * (np.abs(np.cos((p[:, 2] - b + .1) * 17)) * 2 - 1.2) * step(.64, .76, p[:, 0])))
     return (hang(join(top, *part, k=.04), tail), *[(scrunchie((s * .585, 1.85 - d, -.11 + b), .085, (s, .1, 0)), True) for s in (-1, 1)])
+@style("puffs", low=(-.95, 1.0, -.85), high=(.95, 2.75, .75), goal=3000, small=1890)
+def puffs(hat):
+    """Two round buns: high on the head, or behind the ears under a hat or crown."""
+    c, t, axis = ((.535, 1.38, -.27), (.455, 1.47, -.215), (.75, -.45, -.5)) if hat else ((.545, 2.26, -.10), (.405, 2.115, -.09), (.70, .72, -.05)); c = np.array(c)
+    top = bumpy(cap(.070, 1.97, 1.55, 1.33, 1.51, nape=.8), lambda p: combed(12, .013)(p) - .022 * np.exp(-(p[:, 0] / .03) ** 2) * step(2.0, 2.1, p[:, 1]))
+    part = [strand((s * 7, 70, .04), (s * 27, 46, .08), (s * 50, 25, .065), (s * 64, 4, .035), fat=[.08, .12, .105, .04]) for s in (-1, 1)]
+    bun = twin(bumpy(ball(c, .185 if hat else .215), lambda p: .013 * (np.abs(np.sin(np.arctan2(p[:, 0] - c[0], p[:, 2] - c[2]) * 1.5 + (p[:, 1] - c[1]) * 8)) * 2 - 1.2)))
+    return (hang(join(top, *part, k=.04), bun, .02), *[(scrunchie((s * t[0], t[1], t[2]), .115 if hat else .125, (s * axis[0], axis[1], axis[2])), True) for s in (-1, 1)])
 
 # --- Beards: a pad of the same stuffed hair; the painted mouth (y 1.37 to 1.40) stays free under the moustache ----
 def on_face(x, y, off=0.0):

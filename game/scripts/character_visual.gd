@@ -89,11 +89,10 @@ func setup_hero(loadout: Dictionary, bend := 1.0) -> void:
 	_bend = bend
 	var paint := Toy.look(plan.dyes, bend)
 	paint.set_shader_parameter("glass", plan.glass)
-	if _crafted and (LookPlan.GLASS.has(look.face) or look.face in ["reading", "mask", "eye_patch", "visor"]):
-		paint.set_shader_parameter("eye_plan", LookStyle.BEHIND_GLASS)
-	elif _crafted and look.beard in ["full", "long"]:
-		var eyes: Vector3 = LookStyle.now().eyes
-		paint.set_shader_parameter("eye_plan", Vector3(eyes.x, eyes.y + 0.035 * eyes.z, 1.0 + (eyes.z - 1.0) * 0.6))         # above the beard
+	if _crafted and look.face != "none":      # the eyes stay behind their glasses
+		paint.set_shader_parameter("face_lift", Vector2(0.0, 0.045 if look.beard in ["none", "stubble"] else 0.0))
+	elif _crafted and not look.beard in ["none", "stubble"]:
+		paint.set_shader_parameter("face_lift", Vector2(0.025, 0.0))
 	_keep(paint)
 	var toy := MeshInstance3D.new()
 	toy.mesh = LookParts.mesh(plan.parts, plan.moved)
@@ -131,7 +130,7 @@ func _add_key(plan: LookPlan, look: Dictionary) -> void:
 	key = _piece(["key_" + plan.key_shape], Toy.look(brass, _bend))
 	_keep(key.material_override)
 	var low := plan.key_low if plan.key_low > 0.0 or not _crafted else KEY_LOWER
-	key.position = Vector3(0, 0.12 - low, -0.72 * lerpf(1.0, LookPlan.girth(look), 0.5) - plan.key_back + (1.0 - plan.key_size) * 0.35)
+	key.position = Vector3(0, 0.12 - low, -0.72 * lerpf(1.0, LookBody.wide(look), 0.5) - plan.key_back + (1.0 - plan.key_size) * 0.35)
 	key.scale = Vector3.ONE * plan.key_size
 	_ride("chest").add_child(key)
 

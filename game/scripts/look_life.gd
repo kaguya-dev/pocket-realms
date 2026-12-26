@@ -82,12 +82,15 @@ func _init(visual: CharacterVisual, paint: ShaderMaterial, look: Dictionary) -> 
 	_paint = paint
 	_tall = LookBody.tall(look)
 	if LookParts.crafted:
-		_apart = maxf(LookBody.wide(look) * LookStyle.now().belly - 1.0, 0.0) * 0.16
+		_apart = maxf(LookBody.wide(look) - 1.0, 0.0) * 0.16
 	_base = PackedFloat32Array(FACES[look.mood])
 	_goal = _base
 	_now = _base.duplicate()
 	_lid = 0.44 if look.eyes == "sleepy" else 0.0
 	_slant = 0.34 if look.eyes == "sharp" else 0.0
+	if LookParts.crafted:         # there the shape of the eye says it already
+		_lid = 0.0
+		_slant = 0.0
 	paint.set_shader_parameter("eye_kind", EYES.find(look.eyes))
 	paint.set_shader_parameter("stubble", 1.0 if look.beard == "stubble" else 0.0)
 	_next_blink = randf_range(0.6, 3.5)

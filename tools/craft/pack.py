@@ -13,9 +13,9 @@ CRAFT, WORK, OUT = ROOT + "/build/craft", ROOT + "/build/pack", ROOT + "/game/as
 SLOTS = ["fixed", "skin", "hair", "top", "legs", "boots", "hat", "cape", "extra", "trim", "gear", "face", "worn", "neck", "back"]     # as in tools/looks/model.py
 KINDS = ["skin", "hair", "felt", "knit", "plush", "leather", "wood", "paper", "clay", "plastic", "ceramic", "glass", "tin", "brass", "glow"]     # as in game/shaders/craft_stuff.gdshaderinc
 OWN = {"hat_": "hat", "cape_": "cape", "neck_": "neck", "back_": "back", "face_": "worn", "horns_": "extra", "top_": "top", "arm_": "top", "armor_": "gear", "weapon_": "gear"}
-LEAST = {"hair_": ("hair", .9), "beard_": ("hair", .9), "cape_": ("cape", .55), "top_": ("top", .4), "neck_": ("neck", .4), "hat_": ("hat", .35), "back_": ("back", .35), "horns_": ("extra", .3), "face_": ("worn", .3), "key_": ("trim", .6)}
+LEAST = {"hair_": ("hair", .9), "beard_": ("hair", .9), "cape_": ("cape", .55), "top_": ("top", .4), "neck_": ("neck", .4), "hat_": ("hat", .35), "back_": ("back", .35), "horns_": ("extra", .35), "face_": ("worn", .3), "key_": ("trim", .6)}
 PICTURE = 256           # pixels of one own picture; 512 once a piece brings one that large
-INKED = ("foe_", "boss_", "pet_", "ride_")      # things with an ink line around them
+INKED = ("foe_", "boss_", "pet_", "ride_", "prop_")      # things with an ink line around them
 SOFT = ("felt", "knit", "plush", "leather", "paper", "hair")
 ## The approved doll stands in for pieces nobody has sculpted yet: name in the game -> its parts, with their dyes.
 DOLL = {"head": [("head", "face")], "hair_bob": [("hair", "hair")], "hair_bob_crown": [("hair", "hair")],

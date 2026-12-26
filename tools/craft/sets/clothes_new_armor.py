@@ -9,7 +9,7 @@ def coat(b, ys, n, gap, off=0.0, thick=.034):
     rows = []
     for k, y in enumerate([ys[0]] + list(ys)):
         g = gap(max(y, ys[0])); a = np.linspace(g, 2 * np.pi - g, n); a = np.r_[a[0], a, a[-1]]; o = np.r_[off - thick, np.full(n, off), off - thick]; rows.append(b.p(a, y, o - (thick if k == 0 else 0), 0 if k else -.012))
-    return grid(rows, closed=False)
+    return chin(grid(rows, closed=False))
 
 # --- Felt vest: thick green felt with blanket stitches over a linen shirt ----------------------------------------
 fv = Body([(.475, .445), (.56, .425), (.66, .400), (.74, .388), (.85, .402), (.96, .385), (1.07, .315), (1.15, .215), (1.19, .15)], lambda a, y: .010 * np.sin(a * 6 + .5) * step(.66, .45, y))
@@ -75,7 +75,7 @@ def button_mail(m):
 @piece("armor_button_mail_1", 600)
 def mail_1(m):
     """One huge button on each shoulder and red thread crossed over the chest."""
-    b, h = button((.375, 1.215, 0), (.30, 1, 0), .165, 16, 4, .20); sides(m, b, "tin", SILVER, rides, "trim"); sides(m, h, "plastic", "3A2430", rides)
+    b, h = button((.425, 1.170, 0), (.50, 1, 0), .165, 16, 4, .20); sides(m, b, "tin", SILVER, rides, "trim"); sides(m, h, "plastic", "3A2430", rides)
     for q in (-1, 1): put(m, bm.strap([(-30 * q, .77), (0, .895), (34 * q, 1.02)], .021, .052, 9), "knit", "E5484D", short)
 @piece("armor_button_mail_2", 900)
 def mail_2(m):
@@ -87,7 +87,7 @@ def mail_3(m):
     """Glowing jewel buttons over the heart, on the back and on the shoulders."""
     for d in (0, 180):
         p, n = bm.at(d, .905, .062); b, _ = button(p, n, .118, 14, 0, .26); put(m, b, "brass", BRASS, "chest", "trim"); put(m, facing(flat(outline("circle", 1, steps=8), .078, .022, .6), p + n * .030, n), "glow", "57DCFF", "chest")
-    n = np.array([.30, 1, 0]); n /= _len(n); sides(m, facing(flat(outline("circle", 1, steps=8), .088, .022, .6), np.array([.375, 1.215, 0]) + n * .036, n), "glow", "57DCFF", rides)
+    n = np.array([.50, 1, 0]); n /= _len(n); sides(m, facing(flat(outline("circle", 1, steps=8), .088, .022, .6), np.array([.425, 1.170, 0]) + n * .036, n), "glow", "57DCFF", rides)
 
 # --- Acorn plate: a carved nut, acorn caps on shoulders and wrists, bark petals ------------------------------------------
 nut_ = Body([(.60, .400), (.66, .438), (.76, .462), (.88, .455), (.99, .405), (1.08, .325), (1.16, .215), (1.19, .12)], deep=.95)
@@ -165,7 +165,7 @@ def cloak_1(m):
 @piece("armor_ribbon_cloak_2", 1000)
 def cloak_2(m):
     """Bows on the shoulders and rosettes on the capelet."""
-    sides(m, placed(bow(1.0, False), (.415, 1.170, .06), (-58, 0, -16)), "felt", "FF7F9F", lambda s: over_arms, "trim")
+    sides(m, placed(bow(1.0, False), (.450, 1.140, .06), (-58, 0, -22)), "felt", "FF7F9F", lambda s: over_arms, "trim")
     for d in (112, 150, 210, 248):
         a = np.radians(d); p, n = np.array([np.sin(a) * .475, 1.050, np.cos(a) * .390]), np.array([np.sin(a), .55, np.cos(a)]); put(m, facing(flat(soft_leaf(8, .10, 16), .072, .014), p, n), "felt", "FF7F9F", over_arms, "trim"); put(m, facing(knob((0, 0, .016), (.032, .032, .018), 7, 4), p, n), "brass", BRASS, over_arms)
 @piece("armor_ribbon_cloak_3", 700)
@@ -174,7 +174,7 @@ def cloak_3(m):
     ms = []
     for k in range(7):
         a = np.radians(180 + (k - 3) * 18); end = .20 + .055 * abs(k - 3) + .03 * (k % 2); ms.append(facing(flat(star(1, .5), .080, .014), (np.sin(a) * .60, end, np.cos(a) * .545), (np.sin(a), .1, np.cos(a))))
-    put(m, merged(ms), "glow", "FFE680", hangs); sides(m, facing(flat(outline("circle", 1, steps=8), .042, .018, .7), (.422, 1.205, .078), (.2, 1, .5)), "glow", "7DEBFF", lambda s: over_arms)
+    put(m, merged(ms), "glow", "FFE680", hangs); sides(m, facing(flat(outline("circle", 1, steps=8), .042, .018, .7), (.457, 1.175, .078), (.2, 1, .5)), "glow", "7DEBFF", lambda s: over_arms)
 
 # --- Patchwork robe: puffy patches from a dozen old coats, down to the boots -------------------------------------------------
 pr = Body([(.180, .555), (.30, .510), (.45, .445), (.60, .392), (.70, .372), (.84, .392), (.96, .372), (1.07, .305), (1.15, .20), (1.19, .10)], lambda a, y: .022 * np.sin(a * 8) * step(.60, .25, y))

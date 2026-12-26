@@ -19,14 +19,15 @@ varying flat vec4 weave;                // which texture, tiles per metre, how d
 varying flat vec4 finish;               // shine, how tight it is, fuzz, metal
 
 //                          skin                     hair                     felt                     knit                     plush
-const vec4 WEAVE[15] = {vec4(5, 8.5, 0.0, 0.0), vec4(6, 5.5, 0.0, 0.0), vec4(0, 4.0, 0.09, 0.03), vec4(1, 5.0, 0.22, 0.09), vec4(2, 3.6, 0.18, 0.06),
+const vec4 WEAVE[15] = {vec4(5, 8.5, 0.0, 0.0), vec4(0, 5.0, 0.06, 0.025), vec4(0, 4.0, 0.16, 0.05), vec4(1, 5.0, 0.35, 0.13), vec4(2, 3.6, 0.32, 0.11),
 //	leather                  wood                     paper                    clay                     plastic
-	vec4(3, 5.0, 0.08, 0.04), vec4(4, 3.0, 0.07, 0.08), vec4(0, 6.0, 0.03, 0.01), vec4(7, 3.0, 0.06, 0.02), vec4(7, 2.0, 0.04, 0.02),
+	vec4(3, 5.0, 0.13, 0.06), vec4(4, 3.0, 0.10, 0.12), vec4(0, 6.0, 0.03, 0.01), vec4(7, 3.0, 0.06, 0.02), vec4(7, 2.0, 0.04, 0.02),
 //	ceramic                  glass                    tin                      brass                    glow
 	vec4(7, 1.6, 0.03, 0.0), vec4(7, 1.0, 0.0, 0.0), vec4(7, 3.0, 0.03, 0.02), vec4(7, 3.0, 0.03, 0.02), vec4(7, 1.0, 0.0, 0.0)};
 const vec4 FINISH[15] = {vec4(0.05, 0.10, 0.35, 0.0), vec4(0.10, 0.12, 0.45, 0.0), vec4(0.03, 0.05, 0.75, 0.0), vec4(0.03, 0.05, 0.75, 0.0), vec4(0.02, 0.05, 1.10, 0.0),
 	vec4(0.22, 0.25, 0.20, 0.0), vec4(0.16, 0.25, 0.10, 0.0), vec4(0.04, 0.10, 0.15, 0.0), vec4(0.10, 0.20, 0.15, 0.0), vec4(0.55, 0.60, 0.0, 0.0),
 	vec4(0.85, 0.85, 0.0, 0.0), vec4(1.00, 1.00, 0.0, 0.0), vec4(0.75, 0.40, 0.0, 0.85), vec4(0.85, 0.45, 0.0, 0.80), vec4(0.0, 0.0, 0.0, 0.0)};
+const float CALM = 0.46;                // how much of the sky's own light reaches these things; see light()
 const float FINEST = 0.0055;            // metres per pixel where no thread can be seen any more
 
 // For vertex(), the only place that may fill these. UV2 = which picture (2 per layer, 0 = none) and where on it.
@@ -88,17 +89,19 @@ vec3 mirror(vec3 c, float up) {
 	return c + vec3(0.050, 0.055, 0.065) * sky * finish.x * (1.0 - finish.w);
 }
 
-// Two clear tones with a soft step between them, a clean bright edge, and one round highlight on what is polished.
+// Light as in a photographer's room: a wide soft step, and warm light that comes back from the floor where the sun does not reach,
+// in place of a part of the sky's violet. Cloth has a halo of fuzz, polished things a round highlight.
 void light() {
 	float facing = dot(NORMAL, LIGHT);
-	float shade = ATTENUATION;
-	// Hard shadow streaks from hair and brims look like dirt on a face.
-	if (stuff == 0 && LIGHT_IS_DIRECTIONAL) shade = mix(shade, 1.0, 0.55);
-	float lit = smoothstep(0.0, 0.16, facing);
-	vec3 tone = mix(stuff == 0 ? vec3(0.30, 0.15, 0.14) : vec3(0.12), vec3(1.0), lit);
-	DIFFUSE_LIGHT += tone * (1.0 - 0.2 * finish.w) * shade * LIGHT_COLOR / PI;
-	float edge = smoothstep(0.60, 0.72, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)) * smoothstep(-0.10, 0.35, facing);
+	// Hard shadow streaks from hair and brims look like dirt on a face, and small shadows like blotches on hair.
+	float shade = mix(ATTENUATION, 1.0, stuff == 0 ? 0.70 : (stuff == 1 ? 0.60 : 0.30));
+	float lit = smoothstep(-0.55, 0.95, facing);
+	vec3 back_ = (LIGHT_IS_DIRECTIONAL ? 1.0 : 0.0) * vec3(0.36, 0.275, 0.165) * (1.0 - lit * shade);
+	DIFFUSE_LIGHT += (lit * shade * (0.95 - 0.2 * finish.w) + back_) * LIGHT_COLOR / PI;
+	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	float near = max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0);
-	float spot = smoothstep(0.94, 0.965, near) * step(0.3, finish.x) * finish.x;
-	SPECULAR_LIGHT += (edge * (0.16 + ALBEDO * 0.75) + spot * mix(vec3(0.8), ALBEDO * 1.6, finish.w)) * shade * LIGHT_COLOR / PI;
+	float shine = pow(near, mix(14.0, 160.0, finish.y * finish.y)) * finish.x;
+	vec3 sheen = shine * mix(vec3(1.0), ALBEDO * 2.2, finish.w);
+	sheen += (ALBEDO + 0.04) * edge * finish.z * 0.8 + ALBEDO * edge * 0.25;
+	SPECULAR_LIGHT += sheen * (0.25 + 0.75 * lit) * shade * LIGHT_COLOR / PI;
 }

@@ -20,7 +20,7 @@ def sword(h):
     h.add(plate(KNIFE, .046, .062, 0), "tin", TIN, tint=edged("A9BCD0", "FAFCFE", .046))
     h.add(plate(mirror([(.030, .32), (.042, .66), (.030, 1.00), (0, 1.06)]), .054, .012), "tin", "71859F")
     # The guard is a wooden clothes peg, spring and all; it curls up on the side of the arm.
-    h.add(plate(smooth([(-.225, .385), (-.205, .285), (-.10, .225), (.06, .212), (.27, .222), (.350, .262), (.340, .318), (.20, .320), (0, .318), (-.12, .335), (-.165, .400)], 14), .058, .022), "wood", "E3A75E")
+    h.add(plate(smooth([(-.178, .385), (-.172, .285), (-.10, .225), (.06, .212), (.27, .222), (.350, .262), (.340, .318), (.20, .320), (0, .318), (-.105, .335), (-.128, .395)], 14), .058, .022), "wood", "E3A75E")
     h.add(placed(hoop(.058, .020, 8, 3), (0, .267, .058)), "tin", "7F8FA3"); h.add(placed(hoop(.058, .020, 8, 3), (0, .267, -.058)), "tin", "7F8FA3")
     h.add(wrap(.048, -.23, .21, 5, 6, .014), "knit", RED)
     h.add(knob(.070, -.275, 8, .85, 5), "wood", "E3A75E")
@@ -30,9 +30,9 @@ def sword_1(h):
     h.add(band(.056, -.205, .055, 7), "tin", STEEL)
 @weapon("sword_1handed_2", 240)
 def sword_2(h):
-    rim = mirror([(.12, .30), (.200, .37), (.200, .47), (.238, .54), (.222, .66), (.240, 1.00), (.220, 1.21), (.135, 1.39), (0, 1.49)])
+    rim = mirror([(.12, .30), (.160, .37), (.170, .47), (.222, .57), (.212, .68), (.240, 1.00), (.220, 1.21), (.135, 1.39), (0, 1.49)])
     h.add(plate(rim, .024, .020, 0), "brass", BRASS)
-    h.add(placed(hoop(.080, .030, 8, 3), (.405, .30, 0)), "brass", BRASS); h.add(placed(knob(.044, 0, 6, 1, 4), (-.195, .415, 0)), "brass", BRASS)
+    h.add(placed(hoop(.080, .030, 8, 3), (.405, .30, 0)), "brass", BRASS); h.add(placed(knob(.038, 0, 6, 1, 4), (-.152, .410, 0)), "brass", BRASS)
 @weapon("sword_1handed_3", 130)
 def sword_3(h):
     h.add(decal(mirror([(.014, .40), (.022, .68), (.014, .94), (0, .99)]), .0555), "glow", GLOW)
@@ -151,7 +151,7 @@ def opener_1(h):
 def opener_2(h):
     rim = [(-.06, .30), (.06, .30), (.140, .45), (.122, .51), (.160, .60), (.145, .77), (.100, .94), (.035, 1.07), (-.055, .95), (-.130, .73), (-.145, .58), (-.112, .50), (-.130, .43)]
     h.add(plate(rim, .016, .008), "brass", BRASS)
-    for s in (-1, 1): h.add(tube([(s * .10, .315, 0), (s * .175, .325, 0), (s * .200, .41, 0), (s * .165, .455, 0)], [.034, .032, .026, .018], 5, 6), "brass", BRASS)
+    for s in (-1, 1): h.add(tube([(s * .10, .315, 0), (s * .155, .325, 0), (s * .172, .41, 0), (s * .138, .455, 0)], [.034, .032, .026, .018], 5, 6), "brass", BRASS)
 @weapon("dagger_3", 130)
 def opener_3(h):
     h.add(both_faces(placed(plate(outline("heart", .080, steps=12), .010, .014, 0, back=False), (0, .295, .076))), "glow", "FFB45C")
@@ -234,7 +234,7 @@ def rubber(h):
         # Push pins hold the band.
         h.add(placed(lathe([(0, -.055), (.086, -.045), (.046, -.005), (.046, .045), (.076, .085), (0, .100)], 7, 45), (0, .300, s * .84), (90 * s, 0, 0)), "plastic", "D9303A")
     h.add(placed(wrap(.094, -.17, .17, 4, 6, .020), (0, -.055, 0), (90, 0, 0)), "knit", "5A4A8C")
-    h.add(placed(plate([(-.045, -.035), (.050, -.035), (.050, .035), (-.045, .035)], .018, .010), (.105, -.080, .175)), "wood", "E3A75E")
+    h.add(placed(plate([(-.045, -.035), (.050, -.035), (.050, .035), (-.045, .035)], .018, .010), (.105, -.080, .175)), "paper", "E3A75E")
 def puffs(v):
     """Quilted satin: every other ring of the padding is a seam."""
     c = curve(ways(HANGER), 17); near = np.argmin(((v[:, None] - c[None]) ** 2).sum(-1), 1); return np.where((near % 2 == 1)[:, None], rgb("F79BC0"), rgb("D9608F"))
@@ -274,7 +274,7 @@ def leek(h):
     h.add(lathe([(0, -.34), (.068, -.335), (.088, -.27), (.072, -.18), (.060, 0), (.066, .30), (.094, .56), (.076, .70), (0, .72)], 9, 70), "felt", "FFFFFF", tint=tones)
     for k in range(5):
         a = k * 2 * np.pi / 5; h.add(tube([(np.sin(a) * .05, -.32, np.cos(a) * .05), (np.sin(a) * .10, -.43, np.cos(a) * .10)], [.018, .008], 3), "knit", "EAD9AC")
-    for s, tall, out, z in ((-1, 1.14, .32, .045), (1, 1.22, .36, -.045), (-1, 1.40, .10, -.02), (1, 1.0, .46, .055)):
+    for s, tall, out, z in ((-1, 1.14, .24, .045), (1, 1.22, .36, -.045), (-1, 1.40, .10, -.02), (1, 1.0, .46, .055)):
         path = [(s * .02, .46, z * .3), (s * .08, .72, z), (s * out * .62, tall * .84, z * 1.6), (s * out, tall, z * 2.2)]
         h.add(tube(path, [.080, .120, .100, .014], 5, 6, .30, (0, 0, 1), 60), "felt", "FFFFFF", tint=tones)
     h.add(band(.080, .40, .085, 10, .014), "clay", "FF5A3C")
@@ -291,7 +291,7 @@ def leek_2(h):
         for x in (-1, 1): h.add(placed(decal([(x * .02, .02), (x * .08, 0), (x * .15, -.20), (x * .095, -.165), (x * .04, -.21)], 0, False), (0, .67, s * .092), t), "felt", "D9303A")
 @weapon("leek_3", 120)
 def leek_3(h):
-    for x, y, r in ((-.33, .90, .085), (.38, .84, .085)):
+    for x, y, r in ((-.23, 1.06, .085), (.38, .84, .085)):
         for t in (0, 90): h.add(placed(decal(star(r, 4, .42), .010), (x, y, .0), (0, t, 0)), "glow", "B4F25A")
     h.add(knob(.050, -.365, 6, 1, 4), "glow", "B4F25A")
 

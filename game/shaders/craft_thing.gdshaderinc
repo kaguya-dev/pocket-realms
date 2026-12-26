@@ -50,4 +50,6 @@ void fragment() {
 	SPECULAR = 0.2;
 	ROUGHNESS = 0.9;
 	METALLIC = 0.0;
+	AO = CALM;
+	AO_LIGHT_AFFECT = 0.0;
 }

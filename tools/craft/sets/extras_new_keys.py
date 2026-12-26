@@ -3,7 +3,7 @@ from extras_new_kit import *
 from extras_new_kit import _len
 GOLD, DEEP = "E9AC3A", "C98A2E"
 def key(m, *lobes):
-    at = lambda q: placed(q, KEY); flat = [q[0] if isinstance(q[0], tuple) else q for q in lobes]; k = .27 / max(np.hypot(q[0][:, 0], q[0][:, 1]).max() for q in flat)      # no key reaches further than this from its axis: the hair begins there
+    at = lambda q: placed(q, KEY); flat = [q[0] if isinstance(q[0], tuple) else q for q in lobes]; k = .25 / max(np.hypot(q[0][:, 0], q[0][:, 1]).max() for q in flat)      # no key reaches further than this from its axis: the hair begins there
     m.add(at(placed(lathe([(0, -.02), (.038, -.02), (.038, .31), (0, .31)], 9), turn=(90, 0, 0))), "brass", DEEP, "chest")
     m.add(at(placed(lathe([(.036, .055), (.066, .062), (.066, .098), (.036, .105)], 10), turn=(90, 0, 0))), "brass", GOLD, "chest")
     for q, g in zip(lobes, flat): m.add(at(placed(g, scale=(k, k, 1))), "brass", q[1] if isinstance(q[0], tuple) else GOLD, "chest")

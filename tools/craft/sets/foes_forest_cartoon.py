@@ -28,6 +28,12 @@ def eyes(m, head, spec, iris, white=None, bone_="head", hole=NIGHT, rim=.035):
         lid = None if top is None else top - iy - tilt * 0
         decal(m, head, oval(x + ix, y + iy, r, r * 1.15, lid, tilt), .040, iris, bone_, "glow", 110)
         if white: decal(m, head, oval(x + ix, y + iy, r * .5, r * .62, lid, tilt), .054, NIGHT, bone_, "felt", 70, .02)
+def beads(m, head, y, x, rx, ry, lid, tilt, bone_="head"):
+    """Small dark sewn eyes like the dolls', with a sly lid, a glint and a thick brow."""
+    for s in (-1, 1):
+        decal(m, head, oval(x * s, y, rx, ry, lid, tilt * s), .016, NIGHT, bone_, n=130, h=.022)
+        decal(m, head, oval(x * s - .022, y + .012, .024, .028), .028, "FFFFFF", bone_, "clay", 50, .013)
+        q, nn = lay(head, (x * s, y + lid + .075, 1.5)); m.add(facing(pad(.21, .050, .05, .018), q + nn * .012, nn, np.degrees(np.arctan(tilt)) * s), "felt", NIGHT, bone_)
 def stubs(m, sleeve, glove, shoe, fat=1.0, hand_=.165, foot_=1.0, legs=None, cuff=None):
     for s, t in ((1, "l"), (-1, "r")):
         f = fat; m.add(along([(0, 0), (.095 * f, .02), (.10 * f, .4), (.105 * f, .8), (.10 * f, 1), (0, 1)], (.17 * s, 1.09, 0), (.72 * s, 1.105, 0), 10), "felt", sleeve, arm(s))
@@ -57,7 +63,7 @@ BONE_, PINK = "FFF0CC", "FF4F93"
 @piece("show_fc_minion_a", 6500)
 def minion_a(m):        # all head, two silly eye holes, rabbit teeth
     head = join(ball((0, 1.72, -.02), (.60, .58, .54)), ball((0, 1.42, .06), (.50, .32, .46)), k=.12); m.add(cut(head, 700, .06), "felt", BONE_, "head", fade("FFF6DE", "F3D9A4", 1.1, 1.7))
-    eyes(m, head, [(-.185, 1.68, .195, .26, None, 0, .095, .055, -.05), (.165, 1.70, .125, .165, None, 0, .075, -.025, -.03)], "FF8A00")
+    eyes(m, head, [(-.200, 1.66, .135, .175, None, 0, .075, .02, -.02), (.200, 1.67, .105, .140, None, 0, .060, -.015, -.02)], "FF8A00")
     decal(m, head, poly2([(0, 1.47), (-.05, 1.40), (-.01, 1.41), (.02, 1.385), (.05, 1.41)]), .014, NIGHT, n=60)
     decal(m, head, poly2([(-.30, 1.33), (-.15, 1.285), (0, 1.27), (.16, 1.285), (.33, 1.36), (.18, 1.24), (0, 1.21), (-.17, 1.235)]), .014, NIGHT, n=150)
     for x, h, r in ((-.085, .22, -3), (.085, .19, 5)): m.add(pad(.155, h, .07, .025, (x, 1.265 - h / 2 + .03, .535), (8, 0, r)), "clay", "FFFFFF", "head")
@@ -70,7 +76,7 @@ def minion_b(m):        # a boiled egg in its cup
     zig = lambda p: p[:, 1] - 2.02 - .055 * np.abs(((np.arctan2(p[:, 0], p[:, 2]) * 9 / np.pi) % 2) - 1); shell_ = both(head, zig); m.add(cut(shell_, 760, .05), "felt", "FFF3DA", "head", fade("FFF8E8", "F1D7A6", 1.1, 1.7))
     m.add(cut(both(grow(head, -.035), lambda p: p[:, 1] - 2.10), 260, .06), "felt", "FFB21E", "head")
     cap(m, (.04, 2.035, -.02), .30, (-8, 0, -10))
-    eyes(m, head, [(-.165, 1.62, .195, .23, .13, -.40, .095, .045, -.03), (.150, 1.60, .115, .15, .08, .45, .070, -.02, -.02)], "FF8A00")
+    eyes(m, head, [(-.185, 1.60, .130, .150, .085, -.35, .070, .015, -.03), (.185, 1.60, .100, .120, .070, .35, .058, -.01, -.02)], "FF8A00")
     decal(m, head, poly2([(-.26, 1.31), (0, 1.25), (.27, 1.34), (.24, 1.24), (.02, 1.13), (-.20, 1.20)]), .014, NIGHT, n=150)
     m.add(pad(.17, .15, .07, .025, (-.06, 1.225, .485), (18, 0, -4)), "clay", "FFFFFF", "head"); m.add(pad(.10, .10, .06, .02, (.12, 1.245, .47), (18, 0, 6)), "clay", "FFFFFF", "head")
     cup = [(0, .44), (.20, .44), (.22, .48), (.17, .56), (.19, .66), (.32, .80), (.375, .95), (.385, 1.06), (.36, 1.09), (.30, 1.05), (0, 1.02)]; m.add(lathe(cup, 20, 60), "felt", PINK, trunk, fade("FF6DA6", "D93577", .5, 1.0)); m.add(hoop(.375, .035, 20, 5, (0, 1.065, 0)), "felt", "FFFFFF", "chest")
@@ -91,7 +97,7 @@ def rogue_a(m):        # a sock with bad plans
     toe = lambda v: (step(-.50, -.56, v[:, 0]) * step(1.7, 1.8, v[:, 1]))[:, None]
     m.add(cut(both(f, lambda p: .46 - p[:, 1]), 1200, .055), "felt", YEL, W, lambda v: fade("FFD02A", "F2A60C", .5, 1.5)(v) * (1 - toe(v)) + rgb(REDD) * toe(v))
     for y, c in ((.50, REDD), (.60, "FFFFFF"), (.70, REDD)): m.add(hoop(.315 + (y - .5) * .08, .055, 18, 6, (0, y, 0)), "felt", c, trunk)
-    eyes(m, f, [(-.18, 1.74, .19, .19, .03, -.28, .095, .06, -.045), (.20, 1.74, .19, .19, .03, .28, .095, .02, -.045)], "10BFB0", "FFFFFF")
+    beads(m, f, 1.70, .185, .080, .105, .05, .30)
     zipper(m, f, [(-.36, 1.52), (-.12, 1.38), (.14, 1.37), (.38, 1.56)], .085)
     stubs(m, YEL, REDD, REDD, .85, .16, 1.05, cuff="FFFFFF"); shears(m, "r", 1); shears(m, "l", -1); key(m, YEL, .85, -.44)
 @piece("show_fc_rogue_b", 6500)
@@ -101,7 +107,7 @@ def rogue_b(m):        # a coin purse that wants yours
     a = np.radians(np.linspace(-98, 98, 15)); m.add(tube(np.c_[np.sin(a) * .52, 2.02 + .06 * np.cos(a * 2) * 0, np.cos(a) * .0], [.0001], 4), "brass", BRASS, "head") if False else None
     b = np.linspace(0, np.pi, 13); m.add(tube(np.c_[np.cos(b) * .56, 1.72 + np.sin(b) * .40, 0 * b - .02], [.058], 6, crease=80), "brass", BRASS, "head")
     for x in (-1, 1): m.add(along([(0, 0), (.045, 0), (.045, 1), (0, 1)], (.07 * x, 2.10, -.02), (-.07 * x, 2.24, -.02 + .05 * x), 7), "brass", BRASS, "head"); m.add(knob((-.10 * x, 2.30, -.02 + .05 * x), .105, 10, 6), "brass", BRASS, "head")
-    eyes(m, f, [(-.18, 1.82, .17, .17, .02, -.22, .085, .05, -.04), (.19, 1.82, .17, .17, .05, .35, .085, .01, -.03)], "10BFB0", "FFFFFF")
+    beads(m, f, 1.80, .185, .078, .100, .045, .30)
     body = ball((0, .80, 0), (.29, .36, .25)); m.add(cut(body, 220, .055), "felt", REDD, trunk, fade("FF5A3E", "CF2E22", .5, 1.0))
     m.add(disc((0, .84, .25), (0, 0, 1), .12, .03, 14), "brass", "FFD23A", "chest")
     stubs(m, YEL, REDD, "8A2A1E", .9, .16, 1.05); shears(m, "r", 1); shears(m, "l", -1); key(m, YEL, .85, -.36)
@@ -111,7 +117,7 @@ PUR, LIM, LIT = "7A3FE0", "A8E82C", "8FE000"
 @piece("show_fc_mage_a", 6500)
 def mage_a(m):        # a hat, a collar, boots, and nobody in between
     dark = ball((0, 1.42, .0), (.40, .36, .38)); m.add(cut(dark, 260, .06), "felt", "1C1028", "head")
-    eyes(m, dark, [(-.155, 1.47, .125, .16, .11, -.35, .115, 0, 0), (.165, 1.47, .125, .16, .11, .35, .115, 0, 0)], LIT, hole="1C1028", rim=.0)
+    eyes(m, dark, [(-.165, 1.47, .1, .1, .075, -.30, .085, 0, 0), (.165, 1.47, .1, .1, .075, .30, .085, 0, 0)], LIT, hole="1C1028", rim=.0)
     def brim(a, v): r = .36 + .66 * v; up = np.clip(np.cos(a), 0, 1) ** 1.5; return (np.sin(a) * r * (1 - .10 * up * v), 1.70 + v * (-.14 + .62 * up) + .06 * np.sin(a * 3 + 1) * v, np.cos(a) * r * (1 - .42 * up * v))
     V = [np.array([brim(a, v) for v in np.linspace(0, 1, 5)]) for a in np.linspace(0, 2 * np.pi, 29)[:-1]]; n = 28; pts = np.concatenate(V); T = [t for i in range(n) for j in range(4) for t in ((i * 5 + j, i * 5 + j + 1, (i + 1) % n * 5 + j), ((i + 1) % n * 5 + j, i * 5 + j + 1, (i + 1) % n * 5 + j + 1))]; T = np.array(T); N_ = np.zeros_like(pts); fn = np.cross(pts[T[:, 1]] - pts[T[:, 0]], pts[T[:, 2]] - pts[T[:, 0]]); [np.add.at(N_, T[:, k], fn) for k in range(3)]; N_ /= _len(N_)[:, None]; s = np.sign(N_[:, 1].mean()); N_ *= s; T = T if s > 0 else T[:, ::-1]
     m.add((pts + N_ * .03, N_, T), "felt", PUR, "head", lambda v: np.tile(rgb("8E55F2"), (len(v), 1))); m.add((pts - N_ * .03, -N_, T[:, ::-1]), "felt", "4A1FA0", "head"); m.add(tube(np.array([brim(a, 1) for a in np.linspace(0, 2 * np.pi, 33)]), [.052], 6, crease=80), "felt", LIM, "head")
@@ -125,7 +131,7 @@ def mage_b(m):        # the hat itself is the wizard
     m.add(knob((-.60, 2.36, -.22), .12, 10, 6), "felt", "FFE23F", "head")
     br = fluted([(0, 1.10), (.50, 1.08), (.86, 1.02), (.92, 1.06), (.88, 1.10), (.55, 1.19), (0, 1.2)], 28, lambda a, y, r: 0 * r); v, n, i = br; v = v.copy(); r = np.hypot(v[:, 0], v[:, 2]); v[:, 1] += step(.5, .9, r) * (.07 * np.sin(np.arctan2(v[:, 0], v[:, 2]) * 3 + .6) + .03); m.add((v, n, i), "felt", PUR, "head", lambda v: np.tile(rgb("7236D4"), (len(v), 1)))
     a = np.linspace(0, 2 * np.pi, 33); m.add(tube(np.c_[np.sin(a) * .915, 1.09 + .07 * np.sin(a * 3 + .6), np.cos(a) * .915], [.050], 6, crease=80), "felt", LIM, "head")
-    eyes(m, f, [(-.19, 1.62, .18, .21, .07, -.40, .10, .05, -.04), (.20, 1.62, .18, .21, .07, .40, .10, -.02, -.04)], "7FD40A", "FFFBE8")
+    eyes(m, f, [(-.195, 1.60, .095, .120, .060, -.35, .070, 0, -.015), (.195, 1.60, .095, .120, .060, .35, .070, 0, -.015)], LIT)
     decal(m, f, poly2([(-.30, 1.37), (-.15, 1.29), (0, 1.33), (.15, 1.29), (.33, 1.39), (.20, 1.22), (0, 1.25), (-.18, 1.21)]), .016, NIGHT, n=170)
     for x in (-.10, .13): q, nn = lay(f, (x, 1.265, 1.4)); m.add(facing(slab([(-.045, .04), (.045, .04), (0, -.06)][::-1], .02, .006), q + nn * .02, nn), "clay", "FFFFFF", "head")
     star(m, f, (.25, 1.98, 1), .13, "FFE23F", -15); star(m, f, (-.62, 1.55, 1), .10, "FFE23F", 12, (.35, 0, -1))
@@ -147,7 +153,7 @@ def gear_(m):
 @piece("show_fc_warrior_a", 6500)
 def warrior_a(m):        # a pot on two legs, somebody angry looks out
     dark = ball((0, 1.32, 0), (.52, .36, .50)); m.add(cut(dark, 280, .065), "felt", "1C1028", "head")
-    eyes(m, dark, [(-.20, 1.36, .165, .15, .08, -.45, .15, 0, -.01), (.20, 1.36, .165, .15, .08, .45, .15, 0, -.01)], "FF3A10", hole="1C1028", rim=0)
+    eyes(m, dark, [(-.20, 1.36, .1, .1, .06, -.42, .105, 0, -.01), (.20, 1.36, .1, .1, .06, .42, .105, 0, -.01)], "FF3A10", hole="1C1028", rim=0)
     pot = dict(by=(0, 1.62, -.06), turn=(-15, 0, 0)); m.add(placed(lathe([(.56, -.04), (.655, .0), (.66, .50), (.60, .62), (.46, .66), (0, .67)], 24, 50), **pot), "felt", BLU, "head", fade("55BDFA", "1F7FCB", 1.6, 2.2)); m.add(placed(hoop(.665, .06, 26, 6, (0, -.01, 0)), **pot), "felt", ENAMEL, "head"); m.add(placed(lathe([(0, .03), (.6, .0)][::-1], 20, 60), **pot), "felt", "1C1028", "head")
     m.add(placed(along([(0, 0), (.075, 0), (.065, .3), (.095, .85), (.06, 1), (0, 1)], (0, .36, -.62), (0, .46, -1.22), 9), **pot), "felt", "5A2E22", "head"); horns(m, .60, 1.98, -.10, 50)
     bowl = [(0, .42), (.26, .42), (.36, .52), (.41, .74), (.40, .98), (.36, 1.08), (0, 1.1)]; m.add(lathe(bowl, 20, 60), "felt", BLU, trunk, fade("3FACF0", "1B6FB4", .4, 1.0)); m.add(hoop(.40, .055, 22, 6, (0, 1.05, 0)), "felt", ENAMEL, "chest"); m.add(hoop(.415, .035, 20, 5, (0, .72, 0)), "felt", ENAMEL, trunk)
@@ -157,8 +163,8 @@ def warrior_b(m):        # a tin can that opened itself, badly
     f = both(can((0, 1.55, 0), .56, .46, .05), lambda p: p[:, 1] - 3); m.add(lathe([(0, 1.10), (.52, 1.10), (.58, 1.13), (.55, 1.17), (.56, 1.20), (.56, 1.95), (.585, 1.99), (.56, 2.03), (.50, 2.0), (.48, 1.9), (0, 1.9)], 24, 45), "tin", "D3DDE6", "head"); m.add(lathe([(.561, 1.22), (.572, 1.23), (.572, 1.91), (.561, 1.92)], 24, 45), "felt", BLU, "head"); m.add(lathe([(0, 1.905), (.49, 1.905)][::-1], 20, 60), "felt", "1C1028", "head")
     for y in (1.235, 1.905): m.add(hoop(.565, .024, 24, 4, (0, y, 0)), "felt", ENAMEL, "head")
     F = lambda p: np.hypot(p[:, 0], p[:, 2]) - .572
-    eyes(m, F, [(-.20, 1.69, .17, .16, .05, -.42, .095, .04, -.045), (.20, 1.69, .17, .16, .05, .42, .095, -.04, -.045)], "FF3A10", "FFFBE8")
-    for s in (1, -1): q, nn = lay(F, (.20 * s, 1.80, 1.5)); m.add(facing(pad(.36, .10, .09, .03), q + nn * .04, nn, 23 * s), "felt", NIGHT, "head")
+    eyes(m, F, [(-.200, 1.66, .105, .105, .050, -.40, .078, 0, -.015), (.200, 1.66, .105, .105, .050, .40, .078, 0, -.015)], "FF3A10")
+    for s in (1, -1): q, nn = lay(F, (.20 * s, 1.795, 1.5)); m.add(facing(pad(.27, .070, .06, .022), q + nn * .02, nn, 21 * s), "felt", NIGHT, "head")
     decal(m, F, poly2([(-.36, 1.46), (0, 1.40), (.36, 1.46), (.33, 1.31), (.18, 1.27), (-.18, 1.27), (-.33, 1.31)]), .016, NIGHT, n=200)
     for k in range(6):
         x = -.27 + k * .108; s = 1 if k % 2 else -1; q, nn = lay(F, (x, 1.355 + s * -.0, 1.5)); m.add(facing(slab([(-.058, .06), (.058, .06), (0, -.075)][::-1] if s > 0 else [(-.058, -.06), (.058, -.06), (0, .075)], .022, .006), q + nn * .02, nn), "tin", "FFFFFF", "head")

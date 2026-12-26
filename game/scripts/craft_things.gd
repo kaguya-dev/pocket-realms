@@ -33,12 +33,21 @@ static func node(name: String, tall := false, sway := 0.0, leaves := Color(0, 0,
 	out.material_override = Toy.craft(tall, sway, 1.0, leaves)
 	return out
 
+## Something to pick up, open or smash, with the ink line around it. Shares one material with all the others.
+static func prop(name: String, on: Node3D, at := Vector3.ZERO) -> MeshInstance3D:
+	var out := MeshInstance3D.new()
+	out.mesh = mesh(["prop_" + name])
+	out.material_override = Toy.craft_inked()
+	out.position = at
+	on.add_child(out)
+	return out
+
 ## Dresses a skeleton with pieces, in one mesh with one material, which is returned so it can flash.
 static func wear(names: Array, skeleton: Skeleton3D, bend := 1.0) -> ShaderMaterial:
 	var out := MeshInstance3D.new()
 	out.mesh = mesh(names, true)
 	out.material_override = Toy.craft_own(false, 0.0, bend)
-	if names.all(func(n): return all().models[n].has("o")): Toy.ink(out.material_override, 0.036, bend)
+	if names.all(func(n): return all().models[n].has("o")): Toy.ink(out.material_override, Toy.INK_WIDTH, bend)
 	out.extra_cull_margin = 0.6
 	out.lod_bias = 0.5
 	skeleton.add_child(out)

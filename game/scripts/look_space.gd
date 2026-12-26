@@ -21,7 +21,7 @@ var body := Field.new(Vector3(-0.88, 0.16, -0.42), Vector3i(26, 21, 22))
 
 ## The space of this toy; `ready` turns true a moment later, or at once when `now`.
 static func of(parts: Array, moved: Dictionary, look: Dictionary, now := false) -> LookSpace:
-	var id := str(parts, moved, look.height, look.shape, look.head_size, LookParts.crafted, LookStyle.id())
+	var id := str(parts, moved, look.height, look.shape, look.head_size, LookParts.crafted)
 	var space: LookSpace = _made.get(id)
 	if space == null:
 		space = LookSpace.new()

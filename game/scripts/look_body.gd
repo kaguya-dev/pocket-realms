@@ -8,11 +8,11 @@ const HEADS := {"small": 0.89, "regular": 1.0, "big": 1.13}
 
 static var _skins := {}
 
-static func tall(look: Dictionary) -> float: return HEIGHTS[look.height] * LookStyle.now().tall
+static func tall(look: Dictionary) -> float: return HEIGHTS[look.height]
 static func wide(look: Dictionary) -> float: return SHAPES[look.shape][0]
 
 static func skin(look: Dictionary, skeleton: Skeleton3D) -> Skin:
-	var id := "%s/%s/%s/%s" % [look.height, look.shape, look.head_size, LookStyle.id()]
+	var id := "%s/%s/%s" % [look.height, look.shape, look.head_size]
 	if not _skins.has(id):
 		_skins[id] = _make(look, skeleton)
 	return _skins[id]
@@ -21,7 +21,7 @@ static func _make(look: Dictionary, skeleton: Skeleton3D) -> Skin:
 	var out := Skin.new()
 	var shape: Array = SHAPES[look.shape]
 	# A short toy keeps most of its head size, like a child does.
-	var head: float = HEADS[look.head_size] * pow(HEIGHTS[look.height], -0.6)
+	var head: float = HEADS[look.head_size] * pow(tall(look), -0.6)
 	for bone in LookParts.all().bones:
 		var size := Vector3.ONE
 		if bone in ["hips", "spine", "chest"]:
@@ -33,9 +33,9 @@ static func _make(look: Dictionary, skeleton: Skeleton3D) -> Skin:
 		elif bone == "head":
 			size = Vector3.ONE * head
 		var rest := skeleton.get_bone_global_rest(skeleton.find_bone(bone))
-		out.add_named_bind(bone, Transform3D(Basis.from_scale(size), Vector3.ZERO) * rest.affine_inverse() * LookStyle.shape(bone, rest))
+		out.add_named_bind(bone, Transform3D(Basis.from_scale(size), Vector3.ZERO) * rest.affine_inverse())
 	return out
 
 ## Head scale, for things that ride on the head bone without the skin.
 static func head_size(look: Dictionary) -> float:
-	return HEADS[look.head_size] * pow(HEIGHTS[look.height], -0.6) * LookStyle.now().head
+	return HEADS[look.head_size] * pow(tall(look), -0.6)

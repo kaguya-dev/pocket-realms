@@ -11,8 +11,8 @@ def turns(color, other, wide, along):
 @piece("horns_ram", 700)
 def ram(m):
     """Stuffed and wound with thread."""
-    q = np.linspace(0, 1, 16); a, r = np.radians(-138 - 385 * q), .215 * (1 - .62 * q); p = np.c_[.455 + .245 * np.minimum(q * 5, 1) + .03 * q, 1.48 - .02 * q - r * np.sin(a), -.15 + r * np.cos(a)]
-    v, n, i = tube(p, [.104, .102, .090, .064, .022], 8, 17, crease=100); step_ = np.argmin(((v[:, None] - curve(p, 17)[None]) ** 2).sum(-1), 1)
+    q = np.linspace(0, 1, 16); a, r = np.radians(-128 - 440 * q), .240 * (1 - .70 * q); p = np.c_[.455 + .245 * np.minimum(q * 5, 1) + .06 * q, 1.52 - .02 * q - r * np.sin(a), -.15 + r * np.cos(a)]
+    v, n, i = tube(p, [.112, .112, .100, .070, .024], 8, 17, crease=100); step_ = np.argmin(((v[:, None] - curve(p, 17)[None]) ** 2).sum(-1), 1)
     pair(m, (v, n, i), "felt", "EBD3A4", lambda _: rgb("EBD3A4") * np.where(step_ % 2, 1.03, .74)[:, None] * (1.04 - .012 * step_)[:, None])
 
 @piece("horns_antlers", 700)

@@ -109,7 +109,7 @@ ROUND = lambda r, n=8: outline("round", r, steps=n)
 
 RIDES = {
     "wagon": ride(.95, [P(f"ride_wagon_wheel_{s}", (1.60 * k, .62, z), .62) for z in (-.50, -1.95) for s, k in LR] + [P(f"ride_wagon_small_{s}", (x * k, .40, z), .40) for x, z in ((1.58, .85), (1.10, 2.38)) for s, k in LR] + [P("ride_wagon_puff", (0, 2.46, 2.42), puff=1)]),
-    "beetle": ride(1.35, [P(f"ride_beetle_leg_{n}_{s}", (1.15 * k, .62, z), paddle=14 * k * q) for n, z, q in (("front", 1.25, 1), ("mid", -.45, -1), ("back", -1.95, 1)) for s, k in LR] + [P(f"ride_beetle_wing_{s}", (.30 * k, 1.12, -2.55), flap=8 * k) for s, k in LR]),
+    "beetle": ride(1.35, [P(f"ride_beetle_leg_{n}_{s}", (1.15 * k, .62, z), paddle=14 * k * q) for n, z, q in (("front", 1.25, 1), ("mid", -.45, -1), ("back", -1.95, 1)) for s, k in LR] + [P(f"ride_beetle_wing_{s}", (.30 * k, 1.16, -2.80), flap=8 * k) for s, k in LR]),
     "batcoach": ride(.95, [P(f"ride_batcoach_wing_{s}", (1.28 * k, .88, .55), flap=-16 * k) for s, k in LR] + [P(f"ride_batcoach_fin_{s}", (.95 * k, .72, 1.75), flap=-12 * k) for s, k in LR] + [P("ride_batcoach_flame", (x * k, y, z), flicker=.25) for x, y, z in ((1.38, 1.55, 2.12), (1.30, 2.44, -2.88)) for k in (1, -1)], .50),
     "starship": ride(.90, [P("ride_starship_flame", (.95 * k, .84, -3.02), flicker=.35) for k in (1, -1)], .70, bank=12),
     "wolfsled": ride(.92, [P("ride_wolfsled_runner", (1.22 * k, 0, 0)) for k in (1, -1)]),
@@ -152,22 +152,22 @@ def puff(m): q, c = pom((0, 0, 0), .20, "big"); add(m, q, "wood", "F4EEF2", tint
 # --- beetle ---------------------------------------------------
 @piece("ride_beetle_body", 3900)
 def beetle(m):
-    s = S0["beetle"]; limb(m, [(0, .62, -2.8), (0, .52, -2.0), (0, .50, 0), (0, .55, 1.4), (0, .72, 2.0)], [.3, 1.2, 1.35, 1.1, .6], [.15, .30, .32, .30, .20], ("tin", BUG), 8, fine=2)
-    q, tag = dome((0, .58, 0), (1.66, .82, 2.05), .04, np.pi - .22, 13, 9, .75); q = placed(q, (.03, 0, -1.10), (0, -6, 0))                 # wing cases, a little open at the back
+    s = S0["beetle"]; limb(m, [(0, .66, -3.25), (0, .54, -2.4), (0, .50, 0), (0, .55, 1.4), (0, .72, 2.0)], [.3, 1.2, 1.35, 1.1, .6], [.15, .30, .32, .30, .20], ("tin", BUG), 8, fine=2)
+    q, tag = dome((0, .58, 0), (1.68, .90, 2.30), .04, np.pi - .16, 14, 9, .75); q = placed(q, (.02, 0, -1.28), (0, -4, 0))                 # wing cases, a little open at the back
     for k in (1, -1): split(m, q if k > 0 else flipped(q), [("tin", ("1FA36C", SHELL, SHELL2)[(0, 1, 2, 0, 1, 2, 0, 1)[j]] if j < 8 else AMBER) for i, j in tag])
     q, tag = dome((0, .58, 0), (1.52, .60, .72), .08, np.pi - .08, 7, 9, .8)                                                    # collar
     for k in (1, -1): split(m, placed(q if k > 0 else flipped(q), (0, 0, 1.45)), [("tin", AMBER if j == 8 else ("1FA36C", SHELL)[j % 2]) for i, j in tag])
     put(m, beetle_head, (0, .42, .62), (0, .84, 1.95), 2.0)
     # the saddle: three stitched terraces with a fringe of leaves
-    d = s - .15; at = along(low=[(1.95, .9), (.28, 1.05), (-1.2, 1.12), (-2.9, 1.0)], w=[(1.95, .95), (1.5, 1.18), (-2.4, 1.18), (-2.92, .92)], top=[(1.95, d + .05), (.5, d + .07), (.1, d + RISE + .04), (-1.0, d + RISE + .07), (-1.4, d + 2 * RISE + .04), (-2.9, d + 2 * RISE + .08)]); cut = outline_(at, [(0, 0), (.90, .1)], .12, .09, .05)
+    d = s - .15; at = along(low=[(1.95, d - .16), (1.6, .92), (.28, 1.05), (-1.2, 1.12), (-2.5, 1.2), (-2.92, d + 2 * RISE - .18)], w=[(1.95, .95), (1.5, 1.18), (-2.4, 1.18), (-2.92, .92)], top=[(1.95, d + .05), (.5, d + .07), (.1, d + RISE + .04), (-1.0, d + RISE + .07), (-1.4, d + 2 * RISE + .04), (-2.9, d + 2 * RISE + .08)]); cut = outline_(at, [(0, 0), (.90, .1)], .12, .09, .05)
     vessel(m, s, cut, lambda z, k, kind, r: ("felt", "3F7A2C") if kind == "cap" else ("felt", ["3F7A2C", "4C8C34", "C9E86A", "C9E86A", "C9E86A", "3F7A2C", "4C8C34" if kind == "step" else ("6DBB3C", "62AD36")[r % 2]][k]), [1.95], [-2.92], MIDS[::2]); cushions(m, s, "F0A93A")
-    for k in range(20):                                                       # leaves
-        a = k * TAU / 20; e = V3(1.20 * np.sign(np.sin(a)) * abs(np.sin(a)) ** .35, 0, -.48 + 2.36 * np.sign(np.cos(a)) * abs(np.cos(a)) ** .75); e[1] = at("top", e[2]) - .07; n = V3(e[0] / 1.2 ** 2, 0, (e[2] + .48) / 2.4 ** 2 * 2); n /= np.linalg.norm(n); t = np.cross((0, 1, 0), n); L = (.52, .42)[k % 2]
+    for k in range(28):                                                       # leaves
+        a = k * TAU / 28; e = V3(1.20 * np.sign(np.sin(a)) * abs(np.sin(a)) ** .35, 0, -.48 + 2.36 * np.sign(np.cos(a)) * abs(np.cos(a)) ** .75); e[1] = at("top", e[2]) - .07; n = V3(e[0] / 1.2 ** 2, 0, (e[2] + .48) / 2.4 ** 2 * 2); n /= np.linalg.norm(n); t = np.cross((0, 1, 0), n); L = (.60, .46)[k % 2]
         add(m, sheet([e - n * .05, e + n * L * .45 + t * .20 - (0, .10, 0), e + n * L * .45 - t * .20 - (0, .10, 0), e + n * L * .5 - (0, .03, 0), e + n * L - (0, .30, 0)], [(0, 1, 3), (0, 3, 2), (1, 4, 3), (3, 4, 2)], 30, .02), "felt", ("8FD14A", "6DBB3C")[k % 2])
 for _n, _z in (("front", .34), ("mid", 0), ("back", -.34)):
     for _s, _k in LR: piece(f"ride_beetle_leg_{_n}_{_s}", 90)(lambda m, k=_k, z=_z: add(m, tube([(0, 0, 0), (.50 * k, .22, z * .6), (.68 * k, -.18, z), (.74 * k, -.60, z * 1.6)], [.15, .13, .10, .045], 7, 6), "tin", BUG, tint=lambda v: np.where((v[:, 1] < -.44)[:, None], rgb(AMBER), rgb(BUG))))
 for _s, _k in LR:
-    @piece(f"ride_beetle_wing_{_s}", 110)
+    @piece(f"ride_beetle_wing_{_s}", 120)
     def bugwing(m, k=_k):
         
         e = [(-.20, 0, .15), (.30, .10, .10), (.85, .16, -.10), (1.22, .10, -.45), (1.20, .0, -.85), (.80, -.06, -1.12), (.35, -.06, -1.05), (.02, -.02, -.70)]; c = (.42, .10, -.42); q = sheet(e + [c], [(j, (j + 1) % 8, 8) for j in range(8)], 20, .02); go = lambda w: w if k > 0 else flipped(w)
@@ -244,7 +244,7 @@ def jet(m): add(m, placed(rev([(0, -.02), (.125, 0), (.125, .05), (.065, .14), (
 # --- wolfsled ---------------------------------------------------
 @piece("ride_wolfsled_body", 3300)
 def wolfsled(m):
-    s = S0["wolfsled"]; at = along(low=[(2.3, .62), (1.8, .44), (-2.2, .44), (-3, .70)], w=[(2.3, .55), (2.0, .95), (1.7, 1.26), (1.2, 1.42), (-2.3, 1.42), (-2.8, 1.30), (-3.05, 1.10)], top=TOP(s, s + .60, .14, s + .86)); cut = outline_(at, [(0, 0), (.78, 0), (.94, .30)], .16, .20, .08)
+    s = S0["wolfsled"]; at = along(low=[(2.3, .62), (1.8, .44), (-2.2, .44), (-3, .70)], w=[(2.3, .60), (2.05, 1.05), (1.80, 1.38), (1.2, 1.42), (-2.3, 1.42), (-2.8, 1.30), (-3.05, 1.10)], top=TOP(s, s + .60, .14, s + .86)); cut = outline_(at, [(0, 0), (.78, 0), (.94, .30)], .16, .20, .08)
     look = lambda z, k, kind, r: ("felt", PELT2) if kind == "cap" else [("felt", "18264A"), ("felt", PELT2), ("felt", (PELT, "2B4370")[r % 2]), ("felt", SNOW), ("felt", SNOW), ("felt", SNOW), ("felt", "9DBDE6"), ("felt", SNOW if kind in ("step", "lid") else "B9D3F2")][k]
     vessel(m, s, cut, look, [2.30, 2.05], [-3.0], MIDS, crease=45); cushions(m, s, "4C78C0")
     put(m, wolf_head, (0, .40, .58), (0, .66, 2.22), 1.80); put(m, wolf_mane, (0, .40, .58), (0, .66, 2.16), 1.80)

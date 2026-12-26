@@ -23,6 +23,22 @@ static func launch(world: Node, pos: Vector3, kind: String, id: String, rarity: 
 	p.position = p._from
 	if kind == "gold" and is_instance_valid(Pet.mine) and Pet.mine.claim(p, p._land):
 		p._pet = Pet.mine
+	var mesh := _handmade(kind, id, rarity) if LookParts.crafted else _plain(kind, id, rarity)
+	p.add_child(mesh)
+	world.add_child(p)
+
+static func _handmade(kind: String, id: String, rarity: int) -> MeshInstance3D:
+	var root := Node3D.new()
+	var mesh := CraftThings.prop("coin" if kind == "gold" else "gem" if kind == "gem" else "loot_%d" % rarity if kind == "item" else id, root)
+	root.remove_child(mesh)
+	root.free()
+	var box := mesh.mesh.get_aabb()
+	var size := (0.42 if kind == "gold" else 0.72) / maxf(box.size.y, box.size.x)
+	mesh.scale = Vector3.ONE * size
+	mesh.position = -box.get_center() * size         # turns around its middle
+	return mesh
+
+static func _plain(kind: String, id: String, rarity: int) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
 	if kind == "gold":
 		mesh.mesh = Fx._once(["coin"], func():
@@ -44,8 +60,7 @@ static func launch(world: Node, pos: Vector3, kind: String, id: String, rarity: 
 		var mat: ShaderMaterial = Toy.solid(color, 1.0).duplicate()
 		mat.set_shader_parameter("glow", 0.35)
 		mesh.material_override = mat
-	p.add_child(mesh)
-	world.add_child(p)
+	return mesh
 
 func _process(delta: float) -> void:
 	_time += delta

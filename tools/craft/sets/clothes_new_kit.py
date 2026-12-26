@@ -39,7 +39,7 @@ class Body:
         """cut(a): the hem's own height added at the lowest rows (points, waves)."""
         a = np.arange(n) * 2 * np.pi / n; rows = []; ys = np.asarray(ys, float); c = cut(a) if cut else 0 * a; f = lambda y: np.clip(1 - (y - ys[0]) / (ys[-1] - ys[0]) * 2.2, 0, 1)
         if hem: rows += [self.p(a, ys[0] + c + hem * 1.5, off - hem * 1.7), self.p(a, ys[0] + c, off - hem * 1.15, hem * .25), self.p(a, ys[0] + c, off - hem * .30, hem * .35)]
-        rows += [self.p(a, y + c * f(y) + (hem * .25 if hem and k == 0 else 0), off) for k, y in enumerate(ys)]; return grid(rows)
+        rows += [self.p(a, y + c * f(y) + (hem * .25 if hem and k == 0 else 0), off) for k, y in enumerate(ys)]; return chin(grid(rows))
     def band(self, y, h, off, n=40, lift=None, soft=.5):
         """A belt: y may depend on the angle through lift(a)."""
         a = np.arange(n) * 2 * np.pi / n; yy = y + (lift(a) if lift else 0 * a); return grid([self.p(a, yy + h * t, off * o) for t, o in ((-1, -.3), (-1, soft), (-.62, 1), (.62, 1), (1, soft), (1, -.3))])
@@ -124,11 +124,11 @@ def flat(poly, r=1.0, thick=.02, dome=.3):
 rand = lambda k, s=0: np.modf(np.abs(np.sin(np.asarray(k) * 12.9898 + s * 78.233) * 43758.5453))[0]
 
 # --- Bones ---
-def skirt(v, over=.34, back=.42, front=.55):
+def skirt(v, over=.34, back=.46, front=.68):
     """A skirt: the front goes with the legs, the back follows lazily."""
     low = np.clip((.60 - v[:, 1]) / over, 0, 1) * (back + (front - back) * step(-.2, .25, v[:, 2])); s = np.clip(v[:, 0] / .42, -1, 1); s = np.sign(s) * np.abs(s) ** .8; t = trunk(v); o = {b: x * (1 - low) for b, x in t.items()}
     o["upperleg.l"] = low * (.5 + s / 2); o["upperleg.r"] = low * (.5 - s / 2); return o
-def short(v): return skirt(v, .20, .12, .50)          # a tunic's hem: on the lap when sitting
+def short(v): return skirt(v, .20, .20, .65)          # a tunic's hem: on the lap when sitting
 def rides(side):
     """On the shoulder: a part of the arm's swing."""
     t = "l" if side > 0 else "r"; return lambda v: {"chest": .35 * np.ones(len(v)), f"upperarm.{t}": .65 * np.ones(len(v))}

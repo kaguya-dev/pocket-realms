@@ -34,7 +34,7 @@ If that is wrong for a piece, write a plain table (only constants, it is read, n
 Dyes: `fixed skin hair top legs boots hat cape extra trim gear worn neck back`. A dyed part keeps its light and dark (your `tint`), only its hue is replaced,
 so draw patterns in lighter and darker, or make them parts of their own.
 
-`pack.py` prints how much of a piece each dye reaches. The game checks the least share: hair 90 %, cape 55 %, top 40 %, boots 35 %, neck 40 %, hat 35 %, back 35 %, horns 30 %, face things 30 %, legs 20 %, key 60 %.
+`pack.py` prints how much of a piece each dye reaches. The game checks the least share: hair 90 %, cape 55 %, top 40 %, boots 40 %, neck 40 %, hat 35 %, back 35 %, horns 35 %, face things 30 %, legs 20 %, key 60 %.
 
 A dye that today's piece hardly has is not given to yours either (the leek stays green), unless `DYES` says so.
 
@@ -44,7 +44,8 @@ Copied from the nearest spot of today's piece with the same name. To say it your
     SWAY = {"cape_mage": (1.15, 0.10, 1.0), "neck_scarf": {1: (1.08, 0.70, 0.4)}}          # whole piece, or by part as above
 
 ## Where things sit
-- Worn things: the rest pose, as in `piece.py`. Today's head is close to the doll's, but **the doll's eyes are lower: x ±0.19, y 1.545** (today's: 1.625). Glasses belong there. The mouth is at y 1.37, brows at 1.715.
+- Worn things: the rest pose, as in `piece.py`. Today's head is close to the doll's, but **the doll's eyes are lower: x ±0.19, y 1.545** (today's: ±0.185, 1.625), about 0.06 x 0.08 in radius, as drawn in `eyes.py`. Glasses belong there. The mouth is at y 1.37, brows at 1.70 to 1.72. Seen from the game's camera the eyes slide up by about 0.035 and the mouth by 0.06, so keep fringes above y 1.78 and beards below 1.44 in front (|x| < 0.3).
+- The game shows the doll in the proportions you sculpt it in; only the player's own choice of body size changes them, bone by bone.
 - `weapon_*`: either around the hand itself as today (the grip at 0,0,0, the blade up along +y, its flat side facing z) or in the hand of the doll (bone `handslot.r`, for bows `handslot.l`). Both work; pack.py sees which it is by where it lies and prints it.
 - `key_*`: around 0,0,0 as today, or on the doll's back (bone `chest`). `charm_*`: around 0,0,0, hanging down, as today. `spin_cap`: around 0,0,0, turns around y.
 - Bones: at most 4 per point.
@@ -52,7 +53,9 @@ Copied from the nearest spot of today's piece with the same name. To say it your
 ## Materials
 Only the ones in `piece.py`. The weave, threads, grain and dents come from the game's shared textures, laid on by position, so no uv is needed. They are fine: from the game camera only
 shape, colour and `tint` can be seen. Corners are darkened by pack.py (soft shadows where a piece is near itself or the body), so don't paint shadows.
-There is **no dark ink line** around the new toys. Parts that touch must differ in brightness.
+**The game draws a thin, even, dark brown-violet ink line** around toys, weapons, keys, enemies (`foe_ boss_`), pets, rides and `prop_*`; not around scenery. It is full on the outside and shows inside only where
+one thing hangs well before another, so parts that lie on each other must still differ in brightness. Never model or paint an outline. Parts smaller than about 5 cm get a thin line; many tiny loose parts next to each other turn into ink, so join them.
+Cloth, wood and leather patterns are only a whisper (about half of the first version), skin has none and hair hardly any; the light is soft, so big smooth shapes look best and small dents look dirty.
 
 ## Own pictures
 `image=` works, but all of them are always in memory: 512 x 512 at most, and only where `tint` cannot do it. The colour that covers most of the picture is taken as the cloth and can be dyed; everything that differs from it stays as drawn.

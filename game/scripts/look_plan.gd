@@ -85,13 +85,10 @@ func _init(loadout: Dictionary) -> void:
 	key_shape = look.key
 	sparkles = sparkles or hat.get("rarity", 0) == 3 or armor.get("rarity", 0) == 3 or charm.get("rarity", 0) == 3 or loadout.equip.get("weapon", {}).get("rarity", 0) == 3
 
-## How wide the chest is, that things on the back and around the neck lie on.
-static func girth(look: Dictionary) -> float: return LookBody.wide(look) * LookStyle.now().chest
-
 ## Everything grows with the bone it hangs on (see LookBody), and that is nearly all it needs. What is left: things on
 ## different bones that touch each other. Pieces are fitted on the regular body, where all of this does nothing.
 func _fit_body(look: Dictionary) -> void:
-	var wide := girth(look)
+	var wide := LookBody.wide(look)
 	var big := LookBody.head_size(look)
 	for part in parts:
 		var more := Transform3D()

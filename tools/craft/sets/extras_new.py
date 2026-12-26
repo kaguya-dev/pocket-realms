@@ -206,16 +206,22 @@ def carrot(m):
 
 # --- Straps: they lie on the shoulders and pass under the arms -------------------------------------------
 STRAPS = {"backpack": ((-1, 1), "8A5232"), "quiver": ((1,), "6D3A24"), "wings": ((-1, 1), "F0E0BE")}
+def on_cloth(v):
+    """Below the arms a strap bends with the belly, on the shoulders with the sleeve it lies on."""
+    k = step(.97, 1.08, v[:, 1]); left = v[:, 0] > 0; out = {b: w * (1 - k) for b, w in trunk(v).items()}
+    for s, mine in ((1, left), (-1, ~left)):
+        for b, w in arm(s)(v).items(): out[b] = out.get(b, 0) + w * k * mine
+    return {b: w for b, w in out.items() if np.max(w) > 0}
 def straps(m, kind, front_only):
     sides, color = STRAPS[kind]
     for s in sides:
-        p = [(s * .17, 1.00, -.33), (s * .19, 1.12, -.22), (s * .205, 1.22, -.04), (s * .205, 1.18, .12), (s * .19, 1.04, .30), (s * .205, .92, .34), (s * .28, .82, .25), (s * .36, .785, .05), (s * .33, .785, -.14), (s * .18, .80, -.32)]
-        if kind == "quiver": p = [(-.06, 1.05, -.30), (.09, 1.15, -.20), (.19, 1.22, -.04), (.17, 1.17, .12), (.09, 1.04, .30), (-.05, .92, .34), (-.21, .83, .28), (-.36, .785, .05), (-.33, .80, -.12), (-.20, .85, -.30)]
-        if front_only: p = [(p[1][0], 1.16, -.15)] + p[2:8] + [(p[7][0], .785, -.03)]
-        q, n = onto(BODY, curve(p, 17 if not front_only else 13), .020); m.add(sweep(q, n, band(.042 if kind != "wings" else .032, .016)), "leather" if kind != "wings" else "felt", color, trunk)
+        p = [(s * .17, 1.00, -.33), (s * .20, 1.12, -.22), (s * .228, 1.22, -.04), (s * .225, 1.18, .12), (s * .20, 1.05, .30), (s * .21, .96, .34), (s * .28, .89, .25), (s * .36, .860, .05), (s * .33, .860, -.14), (s * .18, .865, -.32)]
+        if kind == "quiver": p = [(-.06, 1.05, -.30), (.09, 1.15, -.20), (.215, 1.22, -.04), (.19, 1.17, .12), (.10, 1.05, .30), (-.05, .955, .34), (-.21, .885, .28), (-.36, .860, .05), (-.33, .87, -.12), (-.20, .90, -.30)]
+        if front_only: p = [(p[1][0], 1.16, -.15)] + p[2:8] + [(p[7][0], .860, -.03)]
+        q, n = onto(BODY, curve(p, 17 if not front_only else 13), .020); m.add(sweep(q, n, band(.042 if kind != "wings" else .032, .016)), "leather" if kind != "wings" else "felt", color, on_cloth)
         b, bn = onto(BODY, [p[4 if not front_only else 3]], .034)
-        if kind == "wings": m.add(facing(slab(outline("heart", .052, steps=12), .014, .008), b[0], bn[0]), "felt", RED, trunk)
-        else: button(m, b[0], .044 if kind == "backpack" else .055, bn[0], GOLD, "brass", trunk, "7E4A2C", 9)
+        if kind == "wings": m.add(facing(slab(outline("heart", .052, steps=12), .014, .008), b[0], bn[0]), "felt", RED, on_cloth)
+        else: button(m, b[0], .044 if kind == "backpack" else .055, bn[0], GOLD, "brass", on_cloth, "7E4A2C", 9)
 for k_ in STRAPS:
     for f_ in (False, True): piece(f"strap_{k_}{'_front' if f_ else ''}", 700)(lambda m, k=k_, f=f_: straps(m, k, f))
 
@@ -231,4 +237,4 @@ def lowered(f):
         f(m)
         for p in m.parts: p["v"] = under_head(p["v"])
     return g
-for n_ in [n for n in PIECES if n.startswith("neck_")]: PIECES[n_] = (lowered(PIECES[n_][0]), PIECES[n_][1])
+for n_ in [n for n in PIECES if n.startswith(("neck_", "strap_"))]: PIECES[n_] = (lowered(PIECES[n_][0]), PIECES[n_][1])
