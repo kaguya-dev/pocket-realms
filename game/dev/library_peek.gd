@@ -1,6 +1,6 @@
 extends "res://dev/desert_peek.gd"
 ## Development only: pictures of The Whispering Stacks' islands, enemies, boss, pop-up book and stopped clock.
-##   tools/peek res://dev/library_peek.tscn -- --autopilot=none --port=N --world=library --out=/abs/dir --what=all|look|marks|close|play|boss|twist|clock|globe|masters|small [--moves=spade,roll,squares,recruit,clock,crumble,die]
+##   tools/peek res://dev/library_peek.tscn -- --autopilot=none --port=N --world=library --out=/abs/dir --what=all|look|marks|close|play|boss|twist|clock|globe|masters|small|relative (--kind=l_blotch) [--moves=spade,roll,squares,recruit,clock,crumble,die]
 ## What a guest sees: --what=host headless and --what=guest in a window, both on the same --port.
 
 ## Every island as the game shows it.
@@ -113,6 +113,10 @@ func _masters() -> void:
 		foe.visual.show()
 		foe.visual.position = Vector3.ZERO
 		foe.visual.rotation.y = 0.0
+		var count := 0
+		for part: MeshInstance3D in foe.visual.find_children("*", "MeshInstance3D", true, false):
+			if part.mesh and part.is_visible_in_tree(): count += part.mesh.get_faces().size() / 3
+		print("TRIANGLES %s %d" % [kind, count])
 		cam.global_position = foe.global_position + Vector3(sin(0.45), 0.55, cos(0.45)) * 15.0
 		cam.look_at(foe.global_position + Vector3.UP * 3.3)
 		cam.make_current()
@@ -143,3 +147,44 @@ func _small() -> void:
 			await wait(0.3)
 			await shot("fly_%d_%d" % [i, k])
 	await _clock()
+
+## One relative of the Keeper (--kind) doing its --moves, half a second between pictures, and how it falls.
+func _relative() -> void:
+	var boss = world.spawn_enemy(kind_of_boss, home)
+	world.mission.state.boss = boss.id
+	await wait(4.0)
+	for move in moves:
+		boss.phase = 1
+		boss._drop_plan()
+		boss._rest = 1e6
+		boss._choose_target()
+		await wait(0.5)
+		boss.call("_do_" + move)
+		var n := 0
+		while not boss._plan.is_empty() and n < 9:
+			await wait(0.5)
+			await shot("boss_%s_%d" % [move, n])
+			n += 1
+		boss._drop_plan()
+		await wait(0.8)
+	boss.phase = 2
+	boss._safe = false
+	boss.host_damage(1e6, Vector3.ZERO)
+	for i in 6:
+		await wait(0.7)
+		await shot("boss_die_%d" % i)
+
+## The stopped clock from so near that no neighbour stands between.
+func _clock() -> void:
+	var node: Node3D = world.realm.find_child("StoppedClock", true, false)
+	world.hud.visible = false
+	world.local_player().visible = false
+	world.local_player().global_position = node.global_position + LevelPlan.toward(GameCamera.YAW) * 1.6 + Vector3.UP * 0.1
+	var cam := Camera3D.new()
+	cam.fov = 60.0
+	world.add_child(cam)
+	cam.global_position = node.global_position + node.global_basis.z * 1.05 + Vector3.UP * 0.75
+	cam.look_at(node.global_position + Vector3.UP * 0.4)
+	cam.make_current()
+	await wait(0.6)
+	await shot("clock_near")
