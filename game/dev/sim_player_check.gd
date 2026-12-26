@@ -6,6 +6,7 @@ extends "res://dev/balance_check.gd"
 ##   [--body=-2,0,1]     height, weight and head, -2 to 2
 ##   [--level=10 --gear=1 --world=desert --difficulty=1]     one kind of mission, instead of a career
 ##   [--fit --charm=ruby_gear --cans=9]      sturdy things and perks, as somebody who knows the game wears them; a charm; Oil Cans
+##   --fixed-fps 30 with --hz=30: lean runs, a little coarser, for long lists (tools/sim/batch)
 ##   --boss=b_chef --world=forest --level=15     only that boss's fight, everybody at full health in its room
 ##   --party=3 on one, --join=2 and --join=3 on two others with the same --port: a party, each a program of its own.
 ##   These need the clock on the wall, so no --fixed-fps; --pace=2 runs everything twice as fast.
@@ -77,6 +78,8 @@ func _ready() -> void:
 			Engine.time_scale = float(value)
 			Engine.physics_ticks_per_second = roundi(60.0 * float(value))
 			Engine.max_physics_steps_per_frame = 16
+		elif arg.begins_with("--hz="):       # with the same --fixed-fps: lean runs, half the work at 30
+			Engine.physics_ticks_per_second = int(value)
 		elif arg.begins_with("--body="): body = value.split(",")
 	Autopilot.world_id = ""
 	_p = WHO[_who]

@@ -35,7 +35,7 @@
     "color": "ff8a5c",
     "text": "Fast feet, heavy hits, no patience.",
     "favorite": "heavy",
-    "stats": {"max_hp": 10, "haste": 0.05},
+    "stats": {"max_hp": 20, "haste": 0.05, "armor": 0.09, "ward": 0.09},
     "weapons": ["crate_cleaver", "crate_cleaver", "tin_sword"],
     "perks": {
       "heavy_hands": {"name": "Heavy Hands", "max": 3, "text": "Heavy hits deal 10% more damage per point."},
@@ -97,7 +97,7 @@
     "color": "b58cff",
     "text": "Quick, sneaky and full of critical hits.",
     "favorite": "daggers",
-    "stats": {"lifesteal": 0.01, "max_hp": 25, "crit": 0.08, "speed": 0.03},
+    "stats": {"lifesteal": 0.01, "max_hp": 25, "crit": 0.08, "speed": 0.03, "armor": 0.09, "ward": 0.09},
     "weapons": ["letter_openers", "letter_openers", "tin_sword"],
     "perks": {
       "sharp_scissors": {"name": "Sharp Scissors", "max": 3, "text": "+4% critical hits per point.", "gives": {"crit": 0.04}},

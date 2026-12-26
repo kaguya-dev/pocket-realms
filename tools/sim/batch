@@ -4,12 +4,12 @@
 # people above 1 is a party of programs of its own (see tools/sim/party). Logs in OUT/name.log; one that
 # has its HEAL line already isn't played again.
 cd "$(dirname "$(readlink -f "$0")")/../.." || exit 1
-run() { tools/run --headless "$@"; }
+run() { stdbuf -oL tools/run --headless "$@"; }
 if [ "$1" = one ]; then      # OUT number line
   read -r NAME N ARGS <<< "$4"; PORT=$((47000 + $3 * 8)); LOG=$2/$NAME.log; SCENE=res://dev/sim_player_check.tscn; case $NAME in bots*) SCENE=res://dev/bot_sim_check.tscn;; esac
   grep -qs "^HEAL" "$LOG" && exit
   if [ "$N" = 1 ]; then
-    LIMIT=170 run --fixed-fps 60 $SCENE -- --autopilot= --port=$PORT $ARGS > "$LOG" 2>&1
+    LIMIT=170 run --fixed-fps 30 $SCENE -- --autopilot= --port=$PORT --hz=30 $ARGS > "$LOG" 2>&1
   else
     exec tools/queue -w 3 -t 178 "$PWD/tools/sim/batch" party "$N" $PORT "$LOG" "$ARGS"
   fi
