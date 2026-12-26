@@ -88,6 +88,7 @@ func build_page() -> void:
 	_tidy.pressed.connect(func(): lobby.popup(LobbyGear.TidyUp.new()))
 	stack.add_child(_tidy)
 	_side.add_child(_mirror)
+	stall.life.add(stall.tic, 1.0, 1.05, _poke_tic)
 	_mirror.trying.connect(func(_part, _choice): _dress())
 	_mirror.chosen.connect(func(): _tic("look", "mirror", 0.45))
 	_mirror.too_dear.connect(func(): _tic("poor", "gems"))
@@ -243,6 +244,11 @@ func _hoot() -> void:
 	if Time.get_ticks_msec() - _hooted > HOOT_EVERY:
 		_hooted = Time.get_ticks_msec()
 		get_tree().create_timer(0.75).timeout.connect(func(): if visible: Sound.play("tic_hoot"))
+
+func _poke_tic(_node: Node3D) -> void:
+	if not stall.tic.is_busy():
+		_hoot()
+		_tic("look", "poked")
 
 func _sold() -> void:
 	Sound.play("ui_buy")

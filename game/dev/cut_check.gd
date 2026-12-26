@@ -283,8 +283,16 @@ func _signs(lobby: Node) -> void:
 	await see("album")
 	lobby._popup.close()
 	await wait(0.2)
-	lobby.popup(LobbyBook.new())
+	for world: String in GameData.WORLDS:      # some of them met, some not
+		var kinds := LobbyBook.on_page(world)
+		for i in range(0, kinds.size(), 2):
+			Profile.account.met[kinds[i]] = 3
+	var book := LobbyBook.new()
+	lobby.popup(book)
 	await see("book")
+	for page in ["haunted", "table", "others", "things"]:
+		book.show_page(page)
+		await see("book_" + page)
 	lobby._popup.close()
 	await wait(0.2)
 

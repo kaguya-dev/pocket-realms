@@ -308,8 +308,10 @@ func _build_body() -> void:
 	_body.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_body.follow_focus = true
 	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var stack := LobbyKit.column(6 if _short else 10)
-	_body.add_child(LobbyKit.inset(stack))
+	var stack := LobbyKit.column(6)
+	var room := LobbyKit.inset(stack)
+	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body.add_child(room)
 	for size in SIZES:
 		var row := Size.new(size, _short)
 		row.picked.connect(_pick)
@@ -319,13 +321,12 @@ func _build_body() -> void:
 	stack.add_child(sheet)
 	var words := LobbyKit.column(2)
 	sheet.add_child(words)
-	words.add_child(LobbyKit.title("All together", UiKit.BODY))
 	_sums = LobbyKit.wrapped(UiKit.label("", UiKit.SMALL))
 	words.add_child(_sums)
 
 func _show_sums() -> void:
 	var lines: Array = LookBody.stat_lines(_look).map(func(line): return line.text)
-	_sums.text = "   ".join(lines) if lines else "A regular toy: nothing gained, nothing lost."
+	_sums.text = LobbyKit.t("All together") + ": " + "   ".join(lines) if lines else "A regular toy: nothing gained, nothing lost."
 
 # --- Pieces --------------------------------------------------------------------------
 
@@ -674,6 +675,7 @@ class Size extends PanelContainer:
 	var _rod := Rod.new()
 	var _good := UiKit.label("", UiKit.SMALL, LobbyKit.GOOD)
 	var _bad := UiKit.label("", UiKit.SMALL, LobbyKit.BAD)
+	var _ends: Array[End] = []
 
 	func _init(size: String, short: bool) -> void:
 		_size = size
@@ -682,18 +684,37 @@ class Size extends PanelContainer:
 		style.content_margin_right = 12
 		add_theme_stylebox_override("panel", style)
 		material = LobbyKit.surface("paper")
-		var stack := LobbyKit.column(0 if short else 4)
+		var stack := LobbyKit.column(0 if short else 1)
 		add_child(stack)
 		var line := LobbyKit.row(10)
-		stack.add_child(line)
-		var words := LobbyKit.column(-2)
-		words.custom_minimum_size.x = 118
-		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		words.add_child(LobbyKit.title(GameData.body()[size].name, 20))
-		words.add_child(_step)
-		line.add_child(words)
 		LobbyKit.grow(_rod)
-		line.add_child(_rod)
+		if short:
+			var words := LobbyKit.column(-2)
+			words.custom_minimum_size.x = 118
+			words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			words.add_child(LobbyKit.title(GameData.body()[size].name, 20))
+			words.add_child(_step)
+			line.add_child(words)
+			line.add_child(_rod)
+		else:      # the smallest and the largest stand at the ends of the rod
+			size_flags_vertical = Control.SIZE_EXPAND_FILL
+			stack.alignment = BoxContainer.ALIGNMENT_CENTER
+			var words := LobbyKit.row(8)
+			var called := LobbyKit.title(GameData.body()[size].name, 21)
+			LobbyKit.grow(called)
+			words.add_child(called)
+			_step.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			words.add_child(_step)
+			stack.add_child(words)
+			line.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			for way: int in [-1, 1]:
+				var end := End.new(size, way * LookBody.MOST)
+				end.pressed.connect(func(): _rod.value = way * LookBody.MOST)
+				_ends.append(end)
+			line.add_child(_ends[0])
+			line.add_child(_rod)
+			line.add_child(_ends[1])
+		stack.add_child(line)
 		_rod.tooltip_text = GameData.body()[size].name
 		var trade := HFlowContainer.new()
 		trade.add_theme_constant_override("h_separation", 18)
@@ -710,12 +731,47 @@ class Size extends PanelContainer:
 		var step := LookBody.step(look, _size)
 		_rod.set_value_no_signal(step)
 		_rod.queue_redraw()
+		for end in _ends:
+			end.lit = end.step == step
 		_step.text = GameData.body()[_size].steps[step + LookBody.MOST].name
 		var lines := LookBody.stat_lines({_size: look[_size]})
 		_good.text = "   ".join(lines.filter(func(l): return l.good).map(func(l): return l.text)) if lines else "No effect"
 		_good.add_theme_color_override("font_color", LobbyKit.GOOD if lines else UiKit.MUTED)
 		_bad.text = "   ".join(lines.filter(func(l): return not l.good).map(func(l): return l.text))
 		_bad.visible = _bad.text != ""
+
+## A toy of the smallest or largest size. Pressing it goes all the way there.
+class End extends Button:
+	var step := 0
+	var lit := false:
+		set(value): lit = value; queue_redraw()
+	var _of := ""
+	var _word := ""
+
+	func _init(of: String, to: int) -> void:
+		_of = of
+		step = to
+		var look := {}
+		LookBody.set_step(look, of, to)
+		_word = look[of]
+		custom_minimum_size = Vector2(68, 46)
+		tooltip_text = GameData.body()[of].steps[to + LookBody.MOST].name
+		focus_mode = Control.FOCUS_NONE      # the rod does it with keys
+		LobbyEditor._plain(self)
+		set_meta("sfx", "")
+
+	func _ready() -> void:
+		var studio := LookPhotos.open()
+		if studio and LookPhotos.photo(_of, _word) == null:
+			studio.order(_of, _word)
+			studio.photo_taken.connect(func(key: String): if key == "%s:%s" % [_of, _word]: queue_redraw())
+
+	func _draw() -> void:
+		draw_style_box(UiKit.block(UiKit.GOLD if lit else LobbyKit.PAPER.darkened(0.06), 12, 0, 0), Rect2(Vector2.ZERO, size))
+		var picture := LookPhotos.photo(_of, _word)
+		if picture:
+			var side := minf(size.x, size.y) - 6.0
+			draw_texture_rect(picture, Rect2((size - Vector2.ONE * side) / 2.0, Vector2.ONE * side), false)
 
 class Rod extends HSlider:
 	func _init() -> void:

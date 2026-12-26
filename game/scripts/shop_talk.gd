@@ -21,6 +21,7 @@ const LINES := {
 		"Don't sneak up on an old owl.", "I was testing the cushion.", "Is it late? It's always the same time in here.", "My key got stuck. It does that now."],
 	"mirror": ["Hm. Turn around. Hm.", "It suits you. Don't let it go to your head.", "I had one like that. Moths got it.", "Bold. Very bold.",
 		"The mirror doesn't lie. I sometimes do.", "Stand up straight, then it looks better.", "That's not a look, that's an opinion.", "You look like trouble. Nice trouble."],
+	"poked": ["Hoo! That tickles.", "I am not for sale.", "Once is enough. I'm not a button.", "Careful. I was wound up only this morning."],
 	"asleep": ["...five pieces... don't let him wind it...", "...it ticked... and then it didn't...", "...I only turned around for a moment...", "...so quiet, after the last tick...",
 		"...hide them well... one here, one there...", "...the big hand pointed at me...", "...he counts... he always counts...", "...not the key... anything but the key..."]}
 const PAD := Vector2(18, 12)

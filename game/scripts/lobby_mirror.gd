@@ -70,6 +70,7 @@ func _init() -> void:
 		_place.add_theme_font_size_override("font_size", UiKit.SMALL)
 		add_theme_constant_override("separation", 5)
 	_place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place.visible = not low      # the raised globe says it; two rows of looks are worth more
 	add_child(_place)
 	var window := ScrollContainer.new()
 	window.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -95,10 +96,15 @@ func _init() -> void:
 	title.add_child(_kind)
 	stack.add_child(title)
 	stack.add_child(_about)
+	_kind.visible = not low
 	_go = LobbyKit.button("", UiKit.TEAL, UiKit.BUTTON, "ui_equip")
 	_go.custom_minimum_size.y = LobbyKit.tap(58)
 	_go.pressed.connect(_press)
-	stack.add_child(_go)
+	if low:      # its name beside the button
+		title.add_child(_go)
+		_go.custom_minimum_size.x = 168
+	else:
+		stack.add_child(_go)
 	_show_world(worlds[0])
 
 func _empty_box() -> Control:
@@ -152,7 +158,7 @@ func refresh() -> void:
 	var one := _now()
 	_go.visible = not one.is_empty()
 	_about.visible = true
-	_kind.visible = not one.is_empty()
+	_kind.visible = not one.is_empty() and not _short
 	if one.is_empty():
 		_name.text = "Try something on"
 		_about.text = "What you buy here is for all your toys, also the ones you make later."
@@ -228,7 +234,7 @@ class LookCell extends Button:
 
 	func _init(one: Dictionary) -> void:
 		look = one
-		custom_minimum_size = Vector2(100, 128)
+		custom_minimum_size = Vector2(100, 122 if (Engine.get_main_loop() as SceneTree).root.get_visible_rect().size.y <= 640.0 else 148)
 		LobbyKit.grow(self)
 		tooltip_text = one.name
 		for state in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:
@@ -255,7 +261,7 @@ class LookCell extends Button:
 		if chosen:
 			draw_style_box(UiKit.block(Color.WHITE, 18, 0, 4), Rect2(Vector2(-4, -4), size + Vector2(8, 8)))
 		draw_style_box(UiKit.block(UiKit.GOLD if _worn else LobbyKit.PAPER, 14, 0, 7), Rect2(Vector2.ZERO, size))
-		var side := minf(size.x - 10.0, size.y - 38.0)
+		var side := minf(size.x - 8.0, size.y - 36.0)
 		var box := Rect2(Vector2((size.x - side) / 2.0, 7), Vector2.ONE * side)
 		draw_circle(box.get_center(), side * 0.46, Color(COLORS.get(look.world, "9fc4c0"), 0.75), true, -1, true)
 		var picture := LookPhotos.photo(look.part, look.choice)

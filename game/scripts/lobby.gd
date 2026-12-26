@@ -420,7 +420,7 @@ func _tell_choice(value: int, world: String, rule := "") -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _shelf or _view:
 		return
-	if _popup == null and (map.hear(event) if map.is_open else stage.life.hear(event)):
+	if _popup == null and (map.hear(event) if map.is_open else _life().hear(event)):
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
@@ -453,7 +453,10 @@ func _page_key(event: InputEvent) -> bool:
 func can_turn_toy() -> bool: return _shelf == null and _popup == null and page != "play"
 
 ## And into a pointing one over the small things on the bench.
-func can_press(at: Vector2) -> bool: return _shelf == null and _popup == null and _view == null and (map.stop_at(at) != "" if map.is_open else not stage.life.at(at).is_empty())
+func can_press(at: Vector2) -> bool: return _shelf == null and _popup == null and _view == null and (map.stop_at(at) != "" if map.is_open else not _life().at(at).is_empty())
+
+## The things that can be pressed where the camera is now.
+func _life() -> Pokes: return _pages.shop.stall.life if page == "shop" else stage.life
 
 func _is_steering(event: InputEvent) -> bool:
 	return ["ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next", "ui_accept"].any(func(a): return event.is_action_pressed(a))

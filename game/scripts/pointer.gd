@@ -46,12 +46,20 @@ func _notification(what: int) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouse:
+		_make_way(event.position)
 		_inside = true
 		_pixel = get_viewport().get_screen_transform() * event.position
 	if _drawn and event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		_press(event.pressed)
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_holding = event.pressed and _can_grab()
+
+## A tooltip lies over the things next to what it explains, and swallowed every press on them. It goes as soon as the
+## pointer touches it. (It says presses go through it, but the engine only keeps that promise for real windows.)
+func _make_way(at_: Vector2) -> void:
+	for tip in get_viewport().get_embedded_subwindows():
+		if tip.visible and tip.get_flag(Window.FLAG_MOUSE_PASSTHROUGH) and Rect2(tip.position, tip.size).has_point(at_):
+			tip.hide()
 
 func _press(down: bool) -> void:
 	if _squash:

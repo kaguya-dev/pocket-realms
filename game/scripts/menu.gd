@@ -34,6 +34,8 @@ var _status: Label
 var _root := Control.new()
 var _page := Control.new()        # everything a popup covers
 var _popup: LobbyPopup
+var _life := Pokes.new()          # your toy and the globe answer when you press them
+var _whirl := 0.0                 # how fast the globe turns after that
 
 func _ready() -> void:
 	Toy.set_world_bend(false)
@@ -94,7 +96,8 @@ func _ask_for_toy() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	_globe.rotation.y += delta * 0.1
+	_whirl = move_toward(_whirl, 0.0, delta * maxf(_whirl, 0.2))
+	_globe.rotation.y += delta * (0.1 + _whirl)
 	_globe.rotation.z = sin(_time * 0.9) * 0.025
 	for i in _logo.size():
 		_logo[i].rotation = sin(_time * 1.8 + i * 0.9) * 0.08
@@ -163,6 +166,23 @@ func _build_scene() -> void:
 	cam.add_child(_hero_spot)
 	_hero_spot.position = Vector3(0.15, -1.75, -9.5)
 	_hero_spot.rotation_degrees = Vector3(12, -20, 0)
+	add_child(_life)
+	_life.cam = cam
+	_life.add(_hero_spot, 1.0, 0.8, func(_node): _poke())
+	_life.add(_globe, 0.0, 16.0, func(_node): _whirl = 2.4; _life._click())
+
+func _poke() -> void:
+	if _hero:
+		_hero.once("Jump_Full_Short", 0.55)
+		_hero.squash(-1.1)
+		_hero.life.feel("joy", 1.6)
+		_life._click()
+
+## Nothing lies over the scene.
+func _is_free() -> bool: return _shelf == null and not is_instance_valid(_popup) and _page.is_visible_in_tree()
+
+## The pointer turns into a hand there.
+func can_press(at: Vector2) -> bool: return _is_free() and not _life.at(at).is_empty()
 
 ## The toy you play, dressed as you left it, and its name on the sign.
 func _refresh_hero() -> void:
@@ -413,6 +433,9 @@ func _open_about() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _shelf:
+		return
+	if _is_free() and _life.hear(event):
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		if is_instance_valid(_popup):

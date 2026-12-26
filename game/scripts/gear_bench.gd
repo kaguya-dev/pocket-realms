@@ -20,17 +20,18 @@ var _why := LobbyKit.wrapped(UiKit.label("", UiKit.SMALL, LobbyKit.BAD))
 var _go: Button
 var _see: Button
 var _busy := false
+var _rack: PanelContainer           # the pairs; away while there are none
 var _made := {}
 
 func _init() -> void:
 	add_theme_constant_override("separation", 14)
-	var rack := LobbyKit.paper(LobbyKit.PAPER, 10)
-	rack.custom_minimum_size.x = 292
-	add_child(rack)
+	_rack = LobbyKit.paper(LobbyKit.PAPER, 10)
+	_rack.custom_minimum_size.x = 292
+	add_child(_rack)
 	var window := ScrollContainer.new()
 	window.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	window.follow_focus = true
-	rack.add_child(window)
+	_rack.add_child(window)
 	var inset := MarginContainer.new()
 	LobbyKit.grow(inset)
 	for side in ["left", "top", "right", "bottom"]:
@@ -108,9 +109,7 @@ func refresh() -> void:
 func _fill_pairs(all: Dictionary) -> void:
 	LobbyKit.clear(_pairs)
 	_rows.clear()
-	if all.is_empty():
-		_pairs.add_child(LobbyKit.wrapped(LobbyKit.title("No pairs yet", 22)))
-		_pairs.add_child(LobbyKit.wrapped(UiKit.label("Find two of the same thing in the same colour. What you wear or keep stays off the bench.", UiKit.BODY, UiKit.MUTED)))
+	_rack.visible = not all.is_empty()
 	for key: String in all:
 		var item: Dictionary = all[key][0]
 		var b := LobbyKit.button("", UiKit.SAND, 20, "ui_equip")
@@ -159,12 +158,13 @@ func _show_bench() -> void:
 	_go.visible = _picked != ""
 	_why.text = ""
 	if _picked == "":
-		_plates[0].show_item({})
-		_plates[1].show_item({})
-		_out.show_item(_made)
+		var sample := {"id": Profile.equipped("weapon").get("id", "tin_sword"), "rarity": 1} if _made.is_empty() else {}      # how it would look
+		_plates[0].show_item(sample, true)
+		_plates[1].show_item(sample, true)
+		_out.show_item(_made if _made else sample.merged({"rarity": 2}, true), _made.is_empty())
 		_anvil.rays = Color(GameData.rarity(_made.rarity).color) if _made else Color.TRANSPARENT
-		_name.text = LobbyItems.full_name(_made) if _made else LobbyKit.t("The fusing bench")
-		_what.text = LobbyItems.grade(_made) if _made else LobbyKit.t("Two of the same kind and colour become one that is better.")
+		_name.text = LobbyItems.full_name(_made) if _made else LobbyKit.t("No pairs yet")
+		_what.text = LobbyItems.grade(_made) if _made else LobbyKit.t("Two of the same kind and colour become one that is better.") + "\n" + LobbyKit.t("What you wear or keep stays off the bench.")
 		_why.visible = false
 		return
 	_anvil.rays = Color.TRANSPARENT
@@ -275,7 +275,7 @@ class Plate extends Button:
 		if _icon:
 			_icon.queue_free()
 			_icon = null
-		_level.text = LobbyKit.t("Level %d") % item.level if item else ""
+		_level.text = LobbyKit.t("Level %d") % item.level if item.has("level") else ""
 		if item.is_empty():
 			return
 		_icon = IconView.new("item", item.id, 60, int(item.rarity))

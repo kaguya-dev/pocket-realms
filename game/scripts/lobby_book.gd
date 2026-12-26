@@ -3,6 +3,7 @@ extends LobbyPopup
 ## The collector's book: every enemy, boss and thing you have met, by world. The one you choose turns on
 ## its stand, with how often you met it and what we know about it, which isn't always useful.
 
+const SHADOW := Color(0.2, 0.13, 0.1)       ## what is left of a picture of somebody unknown
 const OTHERS := ["piggy", "mimic", "snatchet"]
 
 var _tabs: LobbyKit.Chips
@@ -14,6 +15,7 @@ var _name := LobbyKit.title("", 24)
 var _count := UiKit.label("", 17, UiKit.MUTED)
 var _text := LobbyKit.wrapped(UiKit.label("", 18))
 var _narrow := false
+var _chosen := ""
 
 func _init() -> void:
 	super("Collector's book", 900.0)
@@ -68,7 +70,7 @@ func _ready() -> void:
 	line.add_child(_scroll)
 	buttons([["Close", UiKit.TEAL, "ui_back", null]])
 	tabbed = true
-	size = room
+	set_deferred("size", room)
 	_fit_list(_scroll, 400.0)      # the only thing that scrolls
 	var tall := _scroll.custom_minimum_size.y
 	_list.add_theme_constant_override("h_separation", 8)
@@ -87,6 +89,9 @@ func _ready() -> void:
 	for label: Label in [_name, _count, _text]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		facts.add_child(label)
+	var studio := LookPhotos.open()
+	if studio:
+		studio.photo_taken.connect(func(key: String): if key == "foe:" + _chosen and not knows(_chosen): _show(_chosen, false))
 	show_page(GameData.WORLDS[0])
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -105,19 +110,22 @@ func show_page(page: String) -> void:
 	LobbyKit.clear(_list)
 	_scroll.scroll_vertical = 0
 	var things := page == "things"
-	_list.columns = (4 if _narrow else 6) if things else 1 if _narrow else 2
+	_list.columns = (4 if _narrow else 6) if things else 3 if _narrow else 4
 	var ids := on_page(page)
 	for id: String in ids:
 		_list.add_child(_thing(id) if things else _foe(id))
+	if not things:      # few of them stand larger, so the page is full
+		var rows := ceili(ids.size() / float(_list.columns))
+		var tall := clampf((_scroll.custom_minimum_size.y - 18.0 - 8.0 * (rows - 1)) / rows, 132.0, 186.0)
+		for tile in _list.get_children():
+			if not tile.is_queued_for_deletion():
+				tile.custom_minimum_size.y = tall
 	var known := ids.filter(knows)
 	_show(known[0] if known else ids[0], things)
 
 func _foe(id: String) -> Button:
 	var boss: bool = GameData.enemies()[id].hp > 400 or id in GameData.variants()
-	var b := LobbyKit.button(GameData.enemies()[id].name if knows(id) else "Not met yet", (UiKit.GOLD if boss else UiKit.SAND) if knows(id) else Color("cdb48e"), 18, "")
-	b.custom_minimum_size = Vector2(0, LobbyKit.tap(48))
-	b.clip_text = true
-	LobbyKit.grow(b)
+	var b := MetCard.new(id, knows(id), boss)
 	b.pressed.connect(_show.bind(id, false))
 	b.focus_entered.connect(func(): if InputMode.is_pad(): _show(id, false))
 	return b
@@ -132,6 +140,10 @@ func _thing(id: String) -> Button:
 	return b
 
 func _show(id: String, thing: bool) -> void:
+	_chosen = id
+	for tile in _list.get_children():
+		if tile is MetCard and not tile.is_queued_for_deletion():
+			tile.chosen = tile.id == id
 	var met := knows(id)
 	var many := int(Profile.account.met.get(id, 0))
 	LobbyKit.clear(_icon)
@@ -139,7 +151,16 @@ func _show(id: String, thing: bool) -> void:
 	_icon.visible = not _view.visible
 	if not met:
 		_view.empty()
-		_icon.add_child(LobbyGlyph.new("eye_off", 74, Color("b89a68")))
+		if thing:
+			_icon.add_child(LobbyGlyph.new("lock", 74, Color("b89a68")))
+		else:
+			var shape := TextureRect.new()
+			shape.texture = LookPhotos.photo("foe", id)
+			shape.modulate = SHADOW
+			shape.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			shape.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			shape.custom_minimum_size = Vector2.ONE * minf(_icon.custom_minimum_size.y, 230.0)
+			_icon.add_child(shape)
 		_name.text = "Not met yet"
 		_count.text = ""
 		_text.text = "An empty page. How exciting."
@@ -153,7 +174,53 @@ func _show(id: String, thing: bool) -> void:
 		_text.text = item.text
 		return
 	var foe: Dictionary = GameData.enemies()[id]
-	_view.show_toy(func(on): return FoeModel.make(id, on))
+	_view.show_toy(func(on): return LookPhotos.foe(id, on))
 	_name.text = foe.name
 	_count.text = "Seen, but never beaten" if many == 0 else LobbyKit.t("Beaten %d times") % many if many != 1 else "Beaten once"
 	_text.text = GameData.book().foes.get(id, "")
+
+## Somebody on a card: a picture and a name, or only a shadow.
+class MetCard extends Button:
+	var id := ""
+	var chosen := false:
+		set(value): chosen = value; queue_redraw()
+	var _met := false
+	var _boss := false
+
+	func _init(who: String, met: bool, boss: bool) -> void:
+		id = who
+		_met = met
+		_boss = boss
+		custom_minimum_size = Vector2(96, 132)
+		LobbyKit.grow(self)
+		tooltip_text = GameData.enemies()[id].name if met else "Not met yet"
+		for state in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:
+			add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		add_theme_stylebox_override("focus", LobbyKit.focus_ring(12))
+		UiKit.juice(self)
+
+	func _ready() -> void:
+		var studio := LookPhotos.open()
+		if studio and LookPhotos.photo("foe", id) == null:
+			studio.order("foe", id)
+			studio.photo_taken.connect(func(key: String): if key == "foe:" + id: queue_redraw())
+
+	func _draw() -> void:
+		var paint := UiKit.GOLD if chosen else LobbyKit.PAPER if _met else Color("dcc7a0")
+		draw_style_box(UiKit.block(paint, 14, 0, 6), Rect2(Vector2.ZERO, size))
+		var font := UiKit.title_font()
+		var word := tr(GameData.enemies()[id].name) if _met else "?"
+		var big := 17
+		while big > 14 and font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > size.x - 12.0:
+			big -= 1
+		var two := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x > size.x - 12.0
+		var side := minf(size.x - 8.0, size.y - (54.0 if two else 40.0))
+		var picture := LookPhotos.photo("foe", id)
+		if picture:
+			draw_texture_rect(picture, Rect2(Vector2((size.x - side) / 2.0, 7), Vector2.ONE * side), false, Color.WHITE if _met else SHADOW)
+		if _boss:
+			LobbyGlyph.paint(self, "crown", Rect2(8, 8, 22, 22), UiKit.INK)
+		if two:
+			draw_multiline_string(font, Vector2(4, size.y - 31.0), word, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8.0, 14, 2, UiKit.INK)
+		else:
+			draw_string(font, Vector2(6, size.y - 16.0), word, HORIZONTAL_ALIGNMENT_CENTER, size.x - 12.0, big, UiKit.INK)

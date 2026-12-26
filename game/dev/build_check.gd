@@ -239,6 +239,15 @@ func _fits(size: String) -> void:
 					await get_tree().process_frame
 					await get_tree().process_frame
 					_look_over("%s %s %s %d %s" % [size, locale, cls, level, tab], lobby._pages.build)
+					if tab == "perks":      # the card has room for every one of them
+						for id: String in lobby._pages.build.tree.nodes:
+							lobby._pages.build.tree.explain(id)
+							await get_tree().process_frame
+							await get_tree().process_frame
+							var over: float = lobby._pages.build.get_child(0).size.y - lobby._pages.build.size.y
+							if over > 0.5:
+								ok(false, "%s %s %s %d perk %s: too tall by %d" % [size, locale, cls, level, id, over])
+								break
 					if tab == "paths":
 						lobby._pages.build.paths._show_half(true)
 						await get_tree().process_frame

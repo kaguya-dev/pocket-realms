@@ -9,7 +9,8 @@ var bar := LobbyKit.row(12)          ## the buttons under it
 var card: PanelContainer
 var tabbed := false                  ## its tabs say enough, so a short screen can do without the heading
 var _window := ScrollContainer.new()
-var _scrolls_at := Vector2.ZERO      # the size of the screen on which it had to scroll
+var _bars := 0                       # how often its scroll bar came
+var _bars_at := Vector2.ZERO         # on which size of screen
 var _behind: Control
 var _had_focus: Control
 
@@ -59,10 +60,14 @@ func _fit() -> void:
 	var rest := card.get_combined_minimum_size().y - _window.get_combined_minimum_size().y
 	var tall := minf(need, maxf(size.y - rest - 16.0, 80.0))
 	# A bar that comes and goes makes the words beside it wrap anew, and that brings or takes the bar again, for
-	# ever. So once a sign had to scroll it goes on scrolling, until the screen changes.
-	if tall < need - 0.5:
-		_scrolls_at = size
-	var scrolls := _scrolls_at == size
+	# ever. Words that haven't been wrapped yet bring it once by mistake, so after the third time it stays.
+	if _bars_at != size:
+		_bars_at = size
+		_bars = 0
+	var had := _window.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	var scrolls := tall < need - 0.5 or had and _bars > 2
+	if scrolls and not had:
+		_bars += 1
 	var mode := ScrollContainer.SCROLL_MODE_SHOW_ALWAYS if scrolls else ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	if _window.vertical_scroll_mode != mode:
 		_window.vertical_scroll_mode = mode

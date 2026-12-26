@@ -12,10 +12,13 @@ const FULL := 0.92                 ## how much of its place a thing fills
 const BUILD_TIME := 4000           ## microseconds a frame for building, so that the page keeps gliding
 ## From where each kind is seen: turned to the side, tipped towards us.
 const VIEWS := {"hat": [0.45, 0.16], "horns": [0.35, 0.10], "hair": [0.55, 0.08], "beard": [0.35, 0.0], "eyes": [0.12, 0.0], "mood": [0.12, 0.0],
-	"face": [0.42, 0.08], "neck": [0.35, 0.30], "top": [0.35, 0.06], "legs": [0.5, 0.18], "cape": [PI - 0.5, 0.06], "back": [PI - 0.6, 0.10], "key": [PI - 0.7, 0.12], "pet": [0.55, 0.12]}
+	"face": [0.42, 0.08], "neck": [0.35, 0.30], "top": [0.35, 0.06], "legs": [0.5, 0.18], "cape": [PI - 0.5, 0.06], "back": [PI - 0.6, 0.10], "key": [PI - 0.7, 0.12], "pet": [0.55, 0.12], "foe": [0.4, 0.06],
+	"height": [0.3, 0.04], "shape": [0.3, 0.04], "head_size": [0.3, 0.04]}
 ## Faces and clothes are framed by hand: a box on the toy, in its own size.
 const BOXES := {"eyes": [Vector3(-0.42, 1.32, 0), Vector3(0.84, 0.62, 0)], "mood": [Vector3(-0.42, 1.20, 0), Vector3(0.84, 0.74, 0)],
-	"top": [Vector3(-0.66, 0.28, -0.35), Vector3(1.32, 1.10, 0.7)], "legs": [Vector3(-0.42, -0.06, -0.24), Vector3(0.84, 0.66, 0.60)]}
+	"top": [Vector3(-0.66, 0.28, -0.35), Vector3(1.32, 1.10, 0.7)], "legs": [Vector3(-0.42, -0.06, -0.24), Vector3(0.84, 0.66, 0.60)],
+	"height": BODY, "shape": BODY, "head_size": BODY}
+const BODY := [Vector3(-1.25, -0.05, -0.1), Vector3(2.5, 2.75, 0.2)]      ## the same for every size, so that small stays small
 const DUMMY := Color("d8b48e")     ## the head of plain wood that shows hair and beards
 
 static var _photos := {}
@@ -113,11 +116,12 @@ func _place(view: Node, part: String, choice: String, at: Vector3) -> void:
 	view.add_child(holder)
 	var seen: Array = VIEWS.get(part, [0.4, 0.1])
 	var turned := Basis(Vector3.RIGHT, seen[1]) * Basis(Vector3.UP, seen[0])
-	var thing := _thing(part, choice)
+	var thing := foe(choice, holder) if part == "foe" else _thing(part, choice)
 	if thing == null:
 		return
-	holder.add_child(thing)
-	var box := AABB(BOXES[part][0], BOXES[part][1]) if BOXES.has(part) else _around(thing, Transform3D.IDENTITY)
+	if part != "foe":
+		holder.add_child(thing)
+	var box := AABB(BOXES[part][0], BOXES[part][1]) if BOXES.has(part) else _around(thing, thing.transform)
 	if thing is PetLook:
 		thing.animate(0.01)
 		box = _around(thing, Transform3D.IDENTITY)
@@ -128,6 +132,14 @@ func _place(view: Node, part: String, choice: String, at: Vector3) -> void:
 	holder.transform = Transform3D(turned.scaled(Vector3.ONE * zoom), at - shown.get_center() * zoom)
 	for mesh: MeshInstance3D in thing.find_children("*", "MeshInstance3D", true, false) + ([thing] if thing is MeshInstance3D else []):
 		mesh.lod_bias = 8.0
+
+## The strings and the cross high over a puppet would make it tiny in its picture.
+static func foe(id: String, on: Node) -> CharacterVisual:
+	var out := FoeModel.make(id, on)
+	var dress: Object = out.get_meta("look") if out.has_meta("look") else null
+	if dress and dress.has_method("show_strings"):
+		dress.show_strings(false)
+	return out
 
 func _around(node: Node3D, to: Transform3D) -> AABB:
 	var out := AABB()
@@ -144,6 +156,12 @@ func _thing(part: String, choice: String) -> Node3D:
 	if part == "pet":
 		return PetLook.new(choice)
 	var look := Loadout.default_look()
+	if part in LookBody.PARTS:
+		look[part] = choice
+		var whole := CharacterVisual.new()
+		whole.setup_hero({"class": "guard", "look": look, "equip": {}}, 0.0)
+		whole.loop("Idle")
+		return whole
 	look.hair = "none"
 	look[part] = choice
 	var plan := LookPlan.new({"look": look, "equip": {}})
