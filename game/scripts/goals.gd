@@ -146,7 +146,7 @@ func pay_out(index: int) -> void:
 	if index < 0 or index >= list.size():
 		return
 	var goal: Dictionary = list[index]
-	world.hud.toast(tr("Goal done: %s") % words(goal))
+	world.hud.goal_done(words(goal))
 	Sound.play("item")
 	var me: Player = world.local_player()
 	if me:

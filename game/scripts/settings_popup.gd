@@ -12,6 +12,7 @@ const PAGES := {
 			["ui_size", "Interface size", "Large has bigger letters and buttons.", [["normal", "Normal"], ["large", "Large"]]],
 			["subtitles", "Subtitle size", "What toys say in scenes.", [["small", "Small"], ["normal", "Normal"], ["large", "Large"]]]]],
 		["In a mission", [
+			["hud_show", "Signs and messages", "How much a mission writes on the screen. Danger is always shown.", [["calm", "Few"], ["normal", "Normal"], ["all", "Everything"]]],
 			["numbers", "Damage numbers", "How much every hit took.", [["all", "Everybody's"], ["mine", "Only mine"], ["off", "Off"]]],
 			["name_tags", "Names above friends", "Out of the way in a fight, always there, or never.", [["calm", "Not in fights"], ["always", "Always"], ["off", "Off"]]],
 			["scenes", "Scenes", "Brief ones show only the best part.", [["full", "In full"], ["short", "Brief"], ["off", "Off"]]],

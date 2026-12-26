@@ -17,11 +17,13 @@ func _init(kind := Kind.TIN, color := HudArt.TIN, pad := Vector2(16, 8)) -> void
 	content_margin_bottom = pad.y
 
 func _draw(ci: RID, rect: Rect2) -> void:
+	HudArt.begin(ci)
 	match _kind:
 		Kind.TIN: _tin(ci, rect)
 		Kind.TAG: _tag(ci, rect)
 		Kind.NOTE: _note(ci, rect)
 		Kind.RIBBON: _ribbon(ci, rect)
+	HudArt.end()
 
 func _tin(ci: RID, r: Rect2) -> void:
 	HudArt.enamel(ci, HudArt.rounded(r, 13), _color)

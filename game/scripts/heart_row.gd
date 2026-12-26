@@ -57,6 +57,7 @@ func _is_low() -> bool: return _shown <= max_value * 0.3 and _shown > 0.0
 func _draw() -> void:
 	var ci := get_canvas_item()
 	var low := _is_low()
+	HudArt.begin(ci)
 	for i in _count:
 		# The last heart may be a small one.
 		var worth := minf(PER_HEART, max_value - i * PER_HEART)
@@ -77,9 +78,13 @@ func _draw() -> void:
 			HudArt.disc(ci, center + Vector2(-0.22, -0.17) * s, s * 0.09, Color("ffd3d0"))
 		if shield > i * PER_HEART + 1.0:
 			_bubble(ci, center, s * 0.62)
+	HudArt.end()
 
 func _bubble(ci: RID, at: Vector2, r: float) -> void:
 	HudArt.disc(ci, at, r, Color("9fe8e0", 0.42))
-	draw_arc(at, r, 0, TAU, 28, UiKit.INK, r * 0.26, true)
-	draw_arc(at, r, 0, TAU, 28, Color("c8fff6"), r * 0.14, true)
-	draw_arc(at, r * 0.7, PI * 1.05, PI * 1.45, 8, Color.WHITE, r * 0.16, true)
+	_ring(ci, at, r, UiKit.INK, r * 0.26, 0.0, TAU)
+	_ring(ci, at, r, Color("c8fff6"), r * 0.14, 0.0, TAU)
+	_ring(ci, at, r * 0.7, Color.WHITE, r * 0.16, PI * 1.05, PI * 1.45)
+
+func _ring(ci: RID, at: Vector2, r: float, color: Color, width: float, from: float, to: float) -> void:
+	HudArt.fill(ci, HudArt.arc(at, r, width, from, to), color)

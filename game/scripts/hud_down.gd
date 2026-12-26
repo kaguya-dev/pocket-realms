@@ -9,6 +9,11 @@ var _key_label := UiKit.label("", 19)
 var _press: Label
 var _shade := TextureRect.new()
 var _revive := 0.0
+var floor_at := 1e6:       ## where the shelf with the gadgets begins
+	set(value):
+		if value == floor_at: return
+		floor_at = value
+		_place()
 var _drawn := -1.0
 var _says := ""
 var _ready_in := 3         ## frames; until then the note is laid out and drawn unseen, so it costs nothing later
@@ -35,7 +40,7 @@ func _init() -> void:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_theme_constant_override("separation", 4)
 	_note.add_child(col)
-	var title := UiKit.sign_text("You've wound down!", 32, UiKit.GOLD)
+	var title := UiKit.sign_text("You've wound down!", 26, UiKit.GOLD)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
 	_friends.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -56,9 +61,8 @@ func _init() -> void:
 	resized.connect(_place)
 
 func _place() -> void:
-	_note.position = Vector2((size.x - _note.size.x) / 2.0, size.y * 0.7 - _note.size.y / 2.0)
-	if InputMode.is_touch():      # the Spare Key is a button now
-		_note.position.y = minf(_note.position.y, size.y - 130.0 - _note.size.y)
+	_note.position = Vector2((size.x - _note.size.x) / 2.0, size.y * 0.76 - _note.size.y / 2.0)
+	_note.position.y = minf(_note.position.y, floor_at - _note.size.y - 22.0)
 
 ## A Spare Key only helps somebody who plays alone.
 static func key_works() -> bool: return Net.players.size() < 2 and Modifiers.current() != "no_revive"
@@ -91,7 +95,7 @@ func show_player(me: Player, world: Node) -> void:
 	elif me.revive > 0.02:
 		help = "Someone is winding you up. Hold on!"
 	elif up > 0:
-		help = "Friends can stand next to you to wind you up. More hands are faster, and nobody winds while being hit."
+		help = "A friend next to you winds you up."
 	elif keys > 0 and rests:
 		help = "Your Spare Key still needs a rest. So soon after the last time, it can't help."
 	elif keys > 0:
@@ -122,6 +126,8 @@ func _draw_ring() -> void:
 	if _revive > 0.02:
 		var at := Vector2(size.x / 2.0, _note.position.y - 30)
 		var bar := Rect2(at - Vector2(110, 8), Vector2(220, 16))
+		HudArt.begin(get_canvas_item())
 		HudArt.enamel(get_canvas_item(), HudArt.rounded(bar, 8), Color("8a5a78"), 4, 3)
 		bar.size.x = maxf(bar.size.x * _revive, 8)
 		HudArt.fill(get_canvas_item(), HudArt.rounded(bar, 8), UiKit.GOLD)
+		HudArt.end()

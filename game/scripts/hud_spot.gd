@@ -6,10 +6,11 @@ const START := 5.0          ## the name of the world is still on the screen
 
 var world: Node
 var _note := HudArt.panel(HudPlate.Kind.NOTE, UiKit.CREAM, Vector2(20, 8))
-var _title := LobbyKit.title("", 22)
-var _bar := HudTape.new(260, 18)
+var _title := LobbyKit.title("", 20)
+var _bar := HudTape.new(240, 14)
 var _line := UiKit.label("", UiKit.BODY)
 var _shown := false
+var floor_at := 1e6         ## where the shelf with the gadgets begins
 
 func _init(the_world: Node) -> void:
 	world = the_world
@@ -38,12 +39,10 @@ func show_spot(quiet: bool) -> void:
 		_title.text = offer(spot)
 		_bar.part = float(spot.paid) / float(spot.price)
 		_line.text = tr("%d coins to go. You have %d.") % [left, mine] if mine > 0 else tr("%d coins to go. Your purse is empty.") % left
-		if mine > 0:
-			_line.text += "\n" + (tr("Stand still on the coin to pay.") if spots.here() == -1 or spot.paid == 0 else tr("Everybody may help to pay."))
+		if mine > 0 and spots.here() != -1 and spot.paid == 0:      # on the coin, and nothing happens yet
+			_line.text = tr("Stand still on the coin to pay.")
 		_note.size = Vector2.ZERO
-		_note.position = Vector2((size.x - _note.size.x) / 2.0, size.y * 0.72 - _note.size.y / 2.0)
-		if InputMode.is_touch():
-			_note.position.y = minf(_note.position.y, size.y - 130.0 - _note.size.y)
+		_note.position = Vector2((size.x - _note.size.x) / 2.0, minf(size.y * 0.72 - _note.size.y / 2.0, floor_at - _note.size.y - 14.0))
 		if not _shown:
 			UiKit.pop_in(_note)
 	_shown = visible

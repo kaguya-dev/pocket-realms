@@ -1,7 +1,7 @@
 class_name HudHelp
 extends PanelContainer
-## The keys on a paper note. Each line leaves once its key was used, so what is left is what you haven't
-## tried yet. In a fight the whole note steps aside. After a few won missions it no longer comes at all.
+## The keys on a paper note, three at a time. Each line leaves once its key was used and the next one
+## moves up, so what is there is what you haven't tried yet. In a fight the whole note steps aside. After a few won missions it no longer comes at all.
 
 signal gone
 
@@ -9,10 +9,10 @@ const LINES := [["move", "Move"], ["attack", "Attack"], ["dodge", "Dodge"], ["ga
 const PARTS := {"move": ["move_up", "move_left", "move_down", "move_right"], "gadgets": ["ability_1", "ability_2"], "belt": ["belt_1", "belt_2", "belt_3", "belt_4"]}
 const PATIENCE := 45.0         ## seconds it lies there altogether; the rest can wait for the next mission
 const WINS := 3
+const AT_ONCE := 3
 
 var _grid := GridContainer.new()
 var _rows := {}                ## action -> [key, words]
-var _aim: Label
 var _time := 0.0
 var _here := 1.0
 
@@ -26,14 +26,14 @@ static func forget(action: String) -> void:
 			action = family
 	Settings.set_value("learned", Settings.get_value("learned").filter(func(a): return a != action))
 
-func _init(aim_words: String) -> void:
+func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size_flags_horizontal = Control.SIZE_SHRINK_END
 	add_theme_stylebox_override("panel", HudPlate.new(HudPlate.Kind.NOTE, UiKit.CREAM, Vector2(14, 6)))
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
-	_grid.columns = 4
+	_grid.columns = 2
 	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_grid.add_theme_constant_override("h_separation", 9)
 	_grid.add_theme_constant_override("v_separation", 5)
@@ -47,17 +47,18 @@ func _init(aim_words: String) -> void:
 		_grid.add_child(cap)
 		_grid.add_child(words)
 		_rows[line[0]] = [cap, words]
-	if aim_words != "" and _rows.has("attack"):
-		_aim = UiKit.label(aim_words, 17, UiKit.CORAL.lerp(UiKit.INK, 0.35))
-		_aim.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_aim.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_aim.custom_minimum_size.x = 250.0      # as wide as the keys above
-		col.add_child(_aim)
+	_show_first()
 	UiKit.pop_in(self, 1.5)
 
-func say(aim_words: String) -> void:
-	if is_instance_valid(_aim):
-		_aim.text = aim_words
+func _show_first() -> void:
+	var at := 0
+	for action: String in _rows:
+		for part: Control in _rows[action]:
+			part.visible = at < AT_ONCE and (part is Label or not InputMode.is_touch())
+		at += 1
+
+## Keys come back into sight by themselves then, also those whose turn it isn't yet.
+func input_changed() -> void: _show_first.call_deferred()
 
 ## `busy`: something is fought, and the note would be in the way.
 func step(busy: bool, delta: float) -> void:
@@ -83,6 +84,5 @@ func _tick_off(action: String) -> void:
 	tw.chain().tween_callback(func():
 		for part: Control in row:
 			part.queue_free()
-		if action == "attack" and is_instance_valid(_aim):
-			_aim.queue_free()
+		_show_first()
 		reset_size.call_deferred())

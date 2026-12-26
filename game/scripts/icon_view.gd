@@ -35,6 +35,7 @@ func _draw() -> void:
 	var s := minf(size.x, size.y)
 	var c := size / 2.0 - Vector2(0, s * 0.02)
 	var ci := get_canvas_item()
+	HudArt.begin(ci)
 	match kind:
 		"ability": _token(ci, HudArt.ellipse(c, s * 0.435, s * 0.435, 40), Color(GameData.abilities().get(id, {}).get("color", "c9b79a")).darkened(0.12), s)
 		"consumable": _token(ci, HudArt.rounded(Rect2(c - Vector2.ONE * s * 0.4, Vector2.ONE * s * 0.8), s * 0.22), Color(GameData.consumables().get(id, {}).get("color", "c9b79a")).lerp(UiKit.CREAM, 0.6), s)
@@ -45,6 +46,7 @@ func _draw() -> void:
 		"item": _token(ci, _rarity_shape(c, s), Color(GameData.rarity(rarity).color), s)
 	if _is_weapon() and HudIconStudio.photo(id):
 		var side := s * 0.86
+		HudArt.flush()
 		draw_texture_rect(HudIconStudio.photo(id), Rect2(c - Vector2.ONE * side / 2.0, Vector2.ONE * side), false)
 	else:
 		var art := kind if kind in ["gold", "gem"] else "weapon" if _is_weapon() else HudPathArt.of_stat(id) if kind == "stat" else kind + "_" + id if kind in ["class", "ultimate", "perk", "path"] else id
@@ -53,6 +55,7 @@ func _draw() -> void:
 			HudArt.fill(ci, HudArt.moved(part[0], c, reach), part[1])
 	if kind == "item":
 		_studs(ci, c, s)
+	HudArt.end()
 
 func _token(ci: RID, shape: PackedVector2Array, color: Color, s: float) -> void:
 	HudArt.enamel(ci, shape, color, s * 0.05, s * 0.035)

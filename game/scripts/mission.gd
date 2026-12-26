@@ -173,7 +173,6 @@ func on_event(kind: String, data: Array) -> void:
 		"mission_wave":
 			if data[0] > 1:
 				Sound.play("wave_start")
-			world.hud.toast(tr("Last wave!") if data[0] == data[1] else tr("Wave %d of %d") % data)
 		"mission_room": Sound.play("room_start")
 		"mission_wait": Sound.play("room_wait")
 		"mission_foe":
@@ -230,7 +229,8 @@ func map() -> Dictionary:
 	for i in plan.islands.size():
 		var status := _room_status(i)
 		rooms.append({"center": plan.islands[i].center, "outline": _outlines[i], "kind": plan.islands[i].kind,
-			"name": tr(_room_name(i)) if status != "unknown" else "", "status": "here" if i == _here else status})
+			"name": tr(_room_name(i)) if status != "unknown" else "", "status": "here" if i == _here else status,
+			"paths": plan.islands[i].paths, "colors": plan.islands[i].colors})
 	var bridges := []
 	for b in plan.bridges:
 		bridges.append({"from": b.from, "to": b.to, "open": not state.closed.any(func(g):

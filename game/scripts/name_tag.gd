@@ -5,7 +5,8 @@ extends Label3D
 
 const EVERY := 0.2             ## seconds between looking around
 const CROWD := 3.2             ## metres
-const BOSS := 8.0
+const FIGHT := 9.0             ## a foe this near means there is better to look at
+const BOSS := 14.0
 
 var _of: Node3D
 var _tall := 2.3               ## where the hat ends
@@ -19,8 +20,8 @@ func _init(of: Node3D, words: String, color: Color, top: float) -> void:
 	font = UiKit.title_font()
 	modulate = color.lightened(0.45)
 	outline_modulate = UiKit.INK
-	font_size = 36
-	outline_size = 13
+	font_size = 32
+	outline_size = 11
 	pixel_size = 0.0072
 	billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	no_depth_test = true
@@ -57,7 +58,7 @@ func _is_crowded(world: Node) -> bool:
 		if foe.is_dead():
 			continue
 		var far := foe.global_position.distance_to(here)
-		if far < CROWD + foe.body_radius or foe.kind == world.realm.plan.world.boss and far < BOSS:
+		if far < FIGHT + foe.body_radius or foe.kind == world.realm.plan.world.boss and far < BOSS:
 			return true
 	for player: Player in world.players.values():
 		if player != _of and player.global_position.distance_to(here) < CROWD * 0.6:

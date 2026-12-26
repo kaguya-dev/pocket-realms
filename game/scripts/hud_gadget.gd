@@ -1,22 +1,31 @@
 class_name HudGadget
 extends Control
-## A gadget button: its badge, the key to press, and a clock-like shade while it winds up.
+## A gadget button. Ready: a bright badge in a cream rim. Waiting: pushed in, grey, the seconds in big
+## numbers and the rim growing back around it.
 
-const SIZE := 80.0
+const SIZE := 78.0
+const PRESSED := 0.8           ## how small a waiting badge is
+const GREY := Color(0.5, 0.45, 0.6)
 var id := ""
 var _icon: IconView
+var _rim := Control.new()  # behind the badge
 var _shade := Control.new()
 var _key: HudKeycap
 var _mouse: Control
 var _left := 0.0           # seconds
 var _part := 0.0           # 1 = just used, 0 = ready
 var _shine := 0.0
+var _rim_at := -1.0
+var _seconds := -1
 var _more: More              # only while a second press does something
 
 func _init(ability: String, action: String) -> void:
 	id = ability
 	custom_minimum_size = Vector2(SIZE, SIZE + 12)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rim.draw.connect(_draw_rim)
+	add_child(_rim)
 	_icon = IconView.new("ability", ability, SIZE)
 	_icon.size = Vector2.ONE * SIZE
 	add_child(_icon)
@@ -45,35 +54,60 @@ func input_mode_changed() -> void:
 
 func _draw_mouse(on: Control) -> void:
 	var body := HudArt.rounded(Rect2(-8, -11, 16, 22), 8)
+	HudArt.begin(on.get_canvas_item())
 	HudArt.enamel(on.get_canvas_item(), body, UiKit.CREAM, 2.5, 2)
 	HudArt.fill_inside(on.get_canvas_item(), body, PackedVector2Array([Vector2(0, -12), Vector2(9, -12), Vector2(9, -1), Vector2(0, -1)]), UiKit.CORAL)
-	on.draw_line(Vector2(0, -11), Vector2(0, -1), UiKit.INK, 2.0)
-	on.draw_line(Vector2(-8, -1), Vector2(8, -1), UiKit.INK, 2.0)
+	HudArt.bar(on.get_canvas_item(), Vector2(0, -11), Vector2(0, -1), 2.0, UiKit.INK)
+	HudArt.bar(on.get_canvas_item(), Vector2(-8, -1), Vector2(8, -1), 2.0, UiKit.INK)
+	HudArt.end()
+
+func is_ready() -> bool: return _part <= 0.0
 
 func show_wait(left: float, cooldown: float) -> void:
 	var part := clampf(left / maxf(cooldown, 0.01), 0.0, 1.0)
-	if part > _part + 0.3:
-		HudArt.bounce(_icon, 0.75)
-	elif part <= 0.0 and _part > 0.0:
+	var was := _part
+	var seconds := ceili(left)
+	if part <= 0.0 and was > 0.0:
+		_icon.modulate = Color.WHITE
 		HudArt.bounce(_icon, 1.35)
 		_shine = 1.0
-	if part != _part or _shine > 0.0:
-		_shine = move_toward(_shine, 0.0, get_process_delta_time() * 2.2)
-		_shade.queue_redraw()
+	elif part > 0.0 and (was <= 0.0 or part > was + 0.3):
+		_icon.modulate = GREY
+		_icon.pivot_offset = Vector2.ONE * SIZE * 0.5
+		_icon.create_tween().tween_property(_icon, "scale", Vector2.ONE * PRESSED, 0.12).set_ease(Tween.EASE_OUT)
 	_part = part
 	_left = left
+	# The rim moves in steps nobody can tell apart, so a long wait costs next to nothing.
+	if absf(part - _rim_at) > 0.012 or (part <= 0.0) != (_rim_at <= 0.0) or _shine > 0.0:
+		_rim_at = part
+		_rim.queue_redraw()
+	if seconds != _seconds or _shine > 0.0:
+		_seconds = seconds
+		_shine = move_toward(_shine, 0.0, get_process_delta_time() * 2.2)
+		_shade.queue_redraw()
+
+func _middle() -> Vector2: return Vector2(SIZE * 0.5, SIZE * 0.48)
+
+func _draw_rim() -> void:
+	var ci := _rim.get_canvas_item()
+	HudArt.begin(ci)
+	HudArt.disc(ci, _middle() + Vector2(0, 3), SIZE * 0.53, UiKit.INK)
+	HudArt.disc(ci, _middle(), SIZE * 0.53, UiKit.INK)
+	HudArt.disc(ci, _middle(), SIZE * 0.487, UiKit.CREAM if _part <= 0.0 else Color("5b4468"))
+	if _part > 0.0 and _part < 0.985:
+		HudArt.fill(ci, HudArt.moved(HudArt.pie(Vector2.ZERO, SIZE * 0.487, 1.0 - _part), _middle()), UiKit.GOLD)
+	if _part > 0.0:
+		HudArt.disc(ci, _middle(), SIZE * 0.41, UiKit.INK)
+	HudArt.end()
 
 func _draw_shade() -> void:
 	var ci := _shade.get_canvas_item()
-	var c := Vector2(SIZE * 0.5, SIZE * 0.48)
+	HudArt.begin(ci)
 	if _part > 0.0:
-		HudArt.disc(ci, c, SIZE * 0.435, Color(UiKit.INK, 0.45))
-		HudArt.fill(ci, HudArt.moved(HudArt.pie(Vector2.ZERO, SIZE * 0.435, _part), c), Color(UiKit.INK, 0.5))
-		var hand := c + Vector2.from_angle(-PI / 2 + TAU * _part) * SIZE * 0.41
-		_shade.draw_line(c, hand, UiKit.CREAM, 3.0, true)
-		HudArt.text(_shade, str(ceili(_left)), c, 30)
+		HudArt.text(_shade, str(_seconds), _middle(), 34)
 	if _shine > 0.0:
-		_shade.draw_arc(c, SIZE * (0.72 - 0.24 * _shine), 0, TAU, 40, Color(1, 0.96, 0.7, _shine), 7.0 * _shine, true)
+		HudArt.fill(ci, HudArt.arc(_middle(), SIZE * (0.72 - 0.24 * _shine), maxf(7.0 * _shine, 0.5), 0.0, TAU), Color(1, 0.96, 0.7, _shine))
+	HudArt.end()
 
 ## For `left` seconds the same button does something more: the badge is bright again, in a gold rim that runs down.
 func show_again(left: float) -> void:
@@ -107,9 +141,11 @@ class More extends Control:
 	func _draw() -> void:
 		var ci := get_canvas_item()
 		var c := pivot_offset
+		HudArt.begin(ci)
 		HudArt.disc(ci, c, SIZE * 0.6, UiKit.INK)
 		HudArt.disc(ci, c, SIZE * 0.56, Color("7d6b99"))
 		if _left < _most * 0.985:
 			HudArt.fill(ci, HudArt.moved(HudArt.pie(Vector2.ZERO, SIZE * 0.56, _left / _most), c), UiKit.GOLD)
 		else:
 			HudArt.disc(ci, c, SIZE * 0.56, UiKit.GOLD)
+		HudArt.end()
