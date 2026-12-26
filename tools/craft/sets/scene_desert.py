@@ -87,7 +87,7 @@ def small_b(m): dune(m, (0, 0, .05), .98, .85, .14, 4, 3, -15); tower(m, (-.36, 
 @piece("scene_desert_castle_c", 260)
 def small_c(m):
     dune(m, (0, 0, 0), .98, .80, .12, 3, 2)
-    for x in (-.52, .52): tower(m, (x, 0, 0), .31, .23, .80, teeth=4, ribs=3, plain=True)
+    for x in (-.52, .52): tower(m, (x, 0, 0), .31, .23, .80, teeth=3, ribs=3, plain=True)
     add(m, brick((.84, .46, .26), (0, .23, 0), 0), "clay", "E2A568", grade(0, .5, .75)); add(m, placed(plate([(-.13, 0), (.13, 0), (.13, .20), (0, .32), (-.13, .20)], .02), (0, 0, .15)), "wood", DARK); flag(m, (.52, .78, 0), .58, TEAL)
 @piece("scene_desert_castle_d", 260)
 def small_d(m):                                                       # a corduroy dune with a bucket that came to rest on it
