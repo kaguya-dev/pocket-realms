@@ -4,6 +4,15 @@ Pocket Realms: wind-up toys in snow globes, seen from above (17.5 m away, 41 deg
 `build/look07/corpo.png` (look at it first) and wants everything in that style: things a child could have sewn, stuffed, carved or
 built from household objects. Soft, touchable, friendly. The user rejected: drooping cheeks, shiny plastic bodies, loud noses and mouths, heavy models.
 
+## Cartoon first (26 December, overrules everything below for characters and enemies)
+The user saw the first dolls and skeletons in the game: "the enemy is ugly, the first one's eyes are badly out of place; keep characters and enemies in a more cartoon style, like this they are very ugly and generic."
+So: a handmade toy drawn by a cartoonist, not a photograph of a toy.
+- Exaggerate. Big head, small body, big hands and feet, thick wrists and ankles; every character pushed toward one shape (egg, pear, brick, bean). Nothing of natural anatomy: no ribs, no realistic skulls, no thin joints.
+- The face carries it: large eyes close together, thick simple brows, one clear feeling readable at game distance. Slight asymmetry is welcome.
+- A dark ink line around characters and enemies, thicker on the outside. Two clear tones of light with a soft step, a clean bright edge.
+- Flat, clean, saturated colours in large areas. Cloth texture only as a whisper close up (a quarter of what it was), never stripes in hair. A few big stitches are drawn, not modelled.
+- Each enemy is one joke you get in half a second, with its own silhouette in plain black. If it could stand in any other game, it is wrong.
+
 ## Shape
 - Start from what the game has today (`tools/looks/*.py`, `game/scripts/*_look.gd`, `*_dressing.gd`) and keep each thing recognisable: same idea, size, place, colours that players know. Better made, not replaced by something else.
 - One strong silhouette per thing, big soft volumes, few details. Check it at game distance (`--shots game`); what cannot be seen there is not worth triangles.
