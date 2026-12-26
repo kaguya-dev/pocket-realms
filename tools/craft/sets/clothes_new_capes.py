@@ -87,7 +87,7 @@ def cape_bat(m):
     fold = lambda u: np.abs(np.sin((np.asarray(u) + 1) * np.pi * 2.5)); c = Cape(lambda u: .16 + .15 * fold(u) ** .8, wave=0.0); main(m, c, "felt", "55437F", "C93A52", 20, 6)
     for k in range(6): u = np.clip(-1 + 2 * k / 5, -.97, .97); put(m, c.line([(u, .06), (u, .5), (u, .985)], [.010, .021, .013], 5, .014, 4), "felt", "55437F", hangs, "cape", 1.32)
     finish(m, c, "55437F", "C93A52"); n = 24; a = np.radians(np.linspace(32, 328, n)); w = np.exp(-((np.abs(np.degrees(a) - 180) - 95) / 30) ** 2)
-    f = lambda r, y, o=0: np.c_[np.sin(a) * (r + .10 * w * (r > .40)), np.zeros(n) + y + o + .075 * w * (r > .40), np.cos(a) * (r * .95 + .02 * w)]
+    f = lambda r, y, o=0: np.c_[np.sin(a) * (r + .10 * w * (r > .40)), np.zeros(n) + y + o - .11 * np.exp(-((np.abs(np.degrees(a)) - 180) / 70) ** 2) * (r > .30), np.cos(a) * (r * .95 + .02 * w)]
     top = lambda r: 1.085 + .38 * (r - .19) - .004; put(m, grid([f(.285, 1.02), f(.350, 1.06), f(.430, top(.40)), f(.415, top(.40) + .022)], closed=False), "felt", "55437F", "chest", "cape", 1.12); put(m, grid([f(.415, top(.40) + .022), f(.335, 1.085), f(.265, 1.055)], closed=False), "felt", "C93A52", "chest")
     for s in (-1, 1): put(m, facing(flat(outline("circle", 1, steps=9), .040, .016), FRONT + [s * .105, .012, -.004], (s * .3, 0, 1)), "brass", BRASS, "chest")
     put(m, strip([FRONT + [-.10, .012, .012], FRONT + [0, -.028, .040], FRONT + [.10, .012, .012]], [.012, .012], (0, 1, 0), .010, 5), "brass", BRASS, "chest")
