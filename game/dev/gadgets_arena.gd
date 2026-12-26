@@ -11,6 +11,7 @@ var _gadget := ""
 var _n := {}
 var _many := 6
 var _twists := true
+var _rolled := -9.0
 var _next_foe := 0
 var _dealt := 0.0
 var _lost := 0.0
@@ -170,7 +171,8 @@ func _play_gadget(delta: float) -> void:
 				_press("dodge")      # rolling into it is the quickest way
 				_twisted += 1
 				return
-	if _gadget == "overwind" and knows and _me.buffs & Player.OVERWIND and _world.sheets[1].overwind_until - _world.now() < _n.last:
+	if _gadget == "overwind" and knows and _me.buffs & Player.OVERWIND and _world.sheets[1].overwind_until - _world.now() < _n.last and _world.now() > _rolled + 3.0:
+		_rolled = _world.now()
 		_press("dodge")
 		_twisted += 1
 		return

@@ -20,7 +20,7 @@
   "bomb": {"name": "Wind-up Bomb", "cooldown": 9.0, "level": 2, "color": "ff6b52",
     "short": "{damage} damage. If it misses, kick it on: {kick}% stronger.",
     "text": "{damage} damage where it hits. If it misses, it ticks: run into it to kick it on, {kick}% stronger.",
-    "numbers": {"damage": 55, "radius": 3.8, "fuse": 1.8, "kick": 40, "kicks": 2, "legs": 0, "potato": 0, "pieces": 0, "piece": 0},
+    "numbers": {"damage": 50, "radius": 3.8, "fuse": 1.8, "kick": 40, "kicks": 2, "legs": 0, "potato": 0, "pieces": 0, "piece": 0},
     "steps": [
       {"name": "Little Legs", "text": "A bomb that missed runs after the nearest enemy.", "gives": {"legs": 5.0}},
       {"name": "Hot Potato", "text": "Whoever kicks it has both gadgets ready {potato} s sooner.", "gives": {"potato": 1.5}},

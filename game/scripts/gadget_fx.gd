@@ -216,7 +216,11 @@ class Burst extends MeshInstance3D:
 		position = pos + Vector3.UP * 0.8
 		_reach = reach
 		_strength = strength
-		mesh = Fx._once(["gadget_burst"], func(): return Fx.ball(1.0, null))
+		mesh = Fx._once(["gadget_burst"], func():
+			var ball := Fx.ball(1.0, null)
+			ball.radial_segments = 40      # it grows as wide as a room: corners would show
+			ball.rings = 20
+			return ball)
 		material_override = _mat
 		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	func _process(delta: float) -> void:
