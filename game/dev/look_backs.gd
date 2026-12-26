@@ -5,6 +5,7 @@ func _ready() -> void:
 	for file: String in ["worn", "things"]:
 		if Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--only=") and a != "--only=" + file): continue
 		var path := "res://assets/craft/%s.res" % file
+		if ResourceLoader.exists("res://dev/look_%s.res" % file): path = "res://dev/look_%s.res" % file        # laid there to start from
 		var all: LookParts = load(path)
 		if all.pressed: continue
 		var names: Array = all.models.keys().filter(func(n): return not CraftBacks.done(all.models[n]))

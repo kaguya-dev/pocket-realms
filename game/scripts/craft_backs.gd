@@ -35,6 +35,20 @@ static func give(name: String, model: Dictionary) -> Array:
 		var y := 1.0 - (i + 0.5) / DIRECTIONS
 		var way := Vector3(sqrt(1.0 - y * y) * cos(i * 2.39996), y, sqrt(1.0 - y * y) * sin(i * 2.39996))
 		if way.y > STANDS or not name.begins_with("scene_"): ways.append(way)
+	# What bends opens gaps that are shut at rest, as between a sleeve and a wrist: there each closed or open shape hides only itself.
+	var bends := range(0, model.w.size()).any(func(k): return model.w[k] > 0.0 and model.b[k] != model.b[0])
+	var lumps := {}                              # shape -> what it hides
+	var lump_of := _lumps(v, model.i) if bends else {}
+	if bends:
+		var parts := {}
+		for i in range(0, model.i.size(), 3):
+			var lump: int = lump_of[_spot(v[model.i[i]])]
+			if not parts.has(lump): parts[lump] = PackedVector3Array()
+			for k in 3: parts[lump].append(v[model.i[i + k]])
+		for lump: int in parts:
+			lumps[lump] = TriangleMesh.new()
+			parts[lump].append_array(faces.slice(model_size))
+			if not lumps[lump].create_from_faces(parts[lump]): lumps[lump] = whole
 	var seen := {}                               # a triangle of a lighter version that the full one has too
 	var twin := {}                               # point -> its turned one
 	var from := PackedInt32Array()
@@ -43,7 +57,7 @@ static func give(name: String, model: Dictionary) -> Array:
 		var list: PackedInt32Array = lists[level]
 		var more := PackedInt32Array()
 		var reach := whole
-		if level > 0:                            # a lighter shape hides less, or more
+		if level > 0 and not bends:              # a lighter shape hides less, or more
 			var own := PackedVector3Array()
 			for at: int in list: own.append(v[at])
 			own.append_array(faces.slice(model_size))
@@ -52,7 +66,7 @@ static func give(name: String, model: Dictionary) -> Array:
 		var beside := {}                         # edges of those that show: a neighbour may show too, between two looks
 		for i in range(0, list.size(), 3):
 			var id := Vector3i(list[i], list[i + 1], list[i + 2])
-			if not seen.has(id): seen[id] = _shows(reach, v[id.x], v[id.y], v[id.z], ways)
+			if not seen.has(id): seen[id] = _shows(lumps[lump_of[_spot(v[id.x])]] if bends else reach, v[id.x], v[id.y], v[id.z], ways)
 			if seen[id]:
 				for k in 3: beside[_edge(v[id[k]], v[id[(k + 1) % 3]])] = true
 		for i in range(0, list.size(), 3):
@@ -133,6 +147,31 @@ static func both(model: Dictionary) -> void:
 		var list: PackedInt32Array = model[key]
 		for i in range(0, list.size(), 3): list.append_array([list[i] + count, list[i + 2] + count, list[i + 1] + count])
 		model[key] = list
+
+static func _spot(at: Vector3) -> Vector3i: return Vector3i((at * 10000.0).round())
+
+## Which points hang together: place -> number of the shape.
+static func _lumps(v: PackedVector3Array, list: PackedInt32Array) -> Dictionary:
+	var number := {}
+	var up := PackedInt32Array()
+	for at in list:
+		var spot := _spot(v[at])
+		if not number.has(spot):
+			number[spot] = up.size()
+			up.append(up.size())
+	for i in range(0, list.size(), 3):
+		var a: int = number[_spot(v[list[i]])]
+		while up[a] != a: a = up[a]
+		for k in [1, 2]:
+			var b: int = number[_spot(v[list[i + k]])]
+			while up[b] != b: b = up[b]
+			up[b] = a
+	var out := {}
+	for spot: Vector3i in number:
+		var a: int = number[spot]
+		while up[a] != a: a = up[a]
+		out[spot] = a
+	return out
 
 static func _edge(a: Vector3, b: Vector3) -> Vector3i: return Vector3i(((a + b) * 5000.0).round())
 
