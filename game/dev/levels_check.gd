@@ -98,7 +98,7 @@ func _fight() -> void:
 	late.hurt(1)
 	var after: float = s.hp
 	late.hurt(1)
-	ok(is_equal_approx(after, s.stats.max_hp * 0.4 * 1.0) or after > s.stats.max_hp * 0.39 and s.hp == after, "second wind once (%.2f)" % (after / s.stats.max_hp))
+	ok(is_equal_approx(after, s.stats.max_hp * 0.37) or after > s.stats.max_hp * 0.36 and s.hp == after, "second wind once (%.2f)" % (after / s.stats.max_hp))
 	late.used_ult(1)
 	ok(is_equal_approx(late.taken(1), 0.8) and is_equal_approx(late.dealt(1, foe, false, false), 0.25), "afterglow")
 	s.perk.glow = 0.0

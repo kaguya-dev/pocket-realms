@@ -150,7 +150,7 @@ func _heal() -> void:
 		return
 	_act = HEAL_EVERY
 	_tell("act", ["Cheer", 0.7])
-	world.host_heal(worst, world.sheets[worst].stats.max_hp * 0.05)
+	world.host_heal(worst, world.sheets[worst].stats.max_hp * 0.05, true, 0, "helper")
 
 # --- Everyone ---
 

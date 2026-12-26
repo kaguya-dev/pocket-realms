@@ -487,7 +487,7 @@ func _arrive(island: int) -> void:
 					_pull_in(id)
 					world._host_revive(id, 1.0)
 				else:
-					world.host_heal(id, 9999.0, false)
+					world.host_heal(id, 9999.0, false, 0, "checkpoint")
 			if is_instance_valid(helper) and not helper.is_dead():
 				helper.hp = helper.max_hp
 			Net.world_event.rpc("mission_rest", [])

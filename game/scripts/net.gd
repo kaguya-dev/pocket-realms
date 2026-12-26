@@ -14,7 +14,7 @@ signal notice(text: String)
 signal mission_over(victory: bool)
 signal emoted(id: int, which: int)       ## somebody shows an emote, in the workshop or on a mission
 
-const PROTOCOL := 6
+const PROTOCOL := 7
 const MAX_PLAYERS := 6
 const FAR_OUT := 5000.0        ## no level reaches this far
 const QUERY := "POCKET_REALMS?"
@@ -583,6 +583,7 @@ func world_ready() -> void:
 		mission_state.rpc_id(id, world.mission.state)
 		world.finisher.host_greet(id)
 		world.mission.vote.host_greet(id)
+		world.healing.host_greet(id)
 		if world.twist and world.twist.has_method("host_greet"):
 			world.twist.host_greet(id)       # shows a latecomer what is going on
 		if world.over:

@@ -3,7 +3,7 @@ extends RefCounted
 ## Host only: who may re-enter a running mission, and how they were doing when they left. A player is
 ## known by the token of their save. Tokens stay in here; nothing ever sends them to anybody.
 
-const KEPT := ["hp", "down", "revived", "bleed", "shield", "ult", "ult_rest", "ready_at", "next_item", "overwind_until", "candy_until", "perk"]
+const KEPT := ["hp", "down", "revived", "bleed", "shield", "ult", "ult_rest", "ready_at", "next_item", "item_ready", "oil", "overwind_until", "candy_until", "perk"]
 
 const LOADS := 10000       ## ms
 

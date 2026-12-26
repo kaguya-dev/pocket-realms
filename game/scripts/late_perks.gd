@@ -4,7 +4,7 @@ class_name LatePerks
 
 ## level -> gift. Nobody chooses these; they are simply there from that level on.
 const GIFTS := {
-	5: {"name": "Second Wind", "text": "Falling below 30% health gives back 15%. Works every 90 seconds."},
+	5: {"name": "Second Wind", "text": "Falling below 30% health gives back 12%. Works every 90 seconds."},
 	15: {"name": "Pre-wound", "text": "Your ultimate starts every mission half charged."},
 	25: {"name": "Loose Change", "text": "Every twelfth enemy you beat makes both gadgets ready."},
 	35: {"name": "Afterglow", "text": "For 6 seconds after your ultimate you deal 25% more damage and take 20% less."},
@@ -100,7 +100,7 @@ func hurt(id: int) -> void:
 		s.perk.stored = minf(s.perk.get("stored", 0.0) + 0.2, 0.6)
 	if gift(id, 5) and s.hp > 0.0 and _low(s, 0.3) and world.now() >= s.perk.get("wind_again", 0.0):
 		s.perk.wind_again = world.now() + 90.0
-		world.host_heal(id, s.stats.max_hp * 0.15)
+		world.host_heal(id, s.stats.max_hp * 0.12, true, 0, "second_wind")
 
 func landed(id: int, enemy: Enemy, crit: bool) -> void:
 	if crit and _path(id, "grand_finale"):
@@ -108,16 +108,16 @@ func landed(id: int, enemy: Enemy, crit: bool) -> void:
 	if _path(id, "crescendo") and _nth(id, "beats", 8):
 		_burst(id, enemy.global_position, 3.2, 14.0, enemy)
 		for other in world.perks._near(id):
-			world.host_heal(other, 6.0, other == id, id)
+			world.host_heal(other, 6.0, other == id, id, "perk")
 
 func beat(id: int, enemy: Enemy, spark: bool, echo: bool) -> void:
 	var s: Dictionary = world.sheets[id]
 	if gift(id, 25) and _nth(id, "change", 12):
 		_wind(id, -1, 99.0)
 	if _path(id, "big_appetite") and not s.down:
-		world.host_heal(id, s.stats.max_hp * 0.03, false)
+		world.host_heal(id, s.stats.max_hp * 0.02, false, 0, "kills")
 	if _path(id, "last_act") and not s.down:
-		world.host_heal(id, s.stats.max_hp * 0.02, false)
+		world.host_heal(id, s.stats.max_hp * 0.015, false, 0, "kills")
 		s.perk.reaped = true
 	if echo:
 		return

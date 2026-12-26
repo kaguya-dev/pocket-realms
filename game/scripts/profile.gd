@@ -494,7 +494,8 @@ func spend(coins: int) -> void:
 func collect(drop: Dictionary) -> void:
 	data.gold += drop.gold
 	run.gold += drop.gold
-	run.xp += drop.xp
+	var xp := Balance.learned(int(drop.xp), data.level, run.level_before)
+	run.xp += xp
 	for item in drop.items:
 		item["new"] = true
 		data.bag.append(item)
@@ -505,7 +506,7 @@ func collect(drop: Dictionary) -> void:
 	for id in drop.consumables:
 		run.consumables[id] = run.consumables.get(id, 0) + 1
 		add_consumable(id, 1)
-	data.xp += drop.xp
+	data.xp += xp
 	while data.xp >= xp_needed() and data.level < Stats.MAX_LEVEL:
 		data.xp -= xp_needed()
 		data.level += 1

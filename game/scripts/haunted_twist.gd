@@ -66,7 +66,7 @@ func _look_for_a_catch(i: int) -> void:
 			_spots[i] = null
 			var s: Dictionary = world.sheets[t.id]
 			s.candy_until = maxf(s.candy_until, world.now() + RUSH)
-			world.host_heal(t.id, HEAL)
+			world.host_heal(t.id, HEAL, true, 0, "pickup")
 			Net.world_event.rpc("twist_caught", [i])
 			return
 

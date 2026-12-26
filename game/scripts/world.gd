@@ -5,7 +5,6 @@ extends Node3D
 
 ## How hard everything hits, by difficulty, on top of its higher level. A first real evening on the hardest one
 ## ended without a single fall, so the top got more of it and the first got less.
-const BITE := [0.8, 1.0, 1.15, 1.3, 1.4]
 const SNAPSHOT_RATE := 1.0 / 30.0
 const PLAYER_ROW := 12
 const ENEMY_ROW := 10
@@ -22,6 +21,8 @@ var ults := Ultimates.new()      ## the ultimates
 var combos := Combos.new()       ## two friends' moves together
 var finisher := PartyFinisher.new()      ## everybody's ultimates as one
 var close_calls := CloseCall.new()      ## rolling away in the last moment
+var hunt := Hunt.new()                  ## host only: enemies that go for the player at the back
+var healing := Healing.new()            ## host only: what gives life back, and the pauses of the belt
 var perks := Perks.new()         ## class perks that change the rules
 var skills := SkillMoves.new()   ## what a blow is, and the big moves
 var archers := ArcherRules.new()
@@ -60,6 +61,8 @@ func _ready() -> void:
 	add_child(finisher)
 	perks.world = self
 	close_calls.world = self
+	healing.world = self
+	hunt.world = self
 	add_child(numbers)
 	skills.world = self
 	archers.world = self
@@ -131,7 +134,7 @@ func _match_players() -> void:
 func _new_sheet(player: Player) -> Dictionary:
 	return {"pos": player.position, "yaw": 0.0, "state": 0, "stats": player.stats, "level": Net.players[player.id].loadout.level,
 		"hp": player.stats.max_hp, "down": false, "revive": 0.0, "bleed": 0.0, "shield": 0.0, "safe_until": 0.0,
-		"quick_since": INF, "next_attack": 0.0, "charge_since": INF, "ready_at": [0.0, 0.0], "overwind_until": 0.0, "candy_until": 0.0, "next_item": 0.0,
+		"quick_since": INF, "next_attack": 0.0, "charge_since": INF, "ready_at": [0.0, 0.0], "overwind_until": 0.0, "candy_until": 0.0, "next_item": 0.0, "item_ready": {}, "oil": 0.0,
 		"class": Net.players[player.id].loadout["class"], "talents": Net.players[player.id].loadout.talents, "specs": Stats.specs(Net.players[player.id].loadout),
 		"ult_id": Net.players[player.id].loadout.ult, "revived": 0, "hit_at": -9.0, "ult": 0.5 if Net.players[player.id].loadout.level >= 15 else 0.0, "ult_rest": 0.0, "concert_until": 0.0, "puppets_until": 0.0, "perk": {}}
 
@@ -157,7 +160,7 @@ func spawn_enemy(kind: String, pos: Vector3, opts := {}) -> Enemy:
 	_next_enemy += 1
 	enemy.max_hp = enemy.data.hp * _party_health(enemy, party()) * (1.0 + 0.16 * (level - 1)) * rule_hp * opts.get("hp", 1.0)
 	enemy.hp = enemy.max_hp
-	enemy.damage = enemy.data.damage * BITE[int(Net.mission.difficulty)] * GameData.for_party("damage", party().x, party().y) * (1.0 + 0.11 * (level - 1)) * Modifiers.value("damage") * Champion.of(enemy.mark, "damage") * opts.get("damage", 1.0)
+	enemy.damage = enemy.data.damage * Balance.by(Balance.BITE) * GameData.for_party("damage", party().x, party().y) * (1.0 + 0.11 * (level - 1)) * Modifiers.value("damage") * Champion.of(enemy.mark, "damage") * opts.get("damage", 1.0)
 	return enemy
 
 func _party_health(enemy: Enemy, who: Vector2i) -> float:
@@ -216,7 +219,7 @@ func host_hurt_player(id: int, amount: float, from := Vector3.INF, push := 0.0, 
 		close_calls.touched(id, from)
 	if s.down or s.state == Player.State.DODGE or s.state == Player.State.LEAP or now() < s.safe_until:
 		return
-	amount *= Modifiers.value("taken") * (1.0 - (s.stats.ward if type == "magic" else s.stats.armor)) * perks.taken(id) * ults.taken(s.pos)
+	amount *= Balance.bite(level, s.level) * Modifiers.value("taken") * (1.0 - (s.stats.ward if type == "magic" else s.stats.armor)) * perks.taken(id) * ults.taken(s.pos)
 	var soaked := minf(s.shield, amount)
 	s.shield -= soaked
 	amount -= soaked
@@ -362,10 +365,7 @@ func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heav
 		var s: Dictionary = sheets[owner_id]
 		crit = randf() < s.stats.crit or perks.sure_crit(owner_id)
 		amount *= randf_range(0.9, 1.1) * perks.dealt(owner_id, enemy, heavy, spark) * ((2.0 + 0.2 * perks.points(owner_id, "deep_cuts") + (0.3 if perks.path(owner_id, "cutthroat") else 0.0)) if crit else 1.0)
-		if s.stats.lifesteal > 0.0 and not s.down:
-			Telemetry.host_heals(owner_id, minf(amount * s.stats.lifesteal, s.stats.max_hp - s.hp), "life on hit")
-			s.hp = minf(s.hp + amount * s.stats.lifesteal, s.stats.max_hp)
-	amount = crew.host_measure(owner_id, enemy, amount * Modifiers.value("dealt"))
+	amount = crew.host_measure(owner_id, enemy, amount * Modifiers.value("dealt") * Balance.dealt(level, sheets[owner_id].level if sheets.has(owner_id) else level))
 	if enemy.champion:
 		amount = enemy.champion.host_soak(amount)
 	var before := enemy.hp
@@ -376,11 +376,15 @@ func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heav
 		return      # it can't be hurt right now
 	Telemetry.host_gives(owner_id, minf(amount, before))
 	Net.world_event.rpc("hit", [enemy.id, roundi(amount), owner_id, heavy, killed, crit, signf(roundf((suits - 1.0) * 10.0))])
+	if not killed and sheets.has(owner_id):
+		hunt.struck(enemy, owner_id)
 	if not echo:
 		ults.archer.hit(enemy, minf(amount, before), killed)
 	if sheets.has(owner_id):
 		tally.add(owner_id, "damage", minf(amount, before))
 		crew.host_struck(owner_id, enemy, minf(amount, before))
+		if not sheets[owner_id].down:      # only from health the enemy really lost
+			healing.sip(owner_id, minf(amount, before) * sheets[owner_id].stats.lifesteal)
 		if crit:
 			tally.add(owner_id, "crits")
 		if killed:
@@ -432,7 +436,7 @@ func host_ability(id: int, slot: int, pos: Vector3, yaw: float, aim: Vector3) ->
 				await get_tree().create_timer(0.5).timeout
 				for other in sheets:
 					if not sheets[other].down and sheets[other].pos.distance_to(pos) < 4.5:
-						host_heal(other, 4.0 * might, false, id)
+						host_heal(other, 4.0 * might, false, id, "music_box")
 		"overwind": s.overwind_until = now() + 7.0 * (1.0 + 0.15 * int(Net.players[id].loadout.gadgets.get(ability, 0)))
 		"bubble":
 			for other in sheets:
@@ -450,18 +454,21 @@ func host_consumable(id: int, item: String, pos: Vector3, aim: Vector3) -> void:
 	var s: Dictionary = sheets[id]
 	if now() < s.next_item or s.down != (item == "spare_key") or (item == "spare_key" and (sheets.size() > 1 or Modifiers.current() == "no_revive")):
 		return
+	if not healing.host_take(id, item):
+		return
 	s.next_item = now() + 0.5
 	tally.add(id, "snacks")
-	Net.world_event.rpc("used", [id, item])
+	Net.world_event.rpc("used", [id, item, Healing.rest(item)])
 	match item:
-		"oil_can": host_heal(id, 45.0)
+		"oil_can": healing.host_oil(id)
 		"candy": s.candy_until = now() + 12.0
 		"firecracker": _throw_bomb(id, pos, (aim * Vector3(1, 0, 1)).limit_length(9.0), 70.0 + 8.0 * level, 4.2)
-		"spare_key": _host_revive(id, 0.7)
+		"spare_key": _host_revive(id, 0.6)
 
 ## `healer` is who gets the credit; their healing bonus counts.
-func host_heal(id: int, amount: float, show := true, healer := 0) -> void:
+func host_heal(id: int, amount: float, show := true, healer := 0, from := "other") -> void:
 	var s: Dictionary = sheets[id]
+	amount *= healing.part(id, healer, from)
 	if sheets.has(healer):
 		amount *= 1.0 + sheets[healer].stats.healing
 		tally.add(healer, "healed", minf(amount, s.stats.max_hp - s.hp) * (1.0 if id != healer else 0.3))
@@ -470,6 +477,7 @@ func host_heal(id: int, amount: float, show := true, healer := 0) -> void:
 		if perks.has(healer, "soft_landing"):
 			s.shield = maxf(s.shield, minf(s.shield + s.hp + amount - s.stats.max_hp, 25.0))
 	Telemetry.host_heals(id, minf(amount, s.stats.max_hp - s.hp), "", healer)
+	healing.note(id, from + ("" if healer in [0, id] else " (friend)"), minf(amount, s.stats.max_hp - s.hp))
 	s.hp = minf(s.hp + amount, s.stats.max_hp)
 	if show:
 		Net.world_event.rpc("heal", [id, roundi(amount)])
@@ -561,6 +569,8 @@ func _physics_process(delta: float) -> void:
 	if not over:
 		_host_downed(delta)
 		close_calls.tick()
+		healing.tick(delta)
+		hunt.tick()
 	for enemy: Enemy in enemies.values():
 		if enemy.gone:
 			_remove_enemy(enemy.id)
@@ -693,7 +703,8 @@ func _player_event(kind: String, player: Player, d: Array) -> void:
 				if not d[1]:
 					player.visual.unpose()
 		"ability": player.play_ability(d[1], d[2], d[3], d[4])
-		"used": player.play_consumable(d[1])
+		"used": player.play_consumable(d[1], d[2] if d.size() > 2 else 0.0)
+		"belt_rest": player.belt_rests(d[1], d[2], d[3])
 		"push": player.shove(d[1])
 		"close_call":
 			Fx.star(self, at + Vector3.UP * 1.2, 1.5, Color("ffe9a8"))

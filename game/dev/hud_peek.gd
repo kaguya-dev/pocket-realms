@@ -1,5 +1,5 @@
 extends Node
-## Development only: fakes HUD states and saves a picture. --state=icons|perks|play|map|wait|boss|down|help|emotes|win|lose|guest|pause --out=/abs.png [--long]
+## Development only: fakes HUD states and saves a picture. --state=icons|perks|play|belt|hunt|map|wait|boss|down|help|emotes|win|lose|guest|pause --out=/abs.png [--long]
 var state := "play"
 var out := ""
 
@@ -29,7 +29,7 @@ func _mission() -> void:
 	Net.start_mission(1)
 	await wait(1.0)
 	var world := Net.world
-	if state != "solo":
+	if not state in ["solo", "belt"]:
 		for i in 3:
 			var info: Dictionary = Net.players[1].duplicate(true)
 			info.name = ["Maximiliana WW", "Rui", "Bartholomew Gw"][i]
@@ -54,6 +54,35 @@ func _mission() -> void:
 	world.mission.state.merge({"text": "Wind the three big springs", "boss": -1, "stage": 1, "stages": 4, "goal": Vector3(60, 0, -20)}, true)
 	Profile.data.consumables = {"oil_can": 3, "firecracker": 9, "candy": 0, "spare_key": 1}
 	Profile.data.xp = 38
+	if state == "hunt":      # one shouts at the player at the back, then somebody turns it
+		world.mission.set_physics_process(false)
+		for foe in world.enemies.values(): foe.gone = true
+		await wait(4.0)
+		var foe: Enemy = world.spawn_enemy("rogue", me.global_position + Vector3(3.5, 0, -2.5))
+		foe.set_physics_process(false)
+		await wait(1.0)
+		foe._tell("hunt", [3, 1.1])
+		await wait(0.25)
+		await shot("_early")
+		await wait(1.0)
+		foe._tell("hunt", [1, 1.1])
+		await wait(0.25)
+		await shot("_you")
+		await wait(1.0)
+		foe._tell("hunt_off", [1])
+		await wait(0.25)
+		await shot()
+		return
+	if state == "belt":      # everything resting, then one asked too early
+		Profile.data.consumables.candy = 2
+		await wait(4.0)
+		me.belt_wait = {"oil_can": [24.4, 25.0], "firecracker": [2.6, 8.0], "candy": [16.0, 30.0], "spare_key": [89.0, 90.0]}
+		await wait(0.4)
+		await shot("_early")
+		me._use_consumable("oil_can", "belt_1")
+		await wait(0.12)
+		await shot()
+		return
 	if state in ["win", "lose", "guest"]:
 		for i in (17 if state == "guest" else 9 if state == "win" else 2):
 			Profile.collect({"gold": 23, "xp": 14, "items": [Loot.make(GameData.items().keys()[(i * 5) % 19], i % 4, 3)], "consumables": [GameData.BELT[i % 4]]})

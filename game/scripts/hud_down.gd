@@ -83,6 +83,7 @@ func show_player(me: Player, world: Node) -> void:
 		return
 	var up: int = world.players.values().filter(func(p): return p != me and not p.is_down()).size()
 	var keys := Profile.count("spare_key") if key_works() else 0
+	var rests := me.belt_left("spare_key") > 0.0
 	_revive = me.revive
 	var help := ""
 	if me.revive < 0.0:
@@ -91,6 +92,8 @@ func show_player(me: Player, world: Node) -> void:
 		help = "Someone is winding you up. Hold on!"
 	elif up > 0:
 		help = "Friends can stand next to you to wind you up. More hands are faster, and nobody winds while being hit."
+	elif keys > 0 and rests:
+		help = "Your Spare Key still needs a rest. So soon after the last time, it can't help."
 	elif keys > 0:
 		help = "Quick, before the last spring stops!"
 	elif Net.players.size() > 1:
@@ -99,7 +102,7 @@ func show_player(me: Player, world: Node) -> void:
 		help = "No reviving this time. That was the rule!"
 	else:
 		help = "Alone, only a Spare Key winds you up again, and you have none. Tic sells them in the shop."
-	_say(keys, help)
+	_say(0 if rests else keys, help)
 	if _revive != _drawn:
 		_drawn = _revive
 		queue_redraw()

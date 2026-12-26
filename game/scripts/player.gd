@@ -58,6 +58,7 @@ var _dodge_speed := DODGE_SPEED
 var roll_row := 0            ## rolls in a row, this one included. A close call clears it
 var _since_roll := INF
 var _dots: RollDots
+var belt_wait := {}          ## thing on the belt -> [seconds until it works again, out of how many]
 var band_wait := 0.0         ## Archer: seconds until a roll leaves the next rubber band
 var _attack_time := 0.0
 var _attack_buffered := false
@@ -238,12 +239,13 @@ func play_ability(ability: String, pos: Vector3, yaw: float, aim: Vector3) -> vo
 			visual.once("Spellcast_Raise", 0.6)
 			Fx.ring(parent, global_position, 6.0, color)
 
-func play_consumable(item: String) -> void:
+func play_consumable(item: String, rest := 0.0) -> void:
 	Sound.play("use_" + item, global_position)
 	Fx.sparkle(get_parent(), global_position, Color(GameData.consumables()[item].color))
 	if not is_down():
 		visual.once("Throw" if item == "firecracker" else "Use_Item", 0.5)
 	if is_local:
+		belt_wait[item] = [rest, rest]
 		Profile.add_consumable(item, -1)
 		Profile.save()
 
@@ -332,8 +334,20 @@ func _use_ability(slot: int) -> void:
 		_leap = aim.limit_length(6.0) / LEAP_TIME
 		velocity.y = GRAVITY * LEAP_TIME / 2.0
 
+## The host says how long it still takes, because we asked too early or have just come back.
+func belt_rests(item: String, left: float, refused: bool) -> void:
+	if is_local:
+		belt_wait[item] = [left, maxf(left, Healing.rest(item))]
+		if refused:
+			get_parent().hud.belt_not_yet(item)
+
+func belt_left(item: String) -> float: return belt_wait[item][0] if belt_wait.has(item) else 0.0
+
 func _use_consumable(item: String, action: String) -> void:
 	if Profile.count(item) > 0 and is_down() == (item == "spare_key") and (item != "spare_key" or HudDown.key_works()):
+		if belt_left(item) > 0.0:
+			get_parent().hud.belt_not_yet(item)
+			return
 		Net.submit_consumable.rpc_id(1, item, global_position, _aim_offset(action))
 
 func _physics_process(delta: float) -> void:
@@ -354,6 +368,8 @@ func _physics_process(delta: float) -> void:
 	dodge_cooldown = maxf(dodge_cooldown - delta, 0.0)
 	for i in 2:
 		ability_wait[i] = maxf(ability_wait[i] - delta, 0.0)
+	for item in belt_wait:
+		belt_wait[item][0] = maxf(belt_wait[item][0] - delta, 0.0)
 	_leap_time = maxf(_leap_time - delta, 0.0)
 	_shove = _shove.move_toward(Vector3.ZERO, 45.0 * delta)
 	_attack_time = maxf(_attack_time - delta, 0.0)

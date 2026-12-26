@@ -165,7 +165,7 @@ func _oil(s: Dictionary) -> void:
 		return
 	_oiled = true
 	Net.world_event.rpc("used", [me.id, "oil_can"])
-	world.host_heal(me.id, s.stats.max_hp * float(Bots.data().snack.own))
+	world.host_heal(me.id, s.stats.max_hp * float(Bots.data().snack.own), true, 0, "snack")
 
 # --- Staying with the others ------------------------------------------------------------------------
 
@@ -356,7 +356,7 @@ func _support(delta: float, at: Vector3) -> void:
 		_snacked = true
 		order = "" if asked else order
 		Net.world_event.rpc("used", [me.id, "oil_can"])
-		world.host_heal(worst, world.sheets[worst].stats.max_hp * float(snack.heal))
+		world.host_heal(worst, world.sheets[worst].stats.max_hp * float(snack.heal), true, 0, "snack")
 		crew.say(me.id, "snack")
 
 ## Uses the gadget if it has it and it is ready.
