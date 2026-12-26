@@ -13,6 +13,9 @@ const STUFFS := preload("res://assets/craft/stuffs.png")
 const PICTURES := preload("res://assets/craft/pictures.png")
 const INK_WIDTH := 0.020            ## the same around everything; craft_ink.gdshader makes it a width on the screen
 const BEND := 0.0042
+## The mobile renderer paints solid things in the order of their shaders, near or far, without looking first what will be covered. So
+## the order is ours: players (FIRST), enemies, props, scenery, then the ground and all else at 0. Nobody sees a difference.
+const FIRST := -40
 
 static var _shared := {}
 static var _flats := {}
@@ -87,7 +90,7 @@ static func paint(root: Node, outline := 0.0, bend := 1.0, sway := 0.0, tint := 
 ## The material of a toy built from LookParts. dyes: see LookPlan.palette().
 static func look(dyes: PackedColorArray, bend := 1.0, outline := 0.026) -> ShaderMaterial:
 	if LookParts.crafted:
-		var made := _crafted(CRAFT_TOY, bend)
+		var made := _crafted(CRAFT_TOY, bend, FIRST)
 		made.set_shader_parameter("dyes", dyes)
 		if outline > 0.0:
 			ink(made, INK_WIDTH, bend, dyes)
@@ -111,11 +114,13 @@ static func ink(around: ShaderMaterial, width := INK_WIDTH, bend := 1.0, dyes :=
 	line.set_shader_parameter("width", width)
 	line.set_shader_parameter("bend", bend)
 	line.set_shader_parameter("dyes", dyes if dyes else LookPlan.palette())
+	line.render_priority = around.render_priority + 1
 	around.next_pass = line
 
-static func _crafted(shader: Shader, bend: float) -> ShaderMaterial:
+static func _crafted(shader: Shader, bend: float, order: int) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = shader
+	m.render_priority = order
 	m.set_shader_parameter("stuffs", STUFFS)
 	m.set_shader_parameter("pictures", PICTURES)
 	m.set_shader_parameter("bend", bend)
@@ -127,21 +132,21 @@ static func _crafted(shader: Shader, bend: float) -> ShaderMaterial:
 static func craft(sway := 0.0, bend := 1.0, leaves := Color(0, 0, 0, 0)) -> ShaderMaterial:
 	var key := "craft/%s/%s/%s" % [sway, bend, leaves.to_html()]
 	if not _shared.has(key):
-		_shared[key] = craft_own(sway, bend)
+		_shared[key] = craft_own(sway, bend, FIRST + 30)
 		_shared[key].set_shader_parameter("leaves", leaves)
 	return _shared[key]
 
 ## The same with the ink line, for things that matter in play: chests, crates, loot. The mesh needs LookParts' "o".
 static func craft_inked() -> ShaderMaterial:
 	if not _shared.has("craft_inked"):
-		var m := craft_own()
+		var m := craft_own(0.0, 1.0, FIRST + 20)
 		ink(m)
 		_shared["craft_inked"] = m
 	return _shared["craft_inked"]
 
 ## The same for one thing alone, which may flash, glow or take another tint.
-static func craft_own(sway := 0.0, bend := 1.0) -> ShaderMaterial:
-	var m := _crafted(CRAFT, bend)
+static func craft_own(sway := 0.0, bend := 1.0, order := FIRST + 10) -> ShaderMaterial:
+	var m := _crafted(CRAFT, bend, order)
 	m.set_shader_parameter("sway", sway)
 	m.set_shader_parameter("flash", Color(1, 1, 1, 0))
 	return m

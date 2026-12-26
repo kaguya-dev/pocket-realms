@@ -123,8 +123,13 @@ static func shade(whole: ArrayMesh) -> ArrayMesh:
 			if seen.has(id): continue
 			seen[id] = true
 			few.append_array([a, b, c])
+			# So coarse a shape has holes: it throws its shadow with both sides.
+			var back := Vector3i(low, id.z, id.y)
+			if not seen.has(back):
+				seen[back] = true
+				few.append_array([back.x, back.y, back.z])
 		var out: ArrayMesh = null
-		if few.size() < many.size() * 0.7:
+		if few.size() < many.size() * 1.4:
 			arrays[Mesh.ARRAY_INDEX] = few
 			out = ArrayMesh.new()
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, whole.surface_get_format(0) & ~0x1fff)

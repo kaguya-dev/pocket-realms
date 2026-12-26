@@ -30,11 +30,17 @@ const vec4 FINISH[15] = {vec4(0.05, 0.10, 0.35, 0.0), vec4(0.10, 0.12, 0.45, 0.0
 const float CALM = 0.46;                // how much of the sky's own light reaches these things; see light()
 const float FINEST = 0.0055;            // metres per pixel where no thread can be seen any more
 
+// What a point is made of, as it is packed: the kind + 16 x (thickness of its ink line); below 0 on a second side, see CraftBacks.
+int packed_kind(float w) {
+	int k = int(round(w * 127.0));
+	return k < 0 ? -1 - k : k;
+}
+
 // For vertex(), the only place that may fill these. UV2 = which picture (2 per layer, 0 = none) and where on it.
 #define KNOW_STUFF \
 	rest = CUSTOM0.xyz; \
 	rest_up = CUSTOM1.xyz; \
-	stuff = min(int(CUSTOM1.w * 127.0 + 0.5) & 15, 14); \
+	stuff = min(packed_kind(CUSTOM1.w) & 15, 14); \
 	weave = WEAVE[stuff]; \
 	finish = FINISH[stuff]; \
 	own = int(floor(UV2.x * 0.5)) - 1; \

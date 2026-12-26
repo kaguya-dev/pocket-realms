@@ -85,6 +85,7 @@ static func dressed(old: Dictionary) -> Dictionary:
 		s[i].y = old.l[i].y
 	out.s = s
 	out.k = k
+	CraftBacks.both(out)
 	return out
 
 ## The joined mesh of these parts, remembered while it is likely to be needed again.

@@ -20,7 +20,7 @@ static func ride(id: String) -> MapCraft:
 static func paint() -> ShaderMaterial:
 	if _paint == null:
 		_paint = ShaderMaterial.new()
-		_paint.shader = load("res://shaders/craft.gdshader")
+		_paint.shader = load("res://shaders/craft_both.gdshader")
 		_paint.set_shader_parameter("stuffs", load("res://assets/craft/stuffs.png"))
 		_paint.set_shader_parameter("pictures", load("res://assets/craft/pictures.png"))
 		_paint.set_shader_parameter("flash", Color(1, 1, 1, 0))

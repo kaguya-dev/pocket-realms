@@ -239,6 +239,7 @@ func _parade(shot: String) -> Node3D:
 	return root
 
 func _photograph(shot: String, side: String) -> void:
+	seed(5)            # with --fixed-fps 60 before the --, two runs give nearly the same picture
 	await _dress(side)
 	var extra := _things(side) if shot == "things" or "ink" in shot else _flying() if shot == "flying" else _parade(shot) if ["small", "bosses", "pirate", "lamps"].any(func(n): return n in shot) else null
 	for toy: Player in Net.world.players.values(): toy.visible = extra == null or "ink" in shot and not "things" in shot
@@ -384,10 +385,15 @@ func _process(_delta: float) -> void:
 func _race(laps: PackedStringArray) -> void:
 	await _enemies(20)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	if _args.has("preset"): Settings.set_value("preset", _args.preset)
 	print("RACE on %s, %s, %s, %d toys, %d enemies" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_method(), get_viewport().get_visible_rect().size, Net.world.players.size(), Net.world.living_enemies()])
+	if _args.has("census"): _census()
 	var total := {}
 	for lap in laps:
-		if lap != "empty": await _dress(lap)
+		_put_back()
+		var parts := lap.split("-")
+		if lap != "empty": await _dress(parts[0])
+		if parts.size() > 1: _take_away(parts.slice(1))
 		for thing: Node3D in Net.world.players.values() + Net.world.enemies.values(): thing.visible = lap != "empty"
 		for toy: Player in Net.world.players.values():
 			toy.visual.loop("Running_A")
@@ -396,7 +402,7 @@ func _race(laps: PackedStringArray) -> void:
 		_rows.clear()
 		_before = 0
 		_on = true
-		await _wait(SECONDS)
+		await _wait(float(_args.get("seconds", SECONDS)))
 		_on = false
 		print("LAP %s  %s" % [lap, _told(_rows)])
 		if not total.has(lap): total[lap] = []
@@ -406,6 +412,99 @@ func _race(laps: PackedStringArray) -> void:
 	if _args.dir:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/race.png" % _args.dir)
+
+## What costs: --race=new,new-ink,new-weave-light,... A lap without some of it. #file hides everything painted with that shader,
+## @Class everything below a node of that class; the words below cut a piece out of the handmade shaders.
+const CUTS := {"weave": ["feel_stuff(c, n, VERTEX);", ""], "picture": ["show_picture(c);", ""], "mirror": ["if (finish.x > 0.5) c = mirror", "if (false) c = mirror"],
+	"face": ["if (face == 1 &&", "if (false &&"], "light": ["void light() {", "void light() { if (true) { DIFFUSE_LIGHT += vec3(clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION) * LIGHT_COLOR / PI; return; }"], "one": ["for (int k = 0; k < 2; k++) {", "for (int k = 0; k < 1; k++) {"], "white": ["void fragment() {", "void fragment() { if (true) { ALBEDO = COLOR.rgb; return; }"],
+	"same": ["void fragment", "void  fragment"], "backs": ["cull_disabled", "cull_back"]}
+var _undo: Array[Callable] = []
+var _cut_shaders := {}
+
+func _put_back() -> void:
+	_undo.reverse()
+	for step in _undo: step.call()
+	_undo.clear()
+
+func _change(what: Object, key: String, to: Variant) -> void:
+	var was: Variant = what.get(key)
+	what.set(key, to)
+	_undo.append(func(): if is_instance_valid(what): what.set(key, was))
+
+func _paints(node: GeometryInstance3D) -> Array:
+	if node.material_override: return [node.material_override]
+	var mesh: Mesh = node.multimesh.mesh if node is MultiMeshInstance3D and node.multimesh else node.mesh if node is MeshInstance3D or node is CPUParticles3D else null
+	if mesh == null: return []
+	return range(mesh.get_surface_count()).map(func(i): return node.get_active_material(i) if node is MeshInstance3D else mesh.surface_get_material(i)).filter(func(m): return m != null)
+
+func _whole(code: String) -> String:
+	for part in RegEx.create_from_string("#include \"([^\"]+)\"").search_all(code):
+		var path := part.get_string(1)
+		code = code.replace(part.get_string(), _whole((load(path if path.begins_with("res:") else "res://shaders/" + path) as ShaderInclude).code))
+	return code
+
+func _take_away(what: Array) -> void:
+	var root := get_tree().root
+	var cuts := what.filter(func(w): return CUTS.has(w))
+	for word: String in what:
+		match word:
+			"shadows":
+				for sun: DirectionalLight3D in root.find_children("*", "DirectionalLight3D", true, false): _change(sun, "shadow_enabled", false)
+			"msaa": _change(root, "msaa_3d", Viewport.MSAA_DISABLED)
+			"fxaa": _change(root, "screen_space_aa", Viewport.SCREEN_SPACE_AA_DISABLED)
+			"hud":
+				_change(Net.world.hud, "visible", false)
+			"post":
+				for env: WorldEnvironment in root.find_children("*", "WorldEnvironment", true, false):
+					for key in ["glow_enabled", "fog_enabled", "adjustment_enabled"]: _change(env.environment, key, false)
+	var done := {}
+	for node: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
+		for word: String in what:
+			if word.begins_with("@"):
+				var up: Node = node
+				while up and not (up.get_script() and up.get_script().get_global_name() == word.substr(1)): up = up.get_parent()
+				if up: _change(node, "visible", false)
+			elif word.begins_with("#") and _paints(node).any(func(m): return m is ShaderMaterial and m.shader.resource_path.get_file().get_basename() == word.substr(1)): _change(node, "visible", false)
+		for m: Material in _paints(node):
+			if done.has(m): continue
+			done[m] = true
+			if "prio" in what:      # nearest first: toys, enemies, props, scenery, ground
+				var up: Node = node
+				while up and not (up.get_script() and up.get_script().get_global_name() in ["CharacterVisual", "LevelGround"]): up = up.get_parent()
+				var rank := -40 if m is ShaderMaterial and m.shader == Toy.CRAFT_TOY else 0 if up and up is not CharacterVisual else -30 if up else -20 if m.next_pass else -10
+				_change(m, "render_priority", rank)
+				if m.next_pass: _change(m.next_pass, "render_priority", rank + 1)
+			if "ink" in what and m.next_pass: _change(m, "next_pass", null)
+			if cuts and m is ShaderMaterial and m.shader.resource_path.get_file() in ["craft.gdshader", "craft_toy.gdshader"]:
+				var id := str(m.shader.resource_path, cuts)
+				if not _cut_shaders.has(id):
+					var fresh := Shader.new()
+					var code := _whole(m.shader.code)
+					for word: String in cuts: code = code.replace(CUTS[word][0], CUTS[word][1])
+					fresh.code = code
+					_cut_shaders[id] = fresh
+				_change(m, "shader", _cut_shaders[id])
+
+## Who draws what: shader and class, how many, how many triangles; for choosing what to take away.
+func _census() -> void:
+	var sums := {}
+	for node: GeometryInstance3D in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		if not node.is_visible_in_tree(): continue
+		var up: Node = node
+		while up and not (up.get_script() and up.get_script().get_global_name()): up = up.get_parent()
+		var mesh: Mesh = node.multimesh.mesh if node is MultiMeshInstance3D and node.multimesh else node.mesh if node is MeshInstance3D else null
+		var tris := 0
+		if mesh is ArrayMesh:
+			for i in mesh.get_surface_count(): tris += (mesh.surface_get_array_index_len(i) if mesh.surface_get_array_index_len(i) else mesh.surface_get_array_len(i)) / 3
+		var many: int = node.multimesh.instance_count if node is MultiMeshInstance3D and node.multimesh else 1
+		var paint: Array = _paints(node)
+		var row: Array = sums.get_or_add("%s @%s" % [paint[0].shader.resource_path.get_file() if paint and paint[0] is ShaderMaterial else "plain", up.get_script().get_global_name() if up else "?"], [0, 0, 0])
+		row[0] += 1
+		row[1] += many
+		row[2] += many * tris
+	var keys := sums.keys()
+	keys.sort_custom(func(a, b): return sums[a][2] > sums[b][2])
+	for key: String in keys: print("CENSUS %-50s nodes %d copies %d tris %d" % [key, sums[key][0], sums[key][1], sums[key][2]])
 
 func _told(rows: Array) -> String:
 	var list := func(key: String) -> Array:

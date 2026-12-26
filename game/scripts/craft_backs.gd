@@ -1,0 +1,108 @@
+class_name CraftBacks
+## Development only: finds the few triangles of a handmade piece whose back can be seen from outside (the inside of a sleeve, a
+## cape, a leaf) and gives those a second one that looks the other way. So everything handmade is drawn with cull_back: the
+## graphics card no longer paints the inside of every toy first, only to cover it again. Called while packing, see dev/look_craft.gd.
+## The added points have the normal turned round, and k.w = -1 - what it was, by which craft_ink.gdshader leaves them out.
+
+const DIRECTIONS := 48
+const ENOUGH := 1                     ## so many looks must reach the back; with 2 a tree had a hole
+const STANDS := -0.5                  ## nobody looks at scenery from further below than this
+
+const HEAD := ["head"]
+const MIDDLE := Vector3(0.0, 1.66, 0.0)
+
+static func done(model: Dictionary) -> bool:
+	for i in range(3, model.k.size(), 4):
+		if model.k[i] > 127: return true
+	return false
+
+## Changes the model. Returns [triangles, how many of them got a back].
+static func give(name: String, model: Dictionary) -> Array:
+	var v: PackedVector3Array = model.v
+	var count := v.size()
+	var lists: Array = [model.i, model.i1, model.i2]
+	var whole := TriangleMesh.new()
+	var faces := PackedVector3Array()
+	var model_size: int = model.i.size()
+	for at: int in model.i: faces.append(v[at])
+	if name.begins_with("hair_") or name.begins_with("beard_"):       # they never leave the head, which hides their inside
+		for part: String in HEAD:
+			var head: Dictionary = LookParts.handmade().models[part]
+			for at: int in head.i: faces.append(MIDDLE + (head.v[at] - MIDDLE) * 0.97)
+	whole.create_from_faces(faces)
+	var ways: Array[Vector3] = []
+	for i in DIRECTIONS * 2:                     # evenly over the whole ball; half of them lie behind any triangle
+		var y := 1.0 - (i + 0.5) / DIRECTIONS
+		var way := Vector3(sqrt(1.0 - y * y) * cos(i * 2.39996), y, sqrt(1.0 - y * y) * sin(i * 2.39996))
+		if way.y > STANDS or not name.begins_with("scene_"): ways.append(way)
+	var seen := {}                               # a triangle of a lighter version that the full one has too
+	var twin := {}                               # point -> its turned one
+	var from := PackedInt32Array()
+	var told := [model.i.size() / 3, 0]
+	for level in 3:
+		var list: PackedInt32Array = lists[level]
+		var more := PackedInt32Array()
+		var reach := whole
+		if level > 0:                            # a lighter shape hides less, or more
+			var own := PackedVector3Array()
+			for at: int in list: own.append(v[at])
+			own.append_array(faces.slice(model_size))
+			reach = TriangleMesh.new()
+			if own.size() < 9 or not reach.create_from_faces(own): reach = whole
+		for i in range(0, list.size(), 3):
+			var id := Vector3i(list[i], list[i + 1], list[i + 2])
+			if not seen.has(id): seen[id] = _shows(reach, v[id.x], v[id.y], v[id.z], ways)
+			if not seen[id]: continue
+			if level == 0: told[1] += 1
+			for at: int in [id.x, id.z, id.y]:
+				if not twin.has(at):
+					twin[at] = count + from.size()
+					from.append(at)
+				more.append(twin[at])
+		list.append_array(more)
+		lists[level] = list
+	model.i = lists[0]
+	model.i1 = lists[1]
+	model.i2 = lists[2]
+	turn(model, from)
+	return told
+
+## Adds these points once more, looking the other way.
+static func turn(model: Dictionary, from: PackedInt32Array) -> void:
+	var count: int = model.v.size()
+	for key: String in ["v", "n", "o", "c", "s", "l", "p", "k", "b", "w"]:
+		if not model.has(key): continue
+		var list: Variant = model[key]
+		var each: int = list.size() / count
+		for at in from:
+			for j in each: list.append(list[at * each + j])
+		model[key] = list
+	var n: PackedVector3Array = model.n
+	var k: PackedByteArray = model.k
+	for i in range(count, count + from.size()):
+		n[i] = -n[i]
+		for j in 3: k.encode_s8(i * 4 + j, -maxi(k.decode_s8(i * 4 + j), -127))
+		k.encode_s8(i * 4 + 3, -1 - k.decode_s8(i * 4 + 3))
+	model.n = n
+	model.k = k
+
+## Both sides of all of it, for a piece borrowed from the old look.
+static func both(model: Dictionary) -> void:
+	var count: int = model.v.size()
+	turn(model, PackedInt32Array(range(count)))
+	for key: String in ["i", "i1", "i2"]:
+		var list: PackedInt32Array = model[key]
+		for i in range(0, list.size(), 3): list.append_array([list[i] + count, list[i + 2] + count, list[i + 1] + count])
+		model[key] = list
+
+static func _shows(whole: TriangleMesh, a: Vector3, b: Vector3, c: Vector3, ways: Array[Vector3]) -> bool:
+	var front := (c - a).cross(b - a).normalized()
+	if front == Vector3.ZERO: return false
+	var hits := 0
+	for spot: Vector3 in [(a + b + c) / 3.0, a * 0.8 + b * 0.1 + c * 0.1, a * 0.1 + b * 0.8 + c * 0.1, a * 0.1 + b * 0.1 + c * 0.8]:
+		for way in ways:
+			if way.dot(front) > -0.05: continue
+			if whole.intersect_ray(spot - front * 0.0002, way).is_empty():
+				hits += 1
+				if hits >= ENOUGH: return true
+	return false
