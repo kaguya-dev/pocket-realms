@@ -268,6 +268,16 @@ func _shift_signs(by: float) -> void:
 		part.offset_left = by
 		part.offset_right = by
 
+## For the sign of a vote, which hangs under the others.
+func below_signs() -> float: return _waiting.bottom() if _waiting.visible else _goal.bottom() + 16.0
+
+func sign_shift() -> float: return _waiting.offset_left
+
+## The photo of somebody's toy, once it is taken, or null.
+func face_of(id: int) -> Texture2D:
+	var from: Array = [_own] if id == Net.my_id() else _friends.get_children().filter(func(f): return f.id == id)
+	return from[0]._portrait._face.texture if from and from[0] else null
+
 func showing_results() -> bool:
 	return _results != null
 

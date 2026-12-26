@@ -23,6 +23,12 @@ var _show: Tween
 var _first: Button
 var _buttons_row: Control
 var _photo_button: Button
+var _vote: SkipVote = Net.world.mission.vote if Net.world else null
+var _votes: Control            ## who wants to go on, and when that happens by itself
+var _heads := Control.new()
+var _when := UiKit.label("", UiKit.SMALL)
+var _stay: Button
+var _voted := false
 var _popup: LobbyPopup
 var _frame := Control.new()
 var _victory := true
@@ -334,27 +340,70 @@ func _style_bar(bar: ScrollBar) -> void:
 		bead.set_border_width_all(2)
 		bar.add_theme_stylebox_override(part, bead)
 
-## Going on is at the bottom right. Guests wait for the host, or leave.
+## Going on is at the bottom right. Friends vote on it, see SkipVote; who leaves the party does so alone.
 func _add_buttons() -> void:
+	_add_votes()
 	var row := LobbyKit.row(12)
 	_buttons_row = row
 	_photo_button = LobbyKit.sign_button("camera", UiKit.SAND, 56.0, "Take a photo")
 	_photo_button.pressed.connect(_take_photo)
-	if Net.is_host():
-		row.add_child(_photo_button)
-		_first = LobbyKit.go_button("Back to the lobby", 24)
-		_first.pressed.connect(func(): Net.return_to_lobby())
-		row.add_child(LobbyKit.grow(_first))
-	else:
-		_first = LobbyKit.danger_button("Leave party")
-		_first.glyph = "door"
-		_first.pressed.connect(_ask_leave)
-		row.add_child(_first)
-		row.add_child(_photo_button)
-		var note := LobbyKit.wrapped(UiKit.label("Waiting for the host to go back to the lobby…", UiKit.SMALL, UiKit.MUTED))
-		note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(note)
+	if not Net.is_host():
+		var leave := LobbyKit.sign_button("door", UiKit.CORAL, 56.0, "Leave party")
+		leave.pressed.connect(_ask_leave)
+		row.add_child(leave)
+	row.add_child(_photo_button)
+	_first = LobbyKit.go_button("Back to the lobby", 24)
+	LobbyKit.as_is_button(_first)
+	_first.pressed.connect(func(): if _vote: _vote.press())
+	row.add_child(LobbyKit.grow(_first))
 	_col.add_child(row)
+	if _vote:
+		_vote.changed.connect(_show_votes)
+	_show_votes()
+
+## Who wants to go on, above the buttons. It takes no room before somebody does.
+func _add_votes() -> void:
+	_votes = LobbyKit.row(10)
+	_votes.alignment = BoxContainer.ALIGNMENT_CENTER
+	_votes.visible = false
+	_heads.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_heads.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_heads.draw.connect(func():
+		if _vote:
+			SkipVoteSign.heads(_heads, _vote.voters(), _vote.now.of, Vector2(0, _heads.size.y / 2.0)))
+	_when.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	LobbyKit.wrapped(_when)
+	LobbyKit.grow(_when)
+	_when.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_stay = LobbyKit.button("Stay a bit", UiKit.SAND, 18)
+	_stay.pressed.connect(func(): _vote.keep())
+	for part: Control in [_when, _heads, _stay]:
+		_votes.add_child(part)
+	_col.add_child(_votes)
+
+func _show_votes() -> void:
+	var shared := _vote != null and _vote.is_shared()
+	var many: int = _vote.voters().size() if shared else 0
+	_first.text = tr("Back to the lobby") if not shared else tr("Back to the lobby %d/%d") % [many, _vote.now.of]
+	var mine := shared and _vote.is_mine()
+	if mine != _voted:
+		_voted = mine
+		LobbyKit.recolor(_first, UiKit.GOLD if mine else UiKit.TEAL)
+	var had: bool = _stay.has_focus()
+	_stay.visible = shared and _vote.may_keep()
+	if had and not _stay.visible:
+		_first.grab_focus()
+	if shared:
+		_heads.custom_minimum_size = Vector2(SkipVoteSign._heads_wide(_vote.now.of), 40)
+		_heads.queue_redraw()
+	if _votes.visible != (many > 0):
+		_votes.visible = many > 0
+		_fit.call_deferred()
+
+func _process(_delta: float) -> void:
+	if _votes and _votes.visible:
+		var left := _vote.left()
+		_when.text = tr("Everybody goes back in %d") % ceili(left) if left >= 0.0 else tr("Ready to go back:")
 
 func _ask_leave() -> void:
 	_popup = HudPause.ask_leave()

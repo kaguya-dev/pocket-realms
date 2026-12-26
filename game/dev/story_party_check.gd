@@ -32,6 +32,11 @@ func _my_view() -> Dictionary:
 
 func film() -> Cinema: return Cinema.running if Cinema.is_on() else null
 
+func both_skip() -> void:
+	var vote: SkipVote = Net.world.mission.vote
+	vote.press()
+	vote.host_heard(guest(), vote.now.n, SkipVote.Say.YES)
+
 func guest() -> int: return views.keys().filter(func(id): return Net.players.has(id)).back() if views.keys().any(func(id): return Net.players.has(id)) else 0
 
 func see_now() -> Dictionary: return views.get(guest(), {})
@@ -94,18 +99,16 @@ func _story() -> void:
 	await until("new to one of two: it plays for both", func(): return m.scenes.on == "before_forest" and film() != null and see_now().get("film", false), 25.0)
 	await wait(1.2)
 	ok(not see_now().awake and m.state.boss == -1, "both wait")
-	order.rpc_id(guest(), "press", ["attack"])
-	await wait(0.8)
-	order.rpc_id(guest(), "release", ["attack"])
-	ok(see_now().film and film() != null, "the friend can't skip it")
-	film().skip_asked.call()
+	m.vote.host_heard(guest(), m.vote.now.n, SkipVote.Say.YES)
+	await wait(0.4)
+	ok(see_now().film and film() != null, "the friend alone can't skip it")
 	ok("before_forest" in see_now().scenes, "in the friend's book, too")
 	crash(pid)
 	pid = bring(["opening"])
 	views.clear()
 	await until("the friend comes back while it still plays, or the boss just comes", func(): return see_now().get("scene") == "World" and see_now().get("pos") != null, 30.0)
 	if film() and m.scenes.on != "":
-		film().skip_asked.call()
+		both_skip()
 	await until("the boss comes for both", func(): return m.scenes.on == "" and m.state.boss != -1 and see_now().state.boss == m.state.boss, 8.0)
 	m.films.host_skip()
 	await until("both can fight", func(): return not m.films.holding() and film() == null and not see_now().film and see_now().awake, 8.0)
@@ -118,8 +121,8 @@ func _story() -> void:
 
 	print("--- gone in the middle of a scene")
 	crash(pid)
-	film().skip_asked.call()
-	await until("results", func(): return Net.world.over, 4.0)
+	film().skip_asked.call()      # whoever just vanished still counts for some seconds
+	await until("results", func(): return Net.world.over, 12.0)
 	await until("gone", func(): return Net.players.size() == 1, 45.0)
 	views.clear()
 	pid = bring(["opening", "before_forest"])
@@ -141,7 +144,7 @@ func _story() -> void:
 				foe._host_die()
 		await wait(0.1)
 	await wait(0.5)
-	film().skip_asked.call()
+	both_skip()
 	await until("both see his health", func(): return m.state.rival.duel != -1 and see_now().boss_bar, 5.0)
 	await wait(1.5)
 	m.rival.foe.host_damage(9e9, Vector3.ZERO)
@@ -152,5 +155,5 @@ func _story() -> void:
 	await until("and again", func(): return not m.rival.foe._hidden, 16.0)
 	m.rival.foe.host_damage(9e9, Vector3.ZERO)
 	await until("both see how it ends", func(): return m.scenes.on == "duel_after" and see_now().film, 6.0)
-	film().skip_asked.call()
+	both_skip()
 	await until("and go on", func(): return m.state.next == m.plan.rest and see_now().awake, 4.0)

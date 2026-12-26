@@ -1,7 +1,7 @@
 class_name StoryScenes
 extends Node
 ## Shows the story. In a mission it is a part of Mission: the host decides that a scene plays, everybody
-## films it on their own PC, and the host's end or skip ends it for all. Nobody can be hurt meanwhile.
+## films it on their own PC, and the host's end or a vote (SkipVote) ends it for all. Nobody can be hurt meanwhile.
 ##   mission.scenes.before(then)    the first time this world's main boss waits, else `then` comes at once
 ##   mission.scenes.after(then)     the same once it is beaten; then the results
 ## Outside of missions the static functions show one film on this PC alone: the opening, the cliffhanger,
@@ -101,15 +101,11 @@ func _show(page: String) -> void:
 	world.add_child(film)
 	_film = film.play(world, Story.mode())
 	_film.hold = HOLD
-	if Net.is_host():
-		_film.skip_asked = _host_end
-		_film.hint = "Hold to skip"
+	_film.vote = mission.vote
+	if Net.is_host():      # whose film is over first waits for the others
 		_film.done.connect(func(cut):      # cut: the world is going away, or another film pushed in
 			if not cut:
 				_host_end())
-	else:      # whose film is over first waits for the others
-		_film.skip_asked = func(): pass
-		_film.hint = "The host can skip this"
 
 func _audience() -> Array: return world.players.values() + ([mission.helper] if is_instance_valid(mission.helper) else [])
 
