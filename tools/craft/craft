@@ -2,6 +2,7 @@
 # tools/craft/craft AREA [names...]       sculpt pieces of sets/AREA.py, check their weight; writes build/craft/NAME.npz
 # tools/craft/craft photo NAMES [options] photograph finished pieces (see photo.py), e.g.
 #   tools/craft/craft photo hat_top_hat,neck_scarf --on doll --hide scarf,tail --shots three,back,game --out build/craft/_photos/hats.png
+# tools/craft/craft fit NAMES [--hide hair] [--with other,pieces]      measure visible collisions with the doll in six poses (see fit.py)
 # Runs on the PC named in .tools/far when it answers (results come back by themselves), else here. HERE=1 forces here.
 R=$(cd "$(dirname "$0")/../.." && pwd); cd "$R" || exit 1
 HOST=$(cat .tools/far 2>/dev/null); DIR=pocket-realms-test/look07
@@ -16,6 +17,7 @@ if [ -z "$HERE" ] && [ "$HOST" ] && $SSH "$HOST" "mkdir -p $DIR/game/assets/hero
   exit $CODE
 fi
 [ "$1" = photo ] && { shift; exec tools/craft/blend -P tools/craft/photo.py -- "$@"; }
+[ "$1" = fit ] && { shift; exec tools/craft/blend -P tools/craft/fit.py -- "$@"; }
 [ "$POCKET_TICKET" ] || exec tools/queue -t ${LIMIT:-240} tools/craft/craft "$@"
 . tools/limits
 exec systemd-run --user --scope --quiet --slice=prtests.slice -p MemoryMax=2G -p MemorySwapMax=0 -p CPUQuota=200% env OPENBLAS_NUM_THREADS=2 nice -n 19 python3 tools/craft/make.py "$@"

@@ -17,6 +17,15 @@ The user asked for "weapons, clothes, everything, with much better graphics, to 
 - Rarity must show from game distance through shape and material, not only colour: common is plain and patched, rare has trim, epic a second material and a new outline, masterwork something special (brass, embroidery, a small glowing part). Keep the game's rarity order and names.
 - Few, clean, saturated colours that go together; dark against light where parts meet. Never muddy.
 
+## No collisions (the user asked for this explicitly: "fica muito feio")
+Nothing may visibly cut into the character, its clothes, hair or another item, in any pose. Measure it, don't guess:
+    tools/craft/craft fit NAMES --hide hair [--with hair_long_hat,cape_mage]
+It poses the doll six ways and lists seams a player could see. Aim for "clean"; anything over about 100 mm of seam or 15 mm deep needs fixing or a reason in your report
+(cloth lying on cloth and a strap pressed into a belly are fine; hair through a hat, a hat through a forehead, a pack through hair, hands through a float are not).
+Hide what the game takes off when the piece is worn (scarf,tail for neck_*; the "_hat" hair under hats; tunic, belt, button, sleeves... for clothes) and add what is
+often worn together with --with. Fix by shape first: more room, a curve that follows the body, a lower or narrower place; then by bone weights so it moves along.
+Then look at a close picture too (--wide 1.5 --mid 1.8 for heads): the numbers cannot see ugliness.
+
 ## Weight (the game must stay as light as it is)
 Hard limits, in triangles. `tools/craft/craft` prints FAIL above the number you gave the piece; do not raise a number above these.
 | Piece | Most |
