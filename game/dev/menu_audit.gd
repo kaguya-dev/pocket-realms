@@ -45,7 +45,7 @@ static func _check(node: Control, screen: Rect2, found: Dictionary) -> void:
 	if minf(node.size.x, node.size.y) < least - 0.5:
 		_note(found, "only %dx%d, needs %d: %s" % [node.size.x, node.size.y, least, name.left(24)])
 	if not _scrolls(node) and not screen.grow(1.0).encloses(Rect2(node.global_position, node.size)):
-		_note(found, "off the screen: %s" % name.left(24))
+		_note(found, "off the screen: %s at %s of %s" % [name.left(24), Rect2(node.global_position, node.size), screen])
 
 ## A wrapped label narrower than its longest word breaks inside the word; a cut one should show at least half.
 static func _check_words(label: Label, screen: Rect2, found: Dictionary) -> void:

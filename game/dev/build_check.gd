@@ -264,6 +264,7 @@ func _fits(size: String) -> void:
 			sign.close()
 			await get_tree().process_frame
 		lobby.open_page("look")
+		await wait(0.5)      # the page slides in
 		for part in LobbyEditor.PARTS:
 			lobby._pages.look._editor.open_part(part[0])
 			await get_tree().process_frame

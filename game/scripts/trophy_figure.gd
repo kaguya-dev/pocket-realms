@@ -19,11 +19,7 @@ static func of(boss: String, golden := false) -> Mesh:
 static func is_made(boss: String, golden: bool) -> bool: return _made.has(boss + ("/gold" if golden else ""))
 
 static func _melt(boss: String, golden: bool) -> Mesh:
-	var now := LookParts.crafted      # melting knows the old shapes only
-	LookParts.crafted = false
-	var out := _melted(boss, golden)
-	LookParts.crafted = now
-	return out
+	return _melted(boss, golden)
 
 static func _melted(boss: String, golden: bool) -> Mesh:
 	var data: Dictionary = GameData.enemies()[boss]
@@ -32,7 +28,7 @@ static func _melted(boss: String, golden: bool) -> Mesh:
 	visual.visible = false
 	(Engine.get_main_loop() as SceneTree).root.add_child(visual)
 	visual.setup(data.scene, [], Color(data.look.key))
-	FoeLook.dress(visual, data.look)
+	FoeLook.dress(visual, data.look, boss)
 	if data.has("dress"):
 		var _look: Object = Toy.kept(data.dress).new(visual)
 	elif boss == "boss":
@@ -58,7 +54,7 @@ static func _melted(boss: String, golden: bool) -> Mesh:
 	verts = Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3(-middle.x, -box.position.y, -middle.z) * size) * verts
 	if golden:
 		for i in colors.size():
-			var light := colors[i].get_luminance() * 2.99
+			var light := clampf(colors[i].get_luminance(), 0.0, 1.0) * 2.99
 			colors[i] = GOLDS[int(light)].lerp(GOLDS[mini(int(light) + 1, 3)], light - int(light))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -66,6 +62,11 @@ static func _melted(boss: String, golden: bool) -> Mesh:
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = index
+	if LookParts.crafted:      # sculpted bosses have many corners: lighter versions for a shelf that is looked at from afar
+		var whole := ImporterMesh.new()
+		whole.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		whole.generate_lods(45.0, 60.0, [])
+		return whole.get_mesh()
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return out
@@ -134,6 +135,10 @@ static func _colors(paint: ShaderMaterial, a: Array, many: int) -> PackedColorAr
 	out.fill(tint if tint is Color else Color("bfe8ff") if paint and paint.shader.resource_path.ends_with("ice.gdshader") else Color("37a9c2"))      # screens are switched on
 	if a[Mesh.ARRAY_COLOR] != null and (paint == null or paint.get_shader_parameter("vertex_tint") == true or not tint is Color):
 		out = (a[Mesh.ARRAY_COLOR] as PackedColorArray).duplicate()
+		if paint and paint.get_shader_parameter("stuffs") != null:      # sculpted: its alpha names a dye, and soft shadows are kept beside the colours
+			var soft: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+			for i in many:
+				out[i] = Color(out[i] * soft[i].x, 1.0)
 	elif paint and paint.get_shader_parameter("has_texture") == true and a[Mesh.ARRAY_TEX_UV] != null:
 		var picture := _picture(paint.get_shader_parameter("albedo_tex"))
 		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
