@@ -4,6 +4,7 @@ from shapes import _len
 import scene_library_kit as L
 PINE, WINE, NAVY, OCHRE, PAGE, OLD, EDGE, BRASS, WALNUT, INK, GLASS, LAMP = L.PINE, L.WINE, L.NAVY, L.OCHRE, "E2CC9A", L.OLD, L.EDGE, "E0A63C", L.WALNUT, "22397A", L.GLASS, L.LAMP
 WORDS = "7A6A62"
+SHEET, CREST = "F6EAD0", "C23A4E"                                          # paper that must be seen first; the red of plumes and seals
 def polygon_of(o): return lambda q: polygon(np.asarray(o, float), q[:, :2])
 def fold(m, qs, c, mat="paper", dark=.62, crease=8):
     """Folded paper, seen from both sides; every facet keeps its own tone."""
@@ -23,3 +24,12 @@ class Up:
     def __init__(self, m, by, turn=(0, 0, 0)): self.m, self.by, self.turn = m, by, turn
     def add(self, me, mat, color, bone="", tint=None):
         c = tint(np.asarray(me[0])) if tint else None; return self.m.add(placed(me, self.by, self.turn), mat, color, bone, tint=(lambda v: c) if tint else None)
+
+def stroke(m, pts, n, w, c=NIGHT, mat="clay"):
+    """A line drawn with a fat pen through 3D points."""
+    m.add(L.both_sides(L.ribbon(np.array(pts, float), n, w)), mat, c)
+def dab(m, at, x, y, rx, ry, c=NIGHT, mat="clay", n=12, lift=.012, cut=None):
+    """A drawn spot on a folded face; at(x, y, lift) -> place. cut(x): nothing above this height."""
+    a = np.arange(n) * TAU / n; px, py = x + np.cos(a) * rx, y + np.sin(a) * ry
+    if cut: py = np.minimum(py, cut(px))
+    v = np.array([at(x, py.mean(), lift)] + [at(i, j, lift) for i, j in zip(px, py)]); t = np.array([(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]); m.add(L.both_sides(soften(v, t, 60)), mat, c)

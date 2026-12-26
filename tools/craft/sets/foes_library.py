@@ -25,24 +25,32 @@ def worm_head(m):
 def crumbs(m):
     for i in range(14): a = i * 2.4; r = .2 + .045 * i; s = .13 - .003 * i; q = [placed((np.array([[-s, 0, -s * .7], [s * 1.1, .02, -s * .5], [s * .7, 0, s * .8], [-s * .6, .03, s * .6]]), np.zeros((4, 3)), None and 0), (np.sin(a) * r, .30 - .017 * i, np.cos(a) * r), (i * 47 % 60 - 30, np.degrees(a), i * 31 % 50 - 25))[0]]; fold(m, q, (PAGE, OLD, PAGE)[i % 3])
 # --- Paper Squadron
-def dart(m, s, mark_, paper_=PAGE, wide=.5):
+def dart(m, s, mark_, paper_=SHEET, wide=.5):
     """A dart folded from one page; nose +z, with a keel and rims of colour. The wings have a fold that turns up."""
     P = lambda *p: np.array(p, float) * s; N, K0, K1 = P(0, 0, .62), P(0, -.25, -.42), P(0, -.13, .30)
     for x in (-1, 1):
-        inn, tip, up = P(x * .07, .02, -.5), P(x * wide, .09, -.5), P(x * (wide + .05), .24, -.46); e = N + (tip - N) * .45; fold(m, [[N, e, tip, inn]], paper_); fold(m, [[e, up, tip]], mark_); fold(m, [[N, inn, K0, K1]], OLD, dark=.5); j = lambda t, u: (N + (tip - N) * t) * (1 - u) + (N + (inn - N) * t) * u + P(0, .014, 0)
+        inn, tip, up = P(x * .07, .02, -.5), P(x * wide, .09, -.5), P(x * (wide + .05), .24, -.46); e = N + (tip - N) * .45; fold(m, [[N, e, tip, inn]], paper_); fold(m, [[e, up, tip]], mark_); fold(m, [[N, inn, K0, K1]], PAGE, dark=.55); j = lambda t, u: (N + (tip - N) * t) * (1 - u) + (N + (inn - N) * t) * u + P(0, .014, 0)
         m.add(L.both_sides(quad_strip([(j(.30, .0), j(.30, .30)), (j(1, 0), j(1, .16))])), "paper", mark_); lines(m, [([j(t, .35), j(t, .85)], (0, 1, 0), .022 * s) for t in (.60, .72, .84)])
 def quad_strip(rows): v = np.array([p for r in rows for p in r]); return soften(v, np.array([t for k in range(len(rows) - 1) for t in ((2 * k, 2 * k + 1, 2 * k + 3), (2 * k, 2 * k + 3, 2 * k + 2))]), 80)
 for k_, c_ in enumerate((PINE, OCHRE, WINE)):
     @piece(f"toy_t_l_wing{k_}", 260)
     def wing(m, c=c_): dart(m, .86, c); put(m, knob((0, .02, .50), (.05, .045, .09), 6, 4), "clay", c)
-@piece("toy_t_l_leader", 2300)
+@piece("toy_t_l_leader", 1500)
 def leader(m):
-    dart(m, 1.5, WINE, PAGE, .52); m0, m = m, Up(m, (0, .15, .06), (-20, 0, 0)); f = join(ball((0, .13, .14), (.31, .29, .29)), twin(ball((.13, .02, .32), (.12, .10, .11))), ball((0, .09, .45), (.075, .065, .07)), k=.05); soft(m, f, 520, "E0B184", "felt", .045)
-    cap = lambda p: np.maximum(np.maximum(f(p) - .035, -(p[:, 1] - .17 + (p[:, 2] - .14) * .10 + np.maximum(0, .12 - p[:, 2]) * -1.2)), -(f(p) + .03)); soft(m, cap, 520, WALNUT, "leather", .045)
-    eyes(m, f, .125, .155, .036, 1.35, lift=.014, n=40)
-    for s in (-1, 1): put(m, placed(hoop(.088, .026, 12, 5), (s * .115, .395, .270), (48, s * 14, 0)), "brass", BRASS); put(m, placed(lathe([(.076, 0), (0, .03)], 10, 100), (s * .115, .400, .276), (48, s * 14, 0)), "glass", "6FB0A8"); put(m, tube([(s * .02, .035, .49), (s * .15, -.02, .47), (s * .28, .06, .38)], [.045, .050, .012], 6, 6, crease=100), "plush", "7C3A22")
-    m = m0; put(m, placed(hoop(.285, .070, 14, 6, sz=.95), (0, -.0, .12), (-14, 0, 0)), "knit", PINE)
-    for s, l in ((-1, .55), (1, .42)): fold(m, [[(s * .05, -.02, -.18), (s * .17, -.02, -.18), (s * .24, .10, -.18 - l * .6), (s * .10, .10, -.18 - l * .6)], [(s * .10, .10, -.18 - l * .6), (s * .24, .10, -.18 - l * .6), (s * .20, .02, -.20 - l), (s * .06, .02, -.20 - l)]], PINE, "knit")
+    """The plane himself is cross: his face is drawn across the fold of his nose, his goggles sit on his forehead, two ends of a scarf fly behind."""
+    V = lambda *p: np.array(p, float); N, T, K = V(0, -.02, 1.0), V(0, .47, .02), V(0, -.40, -.50); a = T - N; a /= _len(a[None])[0]
+    side = lambda s: (V(s * .40, .08, .27), V(s * 1.02, .20, -.80), V(s * .10, .12, -.84)); S = side(1)[0]; e = S - N - a * ((S - N) @ a); e /= _len(e[None])[0]
+    def at(x, y, lift=.012): s = -1 if x < 0 else 1; d = e * [s, 1, 1]; n = np.cross(a, d) * -s; n = n if n[1] > 0 else -n; return N + a * y + d * abs(x) + n * lift
+    for s in (-1, 1):
+        S, W, I = side(s); fold(m, [[N, S, T]], "FBF1DC", dark=.80); fold(m, [[S, W, I, T]], SHEET, dark=.70); fold(m, [[N, I, K]], PAGE, dark=.55); fold(m, [[T, I, V(0, .10, -.84)]], PAGE); E = S + (W - S) * .45; U = W + V(s * .07, .30, .02); fold(m, [[E, U, W]], CREST, dark=.7)
+        q = lambda t, u: (S + (W - S) * t) * (1 - u) + (T + (I - T) * t) * u + V(0, .016, 0); m.add(L.both_sides(quad_strip([(q(.80, .0), q(.80, .92)), (q(.93, 0), q(.93, .96))])), "paper", CREST); lines(m, [([q(t, .22), q(t, u)], (0, 1, 0), .030) for t, u in ((.30, .70), (.45, .82), (.60, .76))])
+        stroke(m, [N + V(0, .012, 0), S + V(0, .014, 0)], (0, 1, .3), .030, OLD, "paper")
+        dab(m, at, s * .155, .60, .060, .088); dab(m, at, s * .155 + .020, .632, .019, .024, "FFF6E6", lift=.020)
+        stroke(m, [at(s * .035, .690, .018), at(s * .14, .755, .018), at(s * .245, .800, .018)], (0, .88, .47), [.050, .062, .034])
+        put(m, placed(hoop(.115, .030, 12, 5), (s * .135, .50, -.09), (28, 0, s * -16)), "brass", BRASS); put(m, placed(lathe([(.10, 0), (0, .035)], 10, 100), (s * .135, .50, -.09), (28, 0, s * -16)), "glass", "6FB0A8")
+    M = [at(x, y, .018) for x, y in ((-.150, .360), (-.095, .425), (-.045, .375), (0, .43), (.045, .375), (.095, .425), (.150, .360))]; stroke(m, M, (0, .88, .47), .030)
+    put(m, tube([(-.27, .30, -.10), (-.14, .49, -.13), (.14, .49, -.13), (.27, .30, -.10)], [.028], 4, 8, crease=100), "leather", WALNUT)
+    for s, l in ((-1, .55), (1, .38)): fold(m, [[(s * .03, .06, -.74), (s * .19, .08, -.74), (s * .27, .22, -.78 - l * .5), (s * .10, .20, -.78 - l * .5)], [(s * .10, .20, -.78 - l * .5), (s * .27, .22, -.78 - l * .5), (s * .22, .10, -.80 - l), (s * .05, .08, -.80 - l)]], PINE, "knit")
 # --- Blotty
 def bottle(p): return turned([(0, .13), (.47, .13), (.60, .30), (.60, .62), (.50, .88), (.31, 1.02), (.29, 1.16), (0, 1.17)], round=.03)(p)
 @piece("toy_t_l_ink", 2500)
@@ -83,12 +91,19 @@ def knight(m):
     """Folded from pages: pleated skirt, a stout chest, a newspaper hat pulled down over a cross little face."""
     fold(m, frill(.52, .33, -.06, .46, 9), PAGE, dark=.55); fold(m, frill(.42, .30, .06, .48, 8), WINE, dark=.6); f = join(ball((0, .68, 0), (.42, .33, .34)), ball((0, .56, .05), (.38, .22, .32)), k=.08); soft(m, f, 420, OLD, "paper", .055); mark(m, f, polygon_of([(-.24, .90), (.24, .90), (.20, .62), (0, .47), (-.20, .62)]), .022, PINE, "felt", 90, .04); g = lambda p: f(p) - .022; mark(m, g, polygon_of(outline("star", .10, 5, .5) + [0, .71]), .014, BRASS, "brass", 60, .02); put(m, hoop(.385, .055, 16, 5, (0, .46, .02), sz=.88), "leather", WALNUT)
     for s in (-1, 1): fold(m, [[(s * .28, 1.04, -.22), (s * .72, .82, -.24), (s * .76, .80, .0), (s * .30, 1.05, 0)], [(s * .30, 1.05, 0), (s * .76, .80, 0), (s * .70, .80, .26), (s * .28, 1.02, .24)], [(s * .24, .96, -.18), (s * .64, .68, -.20), (s * .66, .66, .22), (s * .24, .94, .20)]], PAGE); put(m, along([(.10, 0), (.14, .5), (.12, 1)], (s * .48, .84, .04), (s * .60, .58, .32), 8), "paper", OLD); soft(m, join(ball((s * .61, .55, .38), (.155, .14, .15)), pill((s * .54, .60, .46), (s * .50, .62, .52), .06), k=.03), 170, WALNUT, "leather", .05)
-    h = join(ball((0, 1.24, .02), (.37, .30, .33)), ball((0, 1.18, .36), (.07, .06, .06)), k=.03); soft(m, h, 460, "D9B98A", "felt", .05); eyes(m, h, .155, 1.235, .042, 1.35, n=44); brow(m, h, .155, 1.335, .075, -.0, .020); brow(m, h, .155, 1.335, .075, .035, .022)
-    for s in (-1, 1): put(m, tube([(s * .015, 1.115, .385), (s * .15, 1.10, .375), (s * .30, 1.17, .28)], [.045, .055, .012], 6, 6, crease=100), "plush", "5B3A2E")
-    Y = 1.40; A, B_, T_ = np.array([-.66, Y + .10, .02]), np.array([.66, Y + .10, .02]), np.array([0, 2.06, 0]); hat = []
-    for z in (-1, 1): F = np.array([0, Y - .02, z * .42]); hat += [[A, F + (0, .22, -z * .03), T_], [F + (0, .22, -z * .03), B_, T_]]
-    fold(m, hat, PAGE, dark=.62); rim = [[np.array([-.70, Y + .16, .02]), np.array([0, Y - .05, z * .46]), np.array([0, Y + .20, z * .42]), np.array([-.60, Y + .30, .02])] for z in (-1, 1)] + [[np.array([.70, Y + .16, .02]), np.array([0, Y - .05, z * .46]), np.array([0, Y + .20, z * .42]), np.array([.60, Y + .30, .02])] for z in (-1, 1)]; fold(m, rim, OLD, dark=.62)
-    lines(m, [([np.array([s * .08, y, .435 - (y - 1.55) * .02 - .0]) * [1, 1, 1] + [0, 0, -.62 * (y - 1.60)], np.array([s * x, y, .435 - .62 * x * .9 - .62 * (y - 1.60)])], (s * .4, .5, .8), .03) for s in (-1, 1) for y, x in ((1.66, .32), (1.76, .22), (1.86, .14))]); L.feather(m, .62, (.10, 1.86, -.10), (-14, 0, -18), "A8344E", dip=None, n=6)
+    prof = np.array([(.98, .35), (1.10, .425), (1.42, .44), (1.64, .31), (1.76, .0)]); R = lambda y: np.interp(y, prof[:, 0], prof[:, 1])     # a bucket helm of eight folds, one of them down the nose
+    def at(x, y, lift=0.0):
+        """x: the angle in eighths of a turn; the sides are flat."""
+        k = np.floor(x); t = x - k; p = lambda j: np.array([np.sin(j * TAU / 8), 0, np.cos(j * TAU / 8)]); return (p(k) * (1 - t) + p(k + 1) * t) * (R(y) + lift) + np.array([0, y, .02])
+    fold(m, [[at(k, a[0]), at(k + 1, a[0]), at(k + 1, b[0]), at(k, b[0])][:4 if b[1] else 3] for k in range(8) for a, b in zip(prof[:-1], prof[1:])], "FBF1DC", dark=.72)
+    top, low = (lambda x: 1.285 + .085 * abs(x)), (lambda x: 1.135 + .02 * abs(x)); xs = (-1.25, -1, -.5, 0, .5, 1, 1.25); m.add(L.both_sides(quad_strip([(at(x, low(x), .010), at(x, top(x), .010)) for x in xs])), "clay", NIGHT)
+    for s in (-1, 1):
+        dab(m, at, s * .46, 1.225, .125, .056, LAMP, "glow", lift=.024, cut=lambda x: top(x) - .022); put(m, tube([at(s * x, top(x) + .012, .030) for x in (0, .5, 1, 1.3)], [.034, .036, .036, .022], 5, 5, crease=100), "brass", BRASS)
+        lines(m, [([at(s * x, y0, .012), at(s * x, y1, .012)], (s * .4, 0, .9), .026) for x, y0, y1 in ((.35, 1.02, 1.095), (.62, 1.02, 1.095), (.89, 1.02, 1.095))], NIGHT); lines(m, [([at(s * a, y, .012), at(s * b, y, .012)], (s, .1, .3), .026) for a, b, y in ((1.25, 1.9, 1.50), (1.2, 1.7, 1.56), (1.5, 1.95, 1.20), (1.4, 1.95, 1.12))])
+        put(m, disc(at(s * 1.42, 1.36, .02), (s, 0, .35), .058, .03, 9), "brass", BRASS)
+    put(m, tube([at(0, y, .02) for y in (1.0, 1.10, 1.28)], [.030], 5, 4, crease=100), "brass", BRASS); put(m, tube([at(k, .985, .014) for k in range(8)] + [at(0, .985, .014)], [.034], 4, 9, crease=100), "brass", BRASS)
+    a = np.radians(np.linspace(-58, 112, 9)); rim = np.c_[np.sin(-a) * .40, 1.36 + np.cos(a) * .40]; c = np.array([0, 1.36]); out = [c + (p - c) * (1.62 if k % 2 else 1.95) for k, p in enumerate(rim)]                      # his crest: red paper, cut with scissors
+    for w in (-1, 1): fold(m, [[(w * .055, *rim[k][::-1]), (w * .055, *rim[k + 1][::-1]), (w * .012, *out[k + 1][::-1]), (w * .012, *out[k][::-1])] for k in range(8)], CREST, dark=.62)
 @piece("toy_t_l_lance", 420)
 def lance(m):
     g = lambda q: placed(q, turn=(90, 0, 0)); put(m, g(lathe([(0, -.42), (.075, -.40), (.085, .10), (.065, 1.02), (0, 1.03)], 8, 60)), "wood", WALNUT); put(m, g(lathe([(.21, .08), (.20, .14), (.10, .24)], 10, 60)), "brass", BRASS); put(m, g(lathe([(.09, .98), (.13, 1.02), (.13, 1.16), (.115, 1.24)], 8, 60)), "brass", BRASS)
@@ -109,9 +124,9 @@ def satin0(m):
 @piece("toy_t_l_satin_head", 1500)
 def satin_head(m):
     """A cobra's hood out of ribbon, a brass clip for a collar, a forked tongue, a tassel standing on end."""
-    hood = move(cut_out([(-.20, -.12), (-.47, .10), (-.52, .30), (-.36, .50), (0, .56), (.36, .50), (.52, .30), (.47, .10), (.20, -.12)], .05, .05), (0, 0, -.06)); f = join(ball((0, .22, .06), (.30, .25, .20)), ball((0, .13, .20), (.21, .135, .17)), k=.07); soft(m, hood, 260, "7E60BE", "felt", .055); soft(m, f, 420, SHINE, "felt", .05)
+    hood = move(cut_out([(-.20, -.12), (-.47, .10), (-.52, .30), (-.36, .50), (0, .56), (.36, .50), (.52, .30), (.47, .10), (.20, -.12)], .05, .05), (0, 0, -.06)); f = join(ball((0, .22, .06), (.30, .25, .20)), ball((0, .13, .20), (.21, .135, .17)), k=.07); soft(m, hood, 260, "7E60BE", "felt", .055); soft(m, f, 460, "E3D3EE", "felt", .05)
     put(m, tube([(-.21, -.13, 0), (-.485, .10, 0), (-.54, .31, 0), (-.375, .52, 0), (0, .585, 0), (.375, .52, 0), (.54, .31, 0), (.485, .10, 0), (.21, -.13, 0)], [.036], 5, 15, crease=100), "felt", BRASS)
-    eyes(m, f, .150, .265, .042, 1.35, n=44); brow(m, f, .150, .365, .075, .038, .022); mark(m, f, lambda p: np.abs(p[:, 1] - .075 - .35 * p[:, 0] ** 2 * 4) + np.maximum(0, np.abs(p[:, 0]) - .13) - .013, .012, NIGHT, "clay", 60, .016)
+    eyes(m, f, .150, .245, .046, 1.35, n=44, top=.285); [mark(m, f, lambda p, q=np.array(q): line(p * [1, 1, 0], q) - .024, .018, NIGHT, "clay", 34, .018) for q in ([(-.245, .315, 0), (-.06, .285, 0)], [(.07, .355, 0), (.15, .425, 0), (.245, .385, 0)])]; mark(m, f, lambda p: np.abs(p[:, 1] - .075 - .35 * p[:, 0] ** 2 * 4) + np.maximum(0, np.abs(p[:, 0]) - .13) - .013, .012, NIGHT, "clay", 60, .016)
     fold(m, [[(-.035, .07, .345), (.035, .07, .345), (.035, .02, .50), (-.035, .02, .50)], [(-.035, .02, .50), (0, .02, .50), (-.06, .06, .62)], [(0, .02, .50), (.035, .02, .50), (.06, .06, .62)]], "D0455A", "felt"); put(m, L.brick((.50, .13, .17), (0, -.10, 0), .035), "brass", BRASS)
     put(m, knob((0, .62, 0), (.085, .075, .085), 8, 5), "knit", BRASS); put(m, merged([tube([(np.sin(a) * .04, .66, np.cos(a) * .04), (np.sin(a) * .13, .80, np.cos(a) * .13), (np.sin(a) * .27, .74, np.cos(a) * .24)], [.040, .034, .012], 4, 4, crease=100) for a in np.arange(7) * TAU / 7]), "knit", "F0C24A")
 @piece("toy_t_l_bow", 520)
