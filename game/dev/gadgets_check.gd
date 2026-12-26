@@ -54,7 +54,7 @@ func _ready() -> void:
 	clear()
 	me = w.local_player()
 	s = w.sheets[1]
-	here = s.pos
+	here = _open_place(s.pos)
 	if many == 1:
 		await _whirl()
 		await _leap()
@@ -81,6 +81,26 @@ func _words() -> void:
 					raw.append_array(Gadgets.step_words(id, i, pick, stats))
 		ok(raw.all(func(t): return t != "" and not "{" in t and not " 0 " in t), "%s: every text has its numbers" % language)
 	TranslationServer.set_locale("en")
+
+## The islands are different every time: a place with nothing in the way as far as the checks reach.
+func _open_place(from: Vector3) -> Vector3:
+	var space := me.get_world_3d().direct_space_state
+	var hits := func(a: Vector3, b: Vector3) -> bool: return not space.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1)).is_empty()
+	var best := from
+	var most := -1
+	for i in 200:
+		var at := from + LevelPlan.toward(i * 2.4) * sqrt(i) * 0.8
+		if not hits.call(at + Vector3.UP, at + Vector3.DOWN):
+			continue
+		var free := 0
+		for way: Vector3 in [Vector3(0, 0, 8), Vector3(0, 0, -7.5), Vector3(5.5, 0, 0), Vector3(-6.5, 0, 0), Vector3(4.6, 0, 3), Vector3(1, 0, 7), Vector3(-1, 0, 7)]:
+			if hits.call(at + way + Vector3.UP, at + way + Vector3.DOWN) and hits.call(at + way * 0.5 + Vector3.UP, at + way * 0.5 + Vector3.DOWN) and not hits.call(at + Vector3.UP * 0.4, at + way + Vector3.UP * 0.4):
+				free += 1
+		if free > most:
+			most = free
+			best = at
+	print("a place with %d of 7 ways free" % most)
+	return Vector3(best.x, from.y, best.z)
 
 func clear() -> void:
 	for e: Enemy in w.enemies.values():
