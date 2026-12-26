@@ -55,6 +55,15 @@ static func twin(old: ShaderMaterial, inked := true, glow := 0.0) -> ShaderMater
 	old.set_meta("handmade", out)
 	return out
 
+## How bright a toy shines, for its old material and the handmade twin alike.
+static func shine(old: ShaderMaterial, strength: float) -> void:
+	old.set_shader_parameter("glow", strength)
+	if old.has_meta("handmade"): old.get_meta("handmade").set_shader_parameter("glow", strength)
+
+## The colour of a handmade toy's lamps, whatever they were painted in. Its alpha is how much of that goes.
+static func lamps(old: ShaderMaterial, color: Color) -> void:
+	if old.has_meta("handmade"): old.get_meta("handmade").set_shader_parameter("glow_tint", color)
+
 ## What to paint a shape with: its old material, or for a sculpted one the twin of it.
 static func paint_for(shape: Mesh, old: Material) -> Material:
 	if shape == null or not shape.has_meta("handmade"): return old
@@ -65,6 +74,19 @@ static func put_together(names: Array, where: Array, material: Material) -> Arra
 	var out := LookParts.joined(names.map(func(n): return all().models[n]), where, false, false, FAR)
 	out.surface_set_material(0, material)
 	return out
+
+## Pieces put together into one thing with an ink line that flies or falls through a fight. Kept for good; leaves: its dye.
+static func thrown(names: Array, where: Array, leaves := Color(0, 0, 0, 0)) -> ArrayMesh:
+	var id := str("thrown", names, where, leaves)
+	if not _meshes.has(id):
+		_meshes[id] = LookParts.joined(names.map(func(n): return all().models[n]), where, false, true)
+		var paint := Toy.craft_inked()
+		if leaves.a > 0.0:
+			paint = Toy.craft_own()
+			paint.set_shader_parameter("leaves", leaves)
+			Toy.ink(paint)
+		_meshes[id].surface_set_material(0, paint)
+	return _meshes[id]
 
 ## A piece that only stands there. The same mesh and material every time, so many of them are cheap.
 static func node(name: String, sway := 0.0, leaves := Color(0, 0, 0, 0)) -> MeshInstance3D:
