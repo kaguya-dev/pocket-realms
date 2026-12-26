@@ -10,7 +10,7 @@ def gable(m, w, h, x, y, z, c=ROOF, half=.035):
     card(m, [(x - w / 2, y), (x + w / 2, y), (x, y + h)], c, z, half); lines(m, [([(x - w * k, y + h * v, z + half + .012), (x + w * k, y + h * v, z + half + .012)], (0, 0, 1), .024) for k, v in ((.33, .20), (.22, .42))], "7C96CC")
 @piece("toy_fold_keep", 1900)
 def f_keep(m):
-    spring(m, .90, 1.75, .20, .046); L.opened(m, 2.44, (0, .10, 0), paper=PAGE, lines=5, color=WINE, n=4)
+    spring(At(m, (0, 0, -.05)), .90, 1.50, .125, .040); L.opened(m, 2.44, (0, .10, 0), paper=PAGE, lines=5, color=WINE, n=4)
     for s in (-1, 1):
         card(m, rect(.68, .72, s * .62, .56), ROSE2, -.26, .04)
         for i in range(3): card(m, rect(.15, .18, s * (.40 + i * .22), .98), ROSE2, -.26, .04, rim=.025)
@@ -110,7 +110,7 @@ def o_head(m):
     put(m, coil(.15, .040, 3.5, .26, 30, 5) if 0 else placed(coil(.15, .040, 3.5, .26, 30, 5), (0, -.10, 0)), "brass", BRASS); f = join(OF, pill((0, .52, .30), (0, .44, .82), .105, .055), twin(ball((.38, .55, -.02), (.055, .11, .085))), k=.045); soft(m, f, 720, FACEC, "felt", .055, wear=.16); put(m, knob((0, .435, .86), (.095, .085, .09), 9, 6), "felt", "D8664E")
     for s in (-1, 1):
         soft(m, join(ball((s * .345, .36, .10), (.075, .19, .12)), ball((s * .27, .24, .19), (.08, .09, .10)), k=.06), 110, "5B3530", "plush", .055)                                  # side whiskers
-        q, n = onto(OF, [(s * x, y, 1.2) for x, y in ((.055, .775), (.18, .83), (.31, .875))], (0, 0, -1)); put(m, tube(q + n * .035, [.040, .062, .030], 6, 6, crease=120), "plush", "5B3530")
+        q, n = onto(OF, [(s * x, y, 1.2) for x, y in ((.055, .765), (.16, .815), (.265, .845))], (0, 0, -1)); put(m, tube(q + n * .035, [.040, .062, .030], 6, 6, crease=120), "plush", "5B3530")
     mark(m, OF, lambda p: np.abs(p[:, 1] - .235 + .10 * p[:, 0]) + np.maximum(0, np.abs(p[:, 0]) - .11) - .017, .012, NIGHT, "clay", 40, .018)
     put(m, placed(hoop(.150, .028, 14, 5), (.175, .665, .335), (84, 20, 0)), "brass", BRASS); put(m, tube([(.32, .62, .28), (.42, .40, .26), (.40, .16, .22), (.28, .02, .20)], [.014], 4, 7), "brass", BRASS)
     C = At(m, (.02, .93, -.02), (-7, 0, -9)); put(C, lathe([(.395, -.04), (.41, .0), (.41, .17), (.395, .19)], 16, 60), "felt", "2C5F6C"); put(C, lathe([(.40, .17), (.56, .33), (.55, .39), (.30, .43), (0, .44)], 16, 70), "felt", COAT); put(C, hoop(.415, .026, 16, 4, (0, .04, 0)), "brass", BRASS); put(C, knob((0, .45, 0), (.06, .035, .06), 7, 3), "brass", BRASS)
@@ -118,7 +118,7 @@ def o_head(m):
     put(C, disc((0, .25, .50), (0, .35, 1), .115, .025, 12), "brass", "F0C060"); stroke(C, [(0, .29, .53), (0, .245, .545), (.045, .235, .55)], (0, .35, 1), .026)                 # a clock, past its hour
 @piece("toy_late_eyes", 420)
 def o_eyes(m):
-    for s in (-1, 1): mark(m, OF, oval(s * .175, .665, .105, .115, top=.725), .016, "FFE6A0", "glow", 60, .026); mark(m, OF, oval(s * .165, .655, .046, .066, top=.715), .028, NIGHT, "clay", 30, .015)
+    for s in (-1, 1): mark(m, OF, oval(s * .175, .665, .098, .110, top=.708), .016, "FFE6A0", "glow", 60, .026); mark(m, OF, oval(s * .165, .655, .046, .066, top=.700), .028, NIGHT, "clay", 30, .015)
 @piece("toy_late_arm", 420)
 def o_arm(m): sleeve(m, COAT, 1.15, BRASS, top=LIGHT)
 @piece("toy_late_fist", 780)

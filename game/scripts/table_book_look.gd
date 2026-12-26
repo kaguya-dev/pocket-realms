@@ -8,17 +8,18 @@ const PAPER := TableKit.IVORY
 
 var _left: MeshInstance3D
 var _right: MeshInstance3D
-var _open := 0.2
+var _open := 0.03
 
 func _build(visual: CharacterVisual) -> void:
 	_part("book_spine", _spine)
-	_left = _part("book_left", _cover.bind(-1.0), Vector3(-0.1, 0.24, -0.38))
-	_right = _part("book_right", _cover.bind(1.0), Vector3(0.1, 0.24, -0.38))
+	var apart := 0.015 if LookParts.crafted else 0.1      # jaws that meet, so that the two halves make one face
+	_left = _part("book_left", _cover.bind(-1.0), Vector3(-apart, 0.24, -0.38))
+	_right = _part("book_right", _cover.bind(1.0), Vector3(apart, 0.24, -0.38))
 	HauntedKit.move_key(visual, toy, Vector3(0, 1.0, -0.62), Vector3.ZERO, 1.2)
 
 func move(age: float, speed: float, _delta: float, dizzy: bool) -> void:
 	var fast := clampf(speed / 2.5, 0.0, 1.2)
-	var gape := _open + sin(age * 2.2) * 0.05 + absf(sin(age * 7.0)) * 0.12 * fast + (0.5 + sin(age * 6.0) * 0.15 if dizzy else 0.0)
+	var gape := _open + sin(age * 2.2) * 0.03 + absf(sin(age * 7.0)) * 0.12 * fast + (0.5 + sin(age * 6.0) * 0.15 if dizzy else 0.0)
 	_left.rotation.y = -gape
 	_right.rotation.y = gape
 	if not (_tween and _tween.is_running()):
@@ -34,7 +35,7 @@ func bite(seconds: float) -> void:
 	tw.tween_property(self, "_open", 0.02, 0.08)
 	tw.parallel().tween_property(toy, "position:z", 0.6, 0.08)
 	tw.tween_property(toy, "position:z", 0.0, 0.4)
-	tw.parallel().tween_property(self, "_open", 0.2, 0.5)
+	tw.parallel().tween_property(self, "_open", 0.03, 0.5)
 
 ## Jumps up open and lands on its face.
 func flop(wait: float, fly: float) -> void:
@@ -51,7 +52,7 @@ func flop(wait: float, fly: float) -> void:
 
 func rest() -> void:
 	super()
-	_tween.tween_property(self, "_open", 0.2, 0.3)
+	_tween.tween_property(self, "_open", 0.03, 0.3)
 
 func fall() -> void:
 	super()

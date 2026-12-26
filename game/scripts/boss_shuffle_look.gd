@@ -7,6 +7,9 @@ const NIGHT := Color("35305f")
 const ROSE := Color("e890bc")
 const FACE := Color("f3cda8")
 
+func _lift() -> float: return 0.3
+func _tilt() -> float: return -0.26
+
 func _shape(part: String) -> Mesh:
 	return HauntedKit.once("shuffle_" + part, {"keep": _skirt, "chest": _bodice, "tower1": _puff, "tower-1": _puff, "helmet": _hair,
 		"eyes": _long_lashes, "arm": _thin_arm, "fist": _long_glove, "spade": _rake, "shield": _deck}[part])

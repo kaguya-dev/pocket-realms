@@ -16,6 +16,9 @@ func _shape(part: String) -> Mesh:
 func _put_bow(_chest: Node3D, head: Node3D, mat: Material) -> MeshInstance3D:
 	var hat := HauntedKit.put(head, HauntedKit.once("straw_hat", _hat), mat, Vector3(0, 0.7, -0.04))
 	hat.rotation = Vector3(-0.2, 0, 0.12)
+	if LookParts.crafted:          # pushed back, or the brim hides all of him from the game's camera
+		hat.rotation.x = -0.55
+		hat.position += Vector3(0, 0.06, -0.14)
 	return hat
 
 func _add_more(_chest: Node3D, mat: Material) -> void:

@@ -11,7 +11,7 @@ def skyline(m, xs, tops, c, z=0.0, half=.045, rim=.07, edge="F3E3BE", y0=0.0):
         q.append(((a, t, z - half), (b, u, z - half), (b, u, z + half), (a, t, z + half), ((t - u), b - a, 0)))
         for s in (-1, 1): q.append(((a, y0, z + s * half), (b, y0, z + s * half), (b, u, z + s * half), (a, t, z + s * half), (0, 0, s))); k = z + s * (half + .008); r.append(((a, y0, k), (b, y0, k), (b, u - rim, k), (a, t - rim, k), (0, 0, s)))
     put(m, L.quads(q, 40), "paper", edge, deep=.5); put(m, L.quads(r, 20), "paper", c)
-@piece("toy_lb_stamp", 1100)
+@piece("toy_lb_stamp", 1200)
 def stamp(m):
     put(m, lathe([(0, 0), (2.26, 0), (2.32, .05), (2.32, .24), (2.1, .26)], 24, 50), "ceramic", "4A5FC0"); put(m, lathe([(2.24, .22), (2.46, .28), (2.46, .56), (2.30, .74), (1.6, .86), (1.1, .92)], 24, 50), "wood", WAL); put(m, lathe([(2.42, .60), (2.48, .62), (2.38, .80), (2.28, .80)], 24, 60), "brass", BRASS)
     put(m, lathe([(1.2, .86), (.98, 1.02), (.52, 1.30), (.36, 1.75), (.40, 2.10), (.56, 2.22), (.56, 2.32), (.40, 2.38)], 16, 70), "wood", OAK_); put(m, lathe([(.42, 2.26), (.76, 2.42), (.86, 2.76), (.66, 3.10), (.30, 3.24), (0, 3.27)], 16, 90), "wood", CREST); put(m, hoop(.55, .06, 16, 4, (0, 2.27, 0)), "brass", BRASS)

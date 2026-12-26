@@ -6,7 +6,9 @@ PINE, WINE, NAVY, OCHRE, PAGE, OLD, EDGE, BRASS, WALNUT, INK, GLASS, LAMP = L.PI
 WORDS = "7A6A62"
 SHEET, CREST = "F6EAD0", "C23A4E"                                          # paper that must be seen first; the red of plumes and seals
 _slab = slab
-def slab(*a, **kw): v, n, i = _slab(*a, **kw); return v, n, i[(i[:, 0] != i[:, 1]) & (i[:, 1] != i[:, 2]) & (i[:, 0] != i[:, 2])]             # without a bevel it leaves empty triangles, which stop Blender
+def slab(poly, half, *a, **kw):
+    """As in shapes.py, but round the middle of the outline, wherever that lies, and without the empty triangles (they stop Blender)."""
+    p = np.array(poly, float)[:, :2]; g = (p.min(0) + p.max(0)) / 2; p = p - g; v, n, i = _slab(p, half, *a, **kw); return v + np.r_[g, 0], n, i[(i[:, 0] != i[:, 1]) & (i[:, 1] != i[:, 2]) & (i[:, 0] != i[:, 2])]
 def polygon_of(o): return lambda q: polygon(np.asarray(o, float), q[:, :2])
 def fold(m, qs, c, mat="paper", dark=.62, crease=8):
     """Folded paper, seen from both sides; every facet keeps its own tone."""
@@ -44,7 +46,7 @@ def swell(me, y0, y1, k0, k1): v = np.array(me[0], float); k = k0 + (k1 - k0) * 
 def spring(m, y0, y1, r=.24, thick=.050, n=4): put(m, placed(lathe([(r * .62, 0), (r * .62, y1 - y0)], 8, 60), (0, y0, 0)), "wood", "43282E"); put(m, placed(coil(r, thick, n + .5, y1 - y0, n * 9, 5), (0, y0, 0)), "brass", BRASS)
 def card(m, poly, c, z=0.0, half=.035, edge="F3E3BE", rim=.035, by=(0, 0, 0), turn=(0, 0, 0), mat="paper"):
     """A shape cut from cardboard: the pale board shows round the colour, in front and behind."""
-    p = np.array(poly, float); g = p.mean(0); q = g + (p - g) * (1 - rim / np.maximum(_len(p - g), 1e-6))[:, None]; put(m, placed(placed(slab(p, half, 0), (0, 0, z)), by, turn), mat, edge, deep=.5)
+    p = np.array(poly, float); r = np.roll(p, -1, 0); p = p if (p[:, 0] * r[:, 1] - p[:, 1] * r[:, 0]).sum() > 0 else p[::-1]; g = p.mean(0); q = g + (p - g) * (1 - rim / np.maximum(_len(p - g), 1e-6))[:, None]; put(m, placed(placed(slab(p, half, 0), (0, 0, z)), by, turn), mat, edge, deep=.5)
     for s in (-1, 1): m.add(placed(placed(L.fan(np.c_[q, np.zeros(len(q))][::s], (*g, 0), (0, 0, s)), (0, 0, z + s * (half + .006))), by, turn), mat, c)
 def arch(w, h, n=5): a = np.linspace(0, np.pi, n); return [(-w / 2, 0), (w / 2, 0)] + [(np.cos(x) * w / 2, h - w / 2 + np.sin(x) * w / 2) for x in a]
 def quad_strip(rows): v = np.array([p for r in rows for p in r]); return soften(v, np.array([t for k in range(len(rows) - 1) for t in ((2 * k, 2 * k + 1, 2 * k + 3), (2 * k, 2 * k + 3, 2 * k + 2))]), 80)

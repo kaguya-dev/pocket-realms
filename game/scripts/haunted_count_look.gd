@@ -42,6 +42,7 @@ func _init(visual: CharacterVisual) -> void:
 	_add_more(chest, mat)
 	visual.key.scale = Vector3.ONE * 1.3
 	visual.key.position = Vector3(0, 0.0, -0.95)
+	if LookParts.crafted: visual.find_child("Skeleton3D", true, false).add_child(BossLook.Gaze.new())
 
 ## A part of the marionette. Its relatives bring other shapes, see haunted_*_look.gd.
 func _shape(part: String) -> Mesh:
