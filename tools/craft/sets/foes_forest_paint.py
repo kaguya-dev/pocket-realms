@@ -20,16 +20,17 @@ def seg(p, a, b):
 def line(p, pts): return np.min([seg(p, a, b) for a, b in zip(pts[:-1], pts[1:])], 0)
 class Skin:
     """Unrolls a shape around a point or along a curve, paints every spot of the picture where it lies on the sculpture."""
-    def __init__(self, f, spine, size=512):
+    def __init__(self, f, spine, size=512, radii=None):
+        """radii: how thick the shape is at each spine point, so that a thin end hanging near a thick part does not claim its skin."""
         self.f, self.size = f, size; p = np.array(spine, float); self.round = p.ndim == 1
         if self.round: self.c = p; return
         P = curve(p, 160); T = np.gradient(P, axis=0); T /= _len(T)[:, None]; side = np.cross(T[0], (1, 0, .001)); side /= np.linalg.norm(side); self.S = []
         side = np.array([0, 0, -1.0]) - T[0] * (T[0] @ np.array([0, 0, -1.0])); side /= np.linalg.norm(side)
         for t in T: side = side - t * (side @ t); side /= np.linalg.norm(side); self.S.append(side)          # the picture's edge runs down the back
-        self.P, self.T, self.S = P, T, np.array(self.S); self.B = np.cross(self.T, self.S); self.d = np.r_[0, np.cumsum(_len(np.diff(P, axis=0)))]; self.pad = .6; self.L = self.d[-1] + 2 * self.pad
+        self.P, self.T, self.S = P, T, np.array(self.S); self.B = np.cross(self.T, self.S); self.d = np.r_[0, np.cumsum(_len(np.diff(P, axis=0)))]; self.R = np.ones(160) if radii is None else curve(np.c_[np.array(radii, float), np.zeros((len(radii), 2))], 160)[:, 0]; self.pad = .6; self.L = self.d[-1] + 2 * self.pad
     def uv(self, v):
         if self.round: q = v - self.c; a = np.arctan2(q[:, 0], q[:, 2]) / (2 * np.pi) + .5; return np.c_[a, 1 - np.arccos(np.clip(q[:, 1] / np.maximum(_len(q), 1e-9), -1, 1)) / np.pi]
-        k = np.argmin(((v[:, None] - self.P[None]) ** 2).sum(-1), 1); q = v - self.P[k]; h = (q * self.T[k]).sum(1); s = self.d[k] + np.where((k == 0) | (k == len(self.P) - 1), h, 0)
+        k = np.argmin(((v[:, None] - self.P[None]) ** 2).sum(-1) / self.R[None] ** 2, 1); q = v - self.P[k]; h = (q * self.T[k]).sum(1); s = self.d[k] + np.where((k == 0) | (k == len(self.P) - 1), h, 0)
         a = np.arctan2((q * self.B[k]).sum(1), (q * self.S[k]).sum(1)) / (2 * np.pi); return np.c_[a % 1, np.clip((s + self.pad) / self.L, 0, 1)]
     def spots(self):
         z = self.size; u, w = np.meshgrid((np.arange(z) + .5) / z, 1 - (np.arange(z) + .5) / z); u, w = u.ravel(), w.ravel()
@@ -37,8 +38,10 @@ class Skin:
         else:
             s = w * self.L - self.pad; at = lambda X: np.stack([np.interp(np.clip(s, 0, self.d[-1]), self.d, X[:, k]) for k in range(3)], -1); a = u * 2 * np.pi; D = at(self.S) * np.cos(a)[:, None] + at(self.B) * np.sin(a)[:, None]; D /= _len(D)[:, None]
             O = at(self.P) + at(self.T) * (np.minimum(s, 0) + np.maximum(s - self.d[-1], 0))[:, None]
-        r = np.zeros(len(u))
-        for _ in range(22): r = np.clip(r + np.clip(-self.f(O + D * r[:, None]), -.2, .2) * .9, 0, 1.2)
+        r = np.zeros(len(u)); go = np.arange(len(u))          # out from the middle to the first skin, never on into a neighbour behind it
+        for _ in range(60):
+            d = -self.f(O[go] + D[go] * r[go, None]); r[go] = np.minimum(r[go] + np.maximum(d, 0) * .7, 1.2); go = go[d > .002]
+            if not len(go): break
         return O + D * r[:, None]
     def bake(self, paint, around=None):
         """paint(p, n, ao) -> colours. around: everything that may throw shade."""
