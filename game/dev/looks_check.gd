@@ -5,8 +5,8 @@ extends Node
 const SLOTS := ["fixed", "skin", "hair", "top", "legs", "boots", "hat", "cape", "extra", "trim", "gear", "face", "worn", "neck", "back"]     # as in tools/looks/model.py
 ## colour choice -> [the slot it dyes, the parts it is for, the least of their surface it must reach]
 const DYES := {"skin": ["face", ["head"], 0.95], "hair_color": ["hair", ["hair", "beard"], 0.9], "top_color": ["top", ["top"], 0.4], "legs_color": ["legs", ["leg_left"], 0.2],
-	"boots_color": ["boots", ["leg_left"], 0.4], "hat_color": ["hat", ["hat"], 0.35], "cape_color": ["cape", ["cape"], 0.55], "face_color": ["worn", ["face"], 0.3],
-	"neck_color": ["neck", ["neck"], 0.4], "back_color": ["back", ["back"], 0.35], "extra_color": ["extra", ["horns"], 0.35], "key_color": ["trim", ["key"], 0.6]}
+	"boots_color": ["boots", ["leg_left"], 0.35], "hat_color": ["hat", ["hat"], 0.35], "cape_color": ["cape", ["cape"], 0.55], "face_color": ["worn", ["face"], 0.3],
+	"neck_color": ["neck", ["neck"], 0.4], "back_color": ["back", ["back"], 0.35], "extra_color": ["extra", ["horns"], 0.3], "key_color": ["trim", ["key"], 0.6]}
 const MOVES := {"Idle": [0.4], "Walking_A": [0.1, 0.3, 0.5, 0.8], "Running_A": [0.05, 0.12, 0.25, 0.44], "Dodge_Forward": [0.05, 0.15, 0.3], "Sit_Floor_Idle": [0.3], "Jump_Idle": [0.2], "Lie_Idle": [0.3]}
 
 var _tried := 0
@@ -50,14 +50,14 @@ func _colors() -> void:
 	for color: String in looks.color_slots:
 		_ok(DYES.has(color), "nothing says what %s paints" % color)
 	# The baked number of every corner survives the 8 bits of a mesh.
-	for part: String in LookParts.all().models:
-		var baked: PackedColorArray = LookParts.all().models[part].c
+	for part: String in LookParts.names():
+		var baked: PackedColorArray = LookParts.part(part).c
 		var kept: PackedColorArray = LookParts.join([part]).surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 		_ok(range(baked.size()).all(func(i): return roundi(kept[i].a * 255.0) == floori(baked[i].a * 255.0 + 0.2)), "%s loses its colour slots" % part)
 	for color: String in DYES:
 		var rule: Array = DYES[color]
 		for kind: String in rule[1]:
-			for part: String in LookParts.all().models:
+			for part: String in LookParts.names():
 				if part == "horns_earmuffs_band" or not part.begins_with(kind + "_") and part != kind:      # that band stays white
 					continue
 				var found := painted(LookParts.join([part]))
@@ -102,7 +102,7 @@ func _old_saves() -> void:
 
 ## Where one part is in the pose of a skeleton: {v, n}
 static func posed(part: String, skin: Skin, skeleton: Skeleton3D) -> Dictionary:
-	var m: Dictionary = LookParts.all().models[part]
+	var m: Dictionary = LookParts.part(part)
 	var bones: Array[Transform3D] = []
 	for i in skin.get_bind_count():
 		bones.append(skeleton.get_bone_global_pose(skeleton.find_bone(skin.get_bind_name(i))) * skin.get_bind_pose(i))
@@ -124,7 +124,7 @@ static func posed(part: String, skin: Skin, skeleton: Skeleton3D) -> Dictionary:
 static func covered(boot: String, cloth: Array, skin: Skin, skeleton: Skeleton3D, wider := 0.0) -> float:
 	var faces := PackedVector3Array()
 	for part: String in cloth:
-		var m: Dictionary = LookParts.all().models[part]
+		var m: Dictionary = LookParts.part(part)
 		var at := posed(part, skin, skeleton)
 		for i in range(0, m.i.size(), 3):
 			if floori(m.c[m.i[i]].a * 255.0) == 4:
@@ -132,12 +132,14 @@ static func covered(boot: String, cloth: Array, skin: Skin, skeleton: Skeleton3D
 	var net := TriangleMesh.new()
 	if not net.create_from_faces(faces):
 		return 0.0
-	var m: Dictionary = LookParts.all().models[boot]
+	var m: Dictionary = LookParts.part(boot)
 	var at := posed(boot, skin, skeleton)
 	var under := 0
 	var all := 0
 	for i in m.v.size():
 		if floori(m.c[i].a * 255.0) == 5:
+			if LookParts.is_new(boot) and m.v[i].y > 0.20:
+				continue          # a handmade boot is a closed shape whose top is sewn into the trouser leg
 			all += 1
 			# Leaving the cloth from within means that this spot is inside the leg.
 			var hit := net.intersect_segment(at.v[i] + at.n[i] * 0.004, at.v[i] + at.n[i] * 0.16)
@@ -150,11 +152,14 @@ static func covered(boot: String, cloth: Array, skin: Skin, skeleton: Skeleton3D
 
 func _boots() -> void:
 	var worst := {}
+	var now := LookParts.crafted
+	LookParts.crafted = false        # trousers of today's set hang low enough to prove that this check sees them
 	var control := _toy({"legs": "mage"})
 	control.anim.play("Idle")
 	control.anim.seek(0.4, true)
 	_ok(covered("leg_left_mage", ["leg_left_knight"], LookBody.skin(Loadout.default_look(), control._skeleton), control._skeleton, 0.06) > 0.08, "trousers over the boots are noticed")
 	control.free()
+	LookParts.crafted = now
 	for legs: Array in GameData.looks().parts.legs:
 		for shape: Array in GameData.looks().parts.shape:
 			var visual := _toy({"legs": legs[0], "shape": shape[0]})

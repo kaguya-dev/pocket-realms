@@ -6,6 +6,12 @@ const OUTLINE := preload("res://shaders/outline.gdshader")
 const FLAT := preload("res://shaders/flat.gdshader")
 const LOOK := preload("res://shaders/look.gdshader")
 const LOOK_OUTLINE := preload("res://shaders/look_outline.gdshader")
+const CRAFT_TOY := preload("res://shaders/craft_toy.gdshader")
+const CRAFT_INK := preload("res://shaders/craft_ink.gdshader")
+const CRAFT := preload("res://shaders/craft.gdshader")
+const CRAFT_TALL := preload("res://shaders/craft_tall.gdshader")
+const STUFFS := preload("res://assets/craft/stuffs.png")
+const PICTURES := preload("res://assets/craft/pictures.png")
 const BEND := 0.0042
 
 static var _shared := {}
@@ -80,6 +86,14 @@ static func paint(root: Node, outline := 0.0, bend := 1.0, sway := 0.0, tint := 
 
 ## The material of a toy built from LookParts. dyes: see LookPlan.palette().
 static func look(dyes: PackedColorArray, bend := 1.0, outline := 0.026) -> ShaderMaterial:
+	if LookParts.crafted:
+		var made := _crafted(CRAFT_TOY, bend)
+		made.set_shader_parameter("dyes", dyes)
+		made.set_shader_parameter("plain", LookStyle.now().flat)
+		made.set_shader_parameter("eye_plan", LookStyle.now().eyes)
+		if outline > 0.0:
+			ink(made, outline * 1.15 * LookStyle.now().ink, bend, dyes)
+		return made
 	var line := ShaderMaterial.new()
 	line.shader = LOOK_OUTLINE
 	line.set_shader_parameter("width", outline)
@@ -90,6 +104,40 @@ static func look(dyes: PackedColorArray, bend := 1.0, outline := 0.026) -> Shade
 	m.set_shader_parameter("dyes", dyes)
 	m.set_shader_parameter("bend", bend)
 	m.next_pass = line
+	return m
+
+## Draws a dark violet line around a handmade material. Its mesh needs LookParts' "o".
+static func ink(around: ShaderMaterial, width := 0.034, bend := 1.0, dyes := PackedColorArray()) -> void:
+	var line := ShaderMaterial.new()
+	line.shader = CRAFT_INK
+	line.set_shader_parameter("width", width)
+	line.set_shader_parameter("bend", bend)
+	line.set_shader_parameter("dyes", dyes if dyes else LookPlan.palette())
+	around.next_pass = line
+
+static func _crafted(shader: Shader, bend: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = shader
+	m.set_shader_parameter("stuffs", STUFFS)
+	m.set_shader_parameter("pictures", PICTURES)
+	m.set_shader_parameter("bend", bend)
+	return m
+
+## The one material of all handmade scenery, enemies and weapons; every point knows what it is made of. See CraftThings.
+## tall: dissolves in front of your toy. sway: leaves in the wind. leaves: their colour, for white
+## foliage; in a MultiMesh put it into the custom data instead, and one material does for all colours. Don't change what you get.
+static func craft(tall := false, sway := 0.0, bend := 1.0, leaves := Color(0, 0, 0, 0)) -> ShaderMaterial:
+	var key := "craft/%s/%s/%s/%s" % [tall, sway, bend, leaves.to_html()]
+	if not _shared.has(key):
+		_shared[key] = craft_own(tall, sway, bend)
+		_shared[key].set_shader_parameter("leaves", leaves)
+	return _shared[key]
+
+## The same for one thing alone, which may flash, glow or take another tint.
+static func craft_own(tall := false, sway := 0.0, bend := 1.0) -> ShaderMaterial:
+	var m := _crafted(CRAFT_TALL if tall else CRAFT, bend)
+	m.set_shader_parameter("sway", sway)
+	m.set_shader_parameter("flash", Color(1, 1, 1, 0))
 	return m
 
 ## A few slow sparkles, for toys that wear a masterwork.

@@ -1,0 +1,248 @@
+extends Node
+## Development only: the old and the new look in the same mission, on the same spot. Photographs and a fair race.
+##   Pictures: LIMIT=120 tools/peek res://dev/look_race.tscn -- --autopilot=none --port=N --dir=/abs --shots=game,near,row [--rendering-method mobile before the --]
+##   Race:     SIZE=1920x1080 LIMIT=200 tools/peek res://dev/look_race.tscn -- --autopilot=none --port=N --race=old,new,new,old,old,new
+## The race: six toys that run and twenty enemies that fight the air, the same seed, the same camera. Only the toys change clothes in
+## between. Scenery is built with the mission, so to compare that, run it twice: --race=old,empty and --race=new,empty, with
+## --at=windmill (a landmark) to stand there. `empty` hides toys and enemies. Give it a queue of its own; `--race=old` or `--race=new` alone, in two runs, compares memory and loading.
+
+const SECONDS := 6.0
+## A cast that uses much of what there is. The first is the doll itself.
+const CAST := [{"look": {"hair": "bob", "hair_color": "auburn", "skin": "peach", "neck": "scarf"}, "weapon": "tin_sword"},
+	{"look": {"hair": "short", "hat": "mage", "top": "mage", "legs": "mage", "cape": "mage", "beard": "full", "eyes": "sleepy"}, "weapon": "crayon_staff"},
+	{"look": {"hair": "long", "top": "rogue", "legs": "rogue", "hair_color": "blond", "mood": "happy", "back": "quiver", "eyes": "round"}, "weapon": "hanger_bow"},
+	{"look": {"hair": "curly", "hat": "barbarian", "top": "barbarian", "legs": "barbarian", "skin": "cocoa", "shape": "chunky", "eyes": "sharp"}, "weapon": "toy_hatchet"},
+	{"look": {"hair": "pigtails", "hat": "none", "face": "round_glasses", "eyes": "sparkle", "hair_color": "pink", "top_color": "teal", "horns": "bunny"}, "weapon": "letter_openers", "armor": ["button_mail", 1]},
+	{"look": {"hair": "spiky", "hat": "crown", "back": "backpack", "eyes": "button", "mood": "cheeky", "hair_color": "teal", "neck": "bell"}, "weapon": "ruler_greatsword", "armor": ["acorn_plate", 3]}]
+
+## The sizes that are hardest to dress: wide and big-headed, thin and small-headed, with things that lie against each other.
+const BODIES := [{"look": {"shape": "chunky", "head_size": "big", "height": "short", "hair": "long", "hat": "straw", "back": "backpack", "neck": "scarf"}, "weapon": "tin_sword", "armor": ["acorn_plate", 3]},
+	{"look": {"shape": "chunky", "head_size": "big", "hair": "curly", "back": "backpack", "cape": "knight", "neck": "ruff"}, "weapon": "tin_sword", "armor": ["patchwork_robe", 3]},
+	{"look": {"shape": "chunky", "head_size": "big", "hair": "bob", "hat": "knight", "back": "quiver", "neck": "medal"}, "weapon": "tin_sword"},
+	{"look": {"shape": "slim", "head_size": "small", "height": "tall", "hair": "ponytail", "hat": "top_hat", "back": "snail", "neck": "cards", "top": "rogue", "legs": "rogue"}, "weapon": "tin_sword", "armor": ["button_mail", 3]},
+	{"look": {"shape": "slim", "head_size": "big", "height": "tall", "hair": "pigtails", "back": "wings", "neck": "float", "top": "mage", "legs": "mage"}, "weapon": "tin_sword"},
+	{"look": {"shape": "chunky", "head_size": "small", "hair": "spiky", "beard": "long", "back": "jetpack", "top": "barbarian", "legs": "barbarian"}, "weapon": "tin_sword", "armor": ["ribbon_cloak", 3]}]
+
+var _args := {"sides": "old,new", "cast": "all", "things": "", "at": "", "dir": "", "shots": "game,near,row", "race": "", "world": "forest", "yaw": "0"}
+var _rows: Array[Dictionary] = []
+var _on := false
+var _before := 0
+var _me: Player
+
+func _ready() -> void:
+	process_priority = 1000
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--") and "=" in arg: _args[arg.get_slice("=", 0).trim_prefix("--")] = arg.get_slice("=", 1)
+	await get_tree().process_frame
+	get_tree().current_scene = null
+	var race: PackedStringArray = str(_args.race).split(",", false)
+	var sides := race if race else PackedStringArray(str(_args.sides).split(","))
+	_wear(sides[0])
+	await _start()
+	if race:
+		await _race(race)
+	else:
+		for shot: String in str(_args.shots).split(","):
+			for side in sides:
+				await _photograph(shot, side)
+	get_tree().quit()
+
+func _item(id: String, rarity := 1) -> Dictionary: return {"id": id, "rarity": rarity, "level": 1, "affixes": [], "uid": ""}
+
+func _loadout(i: int) -> Dictionary:
+	var who: Dictionary = (BODIES if _args.cast == "bodies" else CAST)[i]
+	var raw := {"class": "guard", "look": Loadout.default_look().merged({"pet": "none"}, true).merged(who.look, true), "equip": {"weapon": _item(who.weapon)}}
+	if who.has("armor"): raw.equip.armor = _item(who.armor[0], who.armor[1])
+	return Loadout.clean(raw)
+
+func _start() -> void:
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	Net.host()
+	await _wait(1.5)
+	Net.players[1].loadout = _loadout(0)
+	for i in range(1, CAST.size()):
+		Net.players[100 + i] = {"name": " ", "slot": i, "ready": true, "loadout": _loadout(i)}
+	seed(11)
+	var began := Time.get_ticks_msec()
+	Net.start_mission(1, _args.world)
+	while Net.world == null or Net.world.local_player() == null: await get_tree().process_frame
+	print("LOADED in %d ms" % (Time.get_ticks_msec() - began))
+	var world := Net.world
+	await _wait(4.0)
+	world.mission._running = false
+	world.mission.set_physics_process(false)
+	_me = world.local_player()
+	for foe: Enemy in world.enemies.values(): foe.gone = true
+	for sheet: Dictionary in world.sheets.values(): sheet.safe_until = 1e12
+	for island: Dictionary in world.realm.islands:
+		if _args.at != "" and island.landmark == _args.at:
+			_me.global_position = island.center + Vector3(0, 0.1, 0) - (island.mark as Vector3).normalized() * 1.5
+			world.camera.snap()
+			print("AT %s, island of radius %.0f" % [_args.at, island.radius])
+	var ids: Array = world.players.keys()
+	for i in ids.size():
+		var toy: Player = world.players[ids[i]]
+		toy.set_physics_process(false)
+		if toy != _me:
+			toy.global_position = _me.global_position + Vector3(((i + 1) / 2) * 1.6 * (1 if i % 2 else -1), 0, 0.0).rotated(Vector3.UP, GameCamera.YAW)
+			world.sheets[ids[i]].pos = toy.global_position
+
+func _enemies(many: int) -> void:
+	var world := Net.world
+	var kinds: Dictionary = world.realm.plan.world.kinds
+	for i in many:
+		var foe: Enemy = world.spawn_enemy(kinds.values()[i % kinds.size()], _me.global_position + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / many) * (4.6 + 1.6 * (i % 3)))
+		foe.max_hp = 1e7
+		foe.hp = 1e7
+		foe.set_physics_process(false)
+	await _wait(1.5)
+	for foe: Enemy in world.enemies.values():
+		if foe.max_hp > 1e6: foe.visual.loop("Walking_D_Skeletons" if foe.visual.anim.has_animation("Walking_D_Skeletons") else foe.visual._loop)
+
+## old; new; or one of the styles a, b, c
+func _wear(side: String) -> void:
+	LookParts.crafted = side != "old"
+	if LookStyle.ALL.has(side): LookStyle.chosen = side
+
+## Everybody changes clothes on the spot.
+func _dress(side: String) -> void:
+	_wear(side)
+	for id: int in Net.world.players:
+		var toy: Player = Net.world.players[id]
+		var fresh := CharacterVisual.new()
+		toy.add_child(fresh)
+		fresh.setup_hero(Net.players[id].loadout)
+		fresh.transform = toy.visual.transform
+		toy.visual.free()
+		toy.visual = fresh
+		fresh.life._base = PackedFloat32Array(LookLife.FACES[Net.players[id].loadout.look.mood])
+	await _wait(0.2)
+
+# --- Pictures ------------------------------------------------------------------------------
+
+## What to see: how the toys stand, how high the camera looks and how much of the height it shows, in metres.
+const SHOTS := {"game": ["Idle", 0.0, 0.0], "run": ["Running_A", 0.0, 0.0], "near": ["Idle", 1.25, 2.9], "back": ["Idle", 1.25, 2.9], "face": ["Idle", 1.6, 1.3], "chop": ["1H_Melee_Attack_Chop", 1.25, 2.9], "row": ["Idle", 1.35, 5.3], "things": ["Idle", 0.9, 6.4], "row_back": ["Idle", 1.25, 5.0], "fight": ["Running_A", 0.0, 0.0]}
+
+## Today's enemies, or handmade ones on the same skeleton, and some scenery, all with the one shared material.
+func _things(side: String) -> Node3D:
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = _me.global_position
+	var x := -3.0
+	for kind: String in ["minion", "rogue", "mage", "warrior"]:
+		var foe := FoeModel.make(kind, root)
+		foe.position = Vector3(x, 0, 2.6).rotated(Vector3.UP, GameCamera.YAW)
+		foe.rotation.y = GameCamera.YAW + 0.3
+		x += 2.0
+		if not LookParts.crafted or not CraftThings.has("foe_" + kind): continue
+		var bones: Skeleton3D = foe.find_child("Skeleton3D", true, false)
+		for mesh: MeshInstance3D in foe.find_children("*", "MeshInstance3D", true, false): mesh.visible = false
+		CraftThings.wear(CraftThings.all().models.keys().filter(func(n): return n.begins_with("foe_" + kind)), bones)
+	if LookParts.crafted:
+		x = -3.6
+		for thing: String in str(_args.things).split(",", false):
+			var node := CraftThings.node(thing, false, 0.0, Color("ff7fa6"))
+			node.position = Vector3(x, 0, -2.2).rotated(Vector3.UP, GameCamera.YAW)
+			node.rotation.y = GameCamera.YAW
+			root.add_child(node)
+			x += 1.8
+	return root
+
+func _photograph(shot: String, side: String) -> void:
+	await _dress(side)
+	var extra := _things(side) if shot == "things" else null
+	for toy: Player in Net.world.players.values(): toy.visible = extra == null
+	if shot == "fight" and Net.world.enemies.values().all(func(f): return f.max_hp < 1e6): await _enemies(20)
+	Net.world.hud.visible = false
+	Pointer.visible = false
+	var how: Array = SHOTS[shot]
+	for toy: Player in Net.world.players.values():
+		toy.visual.rotation.y = 0.0
+		toy.rotation.y = GameCamera.YAW + (PI * 0.88 if "back" in shot else 0.3)
+		toy.visual.loop(how[0])
+		toy.visual.waddle = 0.0
+	var own := Camera3D.new()
+	if how[2] > 0.0:
+		add_child(own)
+		own.fov = 18.0
+		var middle := _me.global_position + Vector3.UP * float(how[1])
+		var pitch := deg_to_rad(-12.0)
+		own.basis = Basis.from_euler(Vector3(pitch, GameCamera.YAW, 0))
+		if "row" in shot: middle += own.basis.x * 0.8          # there is one more toy on that side
+		own.position = middle + own.basis.z * (float(how[2]) / 2.0 / tan(deg_to_rad(9.0)))
+		own.make_current()
+		RenderingServer.global_shader_parameter_set("bend_center", _me.global_position)
+	for toy: Player in Net.world.players.values():
+		toy.visual.life.interest = own if how[2] > 0.0 else Net.world.camera
+		toy.visual.life.interest_left = 9.0
+		toy.visual.life._next_blink = 9.0
+		for child in toy.get_children(): if child is NameTag: child.visible = how[2] == 0.0
+	await _wait(1.2)
+	for toy: Player in Net.world.players.values():
+		toy.visual.anim.seek(0.4, true)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [_args.dir, shot, side])
+	print("PICTURE %s %s" % [shot, side])
+	Net.world.camera.make_current()
+	own.queue_free()
+	if extra: extra.queue_free()
+
+# --- The race --------------------------------------------------------------------------------
+
+func _process(_delta: float) -> void:
+	if not _on: return
+	Engine.max_fps = 0
+	var now := Time.get_ticks_usec()
+	var view := get_viewport().get_viewport_rid()
+	var seen := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE
+	var dark := RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW
+	var draws := RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME
+	var shapes := RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME
+	if _before:
+		_rows.append({"frame": (now - _before) / 1000.0, "gpu": RenderingServer.viewport_get_measured_render_time_gpu(view),
+			"cpu": RenderingServer.viewport_get_measured_render_time_cpu(view) + RenderingServer.get_frame_setup_time_cpu(),
+			"tris": RenderingServer.viewport_get_render_info(view, seen, shapes), "tris_shadow": RenderingServer.viewport_get_render_info(view, dark, shapes),
+			"draws": RenderingServer.viewport_get_render_info(view, seen, draws), "draws_shadow": RenderingServer.viewport_get_render_info(view, dark, draws)})
+	_before = now
+
+func _race(laps: PackedStringArray) -> void:
+	await _enemies(20)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	print("RACE on %s, %s, %s, %d toys, %d enemies" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_method(), get_viewport().get_visible_rect().size, Net.world.players.size(), Net.world.living_enemies()])
+	var total := {}
+	for lap in laps:
+		if lap != "empty": await _dress(lap)
+		for thing: Node3D in Net.world.players.values() + Net.world.enemies.values(): thing.visible = lap != "empty"
+		for toy: Player in Net.world.players.values():
+			toy.visual.loop("Running_A")
+			toy.visual.waddle = 1.0
+		await _wait(1.5)            # shaders, lighter meshes and memory settle
+		_rows.clear()
+		_before = 0
+		_on = true
+		await _wait(SECONDS)
+		_on = false
+		print("LAP %s  %s" % [lap, _told(_rows)])
+		if not total.has(lap): total[lap] = []
+		total[lap].append_array(_rows)
+	for side: String in total:
+		print("ALL %s  %s" % [side, _told(total[side])])
+	if _args.dir:
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/race.png" % _args.dir)
+
+func _told(rows: Array) -> String:
+	var list := func(key: String) -> Array:
+		var out := rows.map(func(r): return r[key])
+		out.sort()
+		return out
+	var frame: Array = list.call("frame")
+	var gpu: Array = list.call("gpu")
+	var cpu: Array = list.call("cpu")
+	var mean := func(a: Array) -> float: return a.reduce(func(x, y): return x + y, 0.0) / a.size()
+	return "%d frames  avg %.2f  p95 %.2f  worst %.2f ms | gpu avg %.2f p95 %.2f | drawing cpu %.2f | ktris %.1f +shadow %.1f | draws %d +shadow %d | video memory %.1f MB, textures %.1f, buffers %.1f" % [frame.size(), mean.call(frame),
+		frame[int(frame.size() * 0.95)], frame[-1], mean.call(gpu), gpu[int(gpu.size() * 0.95)], mean.call(cpu), list.call("tris")[rows.size() / 2] / 1000.0, list.call("tris_shadow")[rows.size() / 2] / 1000.0,
+		list.call("draws")[rows.size() / 2], list.call("draws_shadow")[rows.size() / 2], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0,
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576.0]
+
+func _wait(seconds: float) -> void: await get_tree().create_timer(seconds).timeout

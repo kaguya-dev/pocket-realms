@@ -570,14 +570,14 @@ func _arm(life: LookLife, side: float, w: float) -> void:
 		goal = hand.shown.move_toward(goal, FASTEST * _delta)
 	for again in 6:
 		goal = shoulder + (goal - shoulder).limit_length(REACH)
-		var out := _push(goal, LookSpace.HAND + 0.012, chest, skull, belly)
+		var out := _push(goal, LookSpace.HAND + (0.035 if id == "sleep" else 0.012), chest, skull, belly)
 		if out == Vector3.ZERO:
 			break
 		var arm := goal - shoulder
 		if arm.length() > REACH - 0.02 and out.dot(arm) > 0.0:      # stretched already: slide aside
 			var aside := out.slide(arm.normalized())
 			out = aside.normalized() * out.length() if aside.length() > 0.004 else Vector3(side, -0.6, 0).normalized() * out.length()
-		goal += out * w
+		goal += out * minf(w * 2.0, 1.0)         # sooner than the rest, for a hand that starts inside wide clothes
 	goal = shoulder + (goal - shoulder).limit_length(REACH)
 	if hand.shown != Vector3.INF:
 		goal = hand.shown.move_toward(goal, FASTEST * 1.4 * _delta)

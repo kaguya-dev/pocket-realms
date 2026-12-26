@@ -21,11 +21,11 @@ var body := Field.new(Vector3(-0.88, 0.16, -0.42), Vector3i(26, 21, 22))
 
 ## The space of this toy; `ready` turns true a moment later, or at once when `now`.
 static func of(parts: Array, moved: Dictionary, look: Dictionary, now := false) -> LookSpace:
-	var id := str(parts, moved, look.height, look.shape, look.head_size)
+	var id := str(parts, moved, look.height, look.shape, look.head_size, LookParts.crafted, LookStyle.id())
 	var space: LookSpace = _made.get(id)
 	if space == null:
 		space = LookSpace.new()
-		var work := space._make.bind(LookParts.all().models, LookParts.all().bones, parts.duplicate(), moved.duplicate(), LookBody.head_size(look), LookBody.wide(look))
+		var work := space._make.bind(parts.map(LookParts.part), LookParts.all().bones, parts.duplicate(), moved.duplicate(), LookBody.head_size(look), LookBody.wide(look))
 		if now:
 			work.call()
 			space._done()
@@ -41,11 +41,12 @@ static func of(parts: Array, moved: Dictionary, look: Dictionary, now := false) 
 
 func _done() -> void: ready = true
 
-func _make(models: Dictionary, bones: PackedStringArray, parts: Array, moved: Dictionary, big: float, wide: float) -> void:
-	for part: String in parts:
+func _make(models: Array, bones: PackedStringArray, parts: Array, moved: Dictionary, big: float, wide: float) -> void:
+	for at in parts.size():
+		var part: String = parts[at]
 		if part.begins_with("arm_") or part.begins_with("leg_"):
 			continue
-		var m: Dictionary = models[part]
+		var m: Dictionary = models[at]
 		var v: PackedVector3Array = (moved[part] as Transform3D) * (m.v as PackedVector3Array) if moved.has(part) else (m.v as PackedVector3Array).duplicate()
 		var n: PackedVector3Array = m.n
 		var bone_of: PackedInt32Array = m.b

@@ -108,10 +108,13 @@ func _add_clouds() -> void:
 	for kind: String in ["big", "small"]:
 		var multi := MultiMesh.new()
 		multi.transform_format = MultiMesh.TRANSFORM_3D
-		multi.mesh = LevelKit.model("nature/cloud_" + kind, Color(0, 0, 0, 0), Color("ffe9dc")).duplicate()
-		var mat: ShaderMaterial = multi.mesh.surface_get_material(0).duplicate()
-		mat.set_shader_parameter("bend", 0.4)
-		multi.mesh.surface_set_material(0, mat)
+		if LookParts.crafted and realm.world_id == "forest":
+			multi.mesh = CraftForest.piece("cloud_" + kind, CraftForest.CLOUD, false, 0.0, Color(0, 0, 0, 0), 0.4)
+		else:
+			multi.mesh = LevelKit.model("nature/cloud_" + kind, Color(0, 0, 0, 0), Color("ffe9dc")).duplicate()
+			var mat: ShaderMaterial = multi.mesh.surface_get_material(0).duplicate()
+			mat.set_shader_parameter("bend", 0.4)
+			multi.mesh.surface_set_material(0, mat)
 		multi.instance_count = centers.size() * 5 + 6
 		for i in multi.instance_count:
 			var around: Vector3 = centers[i % centers.size()]

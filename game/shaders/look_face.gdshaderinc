@@ -13,7 +13,41 @@ uniform vec4 glass : source_color = vec4(0.0);                   // the tint of 
 
 const vec3 INK = vec3(0.023, 0.010, 0.036);
 const vec3 WHITE = vec3(1.0, 0.955, 0.87);
+#ifdef HANDMADE
+// A cartoon face: big eyes close together, all kinds around the same middle, thick brows and a mouth that reads from afar.
+// The numbers of LookLife.FACES stay the same.
+uniform vec3 eye_plan = vec3(0.150, 1.525, 1.18);                // middle x, y; size. See LookStyle
+const vec2 DOT_EYE = vec2(0.066, 0.094);
+const vec2 ROUND_EYE = vec2(0.098, 0.116);
+const vec2 CHEEK = vec2(0.305, 1.405);
+const vec2 NOSE = vec2(0.0, 1.452);
+const float BROW_DOWN = 0.045;
+const float BROW_THIN = 1.30;
+const float BROW_IN = 0.030;
+const float MOUTH_DOWN = 0.030;
+const float MOUTH_SMALL = 1.10;
+const float MOUTH_BENT = 1.9;
+const float MOUTH_LINE = 0.0145;
+const float PUPIL_OUT = -0.008;
+#define EYE_AT eye_plan.xy
+#define EYE_SIZE eye_plan.z
+#else
 const vec2 EYE = vec2(0.185, 1.625);
+const vec2 DOT_EYE = vec2(0.062, 0.088);
+const vec2 ROUND_EYE = vec2(0.105, 0.115);
+const vec2 CHEEK = vec2(0.300, 1.485);
+const vec2 NOSE = vec2(0.0, 1.500);
+const float BROW_DOWN = 0.0;
+const float BROW_THIN = 1.0;
+const float MOUTH_DOWN = 0.0;
+const float MOUTH_SMALL = 1.0;
+const float MOUTH_BENT = 1.0;
+const float BROW_IN = 0.0;
+const float MOUTH_LINE = 0.0095;
+const float PUPIL_OUT = 0.014;
+#define EYE_AT EYE
+#define EYE_SIZE 1.0
+#endif
 
 float cover(float d, float aa) { return clamp(0.5 - d / aa, 0.0, 1.0); }
 
@@ -29,8 +63,8 @@ float line_to(vec2 p, vec2 a, vec2 b) {
 
 // q = from the middle of the eye. side: -1 or 1. Paints over c and says how much of it is eye.
 float paint_eye(inout vec3 c, vec3 skin, vec2 q, float side, float shut, float aa) {
-	vec2 r = vec2(0.062, 0.088);
-	if (eye_kind == 1) r = vec2(0.105, 0.115);
+	vec2 r = DOT_EYE;
+	if (eye_kind == 1) r = ROUND_EYE;
 	else if (eye_kind == 2) r = vec2(0.080, 0.082);
 	else if (eye_kind == 3) r = vec2(0.092, 0.076);
 	else if (eye_kind == 4) r = vec2(0.094, 0.115);
@@ -42,7 +76,7 @@ float paint_eye(inout vec3 c, vec3 skin, vec2 q, float side, float shut, float a
 	vec3 e = INK;
 	vec2 glint = vec2(0.020, 0.034);
 	if (white) {
-		vec2 at = q - look + vec2(side * 0.014, 0.004);
+		vec2 at = q - look + vec2(side * PUPIL_OUT, 0.004);
 		e = WHITE * mix(1.0, 0.72, smoothstep(0.2, 1.0, q.y / r.y));       // the lid's shade
 		vec2 size = (eye_kind == 1 ? vec2(0.058, 0.068) : vec2(0.046, 0.062)) * gaze.z;
 		e = mix(e, INK, cover(egg(at, size), aa));
@@ -99,11 +133,12 @@ float paint_eye(inout vec3 c, vec3 skin, vec2 q, float side, float shut, float a
 }
 
 float paint_brow(vec2 p, vec4 brow, float aa) {
-	float t = clamp((abs(p.x) - 0.110) / 0.165, 0.0, 1.0);
+	float across = abs(p.x) - 0.110 + BROW_IN;
+	float t = clamp(across / 0.165, 0.0, 1.0);
 	float middle = 2.0 * t - 1.0;
-	float y = mix(brow.x, brow.y, t) + brow.z * (1.0 - middle * middle);
-	vec2 off = vec2(abs(p.x) - 0.110 - t * 0.165, p.y - y);
-	return cover(length(off) - brow.w * (1.0 - 0.45 * t), aa);
+	float y = mix(brow.x, brow.y, t) + brow.z * (1.0 - middle * middle) - BROW_DOWN;
+	vec2 off = vec2(across - t * 0.165, p.y - y);
+	return cover(length(off) - brow.w * BROW_THIN * (1.0 - 0.45 * t), aa);
 }
 
 // Returns how glossy the spot is.
@@ -111,10 +146,13 @@ float paint_face(inout vec3 c, vec3 hair, vec2 p, float aa) {
 	vec3 skin = c;
 	float side = p.x < 0.0 ? -1.0 : 1.0;
 	// Cheeks and nose glow softly.
-	float cheek = exp(-dot((vec2(abs(p.x), p.y) - vec2(0.300, 1.485)) / vec2(0.088, 0.060), (vec2(abs(p.x), p.y) - vec2(0.300, 1.485)) / vec2(0.088, 0.060)));
-	float nose = exp(-dot((p - vec2(0.0, 1.500)) / vec2(0.075, 0.055), (p - vec2(0.0, 1.500)) / vec2(0.075, 0.055)));
+	float cheek = exp(-dot((vec2(abs(p.x), p.y) - CHEEK) / vec2(0.088, 0.060), (vec2(abs(p.x), p.y) - CHEEK) / vec2(0.088, 0.060)));
+	float nose = exp(-dot((p - NOSE) / vec2(0.075, 0.055), (p - NOSE) / vec2(0.075, 0.055)));
 	vec3 warm = skin * vec3(1.08, 0.62, 0.60) + vec3(0.05, 0.0, 0.01);
 	c = mix(c, warm, clamp(cheek * blush * 1.5 + nose * 0.22, 0.0, 0.85));
+#ifdef HANDMADE
+	c = mix(c, skin * vec3(0.80, 0.42, 0.38), 0.75 * cover(egg(p - NOSE, vec2(0.026, 0.018)), aa * 1.5));
+#endif
 	if (stubble > 0.0) {
 		float jaw = smoothstep(0.035, -0.035, p.y - 1.425 - max(abs(p.x) - 0.24, 0.0) * 0.75) * smoothstep(0.7, 1.25, length((p - vec2(0.0, 1.385)) / vec2(0.125, 0.052)));
 		vec2 grid = p * 62.0 + vec2(0.5 * floor(p.y * 62.0), 0.0);
@@ -123,10 +161,11 @@ float paint_face(inout vec3 c, vec3 hair, vec2 p, float aa) {
 		c = mix(c, hair, jaw * stubble * (0.30 + 0.45 * bristle));
 	}
 	// The mouth: a pen line that opens into a real mouth.
-	vec2 m = p - mouth.xy;
+	vec2 m = (p - mouth.xy + vec2(0.0, MOUTH_DOWN)) / MOUTH_SMALL;
+	float ma = aa / MOUTH_SMALL;
 	float t = clamp(m.x / mouth.z, -1.0, 1.0);
 	float round_ = sqrt(max(1.0 - t * t, 0.0));
-	float line = mouth.w * t * t + lips.z * t;
+	float line = mouth.w * MOUTH_BENT * t * t + lips.z * t;
 	float up = line + lips.x * round_;
 	float down = line - lips.y * round_;
 	float past = max(abs(m.x) - mouth.z, 0.0);
@@ -134,23 +173,23 @@ float paint_face(inout vec3 c, vec3 hair, vec2 p, float aa) {
 	float d = max(m.y - up, down - m.y);
 	d = past > 0.0 ? length(vec2(past, m.y - line)) : d;
 	vec3 inside = vec3(0.21, 0.018, 0.040);
-	inside = mix(inside, vec3(1.0, 0.25, 0.30), cover(egg(m - vec2(0.0, down - 0.004 + 0.0 * t), vec2(mouth.z * 0.62, gap * 0.42)), aa));
-	inside = mix(inside, WHITE, step(0.055, gap) * step(lips.x, 0.03) * cover(up - 0.022 - m.y, aa) * cover(abs(m.x) - mouth.z * 0.84, aa));
-	c = mix(c, vec3(0.255, 0.043, 0.060), cover(d - 0.0095 * (1.0 - 0.35 * t * t), aa));
-	c = mix(c, inside, smoothstep(0.012, 0.030, gap) * cover(d + 0.002, aa));
+	inside = mix(inside, vec3(1.0, 0.25, 0.30), cover(egg(m - vec2(0.0, down - 0.004 + 0.0 * t), vec2(mouth.z * 0.62, gap * 0.42)), ma));
+	inside = mix(inside, WHITE, step(0.055, gap) * step(lips.x, 0.03) * cover(up - 0.022 - m.y, ma) * cover(abs(m.x) - mouth.z * 0.84, ma));
+	c = mix(c, vec3(0.255, 0.043, 0.060), cover(d - MOUTH_LINE * (1.0 - 0.35 * t * t), ma));
+	c = mix(c, inside, smoothstep(0.012, 0.030, gap) * cover(d + 0.002, ma));
 	if (lips.w > 0.01) {
-		vec2 q = p - mouth.xy - vec2(0.030, -0.014 - 0.022 * lips.w);
+		vec2 q = m - vec2(0.030, -0.014 - 0.022 * lips.w);
 		float tongue = max(egg(q, vec2(0.036, 0.042)), m.y - line);
 		vec3 pink = mix(vec3(1.0, 0.22, 0.28), vec3(0.75, 0.10, 0.16), cover(abs(q.x) - 0.002, aa * 2.0) * step(-0.018, q.y));
 		c = mix(c, INK, lips.w * cover(tongue - 0.006, aa) * 0.8);
 		c = mix(c, pink, lips.w * cover(tongue, aa));
 	}
-	float eye = paint_eye(c, skin, p - vec2(EYE.x * side, EYE.y), side, side < 0.0 ? lids.x : lids.y, aa);
+	float eye = paint_eye(c, skin, (p - vec2(EYE_AT.x * side, EYE_AT.y)) / EYE_SIZE, side, side < 0.0 ? lids.x : lids.y, aa / EYE_SIZE);
 	c = mix(c, hair, paint_brow(p, side < 0.0 ? brow_l : brow_r, aa));
 	int shape = int(glass.a + 0.5);
 	if (shape > 0 && (shape != 3 || side > 0.0)) {
 		// Tinted glass, lighter toward the bottom.
-		vec2 q = p - (shape == 5 ? vec2(0.0, EYE.y) : vec2(EYE.x * side, EYE.y));
+		vec2 q = p - (shape == 5 ? vec2(0.0, EYE_AT.y) : vec2(EYE_AT.x * side, EYE_AT.y));
 		vec2 box = pow(abs(q) / (shape == 5 ? vec2(0.345, 0.150) : vec2(0.132, 0.108)), vec2(5.0));
 		float pane = shape == 2 || shape == 5 ? (pow(box.x + box.y, 0.2) - 1.0) * 0.11 : egg(q, shape == 4 ? vec2(0.098) : vec2(0.128, 0.132));
 		c = mix(c, glass.rgb, cover(pane, aa) * mix(0.34, 0.56, smoothstep(-0.12, 0.12, q.y)));

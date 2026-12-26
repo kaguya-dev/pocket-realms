@@ -83,7 +83,7 @@ func _solid(toy: CharacterVisual) -> Dictionary:
 	for part: String in toy._worn.parts:
 		if part.begins_with("arm_") or part.begins_with("leg_"):
 			continue
-		var m: Dictionary = LookParts.all().models[part]
+		var m: Dictionary = LookParts.part(part)
 		var placed := {}       # corner -> [bone, place, normal]
 		for i: int in m.v.size():
 			var best := i * 4

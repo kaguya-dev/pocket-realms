@@ -30,7 +30,7 @@ const CASTS := {
 	"eyes": [{"eyes": "dots"}, {"eyes": "round"}, {"eyes": "sleepy"}, {"eyes": "sharp"}, {"eyes": "sparkle"}, {"eyes": "button"}],
 	"face": [{"face": "round_glasses", "eyes": "round"}, {"face": "square_glasses"}, {"face": "monocle", "eyes": "sparkle"}, {"face": "eye_patch"}, {"face": "mask", "eyes": "sharp"}, {"beard": "long", "neck": "scarf"}, {"beard": "moustache"}, {"beard": "stubble"}]}
 
-var _args := {"part": "face", "cast": "plain", "yaw": "0,35", "pose": "idle", "out": "/tmp/zoom.png", "cell": "440", "cols": "4", "mood": "", "mixed": "0", "seed": "1", "drag": "0", "emotes": "", "at": "1.3"}
+var _args := {"faces": "", "pitch": "8", "part": "face", "cast": "plain", "yaw": "0,35", "pose": "idle", "out": "/tmp/zoom.png", "cell": "440", "cols": "4", "mood": "", "mixed": "0", "seed": "1", "drag": "0", "emotes": "", "at": "1.3"}
 var _view := SubViewport.new()
 var _cam := Camera3D.new()
 
@@ -124,6 +124,21 @@ func _shoot(loadout: Dictionary) -> Array[Image]:
 				out.append(_view.get_texture().get_image())
 			visual.stop_emote()
 			await get_tree().create_timer(0.5).timeout
+		visual.queue_free()
+		return out
+	if _args.faces:                   # --faces=all: every kind of face; --pitch=41 from where the game looks
+		var head := 1.50 * LookBody.tall(loadout.look) * lerpf(1.0, LookBody.head_size(loadout.look), 0.35)
+		var away := 1.75 / 2.0 / tan(deg_to_rad(9.0))
+		visual.life.resting = false
+		_cam.position = Vector3(0, head, 0) + Vector3(0, sin(deg_to_rad(float(_args.pitch))), cos(deg_to_rad(float(_args.pitch)))) * away
+		_cam.look_at(Vector3(0, head, 0))
+		for face: String in (LookLife.FACES.keys() if _args.faces == "all" else Array(_args.faces.split(","))):
+			visual.life.keep_face(face)
+			visual.life.interest = _cam
+			visual.life.interest_left = 99.0
+			await get_tree().create_timer(0.35).timeout
+			await RenderingServer.frame_post_draw
+			out.append(_view.get_texture().get_image())
 		visual.queue_free()
 		return out
 	var pose: Array = POSES[_args.pose]

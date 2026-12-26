@@ -406,6 +406,12 @@ func _mark_top(pos: Vector3) -> void:
 	realm.spin(top, Vector3.UP, 2.4)
 	realm.spin(tilt, Vector3.UP, 0.5)
 
+func _islet_home(root: Node3D) -> void:
+	var home: Node3D = load("res://assets/props/building_home_%s_red.gltf" % ["A", "B"][rng.randi() % 2]).instantiate()
+	home.scale = Vector3.ONE * 2.6
+	root.add_child(home)
+	Toy.paint(home)
+
 # --- Far away ---------------------------------------------------------------------------------
 
 ## Little islets that bob below the path, some with a home on them. Only for looks.
@@ -419,10 +425,7 @@ func islet(pos: Vector3, colors: Dictionary) -> void:
 	LevelKit.new().lathe([[0.1, -size * 1.7, Color(realm.plan.world.ground.rock[2])], [size * 0.45, -size * 1.1, Color(realm.plan.world.ground.rock[1])], [size * 0.8, -size * 0.5, Color(colors.soil[0])],
 		[size * 0.97, -0.3, Color(colors.lip)], [size, 0.0, grass], [0.0, 0.0, grass]], 11).node(root)
 	if rng.randf() < 0.45:
-		var home: Node3D = load("res://assets/props/building_home_%s_red.gltf" % ["A", "B"][rng.randi() % 2]).instantiate()
-		home.scale = Vector3.ONE * 2.6
-		root.add_child(home)
-		Toy.paint(home)
+		_islet_home(root)
 	for i in rng.randi_range(2, 3):
 		var a := i * 2.1 + rng.randf()
 		var node := LevelKit.place(root, _tree_mesh(rng.randi_range(0, 3), Color(colors.leaves[rng.randi() % colors.leaves.size()])), Vector3(sin(a), 0, cos(a)) * size * 0.65)
