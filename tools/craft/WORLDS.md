@@ -30,6 +30,7 @@ Then `tools/craft/pack.py --check scene_WORLD toy_KEY` until nothing starts with
 
 ## 5. Wire it
 - Enemies, bosses, crates: nothing to do. `CraftThings.toy()` finds `toy_KEY`, and hit flash, gold champions and ink work by themselves. A shape that brings its own material keeps it: give it `CraftThings.paint_for(shape, material)`.
+- Pieces that lie in the rest pose instead (`foe_`, `boss_`): `CraftThings.wear()` for the body, `FoeLook.part()` for what turns or flies off, `FoeLook.new_key()`; see `BossLook.SCULPTED` and `piggy_look.gd`.
 - Scenery: `game/scripts/craft_WORLD.gd` that `extends` the world's old dressing (copy the form of `craft_forest.gd`). Override only what has a new mesh:
   `func _tree_mesh(look, leaves): return CraftForest.made("scene_WORLD_tree_" + "ab"[look % 2], size, 0.09, leaves)`. Numbers: size, wind (0.09 trees, 0.25 bushes, 1.0 grass), leaf colour.
   Small one-offs: override `_once()`. Bridges, garlands: many pieces in one mesh with `CraftThings.put_together()`. Landmarks: `_mark_THING()`, moving parts as nodes of their own with `realm.spin()`.
@@ -42,6 +43,6 @@ Then `tools/craft/pack.py --check scene_WORLD toy_KEY` until nothing starts with
 2. Every landmark and the enemies, beside the old look:
    `SIZE=1920x1080 LIMIT=170 tools/far tools/peek res://dev/look_race.tscn -- --autopilot=none --port=N --dir=$PWD/build/pics --world=WORLD --at=LANDMARK --shots=mill,game,fight --sides=new --foes=1`
    Old look: `--sides=old` in a second run, because scenery is built with the mission. Look for: feet in the ground, things that float, a landmark's solid that no longer fits, a palette that kills the joke.
-3. Enemies move, wind up, get hit, fall, and as champions turn gold.
+3. Enemies move, wind up, get hit, fall, and as champions turn gold: `bosses_check --only=WORLD --case=play`, and a row of them as in `--shots=small,small_back,bosses,bosses_back` (names in `look_race.gd`, SMALL and BOSSES).
 4. Triangles and speed: the same command with `tools/queue -w 17 -t 200` before `tools/peek`, once with `--race=old,empty` and once with `--race=new,empty`, both with `--at=LANDMARK`. Not slower, not more triangles.
 5. One sheet, old beside new, at most 1000 px, for the lead. Commit your own files only.
