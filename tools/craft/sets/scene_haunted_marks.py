@@ -12,10 +12,10 @@ def sway(p, turn, by): e = euler(turn); return lambda q: e @ np.array(q, float) 
 
 def house(m, full=True):
     """A toy house that leans like a tired witch: boards, a felt hat for a roof, and a tower that is a fat candle."""
-    wall, line = "8E70CC", "6B52A6"; low, high = (0, 0, 2.9), (0, 5.2, -4.0)
+    wall, line = "B598E4", "7C60B8"; low, high = (0, 0, 2.9), (0, 5.2, -4.0)
     add(m, brick((4.3, .3, 3.5), (0, .15, 0), .08), "wood", PLUM, grade(-.2, .4, .7))
     plank_wall(m, (3.3, 2.3, 2.6), (-.06, 1.45, 0), low, wall, line, 5); add(m, brick((3.75, .22, 3.05), (-.12, 2.68, 0), .06, low), "wood", BONE)
-    plank_wall(m, (2.4, 1.75, 2.1), (-.29, 3.60, 0), high, "A98BE0", "8467C0", 4); add(m, brick((2.75, .18, 2.45), (-.23, 4.50, 0), .05, high), "wood", BONE)
+    plank_wall(m, (2.4, 1.75, 2.1), (-.29, 3.60, 0), high, "D0B8F0", "967AD0", 4); add(m, brick((2.75, .18, 2.45), (-.23, 4.50, 0), .05, high), "wood", BONE)
     tip = hat(m, (-.22, 4.58, 0), 1.62, 2.85, (-1.05, 0, .1), ROOF, 12, band="E8862F", stitched=False, square=True, turn=0, brim=.5, low=.60)
     for q, r, c in (((-.62, 6.02, .84), 12, "D9577F"), ((.16, 5.54, 1.10), -10, "F0B840")):          # patches on the roof
         z = np.array([0, .42, .90]); o = np.array([(-.22, -.20), (.20, -.22), (.23, .19), (-.19, .22)]); e = np.concatenate([[a * .8 + b * .2, a * .2 + b * .8] for a, b in zip(o * 1.12, np.roll(o * 1.12, -1, 0))]).reshape(4, 2, 2)

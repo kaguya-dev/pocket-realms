@@ -14,15 +14,15 @@ def staff(m, c, y0=-.43, y1=1.12, r=.066): put(m, along([(r, 0), (r * .86, .5), 
 def b_keep(m):
     ink_foot(m, 1.02, FELTG); f = turned([(0, .18), (.60, .18), (.70, .34), (.77, .62), (.79, .90), (0, .90)], round=.04); f = bumpy(f, lambda p: .016 * np.sin(p[:, 1] * 9 + 2 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 2))); soft(m, both(f, lambda p: p[:, 1] - .89), 700, LEATHER, "leather", .085, low=(.6, .2), wear=.35)
     put(m, lathe([(.76, .84), (.855, .86), (.875, .93), (.84, 1.0), (.74, .99), (.70, .90), (0, .89)], 24, 60), "leather", OAK, wear=.3); a = np.arange(16) * TAU / 16; put(m, merged([K.ribbon([(np.sin(q) * .875, .915, np.cos(q) * .875), (np.sin(q + .2) * .872, .94, np.cos(q + .2) * .872)], (np.sin(q), 0, np.cos(q)), .03) for q in a]), "clay", "F0D3A0")
-    die(m, .40, (0, .56, .70), (-6, 0, 45), IVORY, INK, (2,), 8, {2: 1}); die(m, .30, (-.80, .36, .42), (0, 30, 0), PLUM, IVORY, (1, 2, 4), 5); pawn(m, .52, NAVY, (.82, .18, .36), 8, head=4); pawn(m, .44, BRASS, (.58, .18, .72), 8, ring_=None, head=4)
+    die(m, .40, (0, .56, .70), (-6, 0, 45), IVORY, INK, (2,), 8, {2: 1})          # one die, nothing else: he has enough going on above
 @piece("toy_baron_chest", 2300)
 def b_chest(m):
     f = join(turned([(0, -.44), (.50, -.44), (.545, -.28), (.50, .02), (.42, .26), (.25, .40), (0, .42)], round=.03), ball((0, -.16, .10), (.47, .33, .44)), k=.06); soft(m, f, 560, WINE, "felt", .06, low=(-.1, -.45)); mark(m, f, lambda p: np.maximum(np.abs(p[:, 0]) - .175 + .12 * (p[:, 1] - .2), np.abs(p[:, 1] + .08) - .33), .014, IVORY, "felt", 100, .05)
     for y in (.13, -.05, -.23): q, n = lay(f, (0, y, 1.3)); put(m, disc(q + n * .02, n, .050, .018, 9), "brass", GOLDEN)
     for s in (-1, 1): q, n = onto(f, [(s * (.205 + .03 * k), .25 - k * .16, 1.3) for k in range(5)], (0, 0, -1)); put(m, tube(q + n * .012, [.034], 5, crease=120), "felt", GOLDEN)
     put(m, lathe([(.50, -.44), (.565, -.42), (.565, -.33), (.51, -.31)], 20, 60), "leather", GOLDEN)
-    for i in range(9):                                                # the ruff: cards all round
-        a = np.degrees((i - 4) * .52 + np.pi); q = np.radians(a); P = card_poly(.36, .52, .16); g = lambda e: placed(placed(e, turn=(35, 0, 0)), (np.sin(q) * .43, .45, np.cos(q) * .43 - .02), (0, a, 0)); put(m, g(plate(P, .016)), "paper", IVORY); w = (NAVY, "C24A5C")[i % 2]; put(m, g(placed(sign(i, .11)[0], (0, .04, .024))), "clay", w); put(m, g(placed(sign(i, .11)[0], (0, .04, -.024), (0, 180, 0))), "clay", w)
+    for i in range(1, 8):                                             # the ruff: plain cards behind him, so that his face stands alone
+        a = np.degrees((i - 4) * .52 + np.pi); q = np.radians(a); P = card_poly(.36, .52, .16); g = lambda e: placed(placed(e, turn=(35, 0, 0)), (np.sin(q) * .43, .45, np.cos(q) * .43 - .02), (0, a, 0)); put(m, g(plate(P, .016)), "paper", IVORY); put(m, g(placed(flat(card_poly(.25, .41, .12, 2)), (0, 0, -.024), (0, 180, 0))), "paper", NAVY)
 def b_stack(m, first):
     put(m, knob((0, .02, 0), (.27, .16, .27), 14, 6), "felt", WINE)
     for i in range(5):
@@ -36,15 +36,15 @@ def b_t2(m): b_stack(m, 0)
 BH = join(ball((0, .37, 0), (.53, .50, .50)), ball((0, .20, .08), (.45, .30, .44)), k=.08); NOSE = join(ball((0, .315, .56), (.125, .145, .13)), ball((0, .43, .50), (.07, .12, .08)), k=.04)
 @piece("toy_baron_helmet", 3300)
 def b_helmet(m):
-    put(m, lathe([(.24, -.12), (.33, -.08), (.31, .02), (.20, .04)], 16, 90), "felt", WINE); soft(m, BH, 620, SKINW, "wood", .06, low=(.2, -.1), wear=.3); soft(m, NOSE, 130, "E3A86C", "wood", .045, wear=.2); cheeks(m, BH, .33, .24, .07, "C9714E"); mouth(m, BH, [(-.12, .035), (0, .062), (.12, .030)], .016)
+    put(m, lathe([(.24, -.12), (.33, -.08), (.31, .02), (.20, .04)], 16, 90), "felt", WINE); soft(m, BH, 620, "F6CF9E", "wood", .06, low=(.2, -.1), wear=.3); soft(m, NOSE, 130, "E58A5E", "wood", .045, wear=.2); cheeks(m, BH, .33, .24, .07, "C9714E"); mouth(m, BH, [(-.12, .035), (0, .062), (.12, .030)], .016)
     for s in (-1, 1):                                                 # two pencil ends under his nose
-        pencil(m, .50, .062, GOLDEN, 7, True, (s * .03, .185, .515), (0, -s * 24, -s * 78 + (4 if s > 0 else 0))); q, n = onto(BH, [(s * x, y, 1.4) for x, y in ((.07, .60 + .03 * (s > 0)), (.20, .655 + .05 * (s > 0)), (.34, .615 + .03 * (s > 0)))], (0, 0, -1)); put(m, tube(q + n * .02, [.026, .055, .022], 6, 6, crease=120), "felt", OAK)
+        pencil(m, .60, .074, NAVY, 7, True, (s * .03, .185, .515), (0, -s * 24, -s * 78 + (4 if s > 0 else 0))); q, n = onto(BH, [(s * x, y, 1.4) for x, y in ((.07, .60 + .03 * (s > 0)), (.20, .655 + .05 * (s > 0)), (.34, .615 + .03 * (s > 0)))], (0, 0, -1)); put(m, tube(q + n * .02, [.026, .055, .022], 6, 6, crease=120), "felt", OAK)
     # A paper crown twice his size; a die where others have a jewel.
     n = 9; w = lambda a: (np.where(np.arange(len(a)) % 2, 1.10, .98), np.where(np.arange(len(a)) % 2, .30, -.04)); T = (-4, 0, -7); g = lambda q: placed(q, (0, .72, -.03), T); band = K.skin([K.loop(.485, 0, 18), K.loop(.55, .24, 18), K.loop(.60, .30, 18, w)], 60); put(m, g(both_sides(band)), "paper", GOLDEN, wear=.2); put(m, g(lathe([(.50, .0), (.525, .02), (.53, .07), (.505, .09)], 18, 60)), "brass", "D9902E")
     put(m, g(lathe([(.50, .16), (.44, .36), (.24, .46), (0, .48)], 14, 100)), "felt", WINE); put(m, g(merged([knob((np.sin(a) * .66, .60, np.cos(a) * .66), .055, 6, 4) for a in (np.arange(9) * 2 + 1) * TAU / 18])), "clay", IVORY); bring(m, lambda q: die(q, .24, (0, 0, 0), (0, 0, 45), IVORY, INK, (2,), 6, {2: 1}), tuple(g((np.array([[0, .15, .555]]), np.array([[0, 0, 1.0]]), np.zeros((0, 3), int)))[0][0]), (-4, 0, 0))
     q, nn = lay(BH, (-.30, .50, 1.3)); put(m, placed(hoop(.105, .018, 14, 4, turn=(90, 0, 0)), (.195, .465, .475), (0, 20, 0)), "brass", GOLDEN); put(m, tube([(.29, .42, .44), (.37, .22, .43), (.38, .02, .40), (.30, -.10, .38)], [.010], 4, 8, crease=100), "brass", GOLDEN)     # an eyeglass
 @piece("toy_baron_eyes", 420)
-def b_eyes(m): eyes(m, BH, .185, .455, .052, 1.35); lids(m, BH, .185, .455, .052, "BE8450", .30)
+def b_eyes(m): eyes(m, BH, .185, .455, .060, 1.35); lids(m, BH, .185, .455, .060, "D39A63", .30)
 GL = dict(cuff=GOLDEN, joint=WINE)
 @piece("toy_baron_arm", 300)
 def b_arm(m): sleeve(m, WINE, 1.15, WINE)
@@ -55,7 +55,7 @@ def b_mace(m):
     staff(m, PINE); put(m, lathe([(.09, 1.02), (.15, 1.06), (.23, 1.20), (.10, 1.24)], 12, 60), "brass", GOLDEN); put(m, lathe([(.073, -.08), (.09, -.04), (.09, .34), (.073, .38)], 9, 60), "leather", WINE); die(m, .80, (0, 1.6, 0), (0, 23, 0), IVORY, INK, (1, 2, 3, 4, 5, 6), 8)
 @piece("toy_baron_shield", 800)
 def b_cards(m):                                                       # his hand of cards, looks to +x
-    for i in range(5): a = np.degrees((2 - i) * .34); q = euler((0, 0, a)) @ [0, .36, 0]; p = Piece("x", 0); card(p, .47, q + (0, -.12, i * .035), (0, 0, a), i, ("C24A5C", INK)[i % 2], NAVY); [m.add(placed((r["v"], r["n"], r["i"]), turn=(0, 90, 0)), r["mat"], "FFFFFF", tint=lambda v, c=r["c"]: c) for r in p.parts]
+    for i in range(3): a = np.degrees((1 - i) * .42); q = euler((0, 0, a)) @ [0, .36, 0]; p = Piece("x", 0); card(p, .54, q + (0, -.12, i * .045), (0, 0, a), i, ("C24A5C", INK)[i % 2], NAVY); [m.add(placed((r["v"], r["n"], r["i"]), turn=(0, 90, 0)), r["mat"], "FFFFFF", tint=lambda v, c=r["c"]: c) for r in p.parts]
 # --- Double Dominic ----------------------------------------------------------------------------------------------------------------------
 @piece("toy_domino_keep", 1500)
 def d_keep(m):

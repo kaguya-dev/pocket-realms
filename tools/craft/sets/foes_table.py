@@ -24,17 +24,16 @@ def t_fist(m):                                                        # a boxing
     soft(m, join(ball((0, .0, .05), (.185, .165, .19)), pill((0, .10, .02), (0, .14, .14), .062, .058), k=.035), 220, "D9433A", "leather", .05, low=(.05, -.12)); put(m, placed(lathe([(.10, 0), (.135, .02), (.14, .10), (.10, .12), (0, .115)], 11, 60), (0, .02, -.10), (-90, 0, 0)), "felt", IVORY); put(m, placed(hoop(.142, .014, 11, 4), (0, .02, -.17), (90, 0, 0)), "felt", GOLDEN)
 # --- Card Shark ---------------------------------------------------------------------------------------------------------------
 SLAB = move(cut_out([tuple(q) for q in card_poly(1.06, 1.44, .16, 4)], .072, .03), (0, 0, 0))
-def grin_line(n=13): x = np.linspace(-1, 1, n); return x * .40 - .03, -.05 - .06 * (1 - x ** 2) + .07 * x ** 2, -.05 - .33 * (1 - x ** 2) ** .8 + .07 * x ** 2
 @piece("toy_t_card", 2600)
 def t_card(m):
     P = card_poly(1.06, 1.44, .16, 4); put(m, slab(P, .072, .025), "paper", IVORY, low=(-.3, -.8), wear=.18); put(m, placed(flat(card_poly(.88, 1.24, .14, 3)), (0, 0, -.078), (0, 180, 0)), "paper", NAVY); put(m, merged([placed(sign(1, .27)[0], (0, 0, -.092), (0, 180, 0))] + [placed(flat(ring_of(4, .06)), (x * .30, y * .46, -.088), (0, 180, 0)) for x in (-1, 1) for y in (-1, 1)]), "clay", GOLDEN)
-    x, hi, lo = grin_line(); gum = np.r_[np.c_[x * 1.08, lo - .045], np.c_[x * 1.08, hi + .035][::-1]]; put(m, placed(slab(gum, .012, .0), (0, 0, .078)), "clay", "A9385A"); put(m, placed(slab(np.r_[np.c_[x, lo], np.c_[x, hi][::-1]], .012, 0), (0, 0, .088)), "clay", NIGHT)
-    th = []
-    for k in range(6): a, b = (x[2 * k] + .008, x[2 * k + 2] - .008); y = lambda q, L: np.interp(q, x, L); c = (a + b) / 2; th.append(placed(slab([(a, y(a, hi) + .012), (c, y(c, hi) - .135), (b, y(b, hi) + .012)], .018, .008), (0, 0, .10)))
-    for k in range(1, 5): a, b = x[2 * k] + .04, x[2 * k + 2] + .04; c = (a + b) / 2; th.append(placed(slab([(a, y(a, lo) - .012), (b, y(b, lo) - .012), (c, y(c, lo) + .10)], .018, .008), (0, 0, .10)))
-    put(m, merged(th), "clay", "FFF8E8"); eyes(m, SLAB, .205, .235, .048, 1.35, c=NIGHT); brows(m, SLAB, ((.09, .335), (.20, .385), (.32, .445)), .034, INK, (0, .02))
+    # The grin is sewn: a crescent of cut felt, its teeth one zigzag of thick thread that also holds it on.
+    x = np.linspace(-1, 1, 15); mid = lambda q: -.185 + .15 * q ** 2; fat = lambda q: .012 + .095 * (1 - q ** 2) ** .7
+    for more, z, c in ((.030, .076, "8E2F4E"), (0, .084, NIGHT)): put(m, placed(slab(np.r_[np.c_[x * (.40 + more), mid(x) - fat(x) - more], np.c_[x * (.40 + more), mid(x) + fat(x) + more][::-1]], .012, .004), (0, 0, z)), "felt", c)
+    q = np.linspace(-.93, .93, 12); up = np.where(np.arange(12) % 2, 1, -1); put(m, tube(np.c_[q * .40, mid(q) + up * (fat(q) + .012), 0 * q + .104], [.0165], 5), "felt", "FFF3DC")
+    put(m, merged([tube(np.array([(s * .425, -.075, .098), (s * .405, .015, .098)]), [.015], 5) for s in (-1, 1)]), "felt", "FFF3DC"); eyes(m, SLAB, .205, .235, .048, 1.35, c=NIGHT); brows(m, SLAB, ((.09, .335), (.20, .385), (.32, .445)), .034, INK, (0, .02))
     # Side view: the edge that leads when it charges has teeth and an eye of its own on both sides of it.
-    put(m, merged([placed(lathe([(.075, 0), (0, .19)], 6, 100), (-.52, .02 - k * .14, 0), (0, 0, 90)) for k in range(4)]), "clay", "FFF8E8"); put(m, disc((-.531, .24, 0), (-1, 0, 0), .05, .012, 9), "clay", NIGHT)
+    put(m, merged([placed(lathe([(.062, 0), (0, .13)], 6, 100), (-.52, .02 - k * .14, 0), (0, 0, 90)) for k in range(4)]), "felt", "FFF3DC"); put(m, disc((-.531, .24, 0), (-1, 0, 0), .05, .012, 9), "clay", NIGHT)
     fin = lambda q, by, T: put(m, placed(slab(curve(q, 14), .055, .025), by, T), "felt", "4C70B4", wear=.25); fin([(-.26, -.10), (.27, -.10), (.25, .10), (.33, .47), (.05, .36), (-.16, .13)], (.05, .78, -.01), (0, 0, 0)); fin([(-.02, -.12), (.18, -.15), (.36, -.36), (.27, 0), (.36, .36), (.18, .15), (-.02, .12)], (.53, -.02, 0), (0, 0, 0))
     a = np.linspace(-1.45, 1.45, 12); r = np.c_[np.sin(a) * .47, 0 * a, .07 + np.cos(a) * .36]; b = np.c_[np.sin(a) * .47, 0 * a + .02, 0 * a + .07]; v = np.concatenate([b + (0, .03, 0), r, b]); v[12:24, 1] += -.055; k = np.arange(11); t = np.r_[np.c_[k, k + 12, k + 13], np.c_[k, k + 13, k + 1], np.c_[k + 24, k + 13, k + 12], np.c_[k + 24, k + 25, k + 13]]
     put(m, placed(soften(v, t, 60), (0, .53, 0), (6, 0, 0)), "felt", "2F8C62", wear=.1); put(m, brick((1.10, .085, .20), (0, .55, 0), .02), "felt", "256F4F")       # the dealer's visor
@@ -67,8 +66,10 @@ def t_cover(m, s):
     g = lambda y: y; put(m, brick((.105, 1.72, 1.14), (s * .205, .83, .52), .035), "leather", FELTG, low=(.6, 0), wear=.3); put(m, brick((.17, 1.52, 1.0), (s * .073, .83, .49), .02), "paper", "EBD9B0", low=(.3, 0)); put(m, merged([brick((.176, .016, 1.006), (s * .073, .22 + i * .175, .49), 0) for i in range(8)]), "paper", "BFA878")
     for y in (.05, 1.61): put(m, brick((.15, .21, .23), (s * .205, y, .99), .03), "brass", GOLDEN)
     # The face lies on the pages' front edge, one half each: reading glasses, a stern brow, notes for teeth.
-    z = .995; put(m, facing(flat(ring_of(12, .125)), (s * .135, 1.20, z + .012), (0, 0, 1)), "clay", "FFF6E2"); put(m, placed(hoop(.135, .026, 14, 5, turn=(90, 0, 0)), (s * .135, 1.20, z + .02)), "brass", "B8462F"); put(m, facing(flat(ring_of(9, .050) * [1, 1.35]), (s * .120, 1.19, z + .024), (0, 0, 1)), "clay", NIGHT); put(m, facing(flat(ring_of(5, .017)), (s * .120 + .016, 1.215, z + .031), (0, 0, 1)), "clay", "FFF6E6")
-    put(m, tube([(s * .02, 1.365, z + .03), (s * .14, 1.425, z + .045), (s * .29, 1.475, z + .02)], [.026, .048, .022], 6, 5, crease=120), "felt", "245C44"); put(m, tube([(s * .27, 1.22, z), (s * .285, 1.24, .86), (s * .275, 1.22, .72)], [.018], 4, crease=100), "brass", "B8462F")
+    # Big ones, wider than the book, and turned in a little: the jaws always stand open a crack.
+    z = 1.01; e = lambda q, d=0.0: placed(q, (s * .172, 1.235, z + d), (-8, -s * 12, 0)); put(m, e(brick((.30, .30, .05), (0, 0, -.035), .03)), "leather", "245C44"); put(m, e(flat(ring_of(16, .152))), "clay", "FFF6E2"); put(m, placed(hoop(.160, .030, 16, 5, turn=(90, 0, 0)), (s * .172, 1.235, z + .008), (-8, -s * 12, 0)), "brass", "D2573B")
+    put(m, e(placed(flat(ring_of(11, .068) * [1, 1.3]), (-s * .035, -.012, .012))), "clay", NIGHT); put(m, e(placed(flat(ring_of(6, .024)), (-s * .035 + .024, .034, .019))), "clay", "FFF6E6")
+    put(m, tube([(s * .045, 1.375, z + .055), (s * .18, 1.435, z + .075), (s * .345, 1.52, z + .03)], [.036, .062, .030], 6, 5, crease=120), "felt", "1B3F36"); put(m, tube([(s * .32, 1.25, z), (s * .30, 1.26, .86), (s * .275, 1.24, .72)], [.020], 4, crease=100), "brass", "D2573B")
     put(m, merged([placed(slab([(-.085, .0), (.085, .0), (.03, -.24), (-.02, -.23)], .014, .005), (s * (.075), .985 - k * .20, z + .02 + .05 * (k % 2)), (0, 0, s * 78)) for k in range(4)]), "paper", "FFD85A"); put(m, brick((.10, .78, .02), (s * .05, .68, z - .002), 0), "clay", "A9385A")
     put(m, placed(slab([(-.075, 0), (.075, 0), (.075, -.42), (0, -.34), (-.075, -.42)], .012, .004), (s * .06, .10, .74), (0, 90, 4)), "felt", PLUM)
     a, b = sign(2 if s > 0 else 1, .31); L = lambda q, d: placed(q, (s * (.262 + d), .95, .52), (0, s * 90, 0)); put(m, L(ring_plate(.40), 0), "leather", "2F7355"); put(m, L(a, .016), "brass", GOLDEN)
