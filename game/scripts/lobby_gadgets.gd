@@ -27,12 +27,15 @@ func _card(id: String, kind: Dictionary, short: bool) -> Control:
 	play.custom_minimum_size.y = 84 if short else 82
 	play.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stack.add_child(play)
-	var name := UiKit.sign_text(kind.name, 20)
+	var name := LobbyKit.trimmed(UiKit.sign_text(kind.name, 20))
 	play.add_child(name)
-	name.position = Vector2(10, 3)
+	name.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	name.offset_left = 10
+	name.offset_right = -8
+	name.offset_top = 3
 	var pips := Pips.new()
 	play.add_child(pips)
-	pips.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 8)
+	pips.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 5)      # up there long names need the room
 	var text := LobbyKit.wrapped(LobbyKit.as_is(UiKit.label("", UiKit.SMALL)))
 	text.add_theme_constant_override("line_spacing", -4)
 	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
