@@ -3,6 +3,7 @@
 All pieces lie already in place in the rest pose (metres, y up, z to the front, +x the toy's left). A pivot is a point in that same space:
 draw the piece at `-pivot` under a node standing at `pivot` (minus the bone's rest place, for things on a bone).
 Bones at rest: head (0, 1.241, 0), chest (0, 0.973, 0), handslot.r (-0.883, 1.049, 0), handslot.l (0.883, 1.049, 0), upperarm.l/r (±0.212, 1.107, 0).
+Boss weapons (right hand) are already tilted and pushed outward in their points so they miss hat and head: do not turn the slot.
 Weapons: the hand slot's own y (along the weapon) is world +z here, its z is world +y, its x is world -x.
 Tilts named "baked in" are already in the points; keep the node's rotation at zero.
 
@@ -41,7 +42,7 @@ Tilts named "baked in" are already in the points; keep the node's rotation at ze
 
 ## Pop and Patch (helpers.json)
 foe_pop, foe_patch: many bones. foe_pop_weapon, foe_patch_weapon: handslot.r. foe_pop_key, foe_patch_key: chest, (0, 0.92, 0), around z.
-foe_helper_lid_l / _r: head, shut eyes for `sleep()`, shown only while it sleeps; pivot (±0.23, 1.681, 0.50).
+foe_helper_lid_l / _r: head, shut eyes for `sleep()`, shown only while it sleeps; pivot (±0.185, 1.627, 0.50); a cream lid with the curve of a sleeping eye, it lies over the painted eye.
 
 ## Bosses (ride on the skeleton's bones)
 | Piece | Script's name | On | Pivot | Notes |

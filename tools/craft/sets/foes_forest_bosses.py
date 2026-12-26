@@ -15,8 +15,16 @@ class Worn:
         mat = KINDS.get(mat, mat); v, n, _ = (np.asarray(x) for x in mesh_); c = tint(v) if tint else np.tile(rgb(color), (len(v), 1)); pale = step(.80, .97, c.min(1)); c = mix(c * .95, rgb("E3CDA4"), .85 * pale)
         hard = mat == "brass"; ny = n[:, 1] * .85 + n[:, 2] * .25; D = c * (.50 if hard else .54) + [.02, 0, .03]; L = c * (.68 if hard else .80) + rgb("FFF0CC") * (.32 if hard else .20)
         out = mix(mix(D, c, step(-.75, .15, ny)), L, step(.30, .95, ny)); out = mix(out, D, (.42 if hard else .28) * step(.05, .75, noise(v, 2.3))); self.raw.add(mesh_, mat, color, bone, lambda _: out); return self
-def piece_(name, most):
-    def keep(f): piece(name, most)(lambda m: f(Worn(m))); return f
+    def lean(self, mesh_, turn, out):
+        """Tilts a finished weapon in the fist and pushes it outward; found by trying: it then misses hat and head in every blow and cheer."""
+        v, n, i = (np.asarray(x) for x in mesh_); S = SLOT["r"]; M = euler(turn).T; to = lambda p: np.c_[-p[:, 0], p[:, 2], p[:, 1]]; return to((to(v - S) + [0, out, 0]) @ M) + S, to(to(n) @ M), i
+def piece_(name, most, tilt=None, out=.16):
+    def keep(f):
+        def g(m):
+            w = Worn(m)
+            if tilt: put = w.add; w.add = lambda mesh_, *a, **k: put(w.lean(mesh_, tilt, out), *a, **k)
+            f(w)
+        piece(name, most)(g); return f
     return keep
 def face(m, f, c, base, paint=None, n=760, h=.046, mat="felt"):
     """A head with its own picture: warm cheeks, handled skin."""
@@ -93,7 +101,7 @@ def crown(m):
 def gems(m):
     for k in range(6):
         a = k * np.pi / 3; m.add(placed(knob((np.sin(a) * .44, .40, np.cos(a) * .44), .085, 9, 5), **CROWN), "glow", "075E57" if k % 2 else "7A0C18", "head")
-@piece_("boss_winder_mallet", 900)
+@piece_("boss_winder_mallet", 900, (8, 0, -20))
 def mallet(m):
     m.add(held(along([(0, 0), (.09, .01), (.105, .05), (.06, .10), (.065, .5), (.06, .97), (0, 1)], (0, -.38, 0), (0, 1.0, 0), 10)), "wood", "8E4E24", "handslot.r", worn("8E4E24", "5A2C14"))
     A = lambda prof, a, b, n=20, cr=50: held(along(prof, (0, 1.2, a + .07), (0, 1.2, b + .07), n, cr))
@@ -151,7 +159,7 @@ def stick(m, t):
     lean = (0, 0, 0) if t == "r" else (60, 0, 0); held = lambda q, t: globals()["held"](q, t, lean)        # the left one points outward: with both hands on one side they would cross
     m.add(held(along([(0, 0), (.075, .02), (.08, .06), (.05, .10), (.062, .5), (.05, 1), (0, 1)], (0, -.16, 0), (0, .95, 0), 9), t), "wood", "C98A4E", f"handslot.{t}")
     m.add(held(knob((0, 1.08, 0), .25, 14, 8), t), "plush", CREAM, f"handslot.{t}"); m.add(held(hoop(.236, .050, 16, 5, (0, 1.08, 0)), t), "felt", RED, f"handslot.{t}")
-@piece_("boss_drummer_mallet", 560)
+@piece_("boss_drummer_mallet", 560, (16, 0, -20))
 def dr(m): stick(m, "r")
 @piece_("boss_drummer_mallet_left", 560)
 def dl(m): stick(m, "l")
@@ -178,7 +186,7 @@ def pirate(m):
     hd = join(ball(H(0, .44, 0), (.490, .445, .445)), twin(ball(H(.30, .36, .24), (.13, .11, .14))), k=.06); scar = np.array([lay(hd, (x, y, 1.5))[0] for x, y in ((.31, 1.94), (.28, 1.86), (.30, 1.70), (.27, 1.62))])
     def tan(c, p, n): c = mix(c, rgb("B84A36"), .6 * np.max([step(.17, .05, _len(p - H(.31 * s, .355, .34))) for s in (-1, 1)], 0)); c = mix(c, rgb("F0B890"), step(.018, .012, line(p, scar))); return c
     face(m.raw, hd, H(0, .43, 0), "CC8456", tan, 640, .05); m.add(knob(H(0, .39, .47), (.140, .115, .12), 11, 6), "felt", "B8503A", "head"); bead(m.raw, hd, .185, H(0, .545, 0)[1], .062, 1.25, mat="leather", bone_="head", lift=.014)
-    cloth = both(grow(hd, .030), lambda p: H(0, .43, 0)[1] - .16 * step(.1, -.35, p[:, 2]) - p[:, 1], k=.02); knot = H(-.10, .30, -.47); cloth = join(cloth, ball(knot, (.085, .075, .07)), lock([knot, knot + [-.10, -.10, -.07], knot + [-.15, -.27, -.05]], [.05, .075, .055], flat=((0, 0, 1), .45), steps=5), lock([knot, knot + [.07, -.12, -.08], knot + [.06, -.30, -.09]], [.05, .075, .055], flat=((0, 0, 1), .45), steps=5), k=.02)
+    cloth = both(grow(hd, .030), lambda p: H(0, .655, 0)[1] - .36 * step(.22, -.30, p[:, 2]) - p[:, 1], k=.02); knot = H(-.10, .30, -.47); cloth = join(cloth, ball(knot, (.085, .075, .07)), lock([knot, knot + [-.10, -.10, -.07], knot + [-.15, -.27, -.05]], [.05, .075, .055], flat=((0, 0, 1), .45), steps=5), lock([knot, knot + [.07, -.12, -.08], knot + [.06, -.30, -.09]], [.05, .075, .055], flat=((0, 0, 1), .45), steps=5), k=.02)
     m.add(cut(cloth, 620, .05), "felt", RED, "head", lambda v: mix(np.tile(rgb(RED), (len(v), 1)), rgb("E6CFA0"), step(.72, .80, np.sin(np.arctan2(v[:, 0], v[:, 2]) * 11) * np.sin(v[:, 1] * 38))))
     foam = [(0, .04, .36, .225), (-.22, .07, .33, .19), (.22, .07, .33, .19), (-.39, .20, .20, .165), (.39, .20, .20, .165), (-.13, -.07, .38, .165), (.14, -.06, .38, .16), (.0, -.15, .37, .115), (-.455, .37, .05, .12), (.455, .37, .05, .12), (-.29, .0, .34, .115), (.30, .0, .34, .11), (.13, .235, .43, .105), (-.13, .235, .43, .105), (.29, .27, .37, .08), (-.29, .27, .37, .08)]
     m.add(cut(join(*[ball(H(*b[:3]), b[3]) for b in foam], k=.014), 1150, .036), "plush", FOAM, "head", lambda v: rgb(FOAM) + (rgb("5FA9C8") - rgb(FOAM)) * (np.maximum(step(1.42, .85, v[:, 1]) * .9, .5 * step(.2, .8, noise(v, 3))))[:, None])
@@ -202,14 +210,14 @@ def badge(m):
     P = lambda q: placed(placed(q, (0, .28, .70), (-24, 0, 0)), **PH)        # a bath duck's skull: round, with a bill
     m.add(P(knob((0, .02, 0), (.165, .155, .05), 14, 6)), "clay", "E6D2A8", "head"); m.add(P(pad(.15, .10, .07, .02, (0, -.13, 0))), "clay", "E6D2A8", "head")
     for x in (-1, 1): m.add(P(knob((.062 * x, .03, .045), (.045, .052, .022), 9, 4)), "glow", "8E3A00", "head"); m.add(P(placed(along([(0, 0), (.026, .05), (.026, .95), (0, 1)], (-.23 * x, -.20, -.03), (.23 * x, .02 - .10, -.03), 6))), "clay", "E6D2A8", "head")
-def anchor(m, bone_="handslot.r", put=lambda q: held(q, turn=(0, 90, 0))):        # flat side up and down, so the flukes pass beside the hat
-    A = lambda prof, a, b, n=9: put(along(prof, a, b, n)); R = .56
-    m.add(A([(0, 0), (.085, .02), (.075, .5), (.10, .97), (0, 1)], (0, -.30, 0), (0, 1.36, 0)), "tin", SILVER, bone_); m.add(put(placed(hoop(.145, .048, 16, 6), (0, -.43, 0), (0, 0, 90))), "brass", GOLD, bone_)
+def anchor(m, bone_="handslot.r", put=lambda q: held(placed(q, scale=.85), turn=(0, 135, 0))):        # flat side up and down, so the flukes pass beside the hat
+    A = lambda prof, a, b, n=9: put(along(prof, a, b, n)); R = .45
+    m.add(A([(0, 0), (.098, .02), (.088, .5), (.115, .97), (0, 1)], (0, -.30, 0), (0, 1.36, 0)), "tin", SILVER, bone_); m.add(put(placed(hoop(.145, .048, 16, 6), (0, -.43, 0), (0, 0, 90))), "brass", GOLD, bone_)
     m.add(A([(0, 0), (.075, .02), (.055, .1), (.065, .5), (.055, .9), (.075, .98), (0, 1)], (0, .26, -.20), (0, .26, .20)), "wood", "8E4E24", bone_)
-    a = np.radians(np.linspace(-74, 74, 11)); m.add(put(tube(np.c_[0 * a, .78 + np.cos(a) * R, np.sin(a) * R], [.075, .125, .075], 8, crease=80)), "tin", SILVER, bone_)
+    a = np.radians(np.linspace(-74, 74, 11)); m.add(put(tube(np.c_[0 * a, .89 + np.cos(a) * R, np.sin(a) * R], [.088, .145, .088], 8, crease=80)), "tin", SILVER, bone_)
     for z in (-1, 1): m.add(put(placed(slab([(.0, .20), (-.20, -.10), (0, -.03), (.20, -.10)], .055, .02), (0, .90, R * z), (0, 90, 0))), "tin", "B9C3CE", bone_)
     m.add(put(placed(hoop(.105, .034, 12, 5, tall=1.8), (0, .44, 0), (0, 0, 14))), "felt", RED, bone_)
-@piece_("boss_pirate_mallet", 900)
+@piece_("boss_pirate_mallet", 900, (4, 0, -30), .20)
 def panchor(m): anchor(m)
 @piece_("boss_pirate_hook", 460)
 def hook(m):
@@ -251,7 +259,7 @@ def toque(m):
     puff = join(ball((0, .60, 0), (.46, .34, .46)), *[ball((np.sin(k * 2 * np.pi / 7) * .36, .50 + .05 * (k % 2), np.cos(k * 2 * np.pi / 7) * .36), .29) for k in range(7)], k=.035); m.add(P(cut(puff, 700, .06, (-.9, -.1, -.9), (.9, 1.3, .9))), "felt", WHITE, "head", fade("EADBBD", "BFA888", 2.25, 2.6))
 @piece_("boss_chef_nose", 160)
 def nose(m): m.add(knob(H(0, .37, .49), (.125, .115, .115), 12, 6), "glow", "8E1408", "head")
-@piece_("boss_chef_mallet", 900)
+@piece_("boss_chef_mallet", 900, (8, 0, -20))
 def pan(m):
     F = lambda prof, n=24, c=50: held(placed(lathe(prof, n, c), (0, 1.22, 0), (90, 0, 0)))
     m.add(held(along([(0, 0), (.08, .01), (.095, .15), (.065, .5), (.080, .95), (0, 1)], (0, -.38, 0), (0, .56, 0), 9)), "wood", "8E4E24", "handslot.r", worn("8E4E24", "5A2C14")); m.add(held(along([(0, 0), (.065, 0), (.07, 1), (0, 1)], (0, .5, 0), (0, .76, 0), 8)), "tin", PAN, "handslot.r")
