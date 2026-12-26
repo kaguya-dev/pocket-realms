@@ -40,7 +40,7 @@ func _init(first_time := false) -> void:
 	body.add_child(grid)
 	_switch = _button(grid, "check", "", func(): Settings.set_value("playtest", "off" if Settings.get_value("playtest") == "on" else "on"))
 	if Handheld.is_phone():
-		_out = [_button(grid, "right", "Send the file", _send), _button(grid, "bag", "Save a copy", _save_copy)]
+		_out = [_button(grid, "right", "Share: WhatsApp, Discord...", _send), _button(grid, "bag", "Save a copy", _save_copy)]
 	else:
 		_out = [_button(grid, "eye", "Show the file", _show)]
 	_delete = _button(grid, "cross", "", _on_delete)
@@ -133,7 +133,8 @@ func _send() -> void:
 	wish.setType("application/octet-stream")
 	wish.putExtra("android.intent.extra.STREAM", address)
 	wish.addFlags(1)      # FLAG_GRANT_READ_URI_PERMISSION: this one file, for the app that is picked
-	activity.startActivity(wish)
+	# Always the whole list of apps, also when one was once picked "for good".
+	activity.startActivity(Intent.createChooser(wish, tr("Share your play data")))
 	if JavaClassWrapper.get_exception() != null:
 		_save_copy()
 
