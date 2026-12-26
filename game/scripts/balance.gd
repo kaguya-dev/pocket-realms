@@ -10,7 +10,7 @@ const ABOVE := [0, 1, 1, 2, 3]                          ## levels on top of that
 const BITE := [0.8, 1.0, 1.2, 1.4, 1.5]                 ## damage of their blows
 const GAP_BITE := [0.0, 0.01, 0.025, 0.035, 0.04]        ## more of it for each level they are above the one they hit
 const GAP_SHELL := [0.0, 0.0, 0.01, 0.015, 0.015]       ## less damage taken, for each level above the one who hits
-const GAP_MOST := 15                                    ## levels above that still count
+const GAP_MOST := 6                                     ## levels above that still count; beyond that the levels themselves are enough
 
 # --- Enemies that go for the player at the back (see Hunt); only in a party ---
 const HUNTERS := [0, 0, 1, 1, 2]                        ## how many at once, never two at the same player

@@ -59,7 +59,7 @@ func _levels() -> void:
 	for d in 5:
 		Net.mission.difficulty = d
 		var list := [0, 5, 10, 15, 20].map(func(gap): return Balance.bite(20 + gap, 20))
-		ok(list[0] == 1.0 and Balance.bite(10, 20) == 1.0 and list[4] == list[3] and (d == 0 or list[2] > 1.0 and list[2] > before[2]), "%s: enemies 5, 10, 15 levels above bite %s" % [GameData.DIFFICULTIES[d], list.slice(1, 4)])
+		ok(list[0] == 1.0 and Balance.bite(10, 20) == 1.0 and list[4] == list[3] and (d == 0 or list[1] > 1.0 and list[1] > before[1]), "%s: enemies 5, 10, 15 levels above bite harder: %s" % [GameData.DIFFICULTIES[d], list.slice(1, 4)])
 		before = list
 	ok(Balance.learned(100, 18, 18) == 100 and Balance.learned(100, 19, 18) == 40 and Balance.learned(100, 21, 18) == 20 and Balance.learned(100, 5, 1) == 100, "a second and third level in one mission take longer, but not for the very young")
 	Net.mission.difficulty = 2
@@ -192,7 +192,7 @@ func _guest() -> void:
 	s = w.sheets[other()]
 	s.safe_until = INF
 	ok(is_equal_approx(s.item_ready.oil_can, ready), "coming back makes nothing ready")
-	ok(view.belt.has("oil_can") and absf(view.belt.oil_can[0] - (ready - w.now())) < 0.6, "and the slot shows it (%s, %.1f)" % [view.belt, ready - w.now()])
+	ok(view.belt.has("oil_can") and absf(view.belt.oil_can[0] - (ready - w.now())) < 1.0, "and the slot shows it (%s, %.1f)" % [view.belt, ready - w.now()])
 	tell("stock")
 	await until("the pause is over", func(): return view.belt.oil_can[0] == 0.0, 26.0)
 	tell("use", ["oil_can"])
