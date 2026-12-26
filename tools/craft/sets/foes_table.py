@@ -21,7 +21,7 @@ def t_pawn(m): pawn_body(m, PLUM, True)
 def t_little(m): pawn_body(m, PLUM, False)
 @piece("toy_t_pawn_fist", 420)
 def t_fist(m):                                                        # a boxing glove, thumb up; the same for both sides
-    soft(m, join(ball((0, .0, .05), (.185, .165, .19)), pill((0, .10, .02), (0, .14, .14), .062, .058), k=.035), 220, "D9433A", "leather", .05, low=(.05, -.12)); put(m, placed(lathe([(.10, 0), (.135, .02), (.14, .10), (.10, .12)], 11, 60), (0, .02, -.10), (-90, 0, 0)), "felt", IVORY); put(m, placed(hoop(.142, .014, 11, 4), (0, .02, -.17), (90, 0, 0)), "felt", GOLDEN)
+    soft(m, join(ball((0, .0, .05), (.185, .165, .19)), pill((0, .10, .02), (0, .14, .14), .062, .058), k=.035), 220, "D9433A", "leather", .05, low=(.05, -.12)); put(m, placed(lathe([(.10, 0), (.135, .02), (.14, .10), (.10, .12), (0, .115)], 11, 60), (0, .02, -.10), (-90, 0, 0)), "felt", IVORY); put(m, placed(hoop(.142, .014, 11, 4), (0, .02, -.17), (90, 0, 0)), "felt", GOLDEN)
 # --- Card Shark ---------------------------------------------------------------------------------------------------------------
 SLAB = move(cut_out([tuple(q) for q in card_poly(1.06, 1.44, .16, 4)], .072, .03), (0, 0, 0))
 def grin_line(n=13): x = np.linspace(-1, 1, n); return x * .40 - .03, -.05 - .06 * (1 - x ** 2) + .07 * x ** 2, -.05 - .33 * (1 - x ** 2) ** .8 + .07 * x ** 2
