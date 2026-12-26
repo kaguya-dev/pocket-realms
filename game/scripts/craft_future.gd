@@ -130,17 +130,17 @@ func _garlands(island: Dictionary) -> void:
 # --- Landmarks --------------------------------------------------------------------------------
 
 ## A piece with its front toward the camera.
-func _set(name: String, pos: Vector3, turn := 0.0) -> MeshInstance3D:
+func _front(name: String, pos: Vector3, turn := 0.0) -> MeshInstance3D:
 	var node := LevelKit.place(realm, bit(name), pos)
 	node.rotation.y = GameCamera.YAW + turn
 	return node
 
 func _mark_rocket(pos: Vector3) -> void:
-	_set("rocket_pad", pos)
-	realm.bob(_set("rocket", pos + Vector3.UP * 0.85), 0.07)
+	_front("rocket_pad", pos)
+	realm.bob(_front("rocket", pos + Vector3.UP * 0.85), 0.07)
 
 func _mark_globe(pos: Vector3) -> void:
-	_set("globe_stand", pos)
+	_front("globe_stand", pos)
 	var tilt := Node3D.new()
 	tilt.position = pos + Vector3.UP * 3.0
 	tilt.rotation = Vector3(0.25, 0, 0.3)
@@ -149,12 +149,12 @@ func _mark_globe(pos: Vector3) -> void:
 	realm.spin(LevelKit.place(tilt, bit("globe_belt")), Vector3.UP, -0.9)
 
 func _mark_claw(pos: Vector3) -> void:
-	_set("claw", pos)
-	realm.bob(_set("claw_hook", pos + Vector3.UP * 3.35), 0.22)
+	_front("claw", pos)
+	realm.bob(_front("claw_hook", pos + Vector3.UP * 3.35), 0.22)
 
 func _mark_dish(pos: Vector3) -> void:
-	_set("dish_base", pos)
-	var node := _set("dish", pos + Vector3.UP * 2.0)
+	_front("dish_base", pos)
+	var node := _front("dish", pos + Vector3.UP * 2.0)
 	# It looks from star to star instead of spinning round.
 	var tw := node.create_tween().set_loops()
 	for turn: float in [0.7, -0.2, -0.75, 0.1]:
@@ -162,19 +162,19 @@ func _mark_dish(pos: Vector3) -> void:
 		tw.tween_interval(1.6)
 
 func _mark_charger(pos: Vector3) -> void:
-	_set("charger", pos)
-	var halo := _set("charger_halo", pos + Vector3.UP * 3.9)
+	_front("charger", pos)
+	var halo := _front("charger_halo", pos + Vector3.UP * 3.9)
 	realm.spin(halo, Vector3.UP, 1.1)
 	realm.bob(halo, 0.3)
 
 func _cabinet(pos: Vector3, size: float, _color: Color, turn: float, art: int) -> void:
-	_set("arcade_" + "ab"[art], pos, turn).scale = Vector3.ONE * size
+	_front("arcade_" + "ab"[art], pos, turn).scale = Vector3.ONE * size
 
 func _mark_arcade(pos: Vector3) -> void:
 	var before := Basis(Vector3.UP, GameCamera.YAW)
 	_cabinet(pos + Vector3(-0.35, 0, -0.35), 1.0, GRAPE, 0.0, 0)
 	_cabinet(pos + before * Vector3(1.75, 0, 0.75), 0.58, CORAL, -0.35, 1)
-	var coin := _set("arcade_coin", pos + before * Vector3(-1.75, 1.1, 1.0))
+	var coin := _front("arcade_coin", pos + before * Vector3(-1.75, 1.1, 1.0))
 	realm.spin(coin, Vector3.UP, 1.6)
 	realm.bob(coin, 0.12)
 
@@ -188,7 +188,7 @@ func _home_town(island: Dictionary) -> void:
 	for part: Node3D in realm.get_children().slice(before):
 		part.scale = Vector3.ONE * 1.7
 	for info in [[across * 5.6 + up * 0.8, 2.2], [across * -5.8 + up * 0.4, 2.6]]:
-		_set("home_a", island.center + info[0]).scale = Vector3.ONE * float(info[1]) / 1.2
+		_front("home_a", island.center + info[0]).scale = Vector3.ONE * float(info[1]) / 1.2
 
 ## A piece of thick cardboard, painted on top, with a home of tins on it.
 func islet(pos: Vector3, colors: Dictionary) -> void:

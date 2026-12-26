@@ -55,133 +55,133 @@
 	},
 	"palettes": {
 		"aqua": {
-			"grass": "5cb9b4",
-			"lip": "f4f2ff",
-			"patch": "76cbc4",
-			"tuft": "b0fff0",
-			"path": "c3cbe8",
-			"neon": "2ff0ff",
+			"grass": "2c4a86",
+			"lip": "d9ab74",
+			"patch": "34559a",
+			"tuft": "5fb6be",
+			"path": "6f80b8",
+			"neon": "4fc6d6",
 			"soil": [
-				"8aa2dc",
-				"6f86cc"
+				"b98650",
+				"96683e"
 			],
 			"leaves": [
-				"ff7ab8",
-				"8f74ee",
-				"ffb03a",
-				"ff7ab8"
+				"e8705f",
+				"f0b040",
+				"45b8ac",
+				"f0b040"
 			],
 			"flowers": [
-				"ffffff",
-				"ffd23f"
+				"f7ebd2",
+				"f0b040"
 			]
 		},
 		"lilac": {
-			"grass": "9a88d8",
-			"lip": "fbf4ff",
-			"patch": "ab9ce2",
-			"tuft": "e2d2ff",
-			"path": "cfc8ea",
-			"neon": "3fe4ff",
+			"grass": "3c3c84",
+			"lip": "d9ab74",
+			"patch": "464897",
+			"tuft": "a79be6",
+			"path": "7c78ba",
+			"neon": "4fc6d6",
 			"soil": [
-				"8f8ad8",
-				"7672c6"
+				"b98650",
+				"96683e"
 			],
 			"leaves": [
-				"2fc4d6",
-				"ffb03a",
-				"5a8cf0",
-				"38cfa0"
+				"45b8ac",
+				"f0b040",
+				"e8705f",
+				"5a9be0"
 			],
 			"flowers": [
-				"fff3b0",
-				"8ff0ff"
+				"f7ebd2",
+				"8fd8e6"
 			]
 		},
 		"mint": {
-			"grass": "7ecb92",
-			"lip": "f6fff6",
-			"patch": "98d8a8",
-			"tuft": "d4ffb0",
-			"path": "c6d2ea",
-			"neon": "ffe25a",
+			"grass": "23566e",
+			"lip": "d9ab74",
+			"patch": "2b657f",
+			"tuft": "7fc9a8",
+			"path": "6a8fae",
+			"neon": "e8c25a",
 			"soil": [
-				"86b4d0",
-				"6b96c0"
+				"b98650",
+				"96683e"
 			],
 			"leaves": [
-				"8f74ee",
-				"ff8a5c",
-				"ff7ab8",
-				"5a8cf0"
+				"9a84e0",
+				"e8705f",
+				"f0b040",
+				"e57ba6"
 			],
 			"flowers": [
-				"ffffff",
-				"ff9ecb"
+				"f7ebd2",
+				"f0889c"
 			]
 		},
 		"lemon": {
-			"grass": "e4cb8c",
-			"lip": "fffaf0",
-			"patch": "eedaa6",
-			"tuft": "fff4bc",
-			"path": "d2cce6",
-			"neon": "30d8f0",
+			"grass": "37427a",
+			"lip": "d9ab74",
+			"patch": "424f8d",
+			"tuft": "d9c27a",
+			"path": "8a83b4",
+			"neon": "4fc6d6",
 			"soil": [
-				"c0a0c8",
-				"9c84c0"
+				"b98650",
+				"96683e"
 			],
 			"leaves": [
-				"2fb4e0",
-				"ff7a6a",
-				"38c4a0",
-				"8f74ee"
+				"f0b040",
+				"e8705f",
+				"45b8ac",
+				"9a84e0"
 			],
 			"flowers": [
-				"ffffff",
-				"6fe0ff"
+				"f7ebd2",
+				"7fd0e6"
 			]
 		},
 		"pearl": {
-			"grass": "a9b4de",
-			"lip": "ffffff",
-			"patch": "bac3e8",
-			"tuft": "eef2ff",
-			"path": "e2d6c4",
-			"neon": "ffc93f",
+			"grass": "4a5794",
+			"lip": "d9ab74",
+			"patch": "5665a6",
+			"tuft": "b9c4ea",
+			"path": "a89f9c",
+			"neon": "f0b233",
 			"soil": [
-				"9aa2d8",
-				"7f88c8"
+				"b98650",
+				"96683e"
 			],
 			"leaves": [
-				"ff8fc4",
-				"4fcbe8",
-				"ffc04a"
+				"e57ba6",
+				"5a9be0",
+				"f0b040"
 			],
 			"flowers": [
-				"ffd23f",
-				"ff9ecb"
+				"f0b233",
+				"f0889c"
 			]
 		},
 		"stage": {
-			"grass": "6270c8",
-			"lip": "eef0ff",
-			"patch": "7280d6",
-			"tuft": "a8c4ff",
-			"path": "aab4e2",
-			"neon": "5ff0ff",
+			"grass": "29336e",
+			"lip": "d9ab74",
+			"patch": "313d80",
+			"tuft": "7f98e0",
+			"path": "5c6cae",
+			"neon": "4fc6d6",
 			"soil": [
-				"5f64b8",
-				"4c509e"
+				"b98650",
+				"96683e"
 			],
 			"leaves": [
-				"ff7ab8",
-				"ffc04a",
-				"4fdcff"
+				"e57ba6",
+				"f0b040",
+				"5a9be0"
 			],
 			"flowers": [
-				"ffd23f",
-				"ff9ecb"
+				"f0b233",
+				"f0889c"
 			]
 		}
 	},
@@ -238,12 +238,13 @@
 		"bfeeff"
 	],
 	"chest": {
-		"plain": "2f9fe8",
+		"plain": "2f8fc8",
 		"grand": "8f5cf0",
 		"trim": "ffd23f"
 	},
 	"scripts": {
 		"dressing": "res://scripts/future_dressing.gd",
+		"craft": "res://scripts/craft_future.gd",
 		"sky": "res://scripts/future_sky.gd",
 		"twist": "res://scripts/future_twist.gd"
 	},
@@ -263,7 +264,7 @@
 			"item_chance": 0.03,
 			"consumable_chance": 0.04,
 			"script": "res://scripts/future_bot.gd",
-			"dress": "res://scripts/future_bot_look.gd",
+			"dress": "res://scripts/craft_future_bot_look.gd",
 			"look": {
 				"size": 0.9,
 				"key": "ff7eb0",
