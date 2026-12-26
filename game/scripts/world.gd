@@ -142,7 +142,7 @@ func _new_sheet(player: Player) -> Dictionary:
 		"ult_id": Net.players[player.id].loadout.ult, "revived": 0, "hit_at": -9.0, "ult": 0.5 if Net.players[player.id].loadout.level >= 15 else 0.0, "ult_rest": 0.0, "concert_until": 0.0, "puppets_until": 0.0, "perk": {}}
 
 ## Ids of those with a person behind them. Bots help, but goals, chests and secrets are for people.
-func people() -> Array: return sheets.keys().filter(func(id): return not Bots.is_helper(id))
+func people() -> Array: return sheets.keys().filter(func(id): return not Bots.is_id(id))
 
 ## How many people and how many bots play.
 func party() -> Vector2i: return Vector2i(people().size(), sheets.size() - people().size())
@@ -499,7 +499,7 @@ func _host_downed(delta: float) -> void:
 	for id in sheets:
 		var s: Dictionary = sheets[id]
 		if not s.down:
-			anyone_up = anyone_up or not Bots.is_helper(id)
+			anyone_up = anyone_up or not Bots.is_id(id)
 			continue
 		s.bleed += delta
 		if is_out(id):

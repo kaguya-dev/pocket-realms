@@ -1,29 +1,34 @@
 #!/bin/bash
-# Big parties in one program each: a test player and bots that count as people and play like that player. Two at a time (JOBS=n).
-#   SEEDS=4 tools/sim/party "--bots=3 --difficulty=3" "--bots=5 --difficulty=4"        one line per mission, then the sums
-#   WORLD=haunted WHO=average LEVEL=20 GEAR=1 are what it takes when nothing is said.
+# Whole parties of test players, each a program of its own (bots in one program play too badly to stand for people).
+#   tools/sim/party "4 6" "3 4" "1 2 3 4"        sizes, difficulties (3 Fierce, 4 Overwound), seeds
+#   WHO=average WORLD=haunted LEVEL=20 GEAR=2 are what it takes when nothing is said. Logs go to OUT, and a party that
+#   is there already isn't played again. One party holds three places of the queue for about 90 s.
 cd "$(dirname "$(readlink -f "$0")")/../.." || exit 1
-export WORLD=${WORLD:-haunted} WHO=${WHO:-average} LEVEL=${LEVEL:-20} GEAR=${GEAR:-1}
-one() {
-  LIMIT=${LIMIT:-900} tools/run --headless --fixed-fps 60 res://dev/bot_sim_check.tscn -- --autopilot= --port=$((41000 + ($$ * 7 + RANDOM) % 8000)) --missions=1 --seed=$1 --equals --fit \
-    --who=$WHO --class=${CLASS:-guard} --world=$WORLD --level=$LEVEL --gear=$GEAR ${@:2} 2>&1 | grep -E "^HEAL|SCRIPT ERROR" | sed "s|^HEAL |HEAL $1 |"
-}
-export -f one
-OUT=$(mktemp)
-for args in "$@"; do for s in $(seq ${FIRST:-1} $((${FIRST:-1} + ${SEEDS:-4} - 1))); do echo "$s $args"; done; done | xargs -P "${JOBS:-2}" -L 1 bash -c 'one "$@"' _ > "$OUT"
-python3 - "$OUT" <<'P'
-import json, sys, collections
+export WHO=${WHO:-average} WORLD=${WORLD:-haunted} LEVEL=${LEVEL:-20} GEAR=${GEAR:-2} OUT=${OUT:-$PWD/build/parties}
+if [ "$1" = one ]; then      # in its turn: size, difficulty, seed
+  N=$2; PORT=$((46000 + $4 * 10 + N + $3 * 100)); CLASSES=(guard maker tinker archer brawler guard); PIDS=()
+  for j in $(seq "$N"); do
+    [ "$j" = 1 ] && ROLE="--party=$N" || { ROLE="--join=$j"; sleep 0.4; }
+    timeout 175 tools/run --headless res://dev/sim_player_check.tscn -- --autopilot= --port=$PORT --who=$WHO --class=${CLASSES[$((j-1))]} --level=$LEVEL --gear=$GEAR --fit \
+      --world=$WORLD --difficulty=$3 --missions=1 --seed=$4 --pace=3 $ROLE > "$OUT/${N}_$3_$4_$WHO.$j.log" 2>&1 &
+    PIDS+=($!)
+  done
+  wait "${PIDS[0]}"; kill "${PIDS[@]}" 2>/dev/null; wait; exit
+fi
+mkdir -p "$OUT"
+for s in $3; do for n in $1; do for d in $2; do
+  grep -qs "^HEAL" "$OUT/${n}_${d}_${s}_$WHO.1.log" || tools/queue -w 3 -t 178 "$PWD/tools/sim/party" one "$n" "$d" "$s"
+done; done; done
+python3 - "$OUT" "$WHO" <<'P'
+import collections, glob, json, re, sys
 all = collections.defaultdict(list)
-for line in open(sys.argv[1]):
-    if not line.startswith("HEAL"): print(line.strip()); continue
-    _, seed, rest = line.split(" ", 2)
-    m = json.loads(rest); p = m["players"]; n = len(p)
-    row = dict(won=m["won"], secs=m["secs"], downs=sum(x["downs"] for x in p), half=100 * sum(x["half"] for x in p) / n, hurt=sum(x["hurt"] / x["max"] for x in p) / n)
-    if m["secs"] >= 1500: print("party %d d%d s%s got stuck, not counted" % (n, m["difficulty"], seed)); continue
-    all[(n, m["difficulty"])].append(row)
-    print("party %d d%d s%s %s %4d s, %2d downs, %2.0f%% of the time below half, %.1f lives lost each" % (n, m["difficulty"], seed, "WON " if row["won"] else "lost", row["secs"], row["downs"], row["half"], row["hurt"]))
+for f in sorted(glob.glob("%s/*_%s.1.log" % (sys.argv[1], sys.argv[2]))):
+    n, d, seed = map(int, re.match(r"(\d+)_(\d+)_(\d+)_", f.split("/")[-1]).groups())
+    line = [l for l in open(f, errors="replace") if l.startswith("HEAL {")]
+    if not line: print("party %d, difficulty %d, seed %d: no end" % (n, d, seed)); continue
+    m = json.loads(line[0][5:]); p = m["players"]
+    all[(n, d)].append([m["won"], m["secs"], sum(q["downs"] for q in p), 100 * sum(q["half"] for q in p) / len(p), sum(q["hurt"] / q["max"] for q in p) / len(p), len(p)])
 for key, rows in sorted(all.items()):
-    mean = lambda k: sum(r[k] for r in rows) / len(rows)
-    print("SUM party %d d%d: %d of %d won, %d s, %.1f downs, %.0f%% below half, %.1f lives lost each" % (*key, sum(r["won"] for r in rows), len(rows), mean("secs"), mean("downs"), mean("half"), mean("hurt")))
+    mean = lambda i: sum(r[i] for r in rows) / len(rows)
+    print("party %d, difficulty %d: won %d of %d, %d s, downs %s, below half health %.1f%% of the time, %.1f lives lost each, really there %s" % (*key, sum(r[0] for r in rows), len(rows), mean(1), [r[2] for r in rows], mean(3), mean(4), {r[5] for r in rows}))
 P
-rm -f "$OUT"
