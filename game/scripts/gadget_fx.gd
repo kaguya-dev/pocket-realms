@@ -73,7 +73,7 @@ static func _again(world: Node, player: Player, slot: int, seconds: float) -> vo
 	world.add_child(sign)
 	if gadget == "bubble":
 		var ring := FriendMark.ring(world, player.global_position, Gadgets.of_player(player.id, "bubble").radius, player.cls, seconds, 0.7).follow(player)
-		sign.tree_exiting.connect(func(): if is_instance_valid(ring): ring.finish())
+		sign.tree_exiting.connect(func(): if is_instance_valid(ring) and ring.is_inside_tree(): ring.finish())
 
 ## What pulls the crowd in: a seam as wide as it reaches that closes around you.
 static func gather(world: Node, player: Player, n: Dictionary) -> void:
@@ -194,15 +194,15 @@ class Puddle extends Node3D:
 		disc.material_override = _mat
 		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(disc)
-		for i in 7:
+		for i in 24:      # suds: a few in the middle, the rest along the edge, so you see where it ends
 			var drop := MeshInstance3D.new()
 			drop.mesh = Fx._once(["gadget_drop"], func(): return Fx.ball(0.16, Toy.solid(Color("eafffb"), 0.9)))
-			drop.position = LevelPlan.toward(i * 2.4) * (0.5 + i * 0.36)
+			drop.position = LevelPlan.toward(i * 2.4) * (0.5 + i * 0.36) if i < 7 else LevelPlan.toward(TAU * i / 17.0) * Gadgets.PUDDLE * (0.93 + 0.05 * (i % 2))
 			drop.scale = Vector3.ONE * (0.6 + 0.12 * (i % 4))
 			add_child(drop)
 	func _process(delta: float) -> void:
 		_left -= delta
-		_mat.set_shader_parameter("tint", Color(SOAP, 0.38 * clampf(_left / 0.5, 0.0, 1.0)))
+		_mat.set_shader_parameter("tint", Color(SOAP, 0.46 * clampf(_left / 0.5, 0.0, 1.0)))
 		if _left <= 0.0:
 			queue_free()
 
@@ -276,7 +276,7 @@ class Spring extends Node3D:
 			_ring.scale = Vector3(1, 0, 1) * maxf(left / last, 0.3) + Vector3.UP
 	func settle() -> void: queue_free()
 	func _clear() -> void:
-		if is_instance_valid(_ring): _ring.finish()
+		if is_instance_valid(_ring) and _ring.is_inside_tree(): _ring.finish()
 		if is_instance_valid(_sign): _sign.queue_free()
 		_ring = null
 		_sign = null

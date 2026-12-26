@@ -422,6 +422,7 @@ func _show_me(me: Player) -> void:
 	for i in gadgets.size():
 		var kind: Dictionary = GameData.abilities()[me.abilities[i]]
 		gadgets[i].show_wait(me.ability_wait[i], kind.cooldown * (1.0 - me.stats.cooldown))
+		gadgets[i].show_again(me.again[i])
 	for i in belt.size():
 		belt[i].show_count(Profile.count(GameData.BELT[i]), me.is_down())
 

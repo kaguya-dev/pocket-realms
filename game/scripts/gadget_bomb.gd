@@ -196,5 +196,5 @@ func _end() -> void:
 	queue_free()
 
 func _exit_tree() -> void:
-	if is_instance_valid(_mark): _mark.finish()
+	if is_instance_valid(_mark) and _mark.is_inside_tree(): _mark.finish()
 	if is_instance_valid(_sign): _sign.queue_free()

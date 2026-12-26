@@ -47,8 +47,20 @@ static func words(text: String, n: Dictionary, stats := {}) -> String:
 	for key: String in n:
 		var value: float = n[key] * (power(stats) if stats and key in GROWS else 1.0)
 		var said := str(roundi(value)) if key in GROWS or is_equal_approx(value, roundf(value)) else str(snappedf(value, 0.1))
-		shown[key] = said.replace(".", ",") if TranslationServer.get_locale().begins_with("pt") else said
+		shown[key] = _local(said)
 	return str(TranslationServer.translate(text)).format(shown)
+
+static func number(value: float) -> String: return _local(str(roundi(value)) if is_equal_approx(value, roundf(value)) else str(value))
+
+static func _local(said: String) -> String: return said.replace(".", ",") if TranslationServer.get_locale().begins_with("pt") else said
+
+## What a gadget does right now, as "short" on its card or whole as "text". A last step may say it differently.
+static func about(id: String, which: String, step: int, pick: int, stats := {}) -> String:
+	var kind: Dictionary = GameData.abilities()[id]
+	var text: String = kind[which]
+	if step >= kind.steps.size():
+		text = _step(kind, step - 1, pick).get("instead", {}).get(which, text)
+	return words(text, numbers(id, step, pick), stats)
 
 ## [name, text] of one step.
 static func step_words(id: String, i: int, pick: int, stats := {}) -> Array:
@@ -194,7 +206,7 @@ func _leap(id: int, slot: int, n: Dictionary, might: float, pos: Vector3, aim: V
 
 func _tick_traps() -> void:
 	for trap: Dictionary in _traps.duplicate():
-		var met := world.now() > trap.from and not _near(trap.pos, 0.9).is_empty()
+		var met: bool = world.now() > trap.from and not _near(trap.pos, 0.9).is_empty()
 		if met:
 			_blast(trap.id, trap.pos, trap.n.trap_radius, trap.n.trap * trap.might, 15.0, trap.n.trap_stun)
 		if met or world.now() > trap.until or not world.sheets.has(trap.id):
@@ -232,6 +244,7 @@ func _play(id: int, n: Dictionary, might: float, pos: Vector3) -> void:
 				if enemy._plan.is_empty():      # one who already swings finishes the blow its warning shows
 					stun(enemy, n.trips, false)
 	if n.chord > 0.0 and not world.over and world.sheets.has(id):
+		_boxes.erase(box)      # the chord is no blow on the beat, its number is what the card says
 		_blast(id, pos, n.radius, n.chord * might, 12.0, n.stun)
 		Net.world_event.rpc("gad_chord", [id, pos, n.radius])
 	await _wait(n.after)
@@ -241,7 +254,7 @@ func _play(id: int, n: Dictionary, might: float, pos: Vector3) -> void:
 func dealt(id: int) -> float:
 	for box: Dictionary in _boxes:
 		var n: Dictionary = box.n
-		var beat := (world.now() - box.from + n.before) / float(n.every)
+		var beat: float = (world.now() - box.from + n.before) / float(n.every)
 		if beat < 1.0 or fmod(beat, 1.0) * n.every > n.before + n.after or world.sheets[id].pos.distance_to(box.pos) > n.radius:
 			continue
 		if box.met.get(id, 0) != int(beat):

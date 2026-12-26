@@ -1,9 +1,9 @@
 class_name LobbyGadgets
 extends GridContainer
 ## Six gadgets, each with a little play that shows what it does, a button for either of your two keys,
-## and upgrades.
+## and its three steps, see LobbyGadgetSteps.
 
-var cards := {}               ## id -> {card, play, lock, bar, keys: [Button, Button], up, pips}
+var cards := {}               ## id -> {card, play, lock, bar, keys: [Button, Button], up, pips, text}
 var _page: LobbyBuild
 
 func setup(page: LobbyBuild, short: bool) -> void:
@@ -33,7 +33,7 @@ func _card(id: String, kind: Dictionary, short: bool) -> Control:
 	var pips := Pips.new()
 	play.add_child(pips)
 	pips.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 8)
-	var text := LobbyKit.wrapped(UiKit.label(kind.text, UiKit.SMALL))
+	var text := LobbyKit.wrapped(LobbyKit.as_is(UiKit.label("", UiKit.SMALL)))
 	text.add_theme_constant_override("line_spacing", -4)
 	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	text.custom_minimum_size.y = 38
@@ -51,7 +51,7 @@ func _card(id: String, kind: Dictionary, short: bool) -> Control:
 	var up := LobbyKit.button("", UiKit.SAND, 18, "ui_hover")
 	up.custom_minimum_size.y = LobbyKit.tap(46)
 	LobbyKit.grow(up)
-	up.pressed.connect(func(): upgrade(id))
+	up.pressed.connect(func(): _page.lobby.popup(LobbyGadgetSteps.new(self, id)))
 	bar.add_child(up)
 	var lock := LobbyKit.row(8)
 	lock.custom_minimum_size.y = LobbyKit.tap(46)
@@ -59,24 +59,28 @@ func _card(id: String, kind: Dictionary, short: bool) -> Control:
 	lock.add_child(LobbyGlyph.new("lock", 22))
 	lock.add_child(LobbyKit.centered(LobbyKit.title(LobbyKit.t("From level %d") % kind.level, 19)))
 	stack.add_child(lock)
-	cards[id] = {"card": sheet, "play": play, "lock": lock, "bar": bar, "keys": keys, "up": up, "pips": pips}
+	cards[id] = {"card": sheet, "play": play, "lock": lock, "bar": bar, "keys": keys, "up": up, "pips": pips, "text": text}
 	return sheet
 
 func put(slot: int, id: String) -> void: Profile.set_ability(slot, id)
 
-func upgrade(id: String) -> void:
+## Buys the next step. False if there isn't enough gold.
+func upgrade(id: String) -> bool:
 	if Profile.upgrade_gadget(id):
 		Sound.play("ui_buy")
 		HudArt.bounce(cards[id].card, 1.04)
+		return true
 	else:
 		LobbyKit.wiggle(cards[id].up)
 		Sound.play("ui_error")
 		if Profile.gadget_step(id) < Profile.GADGET_PRICES.size():
 			_page.lobby.note(LobbyKit.t("You need %d more gold.") % (Profile.GADGET_PRICES[Profile.gadget_step(id)] - int(Profile.data.gold)))
+	return false
 
 func first_focus() -> Control: return cards[Profile.build().abilities[0]].keys[0]
 
 func refresh() -> void:
+	var stats := Stats.compute(Loadout.clean(Profile.loadout()))
 	for id in cards:
 		var c: Dictionary = cards[id]
 		var locked: bool = GameData.abilities()[id].level > Profile.data.level
@@ -84,6 +88,7 @@ func refresh() -> void:
 		c.lock.visible = locked
 		c.bar.visible = not locked
 		c.play.resting = locked
+		c.text.text = Gadgets.about(id, "short", Profile.gadget_step(id), Profile.gadget_pick(id), stats)
 		c.play.modulate = Color("9a90a8") if locked else Color.WHITE
 		var style := UiKit.block(Color("ffe39a") if worn >= 0 else Color("d3c3b8") if locked else LobbyKit.PAPER, 12, 8, 7)
 		c.card.add_theme_stylebox_override("panel", style)
@@ -100,38 +105,21 @@ func _fill_upgrade(c: Dictionary, id: String) -> void:
 	for child in c.up.get_children():
 		c.up.remove_child(child)
 		child.queue_free()
-	var line := LobbyKit.row(4)
+	var line := LobbyKit.row(6)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	var done := step >= Profile.GADGET_PRICES.size()
-	c.up.disabled = done
-	c.up.focus_mode = Control.FOCUS_NONE if done else Control.FOCUS_ALL
+	c.up.tooltip_text = "What the three steps bring"
 	if done:
-		if not LobbyKit.large():
+		if LobbyKit.tap() < 60.0:      # big keys leave no room for it
 			line.add_child(LobbyGlyph.new("star", 18, Color("b87a00")))
 		line.add_child(LobbyKit.title("Best", 18))
-		c.up.tooltip_text = "Upgraded all the way"
 	else:
-		var price: int = Profile.GADGET_PRICES[step]
-		var can: bool = Profile.data.gold >= price
-		var gain := LobbyKit.row(4)
-		gain.alignment = BoxContainer.ALIGNMENT_CENTER
-		gain.add_child(LobbyGlyph.new("up", 15, LobbyKit.GOOD))
-		gain.add_child(LobbyKit.title("+15%", 17, LobbyKit.GOOD))
-		var cost := LobbyKit.centered(LobbyKit.price(price, 17))
-		if LobbyKit.large():      # tall and narrow: one above the other
-			var both := LobbyKit.column(-2)
-			both.alignment = BoxContainer.ALIGNMENT_CENTER
-			both.add_child(gain)
-			both.add_child(cost)
-			line.add_child(both)
-		else:
-			line.add_child(gain)
-			line.add_child(cost)
-		line.modulate.a = 1.0 if can else 0.55
-		c.up.tooltip_text = "Upgrade: 15% stronger" if id != "overwind" else "Upgrade: lasts 15% longer"
+		line.add_child(LobbyGlyph.new("up", 15, LobbyKit.GOOD))
+		line.add_child(LobbyKit.centered(LobbyKit.price(Profile.GADGET_PRICES[step], 17)))
+		line.modulate.a = 1.0 if Profile.data.gold >= Profile.GADGET_PRICES[step] else 0.55
 	LobbyKit.fill(c.up, line, Vector4(4, 3, 4, 9))
 
-## Three studs that light up with every upgrade, and how much they add.
+## Three studs that light up, one for each step.
 class Pips extends Control:
 	var _step := 0
 
