@@ -38,7 +38,7 @@ const VIEWS := {
 	"away": [[Vector3(0.6, 3.6, 7.4), Vector3(-0.2, 2.8, 1.1), 34.0], [Vector3(0.3, 3.5, 6.2), Vector3(-0.3, 2.9, 1.1), 34.0]],
 	"dark": [[Vector3(0.4, 5.2, 15.5), Vector3(0, 5.6, -5.0), 40.0], [Vector3(0.0, 5.4, 13.0), Vector3(0, 6.2, -5.0), 40.0]]}
 
-var tic := ShopTic.new()
+var tic := CraftLobby.tic()
 var _page := ""
 var _air := Environment.new()
 var _moon := DirectionalLight3D.new()

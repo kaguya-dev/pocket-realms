@@ -22,7 +22,7 @@ const STEP_LOW := 1.75
 signal burst(rarity: int)
 
 var cam := LobbyCamera.new()
-var tic := ShopTic.new()
+var tic := CraftLobby.tic()
 var at_mirror := false
 
 var _goods := {}                 # key -> {root, spot, model, turn}
