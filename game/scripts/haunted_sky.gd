@@ -75,12 +75,12 @@ func light_up(with_clouds := true) -> void:
 	var view := Basis.from_euler(Vector3(GameCamera.PITCH, GameCamera.YAW, 0))
 	sky_mat.set_shader_parameter("moon_dir", (view * Vector3(-0.42, 0.24, -1.0)).normalized())
 	env.sky.sky_material = sky_mat
-	env.ambient_light_color = Color("9a98dc")
-	env.ambient_light_energy = 0.75
+	env.ambient_light_color = Color("a8a2dc")
+	env.ambient_light_energy = 0.8
 	env.glow_intensity = 0.6
 	var lights := find_children("*", "DirectionalLight3D", false, false)
-	lights[0].light_color = Color("dce4ff")
-	lights[0].light_energy = 0.95
+	lights[0].light_color = Color("e8e8ff")
+	lights[0].light_energy = 1.08
 	lights[1].light_color = Color("ff9a5c")
 	lights[1].light_energy = 0.45
 

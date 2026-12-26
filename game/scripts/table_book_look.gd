@@ -8,7 +8,7 @@ const PAPER := TableKit.IVORY
 
 var _left: MeshInstance3D
 var _right: MeshInstance3D
-var _open := 0.1
+var _open := 0.03
 
 func _build(visual: CharacterVisual) -> void:
 	_part("book_spine", _spine)
@@ -18,7 +18,7 @@ func _build(visual: CharacterVisual) -> void:
 
 func move(age: float, speed: float, _delta: float, dizzy: bool) -> void:
 	var fast := clampf(speed / 2.5, 0.0, 1.2)
-	var gape := _open + sin(age * 2.2) * 0.05 + absf(sin(age * 7.0)) * 0.12 * fast + (0.5 + sin(age * 6.0) * 0.15 if dizzy else 0.0)
+	var gape := _open + sin(age * 2.2) * 0.03 + absf(sin(age * 7.0)) * 0.12 * fast + (0.5 + sin(age * 6.0) * 0.15 if dizzy else 0.0)
 	_left.rotation.y = -gape
 	_right.rotation.y = gape
 	if not (_tween and _tween.is_running()):
@@ -34,7 +34,7 @@ func bite(seconds: float) -> void:
 	tw.tween_property(self, "_open", 0.02, 0.08)
 	tw.parallel().tween_property(toy, "position:z", 0.6, 0.08)
 	tw.tween_property(toy, "position:z", 0.0, 0.4)
-	tw.parallel().tween_property(self, "_open", 0.1, 0.5)
+	tw.parallel().tween_property(self, "_open", 0.03, 0.5)
 
 ## Jumps up open and lands on its face.
 func flop(wait: float, fly: float) -> void:
@@ -51,7 +51,7 @@ func flop(wait: float, fly: float) -> void:
 
 func rest() -> void:
 	super()
-	_tween.tween_property(self, "_open", 0.1, 0.3)
+	_tween.tween_property(self, "_open", 0.03, 0.3)
 
 func fall() -> void:
 	super()

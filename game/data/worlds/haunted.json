@@ -55,11 +55,11 @@
 	},
 	"palettes": {
 		"midnight": {
-			"grass": "6e61a8",
-			"lip": "9b8ad4",
-			"patch": "8072b8",
-			"tuft": "8f80c4",
-			"path": "b6a0ac",
+			"grass": "7a6cbc",
+			"lip": "b0a0e6",
+			"patch": "8f80cc",
+			"tuft": "a797dc",
+			"path": "e6d0be",
 			"soil": [
 				"6d5296",
 				"573f80"
@@ -76,11 +76,11 @@
 			]
 		},
 		"witchmoss": {
-			"grass": "3a8078",
-			"lip": "74c4a8",
-			"patch": "529680",
-			"tuft": "74c0a4",
-			"path": "bcb098",
+			"grass": "3f928a",
+			"lip": "8adcc0",
+			"patch": "5eac94",
+			"tuft": "88d6ba",
+			"path": "e6d6b4",
 			"soil": [
 				"5f6a94",
 				"4c4f80"
@@ -97,11 +97,11 @@
 			]
 		},
 		"harvest": {
-			"grass": "94743e",
-			"lip": "d8a85c",
-			"patch": "a88444",
-			"tuft": "d4a852",
-			"path": "ccb494",
+			"grass": "a8844a",
+			"lip": "e6b868",
+			"patch": "bc964e",
+			"tuft": "e2b85e",
+			"path": "ead0a8",
 			"soil": [
 				"8a5a6e",
 				"6c4668"
@@ -118,11 +118,11 @@
 			]
 		},
 		"moonstone": {
-			"grass": "54719c",
-			"lip": "90b0d8",
-			"patch": "6885ae",
-			"tuft": "86a6d0",
-			"path": "beb6ba",
+			"grass": "5684b0",
+			"lip": "a4c8ec",
+			"patch": "6e9cc4",
+			"tuft": "9cc0e8",
+			"path": "e8d6c4",
 			"soil": [
 				"62609c",
 				"4c4884"
@@ -139,11 +139,11 @@
 			]
 		},
 		"candle": {
-			"grass": "8a5c88",
-			"lip": "cc92bc",
-			"patch": "9c6e94",
-			"tuft": "c088b4",
-			"path": "c8a48c",
+			"grass": "9c6a9a",
+			"lip": "dea4ce",
+			"patch": "b07ea8",
+			"tuft": "d29ac6",
+			"path": "f4d2b0",
 			"soil": [
 				"7a5490",
 				"634278"
@@ -159,11 +159,11 @@
 			]
 		},
 		"eclipse": {
-			"grass": "56497e",
-			"lip": "9680cc",
-			"patch": "67588f",
-			"tuft": "8373b4",
-			"path": "8ab49e",
+			"grass": "6557a0",
+			"lip": "a894e0",
+			"patch": "786ab0",
+			"tuft": "9886cc",
+			"path": "9ccfb4",
 			"soil": [
 				"5c4690",
 				"483678"

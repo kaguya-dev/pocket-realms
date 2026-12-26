@@ -130,7 +130,7 @@ func _mark_dollhouse(pos: Vector3) -> void:
 	var root := _front(pos, 0.12)
 	LevelKit.place(root, piece("dollhouse"))
 	_key(root, 2.8, Vector3(-1.75, 1.6, 0.1), Vector3(0, -PI / 2.0, 0), 0.8)      # it is a toy, after all
-	_halo(root, Vector3(-0.4, 1.9, 1.5), 2.6, PUMPKIN, 0.3)
+	_halo(root, Vector3(-0.4, 1.9, 1.5), 2.8, PUMPKIN, 0.42)
 	_halo(root, Vector3(0, 0.06, 2.6), 3.2, PUMPKIN, 0.3, false)
 
 func _mark_jack(pos: Vector3) -> void:

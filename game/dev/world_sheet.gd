@@ -65,7 +65,7 @@ static func corners(toy: Node3D) -> PackedVector3Array:
 		if not mesh.is_visible_in_tree(): continue
 		var bones := mesh.get_node_or_null((mesh as MeshInstance3D).skeleton) as Skeleton3D if mesh is MeshInstance3D and (mesh as MeshInstance3D).skin else null
 		if bones:
-			var pad := 0.3 * bones.global_basis.get_scale().x
+			var pad := 0.2 * bones.global_basis.get_scale().x
 			for i in bones.get_bone_count():
 				if "handslot" in bones.get_bone_name(i) or "ik" in bones.get_bone_name(i).to_lower() or "control" in bones.get_bone_name(i): continue
 				var at := bones.global_transform * bones.get_bone_global_pose(i).origin
@@ -88,20 +88,46 @@ func frame(points: PackedVector3Array, pitch: float, room := 1.1) -> void:
 	cam.make_current()
 	RenderingServer.global_shader_parameter_set("bend_center", home)
 
+## A marionette's cross and strings hang on the boss itself, which is not as big as its toy. So here they get a holder.
+var _holder: Node3D
+func make(kind: String) -> CharacterVisual:
+	var toy := FoeModel.make(kind, self)
+	var look: Object = toy.get_meta("look") if toy.has_meta("look") else null
+	if look is HauntedCountLook:
+		_holder = Node3D.new()
+		toy.top_level = false
+		add_child(_holder)
+		look.bar.reparent(_holder, false)
+		for s in look._strings: s[0].reparent(_holder, false)
+	return toy
+
+func string_up(toy: CharacterVisual) -> void:
+	if _holder:
+		_holder.global_position = toy.global_position
+		toy.get_meta("look").pull(Vector3.ZERO, 0.05, 0.0)
+
+func drop(toy: Node) -> void:
+	toy.queue_free()
+	if _holder: _holder.queue_free()
+	_holder = null
+
 func _near(kinds: Array) -> void:
 	_go(home + Vector3(0, 0.1, 0))
 	me.visible = false
 	for kind: String in kinds:
 		if not wants(kind): continue
-		var toy := FoeModel.make(kind, self)
+		var toy := make(kind)
 		toy.global_position = home + Vector3(0, 0.02, 0)
 		toy.rotation.y = GameCamera.YAW + float(_args.turn)
 		if toy.anim and toy.anim.has_animation(_args.pose): toy.loop(_args.pose)
 		await wait(1.1)
-		frame(corners(toy), -14.0)
+		string_up(toy)
+		var seen := corners(toy)
+		if _holder: seen.append_array(corners(_holder))
+		frame(seen, -14.0)
 		await wait(0.25)
 		await shot(kind)
-		toy.queue_free()
+		drop(toy)
 	me.visible = true
 	world.camera.make_current()
 
@@ -109,15 +135,18 @@ func _near(kinds: Array) -> void:
 func _fight(kinds: Array) -> void:
 	for kind: String in kinds:
 		if not wants(kind): continue
-		var toy := FoeModel.make(kind, self)
+		var toy := make(kind)
 		var up := Vector3(0, 0, -1).rotated(Vector3.UP, GameCamera.YAW)
 		toy.global_position = home
 		toy.rotation.y = GameCamera.YAW + 0.12
 		_go(home - up * 4.2 + Vector3(0.0, 0.05, 0))
+		world.camera.watch_boss(toy, 5.6, 6.0)
 		world.camera.make_current()
-		await wait(1.6)
+		await wait(3.0)
+		string_up(toy)
 		await shot("fight_" + kind)
-		toy.queue_free()
+		world.camera.forget_boss()
+		drop(toy)
 
 func _game(kinds: Array) -> void:
 	_go(home + Vector3(0, 0.05, 0))
@@ -137,12 +166,14 @@ func _marks() -> void:
 	var realm: Realm = world.realm
 	var dresser = LevelDressing.of(realm.plan.world).new(realm, 1)
 	world.camera.make_current()
+	world.camera.pull_back = 5.0      # tall ones whole
 	for mark: String in realm.plan.world.landmarks:
 		if not wants(mark): continue
 		var before := realm.get_child_count()
 		dresser.call("_mark_" + mark, home)
-		_go(home + Vector3(0.0, 0.1, 4.4).rotated(Vector3.UP, GameCamera.YAW))
+		_go(home + Vector3(0.0, 0.1, 5.6).rotated(Vector3.UP, GameCamera.YAW))
 		await wait(0.8)
 		await shot("mark_" + mark)
 		for i in range(before, realm.get_child_count()):
 			if realm.get_child(i) is Node3D: realm.get_child(i).hide()
+	world.camera.pull_back = 0.0
