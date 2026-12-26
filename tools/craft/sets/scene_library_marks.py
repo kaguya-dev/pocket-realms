@@ -11,7 +11,7 @@ def globe(m):
     a = np.linspace(.41, .41 + np.pi, 18); add(m, tube(np.c_[-np.sin(a) * 1.74, 2.62 + np.cos(a) * 1.74, 0 * a], [.10], 6, crease=100), "brass", BRASS); add(m, merged([placed(rev([(0, -.16), (.13, 0), (0, .16)], 7, 100), (-np.sin(b) * 1.74, 2.62 + np.cos(b) * 1.74, 0)) for b in (.41, .41 + np.pi)]), "brass", BRASS)
     pile(m, (1.85, 0, .95), 3, (.85, .24, 1.05), 1); tent(m, .60, (-1.7, 0, 1.25), PINE, 20)
     shade(m, (2.35, 2.35, -.9), .62, .5, (0, 0, 8)); add(m, tube(curve([(2.0, 0, -1.2), (1.75, 1.6, -1.2), (2.0, 2.8, -1.05), (2.34, 2.92, -.92)], 9), [.06, .05], 6, crease=100), "brass", BRASS); pillar(m, [(.34, 0), (.32, .08), (.08, .16)], (2.0, 0, -1.2), BRASS, 10, "brass")
-@piece("scene_library_globe_ball", 640)
+@piece("scene_library_globe_ball", 1100)
 def globe_ball(m): Q_earth(m, 1.45, 22)
 def Q_earth(m, r, s): from scene_library import earth; earth(m, r, s)
 @piece("scene_library_ladder", 2600)

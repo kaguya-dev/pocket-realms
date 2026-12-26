@@ -16,6 +16,7 @@ var _squash: Tween
 var _told := ""                    ## the last state that went to the log
 var _lines := 0
 var _drawn := DisplayServer.get_name() != "headless"
+var _in_pictures := _is_for_pictures()      ## test pictures have no hand on the mouse: the ring would sit in the middle, on somebody's face
 
 ## Where the mouse points, as the last mouse event told it. (Asking the window goes wrong when
 ## it was moved without the game hearing of it.)
@@ -31,6 +32,10 @@ func _ready() -> void:
 	set_process(_drawn)
 	if _drawn:
 		RenderingServer.frame_pre_draw.connect(_follow)
+
+static func _is_for_pictures() -> bool:
+	var scene := " ".join(OS.get_cmdline_args())
+	return "res://dev/" in scene and not "pointer_peek" in scene and not "--pointer=1" in " ".join(OS.get_cmdline_user_args())
 
 func _exit_tree() -> void:
 	if _drawn:
@@ -79,7 +84,7 @@ func _process(_delta: float) -> void:
 	var mode := Input.MOUSE_MODE_HIDDEN if ours else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != mode:
 		Input.mouse_mode = mode
-	art.visible = ours and InputMode.is_mouse() and not OpeningLogo.showing and (not Cinema.is_on() or _votes())
+	art.visible = ours and InputMode.is_mouse() and not _in_pictures and not OpeningLogo.showing and (not Cinema.is_on() or _votes())
 	_note()
 	if art.visible:
 		art.show_kind(_kind(), _tint())

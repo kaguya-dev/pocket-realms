@@ -12,7 +12,9 @@ static func hide(realm: Realm, island: Dictionary, rng: RandomNumberGenerator) -
 	root.position = island.center + spot
 	root.rotation.y = GameCamera.YAW + rng.randf_range(-0.3, 0.3)
 	realm.add_child(root)
-	_build().node(root)
+	var made := CraftThings.toy("l_clock")
+	if made: HauntedKit.put(root, made, null)
+	else: _build().node(root)
 	return root
 
 static func is_here(plan: LevelPlan, island: Dictionary) -> bool: return DesertClock.is_here(plan, island)

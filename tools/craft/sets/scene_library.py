@@ -91,12 +91,25 @@ def bridge_rope(m): z = np.linspace(-1.2, 1.2, 7); add(m, tube(np.c_[0 * z, -.22
 def globe_stand(m): add(m, rev([(.31, 0), (.29, .10), (.09, .16)], 9, 60), "wood", WALNUT); add(m, rev([(.07, .15), (.05, .66)], 6), "brass", BRASS); a = np.linspace(.41, .41 + np.pi, 9); add(m, tube(np.c_[-np.sin(a) * .43, 1.1 + np.cos(a) * .43, 0 * a], [.034], 5, crease=100), "brass", BRASS)
 LAND = lambda d: noise3(d)
 def noise3(d): return np.sin(d[:, 0] * 3.1 + 1.7 * np.sin(d[:, 1] * 2.3 + 1)) + np.sin(d[:, 2] * 3.4 + 1.3 * np.sin(d[:, 0] * 2.1)) * .9 + np.sin(d[:, 1] * 4.1 + d[:, 2] * 2.0) * .5
+def split(P, f, level):
+    """Flat polygons cut along f = level: (below, above)."""
+    lo, hi = [], []
+    for p in P:
+        q = f(p) - level; a, b = [], []
+        for k in range(len(p)):
+            n = (k + 1) % len(p); (a if q[k] <= 0 else b).append(p[k])
+            if (q[k] <= 0) != (q[n] <= 0): c = p[k] + (p[n] - p[k]) * (q[k] / (q[k] - q[n])); a.append(c); b.append(c)
+        if len(a) > 2: lo.append(np.array(a))
+        if len(b) > 2: hi.append(np.array(b))
+    return lo, hi
 def earth(m, r, sides, mat="clay", names=False):
-    """Land and sea of felt; the coast is a stitched line."""
-    n = sides // 2; me = rev([(np.cos(a) * r, np.sin(a) * r) for a in np.linspace(-np.pi / 2, np.pi / 2, n + 1)], sides, 180)
-    def col(v): d = v / r; q = noise3(d); c = np.where((q > .25)[:, None], rgb("6E9A54"), rgb("2F7C86")); c = np.where((np.abs(q - .25) < .10)[:, None], rgb("D8B66C"), c); return np.where((np.abs(d[:, 1]) > .93)[:, None], rgb(OLD), c)
-    m.add(me, mat, "FFFFFF", "", tint=col); add(m, merged([placed(rev([(0, -r * .12), (r * .12, 0), (0, r * .12)], 6, 100), (0, r * s, 0)) for s in (-1, 1)]), "brass", BRASS)
-@piece("scene_library_globe_small", 220)
+    """Sea, beach and land; every coast is a clean cut, not a blur."""
+    n = sides // 2; v, _, t = rev([(np.cos(a) * r, np.sin(a) * r) for a in np.linspace(-np.pi / 2, np.pi / 2, n + 1)], sides, 180); f = lambda p: noise3(np.asarray(p) / _len(np.asarray(p))[:, None]); P = [v[k] for k in t if len({tuple(np.round(q, 6)) for q in v[k]}) == 3]
+    P, ice = split(P, lambda p: np.abs(p[:, 1]) / r, .90); sea, rest = split(P, f, .16); sand, land = split(rest, f, .26)
+    for polys, c in ((sea, "2F7C86"), (sand, "E3C98C"), (land, "5E9048"), (ice, OLD)):
+        if polys: V = np.concatenate(polys); o = np.cumsum([0] + [len(p) for p in polys[:-1]]); T = np.array([(a, a + k, a + k + 1) for a, p in zip(o, polys) for k in range(1, len(p) - 1)]); A = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1); m.add((V, V / _len(V)[:, None], T[A > 1e-7 * r]), mat, c)
+    add(m, merged([placed(rev([(0, -r * .12), (r * .12, 0), (0, r * .12)], 6, 100), (0, r * s, 0)) for s in (-1, 1)]), "brass", BRASS)
+@piece("scene_library_globe_small", 420)
 def globe_small(m): earth(m, .34, 12)
 @piece("scene_library_bunting", 260)
 def bunting(m):
