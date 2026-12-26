@@ -96,7 +96,7 @@ func _fight(gadget: String, step: int, pick: int, seconds: float) -> void:
 	s.ult = 0.0
 	s.down = false
 	s.hp = s.stats.max_hp * 0.7
-	for v in [_seen, _due, _hps]: v.clear()
+	for v in [_seen, _hps]: v.clear()
 	_foe = null
 	_idle_until = 0.0
 	_dealt = 0.0
