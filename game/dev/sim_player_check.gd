@@ -24,7 +24,6 @@ var _who := "average"
 var _missions := 3
 var _fixed := []              ## [world, difficulty] instead of a career
 var _start := []              ## [level, rarity]
-var _due := {}                ## warning -> when it is understood
 var _ult_at := -1.0
 var _idle_until := 0.0
 var _stuck := 0.0
@@ -86,8 +85,7 @@ func _one_mission() -> void:
 	Lean.world(_world)
 	var ready := Lean.busy()
 	var frame := Engine.get_physics_frames()
-	_seen = {}
-	_due = {}
+	_sense = BotSense.new(_world, _p)
 	_rooms = {}
 	_foe = null
 	_ult_at = -1.0
@@ -265,31 +263,4 @@ func _let_go_of_everything() -> void:
 	_steer(Vector3.ZERO)
 	_drop_string()
 
-## Like a person: a warning is noticed or not, understood a moment after it appears or after stepping on
-## it, and then left at once. The balance player waits until the last half second instead.
-func _escape(at: Vector3) -> Vector3:
-	var now: float = _world.now()
-	for node in get_tree().get_nodes_in_group("foe_things"):
-		var mark := node as FoeMark
-		if node is FoeMarble:
-			mark = node._mark if is_instance_valid(node._mark) else null
-		if mark == null:
-			if node is FutureBlock and not node._landed and node.covers(at) and _knows(node, now):
-				return _inward(at, at - node.global_position)
-			if node is DesertGlare and node.is_hot() and ((at - node.global_position) * Vector3(1, 0, 1)).length() < DesertGlare.RADIUS + 1.0 and _knows(node, now):
-				return _inward(at, at - node.global_position)
-			continue
-		if mark._done or not Diary.covers(mark, at) or not _knows(mark, now):
-			continue
-		var p := mark.to_local(at) * Vector3(1, 0, 1)
-		match mark._shape:
-			"circle": return _inward(at, at - mark.global_position)
-			"fan": return _inward(at, at - mark.global_position if mark._b < 200.0 else mark.global_position - at)
-			"lane": return _inward(at, mark.global_basis.x * (1.0 if p.x >= 0.0 else -1.0))
-	return Vector3.ZERO
-
-func _knows(node: Node, now: float) -> bool:
-	var id := node.get_instance_id()
-	if not _due.has(id):
-		_due[id] = now + maxf(randfn(_p.react[0], _p.react[1]), 0.18) if randf() < _p.sees else INF
-	return now >= _due[id]
+func _escape(at: Vector3) -> Vector3: return _sense.way_out(at)

@@ -799,8 +799,14 @@ func _once(list: String, id: String) -> bool:
 func met(id: String, many := 1) -> void: account.met[id] = int(account.met.get(id, 0)) + many
 
 ## The trophy shelf: the highest difficulty (1 to 5) this boss was beaten on.
+## "bots:" and its name remembers that bots took part, until people do as well without any.
 func medal(boss: String, difficulty: int) -> void:
-	account.medals[boss] = maxi(int(account.medals.get(boss, 0)), difficulty + 1)
+	var best := int(account.medals.get(boss, 0))
+	if difficulty + 1 > best and not Bots.ids().is_empty():
+		account.medals["bots:" + boss] = 1
+	elif difficulty + 1 >= best and Bots.ids().is_empty():
+		account.medals.erase("bots:" + boss)
+	account.medals[boss] = maxi(best, difficulty + 1)
 
 func _shut_worlds() -> Array: return GameData.WORLDS.filter(func(w): return not is_unlocked(w))
 
@@ -813,6 +819,8 @@ func note_feats(counts: Dictionary, victory: bool, world_id: String, difficulty:
 	if not GameData.classes().has(data["class"]):
 		return
 	for feat in Mastery.note(data, counts, victory, world_id, difficulty):
+		if not Bots.ids().is_empty():
+			data.feats["bots:" + feat.id] = 1.0
 		run.feats.append([feat.text, Mastery.is_golden(data)])
 		feat_done.emit(feat.text, Mastery.is_golden(data))
 	save(true)

@@ -405,7 +405,7 @@ def finer(sessions, runs):
     rooms(sessions, runs)
     bots = [dict({"who": "%s %d" % (r["s"]["id"][:4], r["s"]["session"]), "mission": r["n"]}, **dic(b)) for r in runs for b in lis(r["r"].get("bots"))[:8]]
     if bots:
-        keys = list(dict.fromkeys(k for b in bots for k in b))[:12]
+        keys = list(dict.fromkeys(k for b in bots for k in b))[:16]
         table("Bots", keys, [["%g" % b[k] if isinstance(b.get(k), float) else b.get(k, "-") for k in keys] for b in bots], 24)
     whys = collections.Counter(re.sub(r"\d+", "", plain(a.get("why", "?"), 30)) for s in sessions for a, _ in s["pictures"])
     if whys: print("\nPictures: %d, %.1f MB (--pictures=folder writes them out). %s" % (sum(whys.values()), sum(len(w) for s in sessions for _, w in s["pictures"]) / 1e6, ", ".join("%s %d" % x for x in whys.most_common(20))))

@@ -58,7 +58,7 @@ func refresh() -> void:
 	var waiting: Dictionary = Profile.account.trading
 	_half.visible = not waiting.is_empty() and Trade.deal.is_empty()
 	_half.text = "A swap stopped halfway. It ends by itself when you meet that host again; until then your thing is locked."
-	var others := Net.players.keys().filter(func(id): return id != Net.my_id())
+	var others := Bots.people().filter(func(id): return id != Net.my_id())
 	var now := str([many, others.map(func(id): return [Net.players[id].name, Net.players[id].loadout["class"], Net.players[id].loadout.level])])
 	if now == _shown:
 		return

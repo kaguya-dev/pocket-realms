@@ -81,7 +81,7 @@ func _look() -> void:
 		_who.clear()
 		_kept = false
 		_stop_clock()
-		_of = Net.players.size()
+		_of = Bots.people().size()
 		_tell()
 	_decide()
 
@@ -90,8 +90,9 @@ func _decide() -> void:
 		if not Net.players.has(id):
 			_who.erase(id)
 			_dirty = true
-	if _of != Net.players.size():
-		_of = Net.players.size()
+	var people := Bots.people().size()      # bots don't vote
+	if _of != people:
+		_of = people
 		_kept = false
 		_dirty = true
 	if _key == "":
@@ -138,7 +139,7 @@ func _end() -> void:
 func _keeper() -> int:
 	if _until < 0 or _of != 2 or _kept:
 		return 0
-	return Net.players.keys().filter(func(id): return not _who.has(id))[0]
+	return Bots.people().filter(func(id): return not _who.has(id))[0]
 
 func _tell() -> void:
 	_dirty = false

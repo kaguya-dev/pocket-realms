@@ -1,0 +1,12 @@
+#!/bin/bash
+# Missions of a test player with bots beside it, two at a time (JOBS=n). One line of arguments per kind of mission on stdin or
+# as arguments; "SEEDS" says how many of each. Prints what bot_sim_check.gd says.
+#   SEEDS=3 tools/sim/bots "--class=guard --world=forest --difficulty=0 --bots=0" "--class=guard ... --bots=1 --bot-level=1"
+#   on the other PC: tools/far env SEEDS=3 tools/sim/bots "..." "..."
+cd "$(dirname "$(readlink -f "$0")")/../.." || exit 1
+one() {
+  LIMIT=${LIMIT:-900} tools/run --headless --fixed-fps 60 res://dev/bot_sim_check.tscn -- --autopilot= --port=$((41000 + ($$ * 7 + RANDOM) % 8000)) --missions=1 --seed=$1 ${@:2} 2>&1 |
+    grep -E "^(BOTS|SIM [a-z]+ [a-z]+ \||SPEED|SCRIPT ERROR|  +at: .*res://scripts/bot)" | sort -u | sed "s|^|[$1 ${*:2}] |"
+}
+export -f one
+for args in "$@"; do for s in $(seq 1 "${SEEDS:-1}"); do echo "$s $args"; done; done | xargs -P "${JOBS:-2}" -L 1 bash -c 'one "$@"' _

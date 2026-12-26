@@ -49,6 +49,11 @@ func clear() -> void:
 	for all in [_roster, _away, _back, _loading, _missed]:
 		all.clear()
 
+## Came in later, for a bot.
+func joined(token: String) -> void:
+	if token != "":
+		_roster[token] = true
+
 ## Was this one here when the mission began, and is not here now?
 func may_return(token: String) -> bool: return token != "" and _roster.has(token) and _away.has(token)
 

@@ -33,7 +33,7 @@ func _line(hero: Dictionary, feat: Dictionary) -> Control:
 	LobbyKit.grow(stack)
 	stack.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_child(stack)
-	var text := LobbyKit.wrapped(UiKit.label(feat.text, 17))
+	var text := LobbyKit.wrapped(UiKit.label(LobbyKit.t(feat.text) + (" (%s)" % LobbyKit.t("with bots") if done and hero.feats.has("bots:" + feat.id) else ""), 17))
 	text.add_theme_constant_override("line_spacing", -3)
 	stack.add_child(text)
 	if not done and feat.goal > 1:

@@ -63,6 +63,7 @@ var _frame_place := ""
 # The mission
 var _world: Node
 var _run := 0
+var _bots: Array = []             ## what the bots have done so far, in case the mission is left
 var _running := false
 var _room := ""
 var _hp := 0.0
@@ -164,7 +165,7 @@ func _open() -> void:
 
 func _close(how: String) -> void:
 	if _running:
-		_run_part()["end"] = "left"
+		_leave_run()
 	_running = false
 	_sum["end"] = how
 	OS.remove_logger(_errors)
@@ -182,7 +183,7 @@ func mark_test(row: Array) -> void:
 	if is_on():
 		_part("is")["test"] = row
 
-## What the bots of the last mission did, one row each: name, class, level, damage, falls, hops, revives and
+## What the bots of the last mission did, one row each: class, level, mood, share, damage, falls, hops, revives and
 ## whatever else is a number. Call it once, when the mission ends. Only private test versions keep it.
 func add_bots(rows: Array) -> void:
 	if alpha == null or not is_on() or _run == 0:
@@ -195,6 +196,23 @@ func add_bots(rows: Array) -> void:
 			elif row[key] is String or row[key] is StringName:
 				out[str(key).left(20)] = str(row[key]).left(24)
 		_run_part().get_or_add("bots", []).append(out)
+
+## Host: the same from what Bots knows, while the world is there. A guest's file has no bots.
+func _bot_rows() -> Array:
+	if alpha == null or not Net.is_host() or not is_instance_valid(_world):
+		return []
+	var out := []
+	for row: Dictionary in Bots.report().bots:
+		row = row.duplicate()
+		row["revives"] = row.helped
+		row.erase("helped")
+		out.append(row)
+	return out
+
+func _leave_run() -> void:
+	_run_part()["end"] = "left"
+	add_bots(_bots)
+	_bots = []
 
 ## An answer to one of the questions on the results page, see TelemetryQuestions.
 func answer(question: String, what: String) -> void:
@@ -511,7 +529,7 @@ func _physics_process(delta: float) -> void:
 		_phase_at = Time.get_ticks_msec()
 	if Net.world != _world or _running and not is_instance_valid(_world):      # a freed one counts as null
 		if _running:
-			_run_part()["end"] = "left"
+			_leave_run()
 			_running = false
 		_world = Net.world
 	if not _running and is_instance_valid(_world) and not _world.over and _world.local_player() and (_world.hud.root.modulate.a > 0.0 or DisplayServer.get_name() == "headless"):      # the way in is over
@@ -536,6 +554,7 @@ func _physics_process(delta: float) -> void:
 		calm = _look_around(me)
 		if alpha:
 			alpha.looked(calm)
+			_bots = _bot_rows()
 	if _clock - _from > (FLUSH_FROM if calm else FLUSH_LATEST) and (_task == -1 or WorkerThreadPool.is_task_completed(_task)):
 		flush()
 
@@ -567,9 +586,9 @@ func _look_at_party() -> void:
 			_bump(_part("net").get_or_add("ended", {}), _fixed(Net.last_message, "left") + (" (mission)" if _phase == "mission" else ""))
 		_party = 0
 	if Net.active:
-		if Net.is_host() and Net.players.size() < _party:
+		if Net.is_host() and Bots.people().size() < _party:
 			_bump(_part("net"), "guests_gone")
-		_party = Net.players.size()
+		_party = Bots.people().size()
 
 func _begin() -> void:
 	_run += 1
@@ -587,6 +606,7 @@ func _begin() -> void:
 	_shots = {}
 	_ready_since = -1.0
 	_spot = Vector3.INF
+	_bots = []
 	if alpha:
 		alpha.began()
 	var m := Net.mission
@@ -600,13 +620,15 @@ func _begin() -> void:
 	var body := {}
 	for part in ["height", "shape", "head_size"]:
 		body[part] = d.look.get(part, "regular")
-	_run_part()["is"] = {"t": int(_clock), "world": m.world, "difficulty": int(m.difficulty), "rule": m.get("modifier", ""), "boss": m.get("boss", ""), "seed": int(m.seed), "foes": int(m.get("level", 0)), "party": Net.players.size(),
+	_run_part()["is"] = {"t": int(_clock), "world": m.world, "difficulty": int(m.difficulty), "rule": m.get("modifier", ""), "boss": m.get("boss", ""), "seed": int(m.seed), "foes": int(m.get("level", 0)), "party": Bots.people().size(), "bots": Bots.ids().size(),
 		"host": Net.is_host(), "class": d["class"], "level": int(d.level), "gear": gear, "body": body, "perks": build.talents.duplicate(), "paths": d.specs.duplicate(), "gadgets": build.abilities.duplicate(), "ult": build.ult,
 		"gold": d.gold, "input": InputMode.Kind.keys()[InputMode.now], "load_s": (Time.get_ticks_msec() - _phase_at) / 1000.0}
 
 func _on_over(victory: bool) -> void:
 	if is_on() and _running:
 		_run_part()["end"] = "won" if victory else "lost"
+		add_bots(_bot_rows())
+		_bots = []
 		_record(OVER, [int(victory)])
 		_write_columns()
 		if alpha:
@@ -682,6 +704,8 @@ func heard(kind: String, d: Array) -> void:
 				if alpha:
 					alpha.gave(_world.enemies[d[0]], d)
 		"shot":
+			if str(d[1]).begins_with("dart") or d[1] == "spark_ball":      # an Archer's or a Tinker's, bots too: these hurt nobody of us
+				return
 			if _shots.size() > 40:
 				_shots.clear()
 			_shots[d[0]] = [d[1], _owner_near(d[2])]

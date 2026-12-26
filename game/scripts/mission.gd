@@ -306,10 +306,11 @@ func _show_rest() -> void:
 func _move_player(player: Player, pos: Vector3) -> void:
 	Fx.dust(world, player.global_position, Color("fff0d2"), 14, 0.5)
 	Fx.dust(world, pos, Color("ffc53d"), 14, 0.4)
-	if player.is_local:
+	if player.moves_here():
 		player.global_position = pos
 		player.velocity = Vector3.ZERO
 		player._safe_pos = pos
+	if player.is_local:
 		world.camera.snap()
 
 # --- Host: the flow --------------------------------------------------------------------------------
@@ -373,7 +374,7 @@ func _host_tick() -> void:
 	_unstick(_foes, state.fight)
 
 func _anyone_on(island: int, margin: float) -> bool:
-	return world.host_targets().any(func(t): return t.pos.y > -1.0 and plan.inside(island, t.pos, margin))
+	return world.people_targets().any(func(t): return t.pos.y > -1.0 and plan.inside(island, t.pos, margin))
 
 ## Everyone: the treasure island is this world's secret room.
 func _note_secret() -> void:
@@ -394,9 +395,10 @@ func _watch_room() -> void:
 			_arrive(state.next)
 		return
 	var newcomers := false
-	var need: int = world.sheets.size()
+	var who: Array = world.people()      # bots hop after them
+	var need := who.size()
 	var fallen := false
-	for id in world.sheets:
+	for id in who:
 		var s: Dictionary = world.sheets[id]
 		if world.is_out(id):
 			_in_room.erase(id)
@@ -413,13 +415,13 @@ func _watch_room() -> void:
 		if not world.sheets.has(id):
 			_in_room.erase(id)
 	var here := _in_room.size()
-	if here == need and need > 0:
+	if here == need and need > 0 and world.crew.may_shut(state.next):
 		_in_room.clear()
 		state.waiting = null
 		state.fallen = false
 		_arrive(state.next)
 		return
-	var waiting: Variant = {"here": here, "need": need} if here > 0 else null
+	var waiting: Variant = {"here": here, "need": need} if here > 0 and here < need else null
 	if waiting != state.waiting or fallen != state.fallen:
 		state.waiting = waiting
 		state.fallen = fallen
@@ -547,7 +549,7 @@ func _wave_kinds(letters: String) -> Array:
 	var kinds := []
 	for c in letters:
 		kinds.append(plan.world.kinds[c])
-	var extra := roundi(kinds.size() * (GameData.for_party("crowd", world.sheets.size()) - 1.0))
+	var extra := roundi(kinds.size() * (GameData.for_party("crowd", world.party().x, world.party().y) - 1.0))
 	for i in extra:
 		kinds.append(plan.world.kinds.r if i % 3 == 2 else plan.world.kinds.m)
 	kinds = Modifiers.thin(kinds)
@@ -579,7 +581,7 @@ func _release_foes(delta: float) -> void:
 		return
 	_between -= delta
 	_spawn_wait -= delta
-	var cap := mini(10 + 2 * world.sheets.size(), 18)
+	var cap := mini(10 + 2 * world.party().x + ceili(world.party().y / 2.0), 18)
 	if _between <= 0.0 and _spawn_wait <= 0.0 and _foes.size() < cap:
 		_spawn_wait = 0.16
 		_foes[_spawn(_queue.pop_front(), state.fight).id] = true
@@ -697,10 +699,10 @@ func _win() -> void:
 
 ## Everybody gets a title for the results.
 func host_closing() -> void:
-	var awards := Awards.hand_out(world.tally, world.sheets.keys())
+	var awards := Awards.hand_out(world.tally, world.people(), world.sheets.keys().filter(Bots.is_id))
 	for id in awards:
 		state.awards[int(Net.players[id].slot)] = awards[id]
-	var star := Awards.star(world.tally, world.sheets.keys())
+	var star := Awards.star(world.tally, world.people())
 	state.star = int(Net.players[star].slot) if Net.players.has(star) else -1
 	_send()
 
@@ -776,7 +778,7 @@ func _touch_chests() -> void:
 		if i in state.opened or i in state.locked or rival.has_taken(i):
 			continue
 		var info: Dictionary = plan.chests[i]
-		if not world.host_targets().any(func(t): return t.pos.distance_to(info.pos) < (2.5 if info.grand else 2.0)):
+		if not world.people_targets().any(func(t): return t.pos.distance_to(info.pos) < (2.5 if info.grand else 2.0)):
 			continue
 		state.opened.append(i)
 		_send()
@@ -797,11 +799,11 @@ func _watch_guards() -> void:
 		state.locked = []
 		_send()
 
-func _nearest(pos: Vector3) -> int: return world.host_nearest_target(pos).get("id", 0)
+func _nearest(pos: Vector3) -> int: return world.host_nearest_target(pos, world.people_targets()).get("id", 0)
 
 ## Crates are not enemies, so watch for swings, dodges and flying shots near them.
 func _watch_swings() -> void:
-	for id in world.sheets:
+	for id in world.people():
 		var s: Dictionary = world.sheets[id]
 		var acted: float = s.next_attack + s.ready_at[0] + s.ready_at[1]
 		if acted != _last_acts.get(id, 0.0):
@@ -810,7 +812,7 @@ func _watch_swings() -> void:
 		if s.state == Player.State.DODGE:
 			_smash_near(s.pos, 1.35, id)
 	for shot: Shot in world._shots.values():
-		if shot._opts.get("team", "") == "player" and shot.global_position.y < 2.2:
+		if shot._opts.get("team", "") == "player" and not Bots.is_id(int(shot._opts.get("owner", 0))) and shot.global_position.y < 2.2:
 			_smash_near(shot.global_position, 0.9, int(shot._opts.get("owner", 0)))
 
 func _smash_near(pos: Vector3, reach: float, id := 0) -> void:

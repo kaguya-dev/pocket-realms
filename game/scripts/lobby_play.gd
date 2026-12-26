@@ -204,8 +204,10 @@ func refresh() -> void:
 	var foes := GameData.enemy_level(lobby.world_id, chosen, Net.party_level())
 	var mood: String = WORDS[chosen] if foes - Net.party_level() < 5.0 else "Far above your level. Good luck in there!"
 	_hint.text = ("" if is_short() else LobbyKit.t(mood) + "\n") + LobbyKit.t("Enemies: level %d") % foes
-	if Net.players.size() > 1:
-		_hint.text += " · " + LobbyKit.t("For %d players") % Net.players.size()
+	if Bots.ids():
+		_hint.text += " · " + LobbyKit.t("With %d bot" if Bots.ids().size() == 1 else "With %d bots") % Bots.ids().size()
+	if Bots.people().size() > 1:
+		_hint.text += " · " + LobbyKit.t("For %d players") % Bots.people().size()
 	elif chosen == lobby.fitting_difficulty():
 		_hint.text += " · " + LobbyKit.t("Fits you")
 	elif host and chosen < lobby.fitting_difficulty():
@@ -217,7 +219,7 @@ func refresh() -> void:
 		_big.text = "Start anyway" if _warned else "Start"
 		_big.add_theme_font_size_override("font_size", 28 if _warned else 40)      # long in Portuguese
 		_big.set_meta("sfx", "ui_start" if waiting.is_empty() or _warned else "ui_error")
-		if Net.players.size() < 2:
+		if Bots.people().size() < 2:
 			_who.text = ""
 		elif waiting.is_empty():
 			_who.text = "Everyone is ready!"

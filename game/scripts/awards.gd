@@ -52,7 +52,8 @@ static func star(tally: Tally, ids: Array) -> int:
 	return best
 
 ## {player id: award id}. Whoever stands out most from the others chooses first.
-static func hand_out(tally: Tally, ids: Array) -> Dictionary:
+## `bots` get one of the kind spare ones, so no person misses a title.
+static func hand_out(tally: Tally, ids: Array, bots := []) -> Dictionary:
 	var claims := []
 	for what in ALL:
 		var key: String = ALL[what][2]
@@ -72,7 +73,7 @@ static func hand_out(tally: Tally, ids: Array) -> Dictionary:
 			out[claim[1]] = claim[2]
 	var spare: Array = SPARE.keys()
 	spare.shuffle()
-	for id in ids:
+	for id in ids + bots:
 		if not out.has(id):
 			out[id] = spare.pop_back()
 	return out

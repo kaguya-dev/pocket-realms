@@ -13,6 +13,7 @@ static var _pad: Array = []
 var world: Node
 var _pads: Array[Node3D] = []
 var _left := 0.0
+var _lent := {}              ## the same for the host's bots: id -> how much
 var _given := 0.0            ## what we added to our own toy's speed
 var _on := {}                ## player id -> stands on a pad
 var _trail := {}             ## player id -> seconds of trail left
@@ -99,6 +100,10 @@ func _process(delta: float) -> void:
 			_trail[id] = LASTS
 			if player.is_local:
 				_left = LASTS
+		if player.hands:
+			var by := BOOST * smoothstep(0.0, 0.5, _trail.get(id, 0.0))
+			player.stats.speed += by - _lent.get(id, 0.0)
+			_lent[id] = by
 		_on[id] = here
 		_trail[id] = maxf(_trail.get(id, 0.0) - delta, 0.0)
 		if _puff <= 0.0 and _trail[id] > 0.0 and player.state in [Player.State.RUN, Player.State.DODGE]:

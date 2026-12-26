@@ -313,7 +313,7 @@ func host_name() -> String: return Net.players[1].name if Net.players.has(1) els
 
 ## Names of guests who haven't said they are ready.
 func not_ready() -> Array:
-	return Net.players.keys().filter(func(id): return id != 1 and not Net.players[id].ready).map(func(id): return Net.players[id].name)
+	return Net.players.keys().filter(func(id): return id != 1 and not Bots.is_id(id) and not Net.players[id].ready).map(func(id): return Net.players[id].name)
 
 func popup(box: LobbyPopup) -> void:
 	if _view:
@@ -445,7 +445,7 @@ func _back() -> void:
 		_ask_leave()
 
 func _ask_leave() -> void:
-	var alone := Net.players.size() < 2
+	var alone := Bots.people().size() < 2
 	var box := LobbyPopup.new("Back to the title screen?" if alone else "Leave the party?")
 	var text := "Your things are safe." if alone else "You host this party, so it ends for everyone." if Net.is_host() else "You can come back any time with Rejoin."
 	var label := LobbyKit.wrapped(UiKit.label(text, 20))
@@ -668,6 +668,7 @@ func _build_plates() -> void:
 	_photo.custom_minimum_size = _emote.custom_minimum_size
 	_photo.pressed.connect(take_photo)
 	_main.add_child(_photo)
+	_main.add_child(BotSeats.new(self))
 	_refresh_plates()
 
 func _refresh_plates() -> void:
@@ -695,11 +696,11 @@ func _refresh_plates() -> void:
 			style.border_color = UiKit.INK
 			style.bg_color = LobbyKit.PAPER.lerp(GameData.SLOT_COLORS[slot], 0.3)
 			p.name.text = who.name
-			p.sign.visible = id == 1 or who.ready
+			p.sign.visible = id == 1 or who.ready and not Bots.is_id(id)
 			p.sign.kind = "crown" if id == 1 else "check"
 			p.sign.color = Color("b87a00") if id == 1 else LobbyKit.GOOD
 			var level: int = Profile.data.level if id == Net.my_id() else int(who.loadout.level)
-			var line := "Level %d" if small else "Level %d, host" if id == 1 else "Level %d, ready" if who.ready else "Level %d"
+			var line := "Level %d" if small else "Level %d, host" if id == 1 else "Level %d" if Bots.is_id(id) else "Level %d, ready" if who.ready else "Level %d"
 			var trying: bool = id == Net.my_id() and stage.is_trying()
 			p.word.text = "Trying it on" if trying else LobbyKit.t(line) % level
 			p.sign.visible = p.sign.visible and not (trying and small)

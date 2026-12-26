@@ -43,7 +43,7 @@ New keys may appear at any time; readers skip what they don't know and must live
 - `net`: hosted, joined, guests_gone, ended {why: n}, failed {why: n}
 - `errors`: [text], `notes` (F8): [{t, in, run, room, x, z, foes}]
 - `runs`: {"1": mission}
-  - `is`: t, world, difficulty (0-4), rule, boss, seed, foes (their level), party, host, class, level, gear {slot: [id, rarity, level]},
+  - `is`: t, world, difficulty (0-4), rule, boss, seed, foes (their level), party (people only), bots (how many), host, class, level, gear {slot: [id, rarity, level]},
     body, perks, paths, gadgets, ult, gold, input, load_s
   - `end`: won, lost, left. `secs`, `fight_s` (an enemy within 6 m), `still_s` (of those, standing), `max_hp`, `downs`, `revive`, `last_stand`, `healed`, `close_calls`
   - `rooms`: {"3 fight": {n, s, is: {x, z, r}}} with the room's middle and radius
@@ -85,14 +85,14 @@ fighting), note (F8). At least 4 seconds apart except falls, at most 60 a missio
 
 **More sums.** `is.alpha`: true. `pictures`: how many were taken. In a mission:
 - `heals`: {source: {n, hp}}, only what really healed: "life on hit", "item", "gadget: ...", "perk: ...", "kill (perk)", "ultimate", "finisher", "event",
-  "found bot", "checkpoint", "got up"; a friend's begin with "friend, "
+  "found bot", "checkpoint", "got up"; a friend's begin with "friend, ", a bot's with "bot, "
 - `given`, `taken`: {code: {n, hp}}. The code is "script/function" of whatever dealt the blow, or "shot/" and the shot's look or name
   ("shot/bow big move", "shot/double nock", "shot/finale"). Only health really lost: exact, unlike `hurt`, `by` and `dealt`, which are guesses and count the full force of a last blow.
   A guest's `taken` says "guess: enemy/attack"
 - `deaths` also have `code` (as in `taken`), `foe` (whose, empty: nobody's) and `far` (tenths of a metre), if the host knew; `did` also counts "big move"
 - `arrows`: n, hit, perfect, perfect_hit, draw_s (added up), max_row, far {metres, in steps of 3: {n, hit}}
 - `answers`: hard (easy, right, hard), fun (bad, fine, great), annoyed (nothing, enemies, boss, bots, controls, camera, menus, performance)
-- `bots`: [{name, class, level, damage, falls, hops, revives, ...}], from `Telemetry.add_bots(rows)`
+- `bots`: [{class, level (0 Beginner, 1 Buddy, 2 Veteran), mood, own_toy, share (of all the damage), damage, downs, falls, hops, revives, healed}], only in the host's file, also if the mission was left. Their blows, shots and healing are nowhere else
 
 `arrows` are the plain and perfect shots, without the darts of the big move and of perks. `heals`, sources and `arrows` are what the host
 knows, so a guest's file lacks them. No picture is taken while another window is in front.

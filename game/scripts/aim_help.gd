@@ -13,7 +13,7 @@ static func wanted() -> bool:
 
 ## `to` goes from the player to where they point. `action` is what they press, or "swing".
 static func improve(me: Player, action: String, to: Vector3) -> Vector3:
-	if not wanted() or me.aim_override != Vector3.ZERO or Net.world == null:
+	if not wanted() or me.hands or me.aim_override != Vector3.ZERO or Net.world == null:
 		return to
 	if action == "swing":
 		return _toward(me, to, float(me.moves[0].range) + 1.2, SWING)

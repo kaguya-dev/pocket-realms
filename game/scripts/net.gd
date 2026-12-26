@@ -53,6 +53,7 @@ var comeback := Comeback.new()  # host: who may re-enter a running mission
 var _victory := false           # host: how the mission ended
 var _waved := {}                # host: peer id -> it answered wave()
 var _asked := {}                # host: peers whose greeting is being looked at
+var _acting := 0                # host: the bot that asks for something right now, see as_bot()
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -63,7 +64,11 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(func(): _fail("Couldn't reach that game."))
 	multiplayer.server_disconnected.connect(func(): leave("The host closed the game."))
-	multiplayer.peer_connected.connect(func(id): _be_patient(SILENT_LIMIT, id))
+	multiplayer.peer_connected.connect(func(id):
+		if is_host() and Bots.is_id(id):      # these ids belong to the host's bots
+			(multiplayer as SceneMultiplayer).disconnect_peer(id)
+			return
+		_be_patient(SILENT_LIMIT, id))
 	multiplayer.peer_disconnected.connect(_on_peer_left)
 
 ## A hidden window must keep its pace, because the host runs the game for everyone.
@@ -238,22 +243,32 @@ func _register(version: int, player_name: String, loadout: Dictionary) -> void:
 	if phase == "mission":
 		if comeback.may_return(token):
 			_let_back_in(id, token)
+		elif Bots.make_room():
+			_take_seat(id, player_name, loadout)
+			comeback.note(id, token)
+			comeback.joined(token)
+			_be_patient(LOADING_LIMIT, id)
+			_set_phase.rpc_id(id, phase, mission)
+			_sync_players.rpc(players)
+			_notice.rpc("%s joined", players[id].name)
 		else:
 			_reject.rpc_id(id, "The party is on a mission right now. Join when they are back in the lobby!")
 		return
-	if players.size() >= MAX_PLAYERS:
+	if not Bots.make_room():
 		_reject.rpc_id(id, "That game is full.")
 		return
+	_take_seat(id, player_name, loadout)
+	comeback.note(id, token)
+	_set_phase.rpc_id(id, phase, mission)
+	_sync_players.rpc(players)
+	_notice.rpc("%s joined", players[id].name)
+
+func _take_seat(id: int, player_name: String, loadout: Dictionary) -> void:
 	var used := players.values().map(func(p): return p.slot)
 	var slot := 0
 	while slot in used:
 		slot += 1
-	var who := clean_name(player_name)
-	players[id] = {"name": who, "slot": slot, "ready": false, "loadout": Loadout.clean(loadout)}
-	comeback.note(id, token)
-	_set_phase.rpc_id(id, phase, mission)
-	_sync_players.rpc(players)
-	_notice.rpc("%s joined", who)
+	players[id] = {"name": clean_name(player_name), "slot": slot, "ready": false, "loadout": Loadout.clean(loadout)}
 
 ## The same save, but on a new connection.
 func _let_back_in(id: int, token: String) -> void:
@@ -371,6 +386,7 @@ func start_mission(difficulty: int, world_id := "forest", modifier := "") -> voi
 	if not is_host() or phase == "mission":
 		return
 	Trade.stop_all()
+	Bots.refresh()
 	for id in players:
 		players[id].ready = false
 	_sync_players.rpc(players)
@@ -393,16 +409,16 @@ static func _rule(id: Variant) -> String: return id if id is String and Modifier
 
 func party_level() -> float:
 	var sum := 0.0
-	for id in players:
+	for id in Bots.people():
 		sum += Profile.data.level if id == my_id() else int(players[id].loadout.level)
-	return sum / maxi(players.size(), 1)
+	return sum / maxi(Bots.people().size(), 1)
 
 ## Host only: shows everyone the results. The party stays together.
 func finish_mission(victory: bool) -> void:
 	if is_host() and phase == "mission":
 		comeback.ended()
 		_victory = victory
-		for id in players:      # everybody hears what they did, for their own feats
+		for id in Bots.people():      # everybody hears what they did, for their own feats
 			_mission_over.rpc_id(id, victory, false, world.tally.all(id) if world else {})
 
 ## `again`: this PC has heard it before, but had to load the world once more.
@@ -435,8 +451,16 @@ func _notice(format: String, who: String) -> void:
 # --- Gameplay messages ---------------------------------------------------------------
 
 func _sender() -> int:
+	if _acting != 0:
+		return _acting
 	var id := multiplayer.get_remote_sender_id()
 	return id if id != 0 else my_id()
+
+## Host only: one of its bots asks for the same thing a person would, and it is checked the same way.
+func as_bot(id: int, what: StringName, args := []) -> void:
+	_acting = id
+	callv(what, args)
+	_acting = 0
 
 ## Only registered players may talk to the host's world.
 func _accepts(id: int) -> bool:
@@ -597,8 +621,8 @@ func _answer_searches() -> void:
 		if _responder.get_packet().get_string_from_utf8() != QUERY:
 			continue
 		_responder.set_dest_address(_responder.get_packet_ip(), _responder.get_packet_port())
-		_responder.put_packet(JSON.stringify({"name": players[1].name, "players": players.size(),
-			"max": MAX_PLAYERS, "v": PROTOCOL, "phase": phase, "run": mission.run if phase == "mission" else 0}).to_utf8_buffer())
+		_responder.put_packet(JSON.stringify({"name": players[1].name, "players": Bots.people().size(),
+			"max": MAX_PLAYERS, "v": PROTOCOL, "phase": "lobby" if Bots.door_open() else phase, "run": mission.run if phase == "mission" else 0}).to_utf8_buffer())
 
 func _search(delta: float) -> void:
 	_search_timer -= delta

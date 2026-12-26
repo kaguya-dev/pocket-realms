@@ -28,6 +28,7 @@ var archers := ArcherRules.new()
 var twist: Node = null     ## the world's own trick, if it has one (data/worlds: scripts.twist)
 var level := 1             ## enemy and loot level
 var numbers := HitNumbers.new()  ## what jumps off whoever is hit
+var crew := BotCrew.new()     ## the bots' minds, and what they say
 var tally := Tally.new()   ## host: who did what, for goals and awards
 var over := false
 
@@ -63,8 +64,10 @@ func _ready() -> void:
 	skills.world = self
 	archers.world = self
 	ults.archer.world = self
+	crew.world = self
 	mission.setup(self)
 	add_child(mission)
+	add_child(crew)
 	add_child(hud)
 	hud.setup(self)
 	if realm.plan.world.scripts.twist != "":
@@ -98,7 +101,7 @@ func _normal_pace() -> void:
 	_pace = 1.0
 
 func _match_players() -> void:
-	var before := sheets.size()
+	var before := party()
 	for id in players.keys():
 		if not Net.players.has(id):
 			Fx.dust(self, players[id].global_position, Color.WHITE, 20, 0.5)
@@ -122,7 +125,7 @@ func _match_players() -> void:
 		if Net.is_host():
 			sheets[id] = _new_sheet(player)
 			Net.comeback.restore(id, self)
-	_fit_enemies(before, sheets.size())
+	_fit_enemies(before, party())
 	hud.refresh_party()
 
 func _new_sheet(player: Player) -> Dictionary:
@@ -131,6 +134,12 @@ func _new_sheet(player: Player) -> Dictionary:
 		"quick_since": INF, "next_attack": 0.0, "charge_since": INF, "ready_at": [0.0, 0.0], "overwind_until": 0.0, "candy_until": 0.0, "next_item": 0.0,
 		"class": Net.players[player.id].loadout["class"], "talents": Net.players[player.id].loadout.talents, "specs": Stats.specs(Net.players[player.id].loadout),
 		"ult_id": Net.players[player.id].loadout.ult, "revived": 0, "hit_at": -9.0, "ult": 0.5 if Net.players[player.id].loadout.level >= 15 else 0.0, "ult_rest": 0.0, "concert_until": 0.0, "puppets_until": 0.0, "perk": {}}
+
+## Ids of those with a person behind them. Bots help, but goals, chests and secrets are for people.
+func people() -> Array: return sheets.keys().filter(func(id): return not Bots.is_id(id))
+
+## How many people and how many bots play.
+func party() -> Vector2i: return Vector2i(people().size(), sheets.size() - people().size())
 
 func local_player() -> Player:
 	return players.get(Net.my_id())
@@ -146,24 +155,24 @@ func spawn_enemy(kind: String, pos: Vector3, opts := {}) -> Enemy:
 	var enemy := _add_enemy(_next_enemy, kind, pos, opts.get("mark", 0))
 	var rule_hp := Modifiers.value("boss_hp" if kind == realm.plan.world.boss else "hp") * Champion.of(enemy.mark, "hp")
 	_next_enemy += 1
-	enemy.max_hp = enemy.data.hp * _party_health(enemy, sheets.size()) * (1.0 + 0.16 * (level - 1)) * rule_hp * opts.get("hp", 1.0)
+	enemy.max_hp = enemy.data.hp * _party_health(enemy, party()) * (1.0 + 0.16 * (level - 1)) * rule_hp * opts.get("hp", 1.0)
 	enemy.hp = enemy.max_hp
-	enemy.damage = enemy.data.damage * BITE[int(Net.mission.difficulty)] * GameData.for_party("damage", sheets.size()) * (1.0 + 0.11 * (level - 1)) * Modifiers.value("damage") * Champion.of(enemy.mark, "damage") * opts.get("damage", 1.0)
+	enemy.damage = enemy.data.damage * BITE[int(Net.mission.difficulty)] * GameData.for_party("damage", party().x, party().y) * (1.0 + 0.11 * (level - 1)) * Modifiers.value("damage") * Champion.of(enemy.mark, "damage") * opts.get("damage", 1.0)
 	return enemy
 
-func _party_health(enemy: Enemy, party: int) -> float:
-	return GameData.for_party("boss" if enemy.kind == realm.plan.world.boss or enemy.data.has("duel") else "health", party)
+func _party_health(enemy: Enemy, who: Vector2i) -> float:
+	return GameData.for_party("boss" if enemy.kind == realm.plan.world.boss or enemy.data.has("duel") else "health", who.x, who.y)
 
 ## Someone came or left: enemies already fighting get tougher or weaker, but keep how hurt they are.
-func _fit_enemies(before: int, party: int) -> void:
-	if before == party or before == 0 or party == 0:
+func _fit_enemies(before: Vector2i, after: Vector2i) -> void:
+	if before == after or before.x == 0 or after.x == 0:
 		return
 	for enemy: Enemy in enemies.values():
 		if not enemy.is_dead():
-			var change := _party_health(enemy, party) / _party_health(enemy, before)
+			var change := _party_health(enemy, after) / _party_health(enemy, before)
 			enemy.max_hp *= change
 			enemy.hp *= change
-			enemy.damage *= GameData.for_party("damage", party) / GameData.for_party("damage", before)
+			enemy.damage *= GameData.for_party("damage", after.x, after.y) / GameData.for_party("damage", before.x, before.y)
 
 func living_enemies() -> int:
 	return enemies.values().filter(func(e): return not e.is_dead()).size()
@@ -175,6 +184,9 @@ func host_targets() -> Array:
 		if not sheets[id].down:
 			out.append({"id": id, "pos": sheets[id].pos, "hp": sheets[id].hp})
 	return out
+
+## Only those with a person behind them.
+func people_targets() -> Array: return host_targets().filter(func(t): return not Bots.is_id(t.id))
 
 ## The same and the found helper, whose id is below zero: whom enemies may go for.
 func foe_targets() -> Array: return host_targets() + mission.helper_target()
@@ -250,7 +262,7 @@ func _shared_luck(id: int) -> float:
 
 ## Gives every player their own roll. `roll` receives the player's stats and returns a drop.
 func host_give_loot(pos: Vector3, roll: Callable) -> void:
-	for id in sheets:
+	for id in people():
 		var stats: Dictionary = sheets[id].stats.duplicate()
 		stats.luck = _shared_luck(id)
 		var drop: Dictionary = roll.call(stats)
@@ -353,7 +365,7 @@ func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heav
 		if s.stats.lifesteal > 0.0 and not s.down:
 			Telemetry.host_heals(owner_id, minf(amount * s.stats.lifesteal, s.stats.max_hp - s.hp), "life on hit")
 			s.hp = minf(s.hp + amount * s.stats.lifesteal, s.stats.max_hp)
-	amount *= Modifiers.value("dealt")
+	amount = crew.host_measure(owner_id, enemy, amount * Modifiers.value("dealt"))
 	if enemy.champion:
 		amount = enemy.champion.host_soak(amount)
 	var before := enemy.hp
@@ -368,6 +380,7 @@ func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heav
 		ults.archer.hit(enemy, minf(amount, before), killed)
 	if sheets.has(owner_id):
 		tally.add(owner_id, "damage", minf(amount, before))
+		crew.host_struck(owner_id, enemy, minf(amount, before))
 		if crit:
 			tally.add(owner_id, "crits")
 		if killed:
@@ -510,7 +523,7 @@ func _host_downed(delta: float) -> void:
 	for id in sheets:
 		var s: Dictionary = sheets[id]
 		if not s.down:
-			anyone_up = true
+			anyone_up = anyone_up or not Bots.is_id(id)
 			continue
 		s.bleed += delta
 		if is_out(id):
@@ -536,7 +549,9 @@ func _host_downed(delta: float) -> void:
 	var grace := 1.5
 	if sheets.size() == 1:
 		grace = 9.0 if mission.helper_target() and mission.helper_may_wind(sheets.keys()[0]) else 4.0
-	if not anyone_up and not sheets.is_empty() and sheets.values().all(func(s): return s.bleed > grace):
+	if not anyone_up and crew.may_rescue():
+		anyone_up = true
+	if not anyone_up and not sheets.is_empty() and people().all(func(id): return sheets[id].bleed > grace):
 		host_finish(false)
 
 func _physics_process(delta: float) -> void:
@@ -631,7 +646,9 @@ func on_event(kind: String, d: Array) -> void:
 	if kind.begins_with("twist_"):
 		if twist: twist.on_event(kind, d)
 		return
-	if kind.begins_with("mission_"):
+	if kind.begins_with("bot_"):
+		crew.on_event(kind, d)
+	elif kind.begins_with("mission_"):
 		mission.on_event(kind, d)
 	elif kind.begins_with("archer_"):
 		ArcherFx.on_event(self, kind, d)
@@ -668,10 +685,10 @@ func _player_event(kind: String, player: Player, d: Array) -> void:
 	var at := bent(player.global_position)
 	match kind:
 		"attack":
-			if not player.is_local:
+			if not player.moves_here():
 				player.play_attack(d[1])
 		"charge":
-			if not player.is_local:
+			if not player.moves_here():
 				player.charge.show(d[1])
 				if not d[1]:
 					player.visual.unpose()

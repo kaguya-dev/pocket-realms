@@ -85,7 +85,7 @@ func _go(step: Step, seconds: float) -> void:
 
 ## Between the players and their foes, on open ground.
 func _pick_spot(foes: Array) -> Vector3:
-	var players: Array = world.host_targets()
+	var players: Array = world.people_targets()
 	if players.is_empty():
 		return Vector3.INF
 	var around: Vector3 = players.pick_random().pos
@@ -162,7 +162,7 @@ func _leave() -> void:
 ## Where the toy is that touches it, INF if there is none.
 func _bumper(at: Vector3, reach: float) -> Vector3:
 	if world.now() >= _free_at:
-		for t in world.host_targets():
+		for t in world.people_targets():
 			if ((t.pos - at) * Vector3(1, 0, 1)).length() < reach and absf(t.pos.y - at.y) < 1.6:
 				return t.pos
 	return Vector3.INF

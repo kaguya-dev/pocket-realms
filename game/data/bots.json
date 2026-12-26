@@ -1,0 +1,46 @@
+{
+ "counts": {"health": 0.25, "boss": 0.25, "crowd": 0.15, "damage": 0.2},
+ "limits": {"one": 0.18, "all": 0.36, "free": 1.2, "boss_tail": 0.1, "ult": 0.5, "weak": 0.3},
+ "snack": {"heal": 0.12, "below": 0.45, "own": 0.25},
+ "deserted": {"after": 30.0, "loses": 0.04},
+ "door_waits": 2.5,
+ "rescue_wait": 14.0,
+ "levels": [
+  {"name": "Beginner", "text": "Eager, slow to notice trouble.", "react": [0.75, 0.25], "room": 0.3, "sees": 0.6, "rolls": 0.2, "tap": [0.35, 0.7], "gadget": 0.06, "support": 0.35, "ult": 7.0, "keeps": 5.0, "idle": 0.1, "press": [1.0, 2.6]},
+  {"name": "Buddy", "text": "Plays about as well as a friend.", "react": [0.5, 0.15], "room": 0.7, "sees": 0.82, "rolls": 0.45, "tap": [0.22, 0.5], "gadget": 0.12, "support": 0.8, "ult": 4.0, "keeps": 6.5, "idle": 0.04, "press": [1.2, 1.9]},
+  {"name": "Veteran", "text": "Sees everything coming. Still leaves the hero part to you.", "react": [0.33, 0.07], "room": 0.9, "sees": 0.95, "rolls": 0.75, "tap": [0.2, 0.4], "gadget": 0.16, "support": 1.6, "ult": 2.0, "keeps": 7.5, "idle": 0.01, "press": [1.3, 1.6]}
+ ],
+ "moods": {
+  "careful": {"name": "Careful", "keeps": 1.25, "press": 0.8, "support": 1.0, "idle": 1.0, "near": 1.0, "talks": 0.7},
+  "brave": {"name": "Brave", "keeps": 0.8, "press": 1.3, "support": 0.8, "idle": 0.5, "near": 1.25, "talks": 1.0},
+  "helpful": {"name": "Helpful", "keeps": 1.0, "press": 0.8, "support": 1.6, "idle": 0.6, "near": 0.85, "talks": 1.0},
+  "scatterbrained": {"name": "Scatterbrained", "keeps": 1.0, "press": 1.0, "support": 0.9, "idle": 3.0, "near": 1.5, "talks": 1.5}
+ },
+ "companions": {
+  "guard": {"name": "Tinlid", "mood": "careful", "abilities": ["bubble", "whirl"], "early": ["whirl", "leap"], "perks": ["thick_tin", "bodyguard", "rooted", "shield_bash", "vigor"],
+   "look": {"hair": "none", "beard": "moustache", "eyes": "round", "mood": "calm", "top": "knight", "legs": "knight", "neck": "scarf", "key": "cog", "pet": "none", "shape": "chunky", "skin": "tin", "top_color": "ocean", "neck_color": "honey"}},
+  "brawler": {"name": "Thudkin", "mood": "brave", "abilities": ["leap", "whirl"], "early": ["whirl", "leap"], "perks": ["long_springs", "shock_absorber", "bounce_back", "vigor"],
+   "look": {"hair": "mohawk", "eyes": "sharp", "mood": "cheeky", "top": "barbarian", "legs": "barbarian", "key": "bolt", "pet": "none", "height": "short", "shape": "chunky", "skin": "honey", "hair_color": "teal", "top_color": "moss"}},
+  "tinker": {"name": "Fizzle", "mood": "scatterbrained", "abilities": ["bomb", "bubble"], "early": ["whirl", "bomb"], "perks": ["batteries", "goggles", "big_sparks", "handy"],
+   "look": {"hair": "curly", "eyes": "sparkle", "mood": "surprised", "top": "mage", "legs": "rogue", "face": "round_glasses", "horns": "antenna", "key": "bolt", "pet": "none", "height": "tall", "skin": "sky", "hair_color": "ginger", "top_color": "grape"}},
+  "puppet": {"name": "Tiptoe", "mood": "careful", "abilities": ["leap", "bomb"], "early": ["whirl", "leap"], "perks": ["light_feet", "smoke_step", "loose_strings", "quick_roll"],
+   "look": {"hair": "bob", "eyes": "sleepy", "mood": "calm", "top": "rogue", "legs": "rogue", "cape": "rogue", "face": "mask", "key": "moon", "pet": "none", "shape": "slim", "skin": "lilac", "hair_color": "white", "cape_color": "navy"}},
+  "maker": {"name": "Trill", "mood": "helpful", "abilities": ["music_box", "bubble"], "early": ["music_box", "whirl"], "perks": ["soothing", "quick_tune", "soft_landing", "encore", "mending"],
+   "look": {"hair": "puffs", "eyes": "round", "mood": "happy", "top": "mage", "legs": "mage", "neck": "bow_tie", "key": "heart", "pet": "none", "skin": "cocoa", "hair_color": "pink", "top_color": "rose"}},
+  "archer": {"name": "Twanglet", "mood": "brave", "abilities": ["bomb", "leap"], "early": ["whirl", "leap"], "perks": ["steady_hand", "sticky_cups", "in_rhythm", "quick_roll"],
+   "look": {"hair": "ponytail", "eyes": "dots", "mood": "cheeky", "top": "rogue", "legs": "knight", "back": "quiver", "key": "clover", "pet": "none", "skin": "mint", "hair_color": "auburn", "top_color": "forest"}}
+ },
+ "words": {
+  "hello": ["Ready when you are!", "After you!", "I'm right behind you."],
+  "danger": ["Watch out!", "Behind you!", "Roll!"],
+  "coming": ["Hold on, I'm coming!", "I'll wind you up!"],
+  "up": ["Phew. Thank you!", "Good as new!"],
+  "yes": ["On it!", "Got it!", "Sure!"],
+  "wait": ["I'll stay here."],
+  "clear": ["Nicely done!", "All tidy!", "What a team!"],
+  "yours": ["This one is yours!", "Finish it!"],
+  "snack": ["Here, a drop of oil.", "Take this!"],
+  "lost": ["Oops, wrong way.", "Wait for me!"],
+  "tired": ["My spring runs down without you...", "Are you still there?"],
+  "hurt": ["I need a breather."]}
+}

@@ -14,8 +14,11 @@ const PARTY := {
 	"crowd": [1.0, 1.3, 1.6, 1.85, 2.05, 2.25],       # enemies in a wave
 	"damage": [1.0, 1.05, 1.1, 1.15, 1.2, 1.25]}
 
-static func for_party(what: String, players: int) -> float:
-	return PARTY[what][clampi(players, 1, PARTY[what].size()) - 1]
+## A bot counts as a part of a player (data/bots.json).
+static func for_party(what: String, players: int, bots := 0) -> float:
+	var steps: Array = PARTY[what]
+	var many := clampf(players + bots * float(_load("bots.json").counts[what]), 1.0, steps.size())
+	return lerpf(steps[floori(many) - 1], steps[ceili(many) - 1], fmod(many, 1.0))
 
 ## Enemy level. Every world has a strength of its own ("tier"), enemies follow the party's average level
 ## at a slower pace, and a harder difficulty adds to that.
