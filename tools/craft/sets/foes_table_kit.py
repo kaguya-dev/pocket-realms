@@ -7,6 +7,10 @@ def clean(me):
     """Without triangles that have no area and the corners only they used (a slab without a bevel makes some; Blender falls over them)."""
     v, n, i = np.asarray(me[0], float), np.asarray(me[1], float), np.asarray(me[2]); a = _len(np.cross(v[i[:, 1]] - v[i[:, 0]], v[i[:, 2]] - v[i[:, 0]])); i = i[a > 1e-9]; used, j = np.unique(i, return_inverse=True)
     return v[used], n[used], j.reshape(-1, 3)
+_slab = slab
+def slab(poly, half, bevel=0.0, dome=0.0):
+    """The shared one fans out from 0,0; this one from the middle of the outline, wherever that lies."""
+    P = np.asarray(poly, float); c = P.mean(0); v, n, i = _slab(P - c, half, bevel, dome)[:3]; return v + [c[0], c[1], 0], n, i
 _put = put
 def put(m, me, mat, c, bone_="", **kw):
     if isinstance(c, str): me = clean(me)

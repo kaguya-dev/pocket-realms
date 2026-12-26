@@ -3,6 +3,64 @@ extends "res://dev/desert_peek.gd"
 ##   tools/peek res://dev/table_peek.tscn -- --autopilot=none --port=N --world=table --out=/abs/dir --what=look|marks|close|play|boss|twist|clock|globe [--moves=spade,roll,squares,recruit,clock,crumble,die]
 ## What a guest sees: --what=host headless and --what=guest in a window, both on the same --port.
 
+func _ready() -> void:
+	if "--old" in OS.get_cmdline_user_args(): LookParts.crafted = false
+	await super()
+
+## For the sheet: every island, every landmark, everybody from near.
+func _sheet() -> void:
+	await _look()
+	var hud: bool = world.hud.visible
+	await _close()
+	world.hud.visible = hud
+	await _marks()
+
+## Squares that turn over and a stroke of wet paint, as the game shows them.
+func _floor() -> void:
+	world.hud.visible = false
+	var middle: Vector3 = world.realm.plan.boss_spot
+	await _stand(middle + Vector3(0, 0.1, 3))
+	var spots := []
+	for x in 3:
+		for z in 3:
+			if (x + z) % 2 == 0: spots.append(TableFlip.square_at(middle, middle + Vector3(x - 1, 0, z - 1) * TableFlip.SIZE) + Vector3.UP * middle.y * 0.0)
+	var flip := TableFlip.new(spots.map(func(s): return Vector3(s.x, middle.y, s.z)), 0.8)
+	world.add_child(flip)
+	for k in 3:
+		var stroke := TablePaint.new(9.0, 1.9, 0.1, 9.0, 0.0, k)
+		world.add_child(stroke)
+		stroke.global_position = Vector3(middle.x, middle.y, middle.z) + Vector3(-7.5 + k * 1.2, 0, -5.0 + k * 3.4)
+		stroke.rotation.y = 0.9
+	for i in 8:
+		await wait(0.12 if i else 0.75)
+		await shot("floor_%d" % i)
+
+## Everybody by themselves, from near, in front and behind.
+func _close() -> void:
+	world.hud.visible = false
+	world.local_player().global_position = home + Vector3(0, 0.1, 9)
+	var cam := Camera3D.new()
+	cam.fov = 30.0
+	world.add_child(cam)
+	for kind: String in world.realm.plan.world.kinds.values() + ["t_baron", "t_domino", "t_shuffle", "t_dragon"]:
+		var foe: Enemy = world.spawn_enemy(kind, home + Vector3(0, 0.1, 0))
+		var tall: float = foe.look.size
+		foe.set_physics_process(false)
+		await wait(5.5 if tall > 2.0 else 1.2)
+		foe.visual.show()
+		if tall > 2.0: foe.visual.position = Vector3.ZERO
+		var far := 17.0 if tall > 2.0 else 6.0 * tall
+		for turn: float in [0.4, 2.6]:
+			foe.visual.rotation.y = 0.0
+			cam.global_position = foe.global_position + Vector3(sin(turn), 0.42, cos(turn)) * far + Vector3.UP * tall
+			cam.look_at(foe.global_position + Vector3.UP * (3.2 if tall > 2.0 else 1.0 * tall))
+			cam.make_current()
+			await wait(0.15)
+			await shot("close_%s_%d" % [kind, int(turn)])
+		foe.gone = true
+		world._remove_enemy(foe.id)
+		await wait(0.2)
+
 ## Every island as the game shows it.
 func _look() -> void:
 	for island in world.realm.plan.islands:
@@ -26,7 +84,7 @@ func _marks() -> void:
 	cam.fov = 34.0
 	world.add_child(cam)
 	cam.make_current()
-	var dressing: LevelDressing = load(world.realm.plan.world.scripts.dressing).new(world.realm, 5)
+	var dressing: LevelDressing = LevelDressing.of(world.realm.plan.world).new(world.realm, 5)
 	for id: String in world.realm.plan.world.landmarks:
 		LevelKit.new().lathe([[7.0, -0.4, TableKit.FELT], [7.0, 0.0, TableKit.FELT], [0.0, 0.0, TableKit.FELT]], 24).node(world, stage)
 		dressing.call("_mark_" + id, stage)
