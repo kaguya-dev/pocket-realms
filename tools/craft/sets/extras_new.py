@@ -83,10 +83,10 @@ def leaves(m):
 
 @piece("neck_headphones", 700)
 def headphones(m):
-    a = np.radians(np.linspace(60, 300, 13)); m.add(sweep(np.c_[np.sin(a) * .262, 1.105 + .01 * np.cos(a), np.cos(a) * .255], np.c_[np.sin(a), 0 * a, np.cos(a)], band(.040, .024)), "wood", "3A78D6", CH)
+    a = np.radians(np.linspace(56, 304, 13)); m.add(sweep(np.c_[np.sin(a) * .262, 1.105 + .01 * np.cos(a), np.cos(a) * .255], np.c_[np.sin(a), 0 * a, np.cos(a)], band(.052, .030)), "wood", "3A78D6", CH)
     m.add(sweep(np.c_[np.sin(a) * .248, 1.105 + .01 * np.cos(a), np.cos(a) * .240][2:11], np.c_[np.sin(a), 0 * a, np.cos(a)][2:11], tape(.030, .026)), "knit", "FBEBD0", CH)
     for s in (-1, 1):
-        n = np.array([s * .62, .34, .70]); n /= np.linalg.norm(n); c = np.array([s * .212, 1.050, .305]); put = lambda q: facing(placed(q, turn=(90, 0, 0)), c, n)
+        n = np.array([s * .50, .66, .56]); n /= np.linalg.norm(n); c = np.array([s * .272, 1.085, .185]); put = lambda q: facing(placed(q, turn=(90, 0, 0), scale=.80), c, n)
         m.add(put(lathe([(.060, -.060), (.118, -.055), (.132, -.030), (.118, -.004)], 10, 80)), "knit", "FBEBD0", CH)
         m.add(put(lathe([(.118, -.010), (.126, .010), (.112, .045), (.080, .052), (.074, .036), (0, .036)], 11, 50)), "wood", "3A78D6", CH)
         m.add(put(lathe([(.050, .036), (.050, .046), (.030, .046)], 10, 50)), "glow", "7FF0FF", CH); m.add(put(lathe([(.030, .034), (.030, .050), (0, .054)], 8, 50)), "knit", CREAM, CH)
@@ -167,14 +167,14 @@ def bat_glasses(m):
     for s in (-1, 1): p = np.array([(s * X + x, Y + y, bent(np.array([s * X + x]))[0] + .016) for x, y in oval(.100, .102, 14)]); m.add(sweep(p, (0, 0, 1), wire(.014, 4), True, 90), "wood", "9A78D8", HD); glint(m, s, size=.75, off=.02)
 @piece("face_visor", 700)
 def visor(m):
-    yaws = np.linspace(-47, 47, 12); pt = lambda yaw, y, off: reach(yaw, np.degrees(np.arctan2(y - 1.66, .47)), off)
+    yaws = np.linspace(-41, 41, 12); pt = lambda yaw, y, off: reach(yaw, np.degrees(np.arctan2(y - 1.66, .47)), off)
     P = np.array([[pt(w, Y + d, o) for d, o in ((-.105, .008), (-.105, .040), (0, .052), (.105, .040), (.105, .008))] for w in yaws]); m.add(sheet(P, False, True, 60, True), "wood", "2B2145", HD)
     for s in (-1, 1):
         p = np.array([pt(w, Y + s * .110, .034) for w in yaws[::1]]); m.add(sweep(p, np.array([facing_of(q) for q in p]), wire(.022, 4), crease=90), "tin", "4FD0E8", HD)
-        c = pt(s * 46, Y, .022); m.add(disc(c, .070, .036, (s, 0, .95), 10), "tin", "4FD0E8", HD); m.add(disc(c + np.array([s, 0, .95]) * .024, .036, .014, (s, 0, .95), 8), "glow", "FFE27A", HD)
+        c = pt(s * 40, Y, .040); m.add(disc(c, .070, .036, (s, 0, .95), 10), "tin", "4FD0E8", HD); m.add(disc(c + np.array([s, 0, .95]) * .024, .036, .014, (s, 0, .95), 8), "glow", "FFE27A", HD)
         for dx, dy in ((-2, -.4), (-1, .6), (0, 1.1), (1, .6), (2, -.4)):
             q = front(s * X + dx * .036, Y - .005 + dy * .036, .056); m.add(facing(_square(.019), q, facing_of(q)), "glow", "7DF3FF", HD)
-    p = np.array([reach(w, -13, .024) for w in np.linspace(56, 304, 16)]); m.add(sweep(p, np.array([facing_of(q) for q in p]), tape(.030, .012)), "knit", "2B2145", HD)
+    p = np.array([reach(w, -13, .044) for w in np.linspace(48, 312, 16)]); m.add(sweep(p, np.array([facing_of(q) for q in p]), tape(.030, .012)), "knit", "2B2145", HD)
 def _square(r): return np.array([(-r, -r, 0), (r, -r, 0), (r, r, 0), (-r, r, 0)]), np.tile([0., 0, 1], (4, 1)), np.array([(0, 1, 2), (0, 2, 3)])
 @piece("face_snorkel", 700)
 def snorkel(m):
