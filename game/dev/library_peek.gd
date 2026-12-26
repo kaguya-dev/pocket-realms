@@ -1,6 +1,6 @@
 extends "res://dev/desert_peek.gd"
 ## Development only: pictures of The Whispering Stacks' islands, enemies, boss, pop-up book and stopped clock.
-##   tools/peek res://dev/library_peek.tscn -- --autopilot=none --port=N --world=library --out=/abs/dir --what=all|look|marks|close|play|boss|twist|clock|globe [--moves=spade,roll,squares,recruit,clock,crumble,die]
+##   tools/peek res://dev/library_peek.tscn -- --autopilot=none --port=N --world=library --out=/abs/dir --what=all|look|marks|close|play|boss|twist|clock|globe|masters|small [--moves=spade,roll,squares,recruit,clock,crumble,die]
 ## What a guest sees: --what=host headless and --what=guest in a window, both on the same --port.
 
 ## Every island as the game shows it.
@@ -26,7 +26,8 @@ func _marks() -> void:
 	cam.fov = 34.0
 	world.add_child(cam)
 	cam.make_current()
-	var dressing: LevelDressing = load(world.realm.plan.world.scripts.dressing).new(world.realm, 5)
+	var scripts: Dictionary = world.realm.plan.world.scripts
+	var dressing: LevelDressing = load(scripts.craft if LookParts.crafted and scripts.has("craft") else scripts.dressing).new(world.realm, 5)
 	for id: String in world.realm.plan.world.landmarks:
 		LevelKit.new().lathe([[7.0, -0.4, LibraryKit.TEAL], [7.0, 0.0, LibraryKit.TEAL], [0.0, 0.0, LibraryKit.TEAL]], 24).node(world, stage)
 		dressing.call("_mark_" + id, stage)
@@ -97,3 +98,48 @@ func _all() -> void:
 	await _close()
 	world.camera.make_current()
 	await _marks()
+
+## The four masters from the front, then through the game's own camera.
+func _masters() -> void:
+	world.hud.visible = false
+	world.local_player().visible = false
+	var cam := Camera3D.new()
+	cam.fov = 30.0
+	world.add_child(cam)
+	for kind in ["l_keeper", "l_blotch", "l_foldington", "l_overdue"]:
+		var foe: Enemy = world.spawn_enemy(kind, home + Vector3(0, 0.1, 0))
+		foe.set_physics_process(false)
+		await wait(3.0)
+		foe.visual.show()
+		foe.visual.position = Vector3.ZERO
+		foe.visual.rotation.y = 0.0
+		cam.global_position = foe.global_position + Vector3(sin(0.45), 0.55, cos(0.45)) * 15.0
+		cam.look_at(foe.global_position + Vector3.UP * 3.3)
+		cam.make_current()
+		await wait(0.2)
+		await shot("master_%s" % kind)
+		foe.visual.rotation.y = GameCamera.YAW
+		world.camera.make_current()
+		world.local_player().global_position = home + LevelPlan.toward(GameCamera.YAW) * 2.0 + Vector3.UP * 0.1
+		world.camera.snap()
+		await wait(0.4)
+		await shot("master_game_%s" % kind)
+		foe.gone = true
+		world._remove_enemy(foe.id)
+		await wait(0.2)
+
+## The flying books, the paper stars and the clock, from near.
+func _small() -> void:
+	world.hud.visible = false
+	var cam := Camera3D.new()
+	cam.fov = 40.0
+	world.add_child(cam)
+	cam.make_current()
+	for i in 2:
+		var book: Node3D = world.realm.sky._butterflies[i][0]
+		for k in 2:
+			cam.global_position = book.global_position + Vector3(0.6, 1.1, 1.6)
+			cam.look_at(book.global_position)
+			await wait(0.3)
+			await shot("fly_%d_%d" % [i, k])
+	await _clock()
