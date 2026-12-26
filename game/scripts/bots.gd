@@ -158,7 +158,7 @@ static func borrowed(hero: Dictionary, at_level: int) -> Dictionary:
 				equip[slot] = item.duplicate(true)
 				equip[slot].level = at_level
 	return Loadout.clean({"class": hero["class"], "look": hero.look, "equip": equip, "abilities": build.abilities, "talents": build.talents, "level": at_level,
-		"specs": hero.specs, "ult": build.ult, "gadgets": hero.gadgets})
+		"specs": hero.specs, "ult": build.ult, "gadgets": hero.gadgets, "picks": hero.get("picks", {})})
 
 static func companion(cls: String, at_level: int) -> Dictionary:
 	var kind: Dictionary = data().companions[cls]

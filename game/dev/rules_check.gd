@@ -356,7 +356,7 @@ func _combat() -> void:
 		var left: float = foe.hp
 		w.host_ability(1, 0, s.pos, 0.0, Vector3(0, 0, 2.5))
 		await wait(0.2)
-		ok(ability in ["whirl", "music_box"] or foe.hp == left, "%s has to recharge" % ability)
+		ok(ability in ["whirl", "music_box", "bubble"] or foe.hp == left, "%s has to recharge" % ability)      # a second press pops the bubble, see gadgets_check
 		w._remove_enemy(foe.id)
 	s.shield = 10.0
 	s.hp = 90.0

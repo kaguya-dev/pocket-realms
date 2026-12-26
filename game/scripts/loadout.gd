@@ -3,7 +3,7 @@ class_name Loadout
 
 static func clean(raw: Dictionary) -> Dictionary:
 	var cls: String = raw["class"] if raw.get("class") is String and GameData.classes().has(raw["class"]) else "guard"
-	var out := {"class": cls, "look": look(raw.get("look")), "equip": {}, "abilities": ["whirl", "leap"], "talents": {}, "level": _int(raw.get("level"), 1, Stats.MAX_LEVEL), "specs": {}, "ult": cls, "gadgets": {}}
+	var out := {"class": cls, "look": look(raw.get("look")), "equip": {}, "abilities": ["whirl", "leap"], "talents": {}, "level": _int(raw.get("level"), 1, Stats.MAX_LEVEL), "specs": {}, "ult": cls, "gadgets": {}, "picks": {}}
 	var equip: Dictionary = raw.equip if raw.get("equip") is Dictionary else {}
 	for slot in Profile.SLOTS:
 		out.equip[slot] = _item(equip.get(slot), slot)
@@ -23,8 +23,10 @@ static func clean(raw: Dictionary) -> Dictionary:
 	if raw.get("ult") is String and out.talents.has(raw.ult) and GameData.classes()[cls].ultimates.has(raw.ult):
 		out.ult = raw.ult
 	var tuned: Dictionary = raw.gadgets if raw.get("gadgets") is Dictionary else {}
+	var picked: Dictionary = raw.picks if raw.get("picks") is Dictionary else {}
 	for id in GameData.abilities():
 		out.gadgets[id] = _int(tuned.get(id), 0, Profile.GADGET_PRICES.size())
+		out.picks[id] = _int(picked.get(id), 0, 1)
 	out.golden = raw.get("golden") is bool and raw.golden
 	return out
 

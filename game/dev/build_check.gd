@@ -176,6 +176,15 @@ func _fits(size: String) -> void:
 						await get_tree().process_frame
 						_look_over("%s %s %s %d far paths" % [size, locale, cls, level], lobby._pages.build)
 						lobby._pages.build.paths._show_half(false)
+		BuildPeek.dress("guard", 30)
+		lobby.open_page("build")
+		for id in GameData.abilities():
+			var sign := LobbyGadgetSteps.new(lobby._pages.build.gadgets, id)
+			lobby.popup(sign)
+			await wait(0.3)      # it swells up first
+			_look_over("%s %s steps of %s" % [size, locale, id], sign)
+			sign.close()
+			await get_tree().process_frame
 		lobby.open_page("look")
 		for group in LobbyEditor.PARTS:
 			var editor: LobbyEditor = lobby._pages.look._editor
@@ -197,9 +206,9 @@ func _no_scroll(frame: Control, where: String) -> void:
 			if over > 1.0:
 				ok(false, "%s: scrolls down by %d" % [where, over])
 
-func _look_over(where: String, page: LobbyPage) -> void:
+func _look_over(where: String, page: Control) -> void:
 	failures += MenuAudit.report(page, where, true)
-	var short := page.is_short()
+	var short := get_viewport().get_visible_rect().size.y < 640.0
 	for node: Control in page.find_children("*", "Control", true, false):
 		if not node.is_visible_in_tree():
 			continue

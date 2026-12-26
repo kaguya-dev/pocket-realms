@@ -11,6 +11,7 @@ var _mouse: Control
 var _left := 0.0           # seconds
 var _part := 0.0           # 1 = just used, 0 = ready
 var _shine := 0.0
+var _more: More              # only while a second press does something
 
 func _init(ability: String, action: String) -> void:
 	id = ability
@@ -73,3 +74,42 @@ func _draw_shade() -> void:
 		HudArt.text(_shade, str(ceili(_left)), c, 30)
 	if _shine > 0.0:
 		_shade.draw_arc(c, SIZE * (0.72 - 0.24 * _shine), 0, TAU, 40, Color(1, 0.96, 0.7, _shine), 7.0 * _shine, true)
+
+## For `left` seconds the same button does something more: the badge is bright again, in a gold rim that runs down.
+func show_again(left: float) -> void:
+	if left <= 0.0:
+		if _more:
+			_more.queue_free()
+			_more = null
+			HudArt.bounce(_icon, 0.9)
+		return
+	if _more == null:
+		_more = More.new(id, left)
+		add_child(_more)
+		move_child(_more, _shade.get_index() + 1)      # under the key
+	_more.show_left(left)
+
+class More extends Control:
+	var _most := 1.0
+	var _left := 1.0
+	func _init(ability: String, seconds: float) -> void:
+		_most = seconds
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size = Vector2.ONE * SIZE
+		pivot_offset = size * Vector2(0.5, 0.48)
+		var badge := IconView.new("ability", ability, SIZE)
+		badge.size = size
+		add_child(badge)
+	func show_left(left: float) -> void:
+		_left = left
+		scale = Vector2.ONE * (1.06 + 0.06 * sin(left * 11.0))
+		queue_redraw()
+	func _draw() -> void:
+		var ci := get_canvas_item()
+		var c := pivot_offset
+		HudArt.disc(ci, c, SIZE * 0.6, UiKit.INK)
+		HudArt.disc(ci, c, SIZE * 0.56, Color("7d6b99"))
+		if _left < _most * 0.985:
+			HudArt.fill(ci, HudArt.moved(HudArt.pie(Vector2.ZERO, SIZE * 0.56, _left / _most), c), UiKit.GOLD)
+		else:
+			HudArt.disc(ci, c, SIZE * 0.56, UiKit.GOLD)

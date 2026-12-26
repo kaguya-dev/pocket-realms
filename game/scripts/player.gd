@@ -23,6 +23,7 @@ const CONCERT := 16
 const MARCH := 32
 const RHYTHM := 64          ## three bits: how many perfect shots in a row
 const RHYTHM_ALL := RHYTHM * 7
+const SLACK := 512           ## the spring ran out after Overwind
 
 var id := 0
 var slot := 0
@@ -43,6 +44,7 @@ var charge := Charge.new(self)
 var rules: Array = []        ## what the class paths change, see Perks.path
 var abilities: Array = []    ## two gadget ids
 var ability_wait: Array[float] = [0.0, 0.0]    ## seconds until each gadget is ready
+var again: Array[float] = [0.0, 0.0]           ## seconds in which the same button does something more: pops the bubble, leaps again
 var state := State.IDLE
 var visual := CharacterVisual.new()
 var dodge_cooldown := 0.0
@@ -164,7 +166,8 @@ func push_state(pos: Vector3, yaw: float, new_state: int, new_hp: float, new_max
 	buffs = new_buffs
 	revive = new_revive
 	_bubble.visible = shield > 0.5
-	visual.key_speed = 4.0 if buffs & OVERWIND else 1.0
+	visual.key_speed = 4.0 if buffs & OVERWIND else 0.0 if buffs & SLACK else 1.0
+	_bubble.scale = Vector3.ONE * (1.0 + 0.05 * sin(Time.get_ticks_msec() * 0.012) if again.max() > 0.0 else 1.0)
 	visual.life.worried = hp < max_hp * 0.3
 	if not moves_here():
 		_interp.push(pos, yaw)
@@ -193,10 +196,12 @@ func bounce_to(spot: Vector3, time: float) -> void:
 func has_rule(rule: String) -> bool: return rule in rules
 
 func haste() -> float:
-	return 1.0 + stats.haste + (0.5 if buffs & OVERWIND else 0.0) + (0.2 if buffs & CONCERT else 0.0) + (0.2 if buffs & MARCH else 0.0) + ArcherRules.RHYTHM * ((buffs & RHYTHM_ALL) / RHYTHM)
+	return (1.0 + stats.haste + (Gadgets.overwound("haste") if buffs & OVERWIND else 0.0) + (0.2 if buffs & CONCERT else 0.0) + (0.2 if buffs & MARCH else 0.0) + ArcherRules.RHYTHM * ((buffs & RHYTHM_ALL) / RHYTHM)) * _slack()
 
 func top_speed() -> float:
-	return SPEED * (1.0 + stats.speed + (0.35 if buffs & OVERWIND else 0.0) + (0.3 if buffs & CANDY else 0.0) + (0.25 if buffs & CONCERT else 0.0))
+	return SPEED * _slack() * (1.0 + stats.speed + (Gadgets.overwound("speed") if buffs & OVERWIND else 0.0) + (0.3 if buffs & CANDY else 0.0) + (0.25 if buffs & CONCERT else 0.0))
+
+func _slack() -> float: return 1.0 - Gadgets.overwound("slower") if buffs & SLACK else 1.0
 
 func play_attack(step: int) -> void:
 	if step == Charge.SKILL or not charge.keeps_on():
@@ -218,13 +223,15 @@ func play_attack(step: int) -> void:
 func play_ability(ability: String, pos: Vector3, yaw: float, aim: Vector3) -> void:
 	var color := Color(GameData.abilities()[ability].color)
 	var parent := get_parent()
+	var n := Gadgets.of_player(id, ability)
 	Sound.play("ability_" + ability, global_position)
 	visual.flash(color, 0.25)
 	match ability:
 		"whirl":
 			visual.once("2H_Melee_Attack_Spin", 0.55)
-			for i in 3:
-				Fx.slash(self, yaw + i * TAU / 3.0, 3.5, 200.0, false, 0.05 + i * 0.13, true)
+			for i in int(n.turns):
+				Fx.slash(self, yaw + i * TAU / 3.0, n.radius, 200.0, false, 0.05 + i * float(n.every), true)
+			GadgetFx.gather(parent, self, n)
 		"leap":
 			visual.once("Jump_Full_Short", LEAP_TIME * 1.15)
 			visual.squash(-1.4)
@@ -232,13 +239,13 @@ func play_ability(ability: String, pos: Vector3, yaw: float, aim: Vector3) -> vo
 		"bomb": visual.once("Throw", 0.5)
 		"music_box":
 			visual.once("Use_Item", 0.7)
-			parent.add_child(MusicBox.new(pos, aim.length()))
+			parent.add_child(MusicBox.new(pos, n, cls, 1.0 if is_local else FriendMark.FRIEND))
 		"overwind":
 			visual.once("Cheer", 0.6)
 			Fx.sparkle(parent, global_position, color)
 		"bubble":
 			visual.once("Spellcast_Raise", 0.6)
-			Fx.ring(parent, global_position, 6.0, color)
+			Fx.ring(parent, global_position, n.near, color)
 
 func play_consumable(item: String, rest := 0.0) -> void:
 	Sound.play("use_" + item, global_position)
@@ -320,19 +327,31 @@ func wind_gadgets(slot: int, seconds: float) -> void:
 		if slot in [-1, i]:
 			ability_wait[i] = maxf(ability_wait[i] - seconds, 0.0)
 
+## The host says: for so long the same button does something more. 0 ends it.
+func open_again(slot: int, seconds: float) -> void: again[slot] = seconds
+
 func _use_ability(slot: int) -> void:
 	var kind: Dictionary = GameData.abilities()[abilities[slot]]
-	if ability_wait[slot] > 0.0 or is_down() or _leap_time > 0.0 or not is_on_floor():
+	var more := again[slot] > 0.0
+	if ability_wait[slot] > 0.0 and not more or is_down() or _leap_time > 0.0 or not is_on_floor():
 		return
-	ability_wait[slot] = kind.cooldown * (1.0 - stats.cooldown) * Weather.value("gadgets")
+	if more:
+		again[slot] = 0.0
+		if abilities[slot] == "bubble":      # popping it takes no time and doesn't turn you
+			ask(&"submit_ability", [slot, global_position, visual.rotation.y, Vector3.ZERO])
+			return
+	else:
+		ability_wait[slot] = kind.cooldown * (1.0 - stats.cooldown) * Weather.value("gadgets")
 	var aim := _move_offset("ability_%d" % (slot + 1)) if kind.get("moves", false) else _aim_offset("ability_%d" % (slot + 1))
+	if abilities[slot] == "leap":
+		aim = _leap_way(aim)
 	visual.rotation.y = atan2(aim.x, aim.z)
 	_attack_time = 0.0
 	charge.cancel()
 	ask(&"submit_ability", [slot, global_position, visual.rotation.y, aim])
 	if abilities[slot] == "leap":
 		_leap_time = LEAP_TIME
-		_leap = aim.limit_length(6.0) / LEAP_TIME
+		_leap = aim / LEAP_TIME
 		velocity.y = GRAVITY * LEAP_TIME / 2.0
 
 ## The host says how long it still takes, because we asked too early or have just come back.
@@ -343,6 +362,13 @@ func belt_rests(item: String, left: float, refused: bool) -> void:
 			get_parent().hud.belt_not_yet(item)
 
 func belt_left(item: String) -> float: return belt_wait[item][0] if belt_wait.has(item) else 0.0
+
+## As far as this leap goes. A finger's pull and the arrow keys only know the shortest one, so theirs is stretched.
+func _leap_way(aim: Vector3) -> Vector3:
+	var far: float = Gadgets.of_player(id, "leap").far
+	if hands == null and (InputMode.is_touch() or InputMode.is_mouse() and Settings.get_value("moves_by") == "keys"):
+		aim *= far / float(GameData.abilities().leap.numbers.far)
+	return aim.limit_length(far)
 
 func _use_consumable(item: String, action: String) -> void:
 	if Profile.count(item) > 0 and is_down() == (item == "spare_key") and (item != "spare_key" or HudDown.key_works()):
@@ -369,6 +395,7 @@ func _physics_process(delta: float) -> void:
 	dodge_cooldown = maxf(dodge_cooldown - delta, 0.0)
 	for i in 2:
 		ability_wait[i] = maxf(ability_wait[i] - delta, 0.0)
+		again[i] = maxf(again[i] - delta, 0.0)
 	for item in belt_wait:
 		belt_wait[item][0] = maxf(belt_wait[item][0] - delta, 0.0)
 	_leap_time = maxf(_leap_time - delta, 0.0)

@@ -8,7 +8,7 @@ const NEAR := 5.5            ## how close the two moves have to be
 const REST := 5.0            ## seconds until the same recipe works again
 ## Seconds a move stays open for a friend to join in. The rest: SHORT.
 const OPEN := {"music_box": 6.0, "overwind": 6.0, "bubble": 4.0, "ult": 7.0}
-const SHORT := 2.5
+const SHORT := 4.0
 
 var world: Node
 var _moves: Array = []       ## host: [{tag, id, pos, until, stays}]
@@ -29,6 +29,7 @@ func host_note(id: int, tag: String, pos: Vector3, stays := true, is_ult := fals
 		_host_mix(recipe, id, other.id, _spot(other).lerp(pos, 0.5))
 		return
 	_moves.append(mine)
+	Net.world_event.rpc("gad_open", [id, tag, pos, stays, mine.until - world.now()])
 
 func _spot(move: Dictionary) -> Vector3: return move.pos if move.stays else world.sheets[move.id].pos
 
@@ -81,9 +82,47 @@ func _pulses(kind: Dictionary, a: int, b: int, pos: Vector3, might: float) -> vo
 
 # --- Everyone ------------------------------------------------------------------------
 
+var _offers := [{}, {}, {}]  ## for each gadget, and the ultimate: {recipe, until, by}
+
+## A friend's move is open. If something of yours that is ready mixes with it, you see how near you have to be,
+## and what to press.
+func show_open(id: int, tag: String, pos: Vector3, stays: bool, seconds: float) -> void:
+	var me: Player = world.local_player()
+	if me == null or id == me.id or not world.players.has(id):
+		return
+	var friend: Player = world.players[id]
+	for i in 3:
+		var recipe := _find(tag, me.abilities[i] if i < 2 else _own_tag(me))
+		if recipe == "" or not _is_ready(me, i):
+			continue
+		var offer := {"recipe": recipe, "until": world.now() + seconds, "by": id}
+		_offers[i] = offer
+		var ring := FriendMark.ring(world, pos, NEAR, friend.cls, seconds, 0.8)
+		var spot: Node3D = friend
+		if stays:
+			spot = ring
+		else:
+			ring.follow(friend)
+		var sign := GadgetFx.Sign.new(recipes()[recipe].name, "ultimate" if i == 2 else "ability_%d" % (i + 1), spot, 1.6 if stays else 3.3)
+		sign.until = func(): return offered(i) == recipe and _offers[i] == offer
+		sign.tree_exiting.connect(func(): if is_instance_valid(ring) and ring.is_inside_tree(): ring.finish())
+		world.add_child(sign)
+		return      # one sign is enough
+
+func _own_tag(me: Player) -> String: return "guard" if me.ult_id == "guard" else me.stats.own[0]
+
+func _is_ready(me: Player, i: int) -> bool: return me.ult >= 1.0 if i == 2 else me.ability_wait[i] <= 0.0
+
+## The recipe your gadget 0 or 1, or your ultimate (2), would make with a friend's right now, or "". For the display.
+func offered(i: int) -> String:
+	var me: Player = world.local_player()
+	var offer: Dictionary = _offers[i]
+	return offer.recipe if me and not offer.is_empty() and world.now() < offer.until and _is_ready(me, i) and world.players.has(offer.by) else ""
+
 func show_mix(recipe: String, a: int, b: int, pos: Vector3) -> void:
 	if not recipes().has(recipe):
 		return
+	_offers = _offers.map(func(offer): return {} if offer.get("by", 0) in [a, b] else offer)
 	var kind: Dictionary = recipes()[recipe]
 	var yours: bool = Net.my_id() in [a, b]
 	Sound.play("ult_ready", pos)

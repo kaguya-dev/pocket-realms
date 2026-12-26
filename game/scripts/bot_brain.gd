@@ -136,6 +136,7 @@ func think(delta: float) -> void:
 		_wind_up(fallen, at)
 		return
 	_support(delta, at)
+	_twists(at)
 	_warn()
 	if order == "come":
 		foe = null
@@ -369,6 +370,31 @@ func _gadget(what: String, wanted := true) -> bool:
 	me._use_ability(slot)
 	return true
 
+## What a gadget does with a second press, and the soft stop of Overwind. Those who see little miss it.
+func _twists(at: Vector3) -> void:
+	for slot in 2:
+		if me.again[slot] <= 0.0 or not me.is_on_floor() or randf() > level.sees * 0.5:
+			continue
+		if me.abilities[slot] == "leap":
+			if is_instance_valid(foe) and not foe.is_dead() and crew.pressure(me.id) < 1.0 and _flat(foe.global_position - at).length() < 6.5 and me._ground_at(foe.global_position):
+				me.aim_override = _flat(foe.global_position - at)
+				me._use_ability(slot)
+		elif me.abilities[slot] == "bubble":
+			var near: int = world.gadgets._near(at, 3.2).size()
+			if near > 2 and me.again[slot] < 3.0 or near > 0 and me.again[slot] < 0.8:
+				me._use_ability(slot)
+	var s := _sheet()
+	var wound: Dictionary = s.perk.get("wound", {})
+	if not wound.is_empty() and not wound.soft and wound.n.slack > 0.0 and s.overwind_until - world.now() < wound.n.last and hands.way != Vector3.ZERO and randf() < level.rolls:
+		hands.press(&"roll")
+
+## The middle of a Music Box that plays near here, away from any warning, or INF.
+func _music(at: Vector3) -> Vector3:
+	for box: Dictionary in world.gadgets._boxes:
+		if _flat(box.pos - at).length() < 7.0 and not sense.is_warned(box.pos):
+			return box.pos
+	return Vector3.INF
+
 ## Calls out when somebody stands on a warning this bot has understood.
 func _warn() -> void:
 	for id in world.people():
@@ -396,7 +422,11 @@ func _fight(delta: float, at: Vector3) -> void:
 	var goes := _pressing and not holds_back and not weak
 	if not shoots and not goes:
 		keeps += 4.0 if weak else 1.6      # near enough to be a bother, too far to be hit by accident
-	_stand(at, to, far, keeps, shoots)
+	var music := _music(at) if weak or shoots and far < keeps + 2.5 else Vector3.INF
+	if music.is_finite():
+		_go(at, music, 2.6)
+	else:
+		_stand(at, to, far, keeps, shoots)
 	var near := far < keeps + (3.5 if shoots else 1.0)
 	_tap -= delta
 	if goes and near:

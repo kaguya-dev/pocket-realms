@@ -85,7 +85,14 @@ func _more(lobby: Node, tab: String, name: String) -> void:
 			if waits.is_empty():
 				return
 			page.paths.press(waits[0], GameData.classes()[Profile.data["class"]].specs[str(waits[0])].keys()[0])
-		"gadgets": page.pick_ultimate()
+		"gadgets":
+			for id in GameData.abilities():
+				if GameData.abilities()[id].level > Profile.data.level:
+					continue
+				lobby.popup(LobbyGadgetSteps.new(page.gadgets, id))
+				await _wait(0.7)
+				await _shot("steps_%s_%s" % [id, name])
+			page.pick_ultimate()
 		"sum":
 			page.totals._tell("hit")
 			await _wait(0.8)

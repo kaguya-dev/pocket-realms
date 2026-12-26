@@ -31,9 +31,11 @@ const SCHEMA := {
 	ARROW: ["arrow", "draw", "perfect", "row", "far", "hits", "@foe"],      ## draw in ms, far in tenths of a metre: the first hit, or where it ended
 }
 ## Who heals, by the code that does it. Anything else goes by the name of its code.
-const HEALERS := {"world/host_consumable": "item", "healing/tick": "item", "world/host_ability": "gadget: music_box", "world/host_help_up": "got up", "perks/landed": "perk: high_note", "perks/used_gadget": "perk: encore",
+const HEALERS := {"world/host_consumable": "item", "healing/tick": "item", "gadgets/_play": "gadget: music_box", "world/host_help_up": "got up", "perks/landed": "perk: high_note", "perks/used_gadget": "perk: encore",
 	"late_perks/hurt": "perk: second wind", "late_perks/landed": "perk: crescendo", "late_perks/beat": "kill (perk)", "party_finisher": "finisher", "ultimates": "ultimate", "archer_ults": "ultimate", "helper_bot": "found bot", "bot_brain": "bot, snack",
 	"mission": "checkpoint", "haunted_twist": "event", "table_twist": "event", "frozen_twist": "event", "desert_twist": "event", "library_twist": "event", "future_twist": "event"}
+## Which gadget a piece of gadgets.gd or gadget_bomb.gd belongs to; `_blast` there only passes it on.
+const GADGETS := {"gadgets/_whirl": "whirl", "gadgets/_leap": "leap", "gadgets/_tick_traps": "leap", "gadget_bomb/_host_bang": "bomb", "gadgets/_play": "music_box", "gadgets/_tick_wound": "overwind", "gadgets/_pop": "bubble"}
 const RULES := ["host_strike", "host_blast", "host_hurt_player", "host_hurt_area", "_host_lose_hp", "host_heal", "_host_revive"]      ## of world.gd: they only pass it on
 
 var flying := ""                 ## the look or the source of the shot that hits right now, set by Shot
@@ -392,7 +394,7 @@ func _source() -> String:
 		for i in list.get_frame_count():
 			var file := list.get_frame_file(i).get_file().get_basename()
 			var does := list.get_frame_function(i)
-			if file in ["telemetry", "telemetry_alpha"] or file == "world" and does in RULES:
+			if file in ["telemetry", "telemetry_alpha"] or file == "world" and does in RULES or file == "gadgets" and does == "_blast":
 				continue
 			return "shot/" + flying if file == "shot" else file + "/" + (does if not "lambda" in does else "lambda")
 	return ""
@@ -400,8 +402,8 @@ func _source() -> String:
 func gives(lost: float) -> void:
 	_given = lost
 	_cause = _source()
-	if _cause == "world/host_ability":
-		_cause = "gadget/" + _t._act[0]
+	if GADGETS.has(_cause):
+		_cause = "gadget/" + GADGETS[_cause]
 
 func hurts(from: Vector3, lost: float) -> void:
 	_took = _source()
