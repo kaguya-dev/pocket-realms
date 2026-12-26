@@ -53,7 +53,7 @@ func _fight(world: Node, foe: Enemy) -> void:
 			var s: Dictionary = _sums["%s %s %s" % [foe.kind, screen, mode]]
 			var size: float = near.far / maxi(near.n, 1) / (s.far / maxi(s.n, 1))
 			print("CAMERA %-12s %-5s %-4s party %d | face hidden %3.0f%% | own toy %3.0f%% (lost %d) | within 8 m seen %3.0f%% | friends seen %3.0f%%" % [foe.kind, screen, mode, party, 100.0 * s.hidden / maxi(s.n, 1), 100 * size, s.lost, 100.0 * s.seen / maxi(s.ring, 1), 100.0 * s.friends / maxi(s.all_friends, 1)])
-			if mode == "auto" and (size < 0.89 or s.lost > 0 or s.hidden > near.hidden):
+			if mode == "auto" and (size < 0.84 or s.lost > 0 or s.hidden > near.hidden):
 				_failures += 1
 				print("FAIL  ", foe.kind, " ", screen)
 

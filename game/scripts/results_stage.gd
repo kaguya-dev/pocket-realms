@@ -141,10 +141,14 @@ func _floor(tint: Color) -> void:
 	kit.node(_set)
 	# A round carpet in the colours of the world they come from.
 	LevelKit.new().lathe([[4.9, 0.02, tint.darkened(0.28)], [4.65, 0.035, tint.darkened(0.28)], [4.65, 0.036, tint], [4.2, 0.04, tint], [4.2, 0.041, tint.lightened(0.35)], [0.0, 0.045, tint.lightened(0.35)]], 48, Vector3.ZERO, Vector3(1.25, 1, 0.62)).node(_set)
-	var bulbs := LevelKit.new()
+	var bulbs := LevelKit.new()      # small footlights in brass cups
+	var cups := LevelKit.new()
 	for i in 12:
-		bulbs.ball(0.16, Vector3(-6.05 + i * 1.1, 0.1, 4.2), Color("fff3c4"), 10)
-	bulbs.node(_set, Vector3.ZERO, LevelKit.tinted(false, 0.0, 1.1))
+		var at := Vector3(-6.05 + i * 1.1, 0.0, 4.2)
+		cups.lathe([[0.13, 0.0, Color("8a5a2b")], [0.15, 0.03, Color("c98a3a")], [0.11, 0.07, Color("c98a3a")], [0.0, 0.07, Color("c98a3a")]], 20, at)
+		bulbs.ball(0.105, at + Vector3.UP * 0.13, Color("ffc868"), 20)
+	cups.node(_set)
+	bulbs.node(_set, Vector3.ZERO, LevelKit.tinted(false, 0.0, 0.35))
 
 ## Rays in the colour of the world, like the back of a toy theatre, and paper hills.
 func _backdrop(tint: Color) -> void:

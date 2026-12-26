@@ -321,11 +321,12 @@ func _tell_friends() -> void:
 		if Net.players.has(id):
 			_tell_choice.rpc_id(id, difficulty, world_id, modifier)
 
-## The hardest choice whose enemies are about your own level.
+## The hardest choice whose enemies are about your own level; the first trips of a new toy are gentle ones.
 func fitting_difficulty() -> int:
 	var best := 0
+	var above := 1 if Profile.data.level > 2 else 0
 	for i in GameData.DIFFICULTIES.size():
-		if GameData.enemy_level(world_id if world_id != "" else "forest", i, Profile.data.level) <= Profile.data.level + 1:
+		if GameData.enemy_level(world_id if world_id != "" else "forest", i, Profile.data.level) <= Profile.data.level + above:
 			best = i
 	return best
 
