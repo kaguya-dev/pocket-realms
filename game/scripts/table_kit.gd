@@ -114,3 +114,19 @@ static func toy_pawn(kit: HauntedKit, tall: float, color: Color, pos := Vector3.
 ## A toy's die, 0.5 m wide, for throwing.
 static func small_die(color := IVORY, ink := INK) -> Mesh:
 	return HauntedKit.once("t_die" + color.to_html(), func(): return pour(die(LevelKit.new(), 0.5, Vector3.ZERO, Basis.IDENTITY, color, ink, 6), HauntedKit.new()).mesh())
+
+## A heap of dice and cards, 1 m across at scale 1: what is left of a boss, and somebody small is underneath.
+static func heap() -> Mesh:
+	return HauntedKit.once("t_heap", func():
+		var kit := LevelKit.new()
+		var colors := [IVORY, SKY, BRASS, IVORY, NAVY]
+		for i in 8:
+			var a := i * TAU / 8.0
+			card(kit, 0.42, Vector3(sin(a) * 0.82, 0.05 + 0.05 * (i % 2), cos(a) * 0.82), Basis(Vector3.UP, a * 1.7) * Basis(Vector3.RIGHT, -PI / 2.0 + 0.16), i % 4, INK if i % 2 else Color("d8504a"))
+		for i in 7:
+			var a := i * TAU / 7.0 + 0.3
+			die(kit, 0.42, Vector3(sin(a) * 0.55, 0.2, cos(a) * 0.55), Basis(Vector3(1, i, 0.5).normalized(), 0.5 + i), colors[i % 5], IVORY if colors[i % 5] == NAVY else INK, 6)
+		for i in 4:
+			var a := i * TAU / 4.0
+			die(kit, 0.4, Vector3(sin(a) * 0.24, 0.46, cos(a) * 0.24), Basis(Vector3(0.4, 1, i).normalized(), 0.9 * i), colors[(i + 1) % 4], INK, 6)
+		return pour(kit, HauntedKit.new()).mesh())

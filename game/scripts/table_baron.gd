@@ -17,6 +17,7 @@ func _init() -> void:
 
 func _build_visual() -> void:
 	super()
+	_heap.mesh = TableKit.heap()      # not the desert's sand
 	_deep = -HIGH
 	visual.position.y = HIGH
 	_sink_to(0.0, 0.5, 1.05, Tween.TRANS_QUAD, Tween.EASE_IN)
