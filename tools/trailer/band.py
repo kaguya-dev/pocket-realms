@@ -1,10 +1,11 @@
 """Instruments and the mix for the trailers' music. Everything is synthesised here, so nobody else owns any of it."""
+import os
 import sys
 import wave
 import numpy as np
 
 SR = 48000
-LEN = 47.0
+LEN = float(os.environ.get("LEN", 47))
 rng = np.random.default_rng(4)
 N = int(LEN * SR)
 buses = {k: np.zeros((N, 2)) for k in ("music", "drums", "fx")}
