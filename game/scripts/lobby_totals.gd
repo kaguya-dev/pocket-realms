@@ -211,7 +211,7 @@ class Number extends Button:
 	var small := false
 	var least := 0.0              # how flat it may be
 	var _value: Label
-	var _bar := Control.new()
+	var _bar: Control             # only small ones have it
 	var _holder := CenterContainer.new()
 	var _part := 0.0
 	var _tint: Color
@@ -253,6 +253,7 @@ class Number extends Button:
 				words.clip_text = false
 				LobbyKit.wrapped(words).add_theme_constant_override("line_spacing", -6)
 			stack.add_child(words)
+			_bar = Control.new()
 			_bar.custom_minimum_size.y = 9
 			_bar.draw.connect(_draw_bar)
 			stack.add_child(_bar)
@@ -271,7 +272,8 @@ class Number extends Button:
 		_value.text = text
 		_value.add_theme_color_override("font_color", LobbyKit.BAD if part < 0.0 else UiKit.INK)
 		_part = part
-		_bar.queue_redraw()
+		if small:
+			_bar.queue_redraw()
 
 	func _draw_bar() -> void:
 		var r := Rect2(Vector2.ZERO, _bar.size)

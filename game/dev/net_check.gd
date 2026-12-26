@@ -297,7 +297,11 @@ func _body() -> void:
 
 func _party() -> void:
 	await _open()
+	for id in GameData.WORLDS:      # the lobby keeps every globe it has shown: all of them before anything is counted
+		get_tree().current_scene.choose_world(id)
+		await wait(0.6)
 	var before := {}
+	var kinds := {}
 	for round in worlds.size():
 		var id: String = worlds[round]
 		print("--- %s" % id)
@@ -307,9 +311,12 @@ func _party() -> void:
 		var now := {"nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT), "orphans": Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT),
 			"objects": Performance.get_monitor(Performance.OBJECT_COUNT), "memory": roundi(OS.get_static_memory_usage() / 1048576.0), "toys": CharacterVisual.around.size()}
 		print("LEFT after %s: %s" % [id, now])
+		if now.orphans > 0:
+			print("ORPHANS ", Node.get_orphan_node_ids().map(func(one): return instance_from_id(one)).map(func(n): return "%s %s %s" % [n.get_script().resource_path.get_file() if n.get_script() else n.get_class(), n.name, n.draw.get_connections().map(func(c): return c.callable) if n is CanvasItem else ""]))
 		if before:
-			ok(now.nodes <= before.nodes + 40 and now.orphans <= before.orphans + 5 and now.toys <= before.toys + 1, "nothing is left over")
+			ok(now.nodes <= before.nodes + 40 and now.orphans <= before.orphans + 5 and now.toys <= before.toys + 1, "nothing is left over (%d nodes more%s)" % [now.nodes - before.nodes, NodeCount.more(kinds, NodeCount.kinds(get_tree().root))])
 		before = now
+		kinds = NodeCount.kinds(get_tree().root)
 		ok(get_tree().get_processed_tweens().size() < 60, "no pile of tweens (%d)" % get_tree().get_processed_tweens().size())
 
 func _one_mission(id: String) -> void:

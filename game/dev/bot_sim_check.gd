@@ -26,7 +26,7 @@ func _choose() -> Array:
 		Bots.equals = true
 		var data := Bots.data()
 		data.limits.merge({"one": 99.0, "all": 99.0, "boss_tail": 0.0, "ult": 1.0, "weak": 1.0}, true)
-		data.snack.merge({"heal": 0.0, "own": 0.0}, true)
+		data.snack.merge({"heal": 0.0, "own": Balance.OIL}, true)      # an Oil Can of their own
 		data.deserted.after = 1e9
 		data.rescue_wait = -1.0
 		for one in ["react", "sees", "rolls", "tap", "gadget", "ult", "keeps", "idle"]:
@@ -35,6 +35,15 @@ func _choose() -> Array:
 	while Bots.ids().size() < _bots:
 		if Bots.add({"class": order[Bots.ids().size() % order.size()], "level": _wise}) == 0:
 			break
+	if Bots.equals:      # dressed like the player beside them
+		var mine: Dictionary = Profile.loadout().equip
+		for id in Bots.ids():
+			var worn: Dictionary = Net.players[id].loadout.duplicate(true)
+			for slot in ["armor", "hat", "charm"]:
+				if mine.get(slot, {}):
+					worn.equip[slot] = mine[slot].duplicate(true)
+			worn.equip.weapon.rarity = mine.weapon.rarity
+			Net.players[id].loadout = Loadout.clean(worn)
 	_downs = 0
 	return super()
 
