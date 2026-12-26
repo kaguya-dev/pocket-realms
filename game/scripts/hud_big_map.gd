@@ -229,7 +229,7 @@ func _draw_legend(ci: RID) -> void:
 		_draw_compass(ci, Vector2(x + LEGEND / 2.0 - 12, size.y - 56))
 
 func _legend_text(on: CanvasItem, words: String, y: float) -> void:
-	var room := LEGEND - 58.0
+	var room := LEGEND - 64.0
 	while _width(words, UiKit.SMALL) > room and words.length() > 4:
 		words = words.trim_suffix("…").left(-1) + "…"
 	_write(on, words, Rect2(size.x - LEGEND + 42, y - 9.0, 0, 18), UiKit.SMALL, UiKit.INK)

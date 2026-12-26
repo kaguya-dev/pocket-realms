@@ -115,7 +115,6 @@ static func end() -> void:
 ## Before anything that isn't a fill(), such as letters or a photo, so it lands on top of what came first.
 static func flush() -> void:
 	if _corners:
-		if _points.size() > 9000: print("DEBUG many ", _points.size(), " ", _points[0], " bad ", Array(_points).filter(func(p): return not p.is_finite()).size())
 		RenderingServer.canvas_item_add_triangle_array(_ci, _corners, _points, _colors)
 		_points = PackedVector2Array()
 		_colors = PackedColorArray()

@@ -43,7 +43,7 @@ static func parts(world: Node) -> Dictionary:
 	for note in hud.root.find_children("*", "StickerNote", true, false):
 		if is_instance_valid(note._slip): add.call("sticker", note._slip)
 	for words in hud._frame.find_children("*", "HudWords", true, false): add.call("last words", words.get_child(0))
-	if hud._touch:
+	if hud._touch and not hud.big.unrolled:      # the map covers them
 		for button: String in ["attack", "dodge", "pause", "emote"]:
 			var b: Dictionary = hud._touch._buttons[button]
 			out["button " + button] = hud._touch.get_global_transform() * Rect2(b.at - Vector2.ONE * b.r, Vector2.ONE * b.r * 2.0)

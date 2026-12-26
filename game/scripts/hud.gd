@@ -244,6 +244,9 @@ func fit_touch() -> void:
 	_narrow = right - left < 420.0
 	_boss.long = minf(HudBoss.LONG, right - left - 50.0)
 	for part: Control in [_spot, _down, together]: part.floor_at = _frame.size.y - 116.0      # over the belt
+	var dodge: Dictionary = _touch._buttons.dodge
+	if _frame.size.x / 2.0 + 270.0 > dodge.at.x - dodge.r:      # a tablet is too narrow for the note beside it
+		_down.floor_at = minf(_down.floor_at, dodge.at.y - dodge.r)
 	var middle := _frame.size.x / 2.0
 	_shift_signs(minf(maxf(middle, left + _boss.long / 2.0), right - 50.0 - _boss.long / 2.0) - middle)
 

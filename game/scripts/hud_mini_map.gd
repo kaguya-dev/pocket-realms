@@ -34,10 +34,10 @@ func _init(the_world: Node) -> void:
 	_window.size = SIZE - Vector2.ONE * INSET * 2.0
 	_land.draw.connect(func():
 		if map.get("rooms"):
+			# Its own corner is far off the screen in the last rooms, and then the engine leaves all of it out.
+			RenderingServer.canvas_item_set_custom_rect(_land.get_canvas_item(), true, Rect2(-5000, -5000, 10000, 10000))
 			HudMap.sea(_land, map, ZOOM)
-			print("DEBUG land ", map.sign.left(60))
 			HudMap.land(_land, map, Transform2D(0.0, Vector2.ONE * ZOOM, 0.0, Vector2.ZERO), SIGN, false))
-	_land.draw.connect(func(): print("DEBUG drawn at ", _land.position, " rooms ", (map.get("rooms", []) as Array).size()))
 	_pawns.draw.connect(_draw_pawns)
 	_frame.draw.connect(_draw_frame)
 	for part: Control in [_window, _frame]: add_child(part)

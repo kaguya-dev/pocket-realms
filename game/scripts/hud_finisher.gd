@@ -77,6 +77,7 @@ func _arrange(open: Dictionary) -> void:
 	sign_box.position = Vector2((room.x - wide) / 2.0, minf(room.y * 0.62, floor_at - sign_box.size.y - 14.0))
 	if InputMode.is_touch():      # between the two thumbs
 		sign_box.position.x = clampf((room.x - 110.0) / 2.0 - wide / 2.0, 0.0, room.x - wide)
+		if visible: sign_box.position.x = maxf(minf(sign_box.position.x, position.x - wide - 10.0), 0.0)
 	for id: int in _faces:
 		var face: Portrait = _faces[id]
 		face.visible = id in guests

@@ -9,7 +9,11 @@ var _key_label := UiKit.label("", 19)
 var _press: Label
 var _shade := TextureRect.new()
 var _revive := 0.0
-var floor_at := 1e6        ## where the shelf with the gadgets begins
+var floor_at := 1e6:       ## where the shelf with the gadgets begins
+	set(value):
+		if value == floor_at: return
+		floor_at = value
+		_place()
 var _drawn := -1.0
 var _says := ""
 var _ready_in := 3         ## frames; until then the note is laid out and drawn unseen, so it costs nothing later
@@ -58,7 +62,7 @@ func _init() -> void:
 
 func _place() -> void:
 	_note.position = Vector2((size.x - _note.size.x) / 2.0, size.y * 0.76 - _note.size.y / 2.0)
-	_note.position.y = minf(_note.position.y, floor_at - _note.size.y - 14.0)
+	_note.position.y = minf(_note.position.y, floor_at - _note.size.y - 22.0)
 
 ## A Spare Key only helps somebody who plays alone.
 static func key_works() -> bool: return Net.players.size() < 2 and Modifiers.current() != "no_revive"

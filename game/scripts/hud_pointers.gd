@@ -71,7 +71,7 @@ func _draw_goal(goal: Vector3) -> void:
 
 ## A point on an oval around the middle, clear of every panel.
 func _edge(dir: Vector2) -> Vector2:
-	return size * Vector2(0.5, 0.46) + dir * Vector2(size.y * 0.44, size.y * 0.26)
+	return size * Vector2(0.5, 0.46) + dir * Vector2(size.y * 0.44, size.y * (0.22 if dir.y > 0.0 else 0.26))      # further down stands the shelf
 
 func _arrow(at: Vector2, angle: float, color: Color, scale_by: float) -> void:
 	var ci := get_canvas_item()
