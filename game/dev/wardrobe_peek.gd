@@ -3,6 +3,12 @@ extends "res://dev/look_peek.gd"
 ##   tools/peek res://dev/wardrobe_peek.tscn -- --autopilot=none --port=N --dir=/abs/dir --sheet=wardrobe --view=close|game [--pick=text] [--yaws=160,25]
 
 func _rows(sheet: String) -> Array:
+	if sheet == "over":          # every cape over every armour it can be worn with
+		var caped := []
+		for armor: String in ["felt_vest", "button_mail", "acorn_plate", "patchwork_robe"]:
+			for cape: String in ["knight", "barbarian", "mage", "rogue", "bat", "frost", "pages"]:
+				caped.append(["%s %s" % [armor, cape], toy({"hair": "short", "cape": cape}, {"armor": item(armor, 2)}), _args.get("pose", "idle"), float(String(_args.get("yaws", "115")).split(",")[0])])
+		return caped.filter(func(row): return _args.pick == "" or _args.pick in row[0])
 	if sheet == "arms":          # long hair against everything a hand can hold, in the moves that raise it
 		var held := []
 		for id: String in GameData.items():

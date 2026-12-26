@@ -39,7 +39,7 @@ const HORN_LIFT := {"knight": 0.16, "barbarian": 0.12, "beanie": 0.10, "cap": 0.
 const HAIR_BACK := {"curly": 0.09, "bob": 0.05, "spiky": 0.05}
 const ARMOR_BACK := {"felt_vest": 0.05, "button_mail": 0.05, "acorn_plate": 0.10, "ribbon_cloak": 0.13, "patchwork_robe": 0.06}
 ## How much a cape is widened to fall over bulky armour: across, and away from the back.
-const CAPE_ROOM := {"felt_vest": Vector2(1.08, 1.22), "button_mail": Vector2(1.12, 1.36), "acorn_plate": Vector2(1.16, 1.42), "patchwork_robe": Vector2(1.22, 1.62)}
+const CAPE_ROOM := {"felt_vest": Vector2(1.08, 1.22), "button_mail": Vector2(1.12, 1.36), "acorn_plate": Vector2(1.16, 1.42), "patchwork_robe": Vector2(1.22, 1.46)}
 ## The shape of the glass in front of the eyes (see look_face.gdshaderinc), and its tint while nobody chose another.
 const GLASS := {"round_glasses": [1, ""], "square_glasses": [2, ""], "monocle": [3, ""], "bat_glasses": [4, "ffb03d"], "snorkel": [5, "8fe0f0"]}
 const WIDE_HATS := ["mage", "top_hat", "straw", "chef", "mushroom", "pumpkin", "igloo", "sandcastle", "dish", "acorn", "cauldron", "penguin", "die", "book"]     ## no room for a tube beside them
