@@ -6,6 +6,7 @@ extends RefCounted
 ## limit: fine detail goes first, oldest first, sums stay. The format is explained in tools/telemetry/FORMAT.md.
 
 const NAME := "pocketrealms-playtest-"
+const ALPHA := "pocketrealms-alpha-"      ## a private test version's file: ordinary versions never take it for theirs
 const TYPE := ".prdata"
 const LETTERS := "ABCDEFGHJKMNPQRSTUVWXYZ23456789"      ## none that look alike
 const MAGIC := "PRDATA1\n"
@@ -14,21 +15,25 @@ const BLOCK := 24               ## bytes before every packed block
 const MARK := 0x425250F5        ## begins every block: F5 "PRB"
 const SUMS := 1                 ## JSON lines, kept
 const DETAIL := 2               ## packed records, thinned out when the file is full
+const PICTURE := 3             ## one WebP picture and a line about it, from private test versions only
 const LOOSE := 1                ## flag: fresh, to be joined with its neighbours
 const THIN := 2                 ## flag: the fine records are gone
+const RANK := 2                 ## how far to shift the flags of a picture for its rank: 0 quiet, 1 a moment, 2 a fall or a note
 const BIGGEST := 1 << 18        ## bytes in one block, unpacked
 const JOINED := 1 << 16
 const STAYS := 16              ## records with a smaller number are the fine ones
 const LIST := 200               ## entries of one list in the sums
 
 static var limit := 5_000_000
+static var prefix := NAME
+static var _door := Mutex.new()      ## pictures come from other threads than the rest
 
 # --- Where it is ---------------------------------------------------------------------
 
 ## The file of this installation, or "" if there is none yet.
 static func find(folder := "user://") -> String:
 	for file in DirAccess.get_files_at(folder):
-		if file.begins_with(NAME) and (file.ends_with(TYPE) or file.ends_with(TYPE + ".new")):
+		if file.begins_with(prefix) and (file.ends_with(TYPE) or file.ends_with(TYPE + ".new")):
 			var path := folder.path_join(file.trim_suffix(".new"))
 			if not FileAccess.file_exists(path):       # stopped between two files
 				DirAccess.rename_absolute(path + ".new", path)
@@ -45,7 +50,7 @@ static func new_number() -> String:
 static func begin(folder := "user://", path := "") -> String:
 	var number := new_number()
 	if path == "":
-		path = folder.path_join(NAME + number.left(4) + TYPE)
+		path = folder.path_join(prefix + number.left(4) + TYPE)
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return ""
@@ -133,10 +138,25 @@ static func walk(path: String, each: Callable) -> int:
 		pos += block.bytes.size()
 	return broken
 
+## A picture: [length][JSON about it][WebP].
+static func pack_picture(session: int, about: Dictionary, webp: PackedByteArray, rank: int) -> PackedByteArray:
+	var raw := PackedByteArray()
+	var words := JSON.stringify(neat(about)).to_utf8_buffer()
+	put(raw, words.size())
+	raw.append_array(words)
+	raw.append_array(webp)
+	return pack(PICTURE, rank << RANK, session, raw) if raw.size() < BIGGEST - 4096 else PackedByteArray()
+
 # --- Writing -------------------------------------------------------------------------
 
 ## Adds blocks at the end, never beyond the limit. Whatever a crash cut off before stays there and is skipped.
 static func append(path: String, blocks: PackedByteArray) -> bool:
+	_door.lock()
+	var good := _append(path, blocks)
+	_door.unlock()
+	return good
+
+static func _append(path: String, blocks: PackedByteArray) -> bool:
 	if not is_ours(path):
 		return false
 	if size_of(path) + blocks.size() > limit:
@@ -149,15 +169,23 @@ static func append(path: String, blocks: PackedByteArray) -> bool:
 	file.seek_end()
 	return file.store_buffer(blocks)
 
-## Joins the loose blocks of every session. If the file is nearly full, three steps make room, oldest
-## first: the fine records, then all detail, and only if sums alone fill the file, the oldest sums.
+## Joins the loose blocks of every session. If the file is nearly full, steps make room, oldest first: (4) quiet
+## pictures, (5) other moments, (1) the fine records, (2) all detail, (6) falls and notes, and (3) only if
+## sums alone fill the file, the oldest sums. Without pictures there are only 1, 2 and 3.
 static func tidy(path: String) -> void:
-	var loose := [0]
+	_door.lock()
+	_tidy(path)
+	_door.unlock()
+
+static func _tidy(path: String) -> void:
+	var loose := [0, 0]
 	var had := size_of(path)
-	walk(path, func(block): loose[0] += block.flags & LOOSE)
+	walk(path, func(block):
+		loose[0] += block.flags & LOOSE
+		loose[1] += int(block.kind == PICTURE))
 	if loose[0] > 2:
 		_rewrite(path, 0, 0)
-	for step in [1, 2, 3]:
+	for step in [4, 5, 1, 2, 6, 3] if loose[1] else [1, 2, 3]:
 		var over := size_of(path) - (limit - limit / 5)
 		if had < limit - limit / 10 or over <= 0:
 			return
@@ -184,7 +212,7 @@ static func _rewrite(path: String, step: int, over: int) -> void:
 		if left[0] > 0:
 			if step == 1 and block.kind == DETAIL and not block.flags & THIN:
 				bytes = pack(DETAIL, (block.flags & ~LOOSE) | THIN, block.session, thinned(_unpack(block)))
-			elif step == 2 and block.kind == DETAIL or step == 3:
+			elif step == 2 and block.kind == DETAIL or step == 3 or step > 3 and block.kind == PICTURE and block.flags >> RANK == step - 4:
 				bytes = PackedByteArray()
 			left[0] -= block.bytes.size() - bytes.size()
 		out.store_buffer(bytes))
@@ -205,6 +233,9 @@ class Joint:
 	func _init(out: FileAccess) -> void: _out = out
 
 	func take(block: Dictionary) -> void:
+		if block.kind == PICTURE:      # already as small as it gets
+			_out.store_buffer(block.bytes)
+			return
 		if block.session != _session or not block.flags & LOOSE:
 			finish()
 			_session = block.session
@@ -336,10 +367,15 @@ static func thinned(raw: PackedByteArray) -> PackedByteArray:
 
 ## Everything there is about each session, for tests and for showing: {session: sums}, chunks and broken spots.
 static func read_all(path: String) -> Dictionary:
-	var out := {"sums": {}, "chunks": [], "broken": 0, "blocks": 0, "thin": 0, "raw": PackedByteArray()}
+	var out := {"sums": {}, "chunks": [], "broken": 0, "blocks": 0, "thin": 0, "raw": PackedByteArray(), "pictures": []}
 	out.broken = walk(path, func(block: Dictionary):
 		var raw := _unpack(block)
 		out.blocks += 1
+		if block.kind == PICTURE:
+			var at := [0]
+			var size := take(raw, at)
+			out.pictures.append({"session": block.session, "rank": block.flags >> RANK, "about": JSON.parse_string(raw.slice(at[0], at[0] + size).get_string_from_utf8()), "webp": raw.slice(at[0] + size)})
+			return
 		out.thin += int(block.flags & THIN > 0)
 		out.raw.append_array(raw)
 		if block.kind == SUMS:

@@ -245,6 +245,8 @@ func _build_ui() -> void:
 	_build_main_page()
 	_build_join_page()
 	_build_corner()
+	if Telemetry.alpha:
+		_page.add_child(TelemetryPopup.menu_line())
 	_build_status()
 	_page.resized.connect(_fit)
 	_fit()

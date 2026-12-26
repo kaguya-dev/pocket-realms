@@ -30,12 +30,15 @@ func host_move(id: int, step: int) -> Array:
 	var kind: String = world.players[id].weapon
 	var haste: float = world._haste(s)
 	var held: float = world.now() - s.charge_since if is_finite(s.charge_since) else 0.0
+	if Charge.is_bow(kind):
+		Telemetry.host_drew(id, held)
 	if step == Charge.SKILL or Charge.is_bow(kind):      # others may go on winding up between two blows
 		s.charge_since = INF
 	elif is_finite(s.charge_since):
 		s.charge_shots = true
 	if step == Charge.SKILL:
 		if held >= Charge.full(kind, haste) * (2.0 if s.has("charge_shots") else 1.0) - SLACK:
+			Telemetry.host_did(id, "big move")
 			return [step, Charge.skill(kind)]
 		step = 0
 	step = clampi(step, 0, moves.size() - 1)
@@ -59,16 +62,18 @@ func host_shoot(id: int, step: int, move: Dictionary, facing: Vector3, amount: f
 		shot.landed = world.archers.landed.bind(id, amount)
 	shot.damage *= world.archers.gate(id, facing)
 	world.archers.shot(id, step)
+	shot.note = Telemetry.arrow(id, step == Charge.PERFECT, s.perk.row, s.pos)
 	world.spawn_shot(shot)
 	if step == Charge.PERFECT and s.perk.row % 5 == 0 and world.perks.path(id, "finale"):
 		var fan := Charge.skill("bow")
-		host_do(id, "bow", fan, facing, fan.damage * Stats.might(s.stats, type), type)
+		host_do(id, "bow", fan, facing, fan.damage * Stats.might(s.stats, type), type, "finale")
 	if world.perks.path(id, "double_nock"):
 		await world.get_tree().create_timer(0.09).timeout
 		if world.sheets.has(id) and not world.over:
-			world.spawn_shot(shot.merged({"damage": shot.damage * 0.3, "look": "dart", "landed": Callable(), "from": shot.from - facing * 0.2}, true))
+			world.spawn_shot(shot.merged({"damage": shot.damage * 0.3, "look": "dart", "source": "double nock", "note": {}, "landed": Callable(), "from": shot.from - facing * 0.2}, true))
 
-func host_do(id: int, kind: String, move: Dictionary, facing: Vector3, amount: float, type: String) -> void:
+## `source` names a fan of darts in the play data of private test versions.
+func host_do(id: int, kind: String, move: Dictionary, facing: Vector3, amount: float, type: String, source := "bow big move") -> void:
 	var from: Vector3 = world.sheets[id].pos
 	match kind:
 		"sword": _lane(id, from, facing, move, amount, type)
@@ -87,7 +92,7 @@ func host_do(id: int, kind: String, move: Dictionary, facing: Vector3, amount: f
 				var turn: float = deg_to_rad(move.spread) * (float(i) / (move.darts - 1.0) - 0.5)
 				var way := facing.rotated(Vector3.UP, turn)
 				world.spawn_shot({"from": from + Vector3.UP * 1.05 + way * 0.7, "dir": way, "speed": move.bolt, "life": move.range / move.bolt, "radius": 0.55,
-					"damage": amount, "team": "player", "owner": id, "push": move.knockback, "heavy": true, "look": "dart", "type": type})
+					"damage": amount, "team": "player", "owner": id, "push": move.knockback, "heavy": true, "look": "dart", "source": source, "type": type})
 
 ## Hits everybody in a straight strip once, from here to its end.
 func _lane(id: int, from: Vector3, dir: Vector3, move: Dictionary, amount: float, type: String) -> void:

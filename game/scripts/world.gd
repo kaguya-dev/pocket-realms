@@ -217,6 +217,7 @@ func host_hurt_player(id: int, amount: float, from := Vector3.INF, push := 0.0, 
 	if amount < 0.5:
 		Net.world_event.rpc("soak", [id])
 		return
+	Telemetry.host_hurts(id, from, minf(amount, s.hp))
 	_host_lose_hp(id, amount)
 
 func host_hurt_area(pos: Vector3, radius: float, amount: float, push := 6.0, type := "phys") -> void:
@@ -350,6 +351,7 @@ func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heav
 		crit = randf() < s.stats.crit or perks.sure_crit(owner_id)
 		amount *= randf_range(0.9, 1.1) * perks.dealt(owner_id, enemy, heavy, spark) * ((2.0 + 0.2 * perks.points(owner_id, "deep_cuts") + (0.3 if perks.path(owner_id, "cutthroat") else 0.0)) if crit else 1.0)
 		if s.stats.lifesteal > 0.0 and not s.down:
+			Telemetry.host_heals(owner_id, minf(amount * s.stats.lifesteal, s.stats.max_hp - s.hp), "life on hit")
 			s.hp = minf(s.hp + amount * s.stats.lifesteal, s.stats.max_hp)
 	amount *= Modifiers.value("dealt")
 	if enemy.champion:
@@ -360,6 +362,7 @@ func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heav
 		amount = before - enemy.hp
 	if amount <= 0.0:
 		return      # it can't be hurt right now
+	Telemetry.host_gives(owner_id, minf(amount, before))
 	Net.world_event.rpc("hit", [enemy.id, roundi(amount), owner_id, heavy, killed, crit, signf(roundf((suits - 1.0) * 10.0))])
 	if not echo:
 		ults.archer.hit(enemy, minf(amount, before), killed)
@@ -453,6 +456,7 @@ func host_heal(id: int, amount: float, show := true, healer := 0) -> void:
 		perks.late.healed(healer, id, amount)
 		if perks.has(healer, "soft_landing"):
 			s.shield = maxf(s.shield, minf(s.shield + s.hp + amount - s.stats.max_hp, 25.0))
+	Telemetry.host_heals(id, minf(amount, s.stats.max_hp - s.hp), "", healer)
 	s.hp = minf(s.hp + amount, s.stats.max_hp)
 	if show:
 		Net.world_event.rpc("heal", [id, roundi(amount)])
@@ -460,6 +464,7 @@ func host_heal(id: int, amount: float, show := true, healer := 0) -> void:
 func host_fell(id: int) -> void:
 	if sheets.has(id) and not sheets[id].down and not over and mission.scenes.on == "" and not mission.films.holding():
 		tally.add(id, "cliff")
+		Telemetry.host_hurts(id, Vector3.INF, minf(GameData.combat().fall_damage, sheets[id].hp))
 		_host_lose_hp(id, GameData.combat().fall_damage)
 
 func _host_lose_hp(id: int, amount: float) -> void:
@@ -483,6 +488,7 @@ func _host_revive(id: int, part: float) -> void:
 	var s: Dictionary = sheets[id]
 	s.down = false
 	s.hp = s.stats.max_hp * part
+	Telemetry.host_heals(id, s.hp)
 	s.safe_until = now() + 2.0
 	Net.world_event.rpc("revive", [id])
 

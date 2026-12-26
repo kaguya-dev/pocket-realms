@@ -34,6 +34,7 @@ const SCHEMA := {
 }
 const OUTCOMES := ["calm", "near", "warned", "close", "hit"]      ## what a roll was good for
 
+var alpha: TelemetryAlpha        ## only in private test versions, see there
 var path := ""                   ## the file that is being written, "" while off
 var _forced := ""
 var _test := false
@@ -89,6 +90,8 @@ func _ready() -> void:
 		if arg.begins_with("--telemetry="):
 			_forced = arg.get_slice("=", 1)
 		_test = _test or arg.begins_with("--autopilot=")
+	if ProjectSettings.get_setting("application/config/alpha", false):
+		set_alpha(true)
 	Settings.changed.connect(_obey)
 	Net.mission_over.connect(_on_over)
 	Net.join_failed.connect(func(reason): if is_on(): _bump(_part("net").get_or_add("failed", {}), _fixed(reason, "other")))
@@ -97,10 +100,29 @@ func _ready() -> void:
 func is_on() -> bool: return path != ""
 
 ## Whether the question is still open. Tests are never asked.
-func should_ask() -> bool: return not _test and Settings.get_value("playtest") == "ask"
+func should_ask() -> bool: return not _test and alpha == null and Settings.get_value("playtest") == "ask"
+
+## What the player chose. A private test version is on until it is switched off.
+func agreed() -> bool: return Settings.get_value("playtest") == "on" or alpha != null and Settings.get_value("playtest") == "ask"
+
+## Before anything is written. Only for the start and for tests.
+func set_alpha(on: bool) -> void:
+	if on == (alpha != null):
+		return
+	if on:
+		alpha = TelemetryAlpha.new(self)
+		add_child(alpha)
+		TelemetryFile.limit = TelemetryAlpha.LIMIT
+		TelemetryFile.prefix = TelemetryFile.ALPHA
+	else:
+		alpha.wait()
+		alpha.queue_free()
+		alpha = null
+		TelemetryFile.limit = 5_000_000
+		TelemetryFile.prefix = TelemetryFile.NAME
 
 func _obey() -> void:
-	var wanted: bool = _forced != "" or Settings.get_value("playtest") == "on" and not _test
+	var wanted: bool = _forced != "" or agreed() and not _test
 	if wanted and not is_on():
 		_open()
 	elif is_on() and not wanted:
@@ -132,9 +154,13 @@ func _open() -> void:
 	_frames.resize(EDGES.size() + 1)
 	_settings = _settings_now()
 	_sum["is"] = _device().merged({"settings": _settings.duplicate(), "schema": SCHEMA, "format": PARTS})
+	if alpha:
+		_sum["is"].merge({"alpha": true, "schema": SCHEMA.merged(TelemetryAlpha.SCHEMA)}, true)
 	OS.add_logger(_errors)
 	var file := path
 	_task = WorkerThreadPool.add_task(func(): TelemetryFile.tidy(file), false, "tidy play data")
+	if alpha:
+		alpha.opened()
 
 func _close(how: String) -> void:
 	if _running:
@@ -143,6 +169,8 @@ func _close(how: String) -> void:
 	_sum["end"] = how
 	OS.remove_logger(_errors)
 	flush(true)
+	if alpha:
+		alpha.closed()
 	path = ""
 
 func _exit_tree() -> void:
@@ -154,6 +182,34 @@ func mark_test(row: Array) -> void:
 	if is_on():
 		_part("is")["test"] = row
 
+## What the bots of the last mission did, one row each: name, class, level, damage, falls, hops, revives and
+## whatever else is a number. Call it once, when the mission ends. Only private test versions keep it.
+func add_bots(rows: Array) -> void:
+	if alpha == null or not is_on() or _run == 0:
+		return
+	for row: Dictionary in rows.slice(0, 8):
+		var out := {}
+		for key in row:
+			if row[key] is int or row[key] is float or row[key] is bool:
+				out[str(key).left(20)] = row[key]
+			elif row[key] is String or row[key] is StringName:
+				out[str(key).left(20)] = str(row[key]).left(24)
+		_run_part().get_or_add("bots", []).append(out)
+
+## An answer to one of the questions on the results page, see TelemetryQuestions.
+func answer(question: String, what: String) -> void:
+	if alpha and is_on() and _run > 0:
+		_run_part().get_or_add("answers", {})[question] = what
+
+# The host's rules say here what they know about your own toy. Nothing happens in ordinary versions.
+# `lost` is the health that really went, never more than there was.
+func host_gives(id: int, lost: float) -> void: if alpha and _running and id == Net.my_id(): alpha.gives(lost)
+func host_hurts(id: int, from: Vector3, lost: float) -> void: if alpha and _running and id == Net.my_id(): alpha.hurts(from, lost)
+func host_heals(id: int, amount: float, why := "", healer := 0) -> void: if alpha and _running and id == Net.my_id(): alpha.heals(amount, why, healer)
+func host_did(id: int, what: String) -> void: if alpha and _running and id == Net.my_id(): _did(what)
+func host_drew(id: int, held: float) -> void: if alpha and _running and id == Net.my_id(): alpha.drew(held)
+func arrow(id: int, perfect: bool, row: int, from: Vector3) -> Dictionary: return alpha.arrow(perfect, row, from) if alpha and _running and id == Net.my_id() else {}
+
 func count(what: String) -> void:
 	if is_on() and _running:
 		_bump(_run_part(), what)
@@ -163,11 +219,13 @@ func forget() -> void:
 	var on := is_on()
 	if on:
 		_wait()
+		if alpha:
+			alpha.wait()
 		OS.remove_logger(_errors)
 		path = ""
 	var folder := _forced.get_base_dir() if _forced else "user://"
 	for file in DirAccess.get_files_at(folder):
-		if (file.begins_with(TelemetryFile.NAME) and TelemetryFile.TYPE in file) if _forced == "" else file == _forced.get_file():
+		if (file.begins_with(TelemetryFile.prefix) and TelemetryFile.TYPE in file) if _forced == "" else file == _forced.get_file():
 			DirAccess.remove_absolute(folder.path_join(file))
 	if on:
 		_open()
@@ -245,6 +303,8 @@ func flush(now := false) -> void:
 		return
 	_write_frames()
 	_write_columns()
+	if alpha:
+		alpha.write_rows()
 	for error in _errors.fetch():
 		_list(_sum, "errors", clean(error))
 	_sum["secs"] = _clock - _from
@@ -261,6 +321,8 @@ func flush(now := false) -> void:
 func finish() -> void:
 	if is_on():
 		flush(true)
+		if alpha:
+			alpha.wait()
 		TelemetryFile.tidy(path)
 
 static func _write(file: String, session: int, sums: PackedByteArray, detail: PackedByteArray) -> void:
@@ -367,6 +429,8 @@ func _input(event: InputEvent) -> void:
 		_click("dead", "nothing at %d,%d" % [event.position.x * 10.0 / maxf(view.x, 1.0), event.position.y * 10.0 / maxf(view.y, 1.0)])      # in tenths of the screen
 
 func _click(list: String, what: String) -> void:
+	if alpha and list == "dead":
+		alpha.dead_click()
 	var labels := _part(list)
 	var key := _screen + "|" + what
 	if not labels.has(key):
@@ -384,6 +448,8 @@ func _note() -> void:
 	if me:
 		entry.merge({"run": _run, "room": _room_now(), "x": roundi(me.global_position.x), "z": roundi(me.global_position.z), "foes": _world.enemies.size()})
 	_list(_sum, "notes", entry)
+	if alpha:
+		alpha.note()
 	if is_instance_valid(_world) and _world.get("hud"):
 		_world.hud.toast("Noted in your play data.")
 
@@ -397,6 +463,8 @@ func _process(_delta: float) -> void:
 	if _last_tick > 0 and not _away:
 		_frames[EDGES.bsearch(ms)] += 1
 		_worst = maxf(_worst, ms)
+		if alpha and ms > TelemetryAlpha.SLOW_FRAME:
+			alpha.slow_frame(ms)
 	_last_tick = tick
 
 func _write_frames() -> void:
@@ -456,6 +524,8 @@ func _physics_process(delta: float) -> void:
 		_watch_ultimate(me)
 		if _roll and _clock - _roll.at > JUDGED:
 			_judge_roll()
+	if alpha:
+		alpha.step(me)
 	if _clock < _next_look:
 		return
 	_next_look = maxf(_next_look + LOOK, _clock)      # no drift: every look counts as half a second
@@ -464,6 +534,8 @@ func _physics_process(delta: float) -> void:
 	var calm := true
 	if me:
 		calm = _look_around(me)
+		if alpha:
+			alpha.looked(calm)
 	if _clock - _from > (FLUSH_FROM if calm else FLUSH_LATEST) and (_task == -1 or WorkerThreadPool.is_task_completed(_task)):
 		flush()
 
@@ -477,6 +549,8 @@ func _look_at_menus() -> void:
 		if _screen == "" and _clock < 5.0:
 			_part("is")["start_s"] = Time.get_ticks_msec() / 1000.0
 		_screen = where
+		if alpha:
+			alpha.page()
 		_bump(_part("screens").get_or_add(where, {}), "n")
 		_record(SCREEN, [_word(where)])
 	if _screen:
@@ -513,6 +587,8 @@ func _begin() -> void:
 	_shots = {}
 	_ready_since = -1.0
 	_spot = Vector3.INF
+	if alpha:
+		alpha.began()
 	var m := Net.mission
 	var d := Profile.data
 	var build := Profile.build()
@@ -533,6 +609,9 @@ func _on_over(victory: bool) -> void:
 		_run_part()["end"] = "won" if victory else "lost"
 		_record(OVER, [int(victory)])
 		_write_columns()
+		if alpha:
+			alpha.write_rows()
+			alpha.over(victory)
 		_running = false
 
 ## Twice a second: the room, who is near, how far you stand. Returns whether it is quiet.
@@ -600,6 +679,8 @@ func heard(kind: String, d: Array) -> void:
 		"hit":
 			if d[2] == Net.my_id() and _world.enemies.has(d[0]):
 				_dealt(_world.enemies[d[0]].kind, d[1], d[3], d[4])
+				if alpha:
+					alpha.gave(_world.enemies[d[0]], d)
 		"shot":
 			if _shots.size() > 40:
 				_shots.clear()
@@ -611,7 +692,9 @@ func heard(kind: String, d: Array) -> void:
 			_shots.erase(d[0])
 		"hurt":
 			if d[0] == Net.my_id():
-				_hurts.append([d[1], maxf(_hp, 1.0), false])
+				_hurts.append([d[1], maxf(_hp, 1.0), false] + (alpha.take_cause() if alpha else []))
+				if alpha:
+					alpha.big_blow(d[1])
 		"down":
 			if d[0] == Net.my_id():
 				if _hurts.is_empty():
@@ -619,8 +702,7 @@ func heard(kind: String, d: Array) -> void:
 				_hurts[-1][2] = true
 		"ability", "used", "ult":
 			if d[0] == Net.my_id():
-				_bump(_run_part().get_or_add("did", {}), str(d[1]))
-				_record(DID, [_word(str(d[1]))])
+				_did(str(d[1]))
 				if SETS_OFF.has(d[1]) or kind == "ult":
 					_act = [str(d[1]), _clock + SETS_OFF.get(d[1], Ultimates.CALM.get(d[1], 1.0))]
 		"close_call":
@@ -640,6 +722,10 @@ func heard(kind: String, d: Array) -> void:
 			_bump(found, "xp", d[1].get("xp", 0))
 			for item in d[1].get("items", []):
 				_bump(found, "rarity_%d" % item.rarity)
+
+func _did(what: String) -> void:
+	_bump(_run_part().get_or_add("did", {}), what)
+	_record(DID, [_word(what)])
 
 ## Which of your blows it was is a guess: the heavy ones just after a gadget or an ultimate are theirs.
 func _dealt(kind: String, amount: int, heavy: bool, killed: bool) -> void:
@@ -702,6 +788,8 @@ func _watch_hurts(me: Player) -> void:
 			from.max_hit = maxf(from.max_hit, one[0])
 			_lately.append([_clock, one[0]])
 			_record(HURT, [one[0], roundi(one[1]), _word(source)])
+			if alpha and one.size() > 4:
+				alpha.took(one, source)
 			if _roll:
 				_roll.hit = true
 			if one[2]:
@@ -715,8 +803,10 @@ func _fall_down(me: Player, run: Dictionary, source: String, last: Array) -> voi
 	var at := me.global_position
 	_record(DOWN, [roundi(at.x), roundi(at.z), _word(source)])
 	_list(run, "deaths", {"t": int(_clock), "room": _room, "x": roundi(at.x), "z": roundi(at.z), "by": source, "hit": last[0], "hp": roundi(last[1]),
-		"lost5": roundi(_lately.reduce(func(sum, one): return sum + one[1], 0.0)), "foes": _world.enemies.values().filter(func(foe): return not foe.is_dead()).size()})
+		"lost5": roundi(_lately.reduce(func(sum, one): return sum + one[1], 0.0)), "foes": _world.enemies.values().filter(func(foe): return not foe.is_dead()).size()}.merged({"code": last[3], "far": last[4], "foe": last[5]} if last.size() > 4 and last[3] else {}))
 	_bump(run, "downs")
+	if alpha:
+		alpha.fell()
 
 func _watch_ultimate(me: Player) -> void:
 	if me.ult >= 1.0 and _ready_since < 0.0:
@@ -778,6 +868,8 @@ func _judge_mark(id: int, how: String) -> void:
 	_bump(run.get_or_add("marks", {}).get_or_add(one.shape, {}), how)
 	if one.moved >= 0.0 and how != "hit":
 		_bump(run.get_or_add("react", {}), "%.2f" % snappedf(one.moved, 0.05))
+	if alpha:
+		alpha.warned(one.shape, _kind_of(one.owner), one.moved, how)
 	_marks[id] = {}      # once is enough
 
 # --- Mistakes ------------------------------------------------------------------------

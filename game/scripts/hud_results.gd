@@ -87,6 +87,10 @@ func _come_in() -> void:
 	_fit()
 	stage.free = _free()
 	var tw := create_tween()
+	if Telemetry.alpha and Telemetry.is_on():
+		var questions := TelemetryQuestions.new()
+		questions.home = func(): return _first
+		_frame.add_child(questions)
 	tw.tween_method(_slide, 0.0, 1.0, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _slide(part: float) -> void:

@@ -68,6 +68,9 @@ func _physics_process(delta: float) -> void:
 			ArcherDart.streak(_world, global_position - _dir * _speed * 0.05, _dir, Color(LOOKS[_look][0]))
 		else:
 			Fx.puff(_world, global_position, Color(LOOKS[_look][0]), LOOKS[_look][1] * 0.7)
+	if Telemetry.alpha:
+		Telemetry.alpha.flying = _opts.get("source", _look)
+		Telemetry.alpha.flying_id = _id
 	if not _opts.is_empty() and _host_step():
 		return
 	if _age >= _life:
@@ -83,6 +86,8 @@ func _host_step() -> bool:
 		for enemy: Enemy in _world.enemies.values():
 			var to: Vector3 = (enemy.global_position - global_position) * Vector3(1, 0, 1)
 			if not _already.has(enemy.id) and not enemy.is_dead() and to.length() < _opts.radius + enemy.body_radius * 0.8:
+				if _opts.get("note"):
+					Telemetry.alpha.arrow_hit(_opts.note, enemy)
 				if _opts.get("splash", 0.0) <= 0.0:
 					_world.host_strike(enemy, _opts.damage, _opts.owner, _dir * _opts.get("push", 3.0), _opts.get("heavy", false), _opts.get("spark", false), false, _opts.get("type", ""))
 					if _opts.get("landed", Callable()).is_valid():
@@ -115,6 +120,8 @@ func is_foes() -> bool:
 	return _opts.get("team", "") == "foe"
 
 func _host_end() -> void:
+	if _opts.get("note"):
+		Telemetry.alpha.arrow_ended(_opts.note, global_position)
 	var splash: float = _opts.get("splash", 0.0)
 	if splash > 0.0:
 		if _opts.team == "player":

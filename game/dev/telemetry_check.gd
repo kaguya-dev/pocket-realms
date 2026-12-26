@@ -33,14 +33,16 @@ func _ready() -> void:
 	await _killed()
 	_question()
 	await _played()
+	_pictures_full()
+	await _alpha()
 	_clean()
-	ok(passed > 65, "everything was looked at (%d)" % passed)
+	ok(passed > 95, "everything was looked at (%d)" % passed)
 	print("TELEMETRY CHECK %s failures=%d" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures else 0)
 
 func _clean() -> void:
 	for file in DirAccess.get_files_at("user://"):
-		if file.begins_with("telemetry_check") or file.begins_with(TelemetryFile.NAME):
+		if file.begins_with("telemetry_check") or file.begins_with(TelemetryFile.NAME) or file.begins_with(TelemetryFile.ALPHA):
 			DirAccess.remove_absolute("user://" + file)
 
 func _start() -> void:
@@ -309,6 +311,7 @@ func _played() -> void:
 	ok(s.notes.size() == 1 and s.notes[0].has("room"), "a note says where, not more: %s" % s.notes)
 	ok(s.errors.size() >= 2, "mistakes: %s" % str(s.errors.slice(0, 3)))
 	ok(back.chunks.size() > 0, "and fine detail")
+	ok(Telemetry.alpha == null and back.pictures.is_empty() and s["is"].schema.size() == Telemetry.SCHEMA.size() and not s["is"].has("alpha") and not run.has("heals") and not run.has("given"), "an ordinary version takes no pictures and keeps none of the finer things")
 	var raw: String = back.raw.get_string_from_ascii() + FileAccess.get_file_as_bytes(FILE).get_string_from_ascii() + JSON.stringify(back.sums)
 	for part in [back.raw, FileAccess.get_file_as_bytes(FILE)]:      # letters only, so nothing hides between other bytes
 		var letters := PackedByteArray()
@@ -327,6 +330,244 @@ func _played() -> void:
 	ok(Telemetry.is_on() and FileAccess.get_file_as_bytes(FILE).slice(8, 16) != number and TelemetryFile.size_of(FILE) == TelemetryFile.HEAD, "deleted, and a new number")
 	Telemetry._close("quit")
 	Telemetry._forced = ""
+
+# --- Private test versions -----------------------------------------------------------
+
+func _pictures_full() -> void:
+	var was := TelemetryFile.limit
+	TelemetryFile.limit = 700_000
+	_start()
+	var most := 0
+	var all := true
+	for n in 90:
+		var webp := PackedByteArray()
+		webp.resize(20_000)
+		for i in range(0, 20_000, 4):
+			webp.encode_u32(i, randi())
+		var rank := 2 if n % 10 == 0 else 1 if n % 10 == 5 else 0
+		all = TelemetryFile.append(FILE, TelemetryFile.pack_picture(500 + n / 30, {"t": n, "run": 1, "why": "é %d" % rank}, webp, rank)) and all
+		all = TelemetryFile.append(FILE, _pair(500 + n / 30, n, 200)) and all
+		most = maxi(most, TelemetryFile.size_of(FILE))
+	TelemetryFile.tidy(FILE)
+	var back := TelemetryFile.read_all(FILE)
+	var by := [0, 0, 0]
+	for p in back.pictures:
+		by[p.rank] += 1
+	ok(all and most <= TelemetryFile.limit and back.broken == 0, "a file full of pictures never passes its limit (%d of %d bytes)" % [most, TelemetryFile.limit])
+	ok(by[2] == 9 and back.pictures.any(func(p): return p.about.t == 89.0) and by[0] < 10, "quiet pictures left first, every fall is there: %s" % [by])
+	ok(back.sums.size() == 3 and back.sums.values().all(func(one): return one.secs == 750.0) and back.pictures[0].about.why == "é 2" and back.pictures[0].webp.size() == 20_000, "the sums stayed, and pictures come back whole")
+	TelemetryFile.limit = was
+
+func _alpha() -> void:
+	ok(not ProjectSettings.get_setting("application/config/alpha", false), "the project itself is no private version")
+	_clean()
+	Net.leave()
+	await wait(0.3)
+	Telemetry.set_alpha(true)
+	Telemetry._obey()
+	ok(Telemetry.agreed() and not Telemetry.is_on() and not Telemetry.should_ask() and TelemetryFile.limit == 10_000_000, "a private version starts without asking, but still not in tests")
+	Settings.set_value("playtest", "off")
+	ok(not Telemetry.agreed(), "and can be switched off")
+	var own := TelemetryFile.begin()
+	var mine := TelemetryFile.find()
+	TelemetryFile.prefix = TelemetryFile.NAME
+	ok(own != "" and mine == own and TelemetryFile.find() == "", "an ordinary version never takes the file of a private one")
+	TelemetryFile.prefix = TelemetryFile.ALPHA
+	DirAccess.remove_absolute(own)
+	Settings.set_value("playtest", "ask")
+	ok(TelemetryPopup.menu_line().find_children("*", "Label", true, false)[0].text.contains("takes pictures"), "the title screen says it")
+	for text in FileAccess.get_file_as_string("res://scripts/telemetry_questions.gd").split("\n"):
+		for found in RegEx.create_from_string("\"([A-Z][^\"]{3,})\"").search_all(text):
+			ok(TranslationServer.get_translation_object("pt_BR").get_message(found.get_string(1)) != &"", "in Portuguese: " + found.get_string(1))
+	Profile.data = Profile.fresh("archer", TOY)
+	Profile.account.characters[Profile.account.current] = Profile.data
+	Telemetry._forced = FILE
+	Telemetry._obey()
+	var a := Telemetry.alpha
+	Net.host()
+	await wait(0.5)
+	Net.start_mission(0)
+	await Autopilot.until(func(): return Telemetry._running, "the mission is noticed", 20.0)
+	var world := Net.world
+	var me: Player = world.local_player()
+	var s: Dictionary = world.sheets[1]
+	for i in 3:
+		world.spawn_enemy("minion", me.global_position + Vector3(5, 0, 0).rotated(Vector3.UP, i))
+	await wait(0.5)
+	for i in 4:      # a perfect shot, a hasty one, and so on
+		world.skills.host_charge(1, true)
+		await wait(Charge.drawn(world._haste(s)) + 0.03 if i % 2 == 0 else 0.2)
+		var foe: Enemy = world.host_nearest(me.global_position) if world.has_method("host_nearest") else world.enemies.values()[0]
+		var to := foe.global_position - me.global_position
+		world.host_attack(1, Charge.PERFECT if i % 2 == 0 else Charge.PLAIN, s.pos, atan2(to.x, to.z) if i < 3 else atan2(-to.x, -to.z))
+		await wait(1.0)
+	s.hp = s.stats.max_hp * 0.5
+	world.host_consumable(1, "oil_can", s.pos, Vector3.ZERO)
+	await wait(0.2)
+	s.hp = s.stats.max_hp * 0.5
+	s.stats.lifesteal = 0.5
+	world.host_strike(world.enemies.values()[0], 10.0, 1, Vector3.ZERO)
+	a._slow = TelemetryAlpha.SLOW_ONES      # a busy PC must not take the turn of the next picture
+	await wait(4.5)
+	s.safe_until = 0.0
+	s.hp = s.stats.max_hp * 0.55
+	world.host_hurt_player(1, s.stats.max_hp * 0.4, me.global_position + Vector3.RIGHT)
+	await wait(6.0)
+	_alpha_cost()
+	_unseen()
+	s.hp = s.stats.max_hp
+	var biter: Enemy = world.enemies.values()[0]
+	for i in 20:      # a step or a roll keeps the player safe for a moment
+		s.safe_until = 0.0
+		if biter._hurt_fan(0.0, 99.0, 360.0, 3.0, 0.0) and s.hp < s.stats.max_hp:
+			break
+		await wait(0.1)
+	world.skills.host_charge(1, true)
+	await wait(Charge.full("bow", world._haste(s)) + 0.1)
+	world.host_attack(1, Charge.SKILL, s.pos, 0.0)
+	await wait(1.0)
+	s.safe_until = 0.0
+	world.host_hurt_player(1, 9999.0, me.global_position + Vector3.RIGHT)
+	await wait(0.5)
+	var tally: float = world.tally.of(1, "damage")
+	world.host_finish(false)
+	Telemetry.answer("hard", "right")
+	Telemetry.answer("annoyed", "camera")
+	Telemetry.add_bots([{"name": "Bolt", "class": "guard", "level": 5, "damage": 812.5, "falls": 1, "hops": 9, "revives": 2, "odd": [1]}])
+	await Autopilot.until(func(): return a._due.is_empty(), "the pictures after the end", 25.0)
+	var in_run := a._count
+	await _gamepad(world)
+	Telemetry.answer("hard", "right")
+	Telemetry.answer("annoyed", "camera")
+	Telemetry._clock += 10.0
+	for i in 240:
+		a.soon("x%d" % i, TelemetryAlpha.QUIET if i < 120 else TelemetryAlpha.MOMENT if i < 165 else TelemetryAlpha.PRECIOUS)
+		a._take_due()
+		if i % 3 == 0:
+			Telemetry._clock += 5.0
+			a._due = []
+	ok(a._count == 60, "never more than 60 pictures a mission (%d before)" % in_run)
+	Telemetry.finish()
+	Telemetry._close("quit")
+	Telemetry._forced = ""
+	var back := TelemetryFile.read_all(FILE)
+	var run: Dictionary = back.sums.values()[0].runs["1"]
+	var why: Array = back.pictures.map(func(p): return p.about.why)
+	ok(back.broken == 0 and back.sums.values()[0]["is"].alpha and ["before-fall", "fall", "low-health", "big-blow", "lost", "results"].all(func(w): return w in why), "pictures of what matters: %s" % [why.filter(func(w): return not w.begins_with("x"))])
+	var at: Array = back.pictures.filter(func(p): return p.about.why != "before-fall" and p.about.why != "fall").map(func(p): return p.about.t)
+	at.sort()
+	ok(range(1, at.size()).all(func(i): return at[i] - at[i - 1] >= 3.9), "never two within four seconds")
+	var image := Image.new()
+	ok(image.load_webp_from_buffer(back.pictures[0].webp) == OK and image.get_width() == 640 and back.pictures.all(func(p): return p.webp.size() < 60_000), "each 640 wide, %d KB" % (back.pictures[0].webp.size() / 1024))
+	ok(run.heals.has("item") and run.heals.has("life on hit") and not run.heals.has("?"), "healing says where it came from: %s" % run.heals)
+	ok(run.arrows.n == 4 and run.arrows.perfect == 2 and run.arrows.hit >= 1 and run.arrows.hit < 4, "every shot of the bow: %s" % run.arrows)
+	ok(run.given.has("shot/dart_gold") and run.taken.size() > 0 and run.taken.keys().any(func(k): return k.begins_with("telemetry_check/")), "blows by the code that dealt them: %s / %s" % [run.given.keys(), run.taken.keys()])
+	ok(run.answers.hard == "right" and run.answers.annoyed == "camera" and run.bots[0].damage == 812.5 and not run.bots[0].has("odd"), "answers and bots")
+	var given: float = run.given.values().reduce(func(sum, one): return sum + one.hp, 0.0)
+	ok(absf(given - tally) < 1.0, "damage given is what they really lost: %.1f, the game's tally says %.1f" % [given, tally])
+	var fatal: Dictionary = run.deaths[-1]
+	ok(run.taken.values().all(func(one): return one.hp < 1000.0) and fatal.code.begins_with("telemetry_check/") and fatal.hit == 9999, "damage taken too, and the fall names its code: %s" % fatal)
+	ok(run.taken.has("enemy/_hurt_fan") and _words_in(back.chunks).has("minion"), "a blow of an enemy: %s" % run.taken)
+	ok(run.did.get("big move", 0) == 1 and run.given.keys().all(func(k): return k != "shot/dart" or run.given[k].n <= 2), "the big move is counted, and its darts have a name: %s" % [run.given.keys()])
+	var kinds := {}
+	for chunk in back.chunks:
+		_kinds_in(chunk[1], kinds)
+	ok([TelemetryAlpha.FIGHT, TelemetryAlpha.GAVE, TelemetryAlpha.TOOK, TelemetryAlpha.HEALED, TelemetryAlpha.ARROW].all(func(k): return kinds.has(k)), "all the fine records are there: %s" % kinds)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--keep-alpha="):
+			DirAccess.copy_absolute(ProjectSettings.globalize_path(FILE), arg.get_slice("=", 1))
+	Telemetry.set_alpha(false)
+	ok(TelemetryFile.limit == 5_000_000 and Telemetry.should_ask() == false and not Telemetry.agreed(), "off again, all as before")
+
+## Nothing is drawn while the window is away, so no picture may be taken, and none that comes late may be kept.
+func _unseen() -> void:
+	var a := Telemetry.alpha
+	var before := a._count
+	a._frames = [[Telemetry._clock, PackedByteArray([1]), Vector2i.ONE]]
+	Telemetry._away = true
+	a.fell()
+	a.step(Telemetry._me())
+	ok(a._count == before and a._frames.is_empty() and not a._shoot("fall", TelemetryAlpha.PRECIOUS), "no pictures while the window is away")
+	Telemetry._away = false
+	var got := []
+	var now := Time.get_ticks_msec() / 1000.0
+	a._count += 2
+	a._wanting = [[now - 30.0, func(_b, _s): got.append("old"), true], [now, func(_b, _s): got.append("new"), true]]
+	a._arrived(PackedByteArray(), Vector2i.ONE)
+	ok(got == ["new"] and a._count == before + 1, "a picture that comes far too late is thrown away and not counted")
+	a._count = before
+	a._frames = [[Telemetry._clock - 5.0, PackedByteArray([1]), Vector2i.ONE]]
+	a.fell()
+	ok(a._count == before + 1, "an old frame is no picture of before the fall")
+	a._frames = []
+
+func _press_pad(button: JoyButton) -> void:
+	for down in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = button
+		e.pressed = down
+		Input.parse_input_event(e)
+		await wait(0.1)
+
+func _gamepad(world: Node) -> void:
+	await Autopilot.until(func(): return is_instance_valid(world.hud._results), "the results", 25.0)
+	var sheet: HudResults = world.hud._results
+	sheet.skip()
+	await wait(1.5)
+	var questions: TelemetryQuestions = sheet.find_children("*", "TelemetryQuestions", true, false)[0]
+	questions._col.find_children("*", "Button", true, false)[0].grab_focus()
+	var held := []
+	for i in 3:
+		await _press_pad(JOY_BUTTON_A)
+		var now := get_viewport().gui_get_focus_owner()
+		held.append("main" if now == sheet._first else "answer" if now and questions.is_ancestor_of(now) else "none")
+	ok(questions._at == 3 and held == ["answer", "answer", "main"], "a gamepad answers all three and is back at the main button: %d, %s" % [questions._at, held])
+
+func _words_in(chunks: Array) -> Array:
+	var out := []
+	for chunk in chunks:
+		var at := [0]
+		while at[0] < chunk[1].size():
+			var end := TelemetryFile.take(chunk[1], at)
+			end += at[0]
+			TelemetryFile.take(chunk[1], at)
+			TelemetryFile.take(chunk[1], at)
+			for i in TelemetryFile.take(chunk[1], at):
+				var letters := TelemetryFile.take(chunk[1], at)
+				out.append(chunk[1].slice(at[0], at[0] + letters).get_string_from_utf8())
+				at[0] += letters
+			at[0] = end
+	return out
+
+func _kinds_in(raw: PackedByteArray, into: Dictionary) -> void:
+	var at := [0]
+	while at[0] < raw.size():
+		var size := TelemetryFile.take(raw, at)
+		var end: int = at[0] + size
+		TelemetryFile.take(raw, at)
+		TelemetryFile.take(raw, at)
+		for i in TelemetryFile.take(raw, at):
+			var letters := TelemetryFile.take(raw, at)
+			at[0] += letters
+		while at[0] < end:
+			var kind := TelemetryFile.take(raw, at)
+			TelemetryFile.take(raw, at)
+			var length := TelemetryFile.take(raw, at)
+			at[0] += length
+			into[kind] = into.get(kind, 0) + 1
+
+func _alpha_cost() -> void:
+	var a := Telemetry.alpha
+	var me := Telemetry._me()
+	var start := Time.get_ticks_usec()
+	for i in 200:
+		a._add_row(me)
+	var row := (Time.get_ticks_usec() - start) / 200.0
+	a._rows = TelemetryAlpha._no_rows()
+	start = Time.get_ticks_usec()
+	for i in 200:
+		a._source()
+	print("alpha cost: %.0f us a row (4 a second), %.1f us to find a source" % [row, (Time.get_ticks_usec() - start) / 200.0])
 
 ## What it takes from every frame of a fight.
 func _cost() -> void:

@@ -6,7 +6,13 @@ extends LobbyPopup
 const IN_IT := "In it: your missions, where you fall, what you use and press, which menus you open, your settings, what kind of device this is and how fast the game runs. Also the day and the hour."
 const NEVER := "Never in it: your name, your toys' names, your friends, addresses, or anything you type."
 
+## For private test versions, see TelemetryAlpha.
+const ALPHA := "This test version writes down how you play and takes pictures of the game by itself. All of it stays on this device, in one file; the game never sends it."
+const ALPHA_IN_IT := "In it: your missions and fights blow by blow, what you use and press, your answers after a mission, your settings, what kind of device this is, how fast the game runs, the day and the hour. And up to 60 pictures a mission."
+const ALPHA_NAMES := "The pictures show what is on the screen, so they can show the names of your toys and friends, and in the lobby this device's address in your network. The rest holds no names."
+
 var asks := false
+var _mark: LobbyKit.SignedButton      ## the REC mark
 var _state := _line("")
 var _switch: LobbyKit.SignedButton
 var _out: Array[Button] = []
@@ -20,6 +26,21 @@ static func line(open_over: Callable) -> Button:
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(func(): open_over.call(TelemetryPopup.new()))
 	return b
+
+## The plain words in the title screen of a private test version.
+static func menu_line() -> Control:
+	var slip := LobbyKit.paper(LobbyKit.PAPER, 10)
+	slip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var words := _line("", UiKit.SMALL)
+	words.custom_minimum_size.x = 400
+	var say := func(): words.text = "Test version: it writes down how you play and takes pictures by itself, names on the screen included. It all stays on this device. Switch it off: Settings, Game, Play data for the maker." if Telemetry.agreed() else "Test version: writing down how you play is switched off. Switch it on: Settings, Game, Play data for the maker."
+	say.call()
+	Settings.changed.connect(say)
+	slip.tree_exiting.connect(func(): Settings.changed.disconnect(say))
+	slip.add_child(words)
+	slip.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
+	slip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	return slip
 
 func _init(first_time := false) -> void:
 	asks = first_time
@@ -38,13 +59,20 @@ func _init(first_time := false) -> void:
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
 	body.add_child(grid)
-	_switch = _button(grid, "check", "", func(): Settings.set_value("playtest", "off" if Settings.get_value("playtest") == "on" else "on"))
+	_switch = _button(grid, "check", "", func(): Settings.set_value("playtest", "off" if Telemetry.agreed() else "on"))
 	if Handheld.is_phone():
 		_out = [_button(grid, "right", "Share: WhatsApp, Discord...", _send), _button(grid, "bag", "Save a copy", _save_copy)]
 	else:
 		_out = [_button(grid, "eye", "Show the file", _show)]
 	_delete = _button(grid, "cross", "", _on_delete)
-	_explain("How you play, in one small file on this device. The game never sends it. When the maker asks for it, you send it yourself.")
+	if Telemetry.alpha:
+		_mark = _button(grid, "eye", "", func():
+			Telemetry.alpha.hide_mark(not Telemetry.alpha.mark_hidden())
+			_refresh())
+		for text in [ALPHA, ALPHA_NAMES, ALPHA_IN_IT]:
+			body.add_child(_line(text, UiKit.BODY, UiKit.INK if text == ALPHA else UiKit.MUTED))
+	else:
+		_explain("How you play, in one small file on this device. The game never sends it. When the maker asks for it, you send it yourself.")
 	buttons([["Done", UiKit.TEAL, "ui_back", null]])
 	_refresh()
 
@@ -69,7 +97,7 @@ func _button(to: Control, glyph: String, text: String, does: Callable) -> LobbyK
 func _refresh() -> void:
 	if asks:
 		return
-	var on: bool = Settings.get_value("playtest") == "on"
+	var on: bool = Telemetry.agreed()
 	var file := _file()
 	var words := LobbyKit.t("It is on." if on else "It is off.")
 	if file:
@@ -79,6 +107,8 @@ func _refresh() -> void:
 	_state.text = words
 	_switch.words = "Switch it off" if on else "Switch it on"
 	_switch.glyph = "cross" if on else "check"
+	if _mark:
+		_mark.words = "Show the REC mark" if Telemetry.alpha.mark_hidden() else "Hide the REC mark"
 	_delete.words = "Really delete it?" if _sure else "Delete my data"
 	for b in _out + [_delete]:
 		LobbyKit.enable(b, file != "")

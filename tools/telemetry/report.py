@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
-"""Reads the play data that playtesters send (pocketrealms-playtest-*.prdata, see FORMAT.md) and says what it shows.
+"""Reads the play data that playtesters send (pocketrealms-playtest-*.prdata, or pocketrealms-alpha-* of private test versions, see FORMAT.md) and says what it shows.
    tools/telemetry/report.py file ...                 a short summary of all of them together
    tools/telemetry/report.py --players file ...       one row per file (or test player): how they fight. Also
                                                       takes play diaries of tests (.jsonl), to compare
    ... --json=out.json      everything that was read       ... --csv=folder    missions, falls and sessions as tables
    ... --heat=folder        maps of where people were and fell, one picture per world (needs Pillow)
+   ... --pictures=folder    the pictures of private test versions: folder/AB12-session/m01-0123s-fall.webp
+                            (mission, second, reason; m00 is outside missions)
    ... --world=desert --class=guard --version=0.7.0        only these missions
 Files come from strangers: sizes are checked before anything is unpacked, nothing in them is ever run, and texts
 lose everything but plain letters before they are shown."""
 import collections, csv, hashlib, importlib.util, json, math, os, re, struct, sys
 
 MAGIC, MARK, HEAD, BLOCK = b"PRDATA1\n", b"\xf5PRB", 16, 24
-SUMS, DETAIL = 1, 2
+SUMS, DETAIL, PICTURE = 1, 2, 3
 MOST_FILE, MOST_BLOCK, MOST_WORDS = 16_000_000, 1 << 18, 10_000
 SCHEMA = {1: ["path", "n", "*+x", "*+z", "*+hp", "*foes", "*attacks", "*keys"], 16: ["screen", "@name"], 17: ["room", "@name"], 18: ["roll", "row", "outcome"],
-          19: ["hurt", "amount", "hp", "@source"], 20: ["down", "x", "z", "@source"], 21: ["did", "@what"], 22: ["over", "won"]}
+          19: ["hurt", "amount", "hp", "@source"], 20: ["down", "x", "z", "@source"], 21: ["did", "@what"], 22: ["over", "won"],
+          2: ["fight", "n", "*+x", "*+z", "*+hp", "*far", "*@foe", "*+aim"], 3: ["gave", "amount", "far", "flags", "@foe", "@source", "force"], 4: ["took", "amount", "hp", "far", "@seen", "@source", "@foe", "force"],
+          5: ["healed", "amount", "hp", "@source"], 6: ["warned", "@shape", "@owner", "moved", "@how"], 7: ["arrow", "draw", "perfect", "row", "far", "hits", "@foe"]}
 DIFFICULTIES = ["Cosy", "Lively", "Tricky", "Fierce", "Overwound"]
 
 # --- Unpacking ------------------------------------------------------------------------
@@ -101,7 +105,8 @@ def records(raw, schema, only=""):
                         if f[1] == "+":
                             last = 0
                             for j, v in enumerate(col): last += v; col[j] = last
-                        out[f.lstrip("*+")] = col
+                        if f[1] == "@": col = [words[v] if 0 <= v < len(words) else "?" for v in col]
+                        out[f.lstrip("*+@")] = col
                         continue
                     v = numbers[i]; i += 1
                     if f == "n": rows = min(max(v, 0), len(numbers))
@@ -153,12 +158,19 @@ def read(path):
     for b in blocks(data):
         if b is None: broken += 1; continue
         kind, flags, session, raw = b
-        s = out.setdefault(session, {"id": number, "session": session, "file": os.path.basename(path), "sums": {}, "detail": [], "last": False})
+        s = out.setdefault(session, {"id": number, "session": session, "file": os.path.basename(path), "sums": {}, "detail": [], "pictures": [], "last": False})
         if kind == SUMS:
             try: part = tame(json.loads(raw))
             except (ValueError, RecursionError): broken += 1; continue
             if isinstance(part, dict): add(s["sums"], part)
         elif kind == DETAIL: s["detail"].append(raw)
+        elif kind == PICTURE:
+            size, at = take(raw, 0)
+            try: about = tame(json.loads(raw[at:at + size])) if 0 < size < 2000 else None
+            except (ValueError, RecursionError): about = None
+            webp = raw[at + max(size, 0):]
+            if isinstance(about, dict) and webp[:4] == b"RIFF" and webp[8:12] == b"WEBP" and len(s["pictures"]) < 5000: s["pictures"].append((about, webp))
+            else: broken += 1
     if out: next(reversed(out.values()))["last"] = True
     return list(out.values()), broken
 
@@ -208,10 +220,19 @@ def groups(runs, key):
     for r in runs: out[key(r)].append(r)
     return out
 
+def lost_of(rs):
+    """Health lost in a minute of fighting, in % of all they have. A last blow counts only for what was left."""
+    part = mins = 0
+    for r in rs:
+        q = r["r"]; mins += num(q.get("fight_s")) / 60
+        lost = sum(num(dic(v).get("hp")) for v in dic(q.get("hurt")).values()) - sum(max(num(dic(d).get("hit")) - num(dic(d).get("hp")), 0) for d in lis(q.get("deaths")))
+        part += 100 * max(lost, 0) / max(num(q.get("max_hp")), 1)
+    return "%.0f%%" % (part / mins) if mins else "-"
+
 def outcome(name, rs):
     ends = collections.Counter(r["end"] for r in rs)
-    return [name, len(rs), len({r["s"]["id"] for r in rs}), pct(ends["won"], ends["won"] + ends["lost"]), ends["left"], ends["cut"], "%.1f" % (med([r["secs"] for r in rs]) / 60), "%.1f" % mean([num(r["r"].get("downs")) for r in rs])]
-OUTCOME = ["runs", "people", "won", "left", "cut", "min", "falls"]
+    return [name, len(rs), len({r["s"]["id"] for r in rs}), pct(ends["won"], ends["won"] + ends["lost"]), ends["left"], ends["cut"], "%.1f" % (med([r["secs"] for r in rs]) / 60), "%.1f" % mean([num(r["r"].get("downs")) for r in rs]), lost_of(rs)]
+OUTCOME = ["runs", "people", "won", "left", "cut", "min", "falls", "lost/min"]
 
 EDGES = [4, 6, 8, 10, 12, 14, 17, 20, 25, 30, 34, 40, 50, 67, 100, 150, 250, 500, 1000]
 def frames(parts):
@@ -225,6 +246,12 @@ def frames(parts):
     n = sum(h.values())
     return n, sum(middle(e) * c for e, c in h.items()) / n if n else 0, of(h, 0.95), worst
 
+def named(d): return DIFFICULTIES[d] if 0 <= d < len(DIFFICULTIES) else str(d)
+def faller(d, exact):
+    """The enemy and the code where the host wrote them down, or else the guess."""
+    guess = plain(d.get("by", "?"), 60)
+    return "%s, %s" % (plain(d.get("foe") or "nobody", 24), plain(d["code"], 40)) if d.get("code") else ("guess: " + guess if exact else guess)
+
 def summary(sessions, runs, broken):
     people = {s["id"] for s in sessions}
     secs = sum(num(s["sums"].get("secs")) for s in sessions)
@@ -232,16 +259,16 @@ def summary(sessions, runs, broken):
     print("%d people, %d sessions, %.1f hours, %d missions. Versions %s." % (len(people), len(sessions), secs / 3600, len(runs), ", ".join(plain(v) for v in sorted({str(f.get("v", "?")) for f in facts}))))
     cut = [s for s in sessions if s["sums"].get("end") not in ("quit", "off", "paused") and not s["last"]]
     print("%d sessions ended without a goodbye (crash, power, or closed by force)%s." % (len(cut), "; %d broken spots in the files were skipped" % broken if broken else ""))
-    name = lambda d: DIFFICULTIES[d] if 0 <= d < len(DIFFICULTIES) else str(d)
     order = sorted(groups(runs, lambda r: (r["world"], r["difficulty"])).items())
-    table("Missions", ["world"] + OUTCOME, [outcome("%s, %s" % (k[0], name(k[1])), rs) for k, rs in order], 40)
+    table("Missions", ["world"] + OUTCOME, [outcome("%s, %s" % (k[0], named(k[1])), rs) for k, rs in order], 40)
     table("By class", ["class"] + OUTCOME, [outcome(k, rs) for k, rs in sorted(groups(runs, lambda r: r["class"]).items())])
     table("By party", ["size"] + OUTCOME, [outcome(k, rs) for k, rs in sorted(groups(runs, lambda r: int(num(r["is"].get("party")))).items())])
     table("By level", ["level"] + OUTCOME, [outcome("%d-%d" % (k * 5 + 1, k * 5 + 5), rs) for k, rs in sorted(groups(runs, lambda r: int(num(r["is"].get("level"), 1) - 1) // 5).items())])
     table("By body", ["body"] + OUTCOME, [outcome(k, rs) for k, rs in sorted(groups(runs, lambda r: " ".join(str(v) for v in dic(r["is"].get("body")).values())).items(), key=lambda kv: -len(kv[1]))], 6)
     falls = [(r, dic(d)) for r in runs for d in lis(r["r"].get("deaths"))]
+    exact = any(d.get("code") for _, d in falls)
     rows = [["%s: %s" % k, len(ds), len({r["s"]["id"] for r, _ in ds}), "%.0f" % med([num(d.get("hit")) for _, d in ds]), "%.0f" % med([num(d.get("hp")) for _, d in ds]), "%.0f" % med([num(d.get("lost5")) for _, d in ds]), "%.0f" % med([num(d.get("foes")) for _, d in ds])]
-            for k, ds in groups2(falls, lambda f: (f[0]["world"], plain(f[1].get("by", "?"), 60)))]
+            for k, ds in groups2(falls, lambda f: (f[0]["world"], faller(f[1], exact)))]
     table("What fells people", ["world: enemy/attack", "falls", "people", "last blow", "health before", "lost in 5 s", "foes"], rows)
     table("Where they fall", ["world, room", "falls", "people"], [["%s, %s" % k, len(ds), len({r["s"]["id"] for r, _ in ds})] for k, ds in groups2(falls, lambda f: (f[0]["world"], plain(f[1].get("room", "?"), 60)))], 8)
     gone = [r for r in runs if r["end"] in ("left", "cut")]
@@ -276,7 +303,7 @@ def summary(sessions, runs, broken):
     table("Gadgets, ultimates, belt", ["what", "used", "a mission", "runs with it", "won"], [[k, "%d" % c, "%.1f" % (c / max(len(with_[k]) or len(runs), 1)), len(with_[k]) or "-", pct(sum(r["end"] == "won" for r in with_[k]), len(with_[k]))] for k, c in used.most_common()], 30)
     waits = [num(x) for r in runs for x in lis(r["r"].get("ult_wait"))]
     if waits: print("  A ready ultimate waits %.0f s (middle)." % med(waits))
-    table("Damage dealt with (heavy blows just after a gadget or ultimate count as theirs)", ["source", "share", "blows"], [[k, pct(v[1], sum(x[1] for x in by.values())), "%d" % v[0]] for k, v in sorted(by.items(), key=lambda kv: -kv[1][1])])
+    table("Damage dealt with (heavy blows just after a gadget or ultimate count as theirs; the full force, also beyond what the enemy had left)", ["source", "share", "blows"], [[k, pct(v[1], sum(x[1] for x in by.values())), "%d" % v[0]] for k, v in sorted(by.items(), key=lambda kv: -kv[1][1])])
     for title, get in [("Perks", lambda r: dic(r["is"].get("perks"))), ("Gear", lambda r: [lis(v)[0] for v in dic(r["is"].get("gear")).values() if lis(v)])]:
         has = collections.defaultdict(list)
         for r in runs:
@@ -309,6 +336,93 @@ def summary(sessions, runs, broken):
     table("Couldn't join", ["why", "times"], [[k, "%d" % c] for k, c in failed.most_common()])
     table("Errors", ["what", "sessions"], [[k, c] for k, c in wrong.most_common()], 15)
     for s, n in notes[:40]: print("%s F8 note by %s, session %d at %d s: %s" % ("\n" if n is notes[0][1] else "", s["id"][:4], s["session"], num(n.get("t")), ", ".join("%s %s" % (k, plain(v)) for k, v in n.items() if k != "t")))
+
+def rooms(sessions, runs):
+    """How hard every room was: health lost there and the lowest it went, in % of all they have."""
+    at = {(id(r["s"]), r["n"]): r for r in runs}; seen = collections.defaultdict(list)
+    for s in {id(r["s"]): r["s"] for r in runs}.values():
+        schema = schema_of(s["sums"]); stays, blows, health = (collections.defaultdict(list) for _ in range(3))
+        for raw in s["detail"]:
+            for x in records(raw, schema, "room"): stays[str(x["run"])].append((x["t"], str(x["name"])))
+            for x in records(raw, schema, "hurt"): blows[str(x["run"])].append((x["t"], num(x.get("amount")), num(x.get("hp"))))
+            for x in records(raw, schema, "path"):
+                hp = lis(x.get("hp")); health[str(x["run"])] += [(x["t"] - len(hp) + 1 + i, v) for i, v in enumerate(hp)]
+        for n, came in stays.items():
+            r = at.get((id(s), n))
+            if r is None: continue
+            came.sort(); most = max(num(r["r"].get("max_hp")), 1); here = {}
+            def room(t):
+                name = next((k for when, k in reversed(came) if when <= t + 0.05), came[0][1])
+                return here.setdefault(name, [0, 100])
+            for t, hit, hp in blows[n]:
+                h = room(t); left = max(hp - hit, 0); h[0] += 100 * (hp - left) / most; h[1] = min(h[1], 100 * left / most)
+            for t, part in health[n]: h = room(t); h[1] = min(h[1], part)
+            for name, v in dic(r["r"].get("rooms")).items():
+                lost, low = here.get(name, (0, 100)); seen[(r["world"], plain(name, 40))].append((num(dic(v).get("s")), lost, low))
+    place = lambda kv: (kv[0][0], int((re.match(r"\d{1,3}", kv[0][1]) or ["0"])[0]), kv[0][1])
+    table("Rooms (health in % of all they have; middle values)", ["world, room", "missions", "seconds", "health lost", "lowest", "lowest of all"],
+        [["%s, %s" % k, len(v), "%.0f" % med([x[0] for x in v]), "%.0f%%" % med([x[1] for x in v]), "%.0f%%" % med([x[2] for x in v]), "%.0f%%" % min(x[2] for x in v)] for k, v in sorted(seen.items(), key=place)], 80)
+
+def finer(sessions, runs):
+    """What only private test versions write down."""
+    # Only the host of a private version knows these, so nobody else's fighting time may be counted in.
+    known = [r for r in runs if dic(r["s"]["sums"].get("is")).get("alpha") and r["is"].get("host")]
+    fight = sum(num(r["r"].get("fight_s")) for r in known) / 60 or 1
+    if known: print("\nHealing, blows by their code and shots: from %d missions. %d left out (guests and ordinary versions, which can't know)." % (len(known), len(runs) - len(known)))
+    def added(key):
+        out = collections.defaultdict(lambda: [0, 0])
+        for r in known:
+            for k, v in dic(r["r"].get(key)).items(): out[k][0] += num(dic(v).get("n")); out[k][1] += num(dic(v).get("hp"))
+        return sorted(out.items(), key=lambda kv: -kv[1][1])
+    for title, key in (("Healing by source", "heals"), ("Damage given, by the code that dealt it", "given"), ("Damage taken, by the code that dealt it", "taken")):
+        rows = added(key); every = sum(v[1] for _, v in rows)
+        table(title, ["source", "share", "health", "times", "a fighting minute"], [[k, pct(v[1], every), "%.0f" % v[1], "%d" % v[0], "%.1f" % (v[1] / fight)] for k, v in rows], 20)
+    arrows, far = collections.Counter(), collections.defaultdict(lambda: [0, 0])
+    for r in known:
+        a = dic(r["r"].get("arrows")); arrows.update(numbers(a))
+        for k, v in dic(a.get("far")).items():
+            if re.fullmatch(r"\d{1,3}", k): far[int(k)][0] += num(dic(v).get("n")); far[int(k)][1] += num(dic(v).get("hit"))
+    n = arrows["n"]
+    if n:
+        print("\nArcher: %d shots, %s hit. Perfect: %s of all, and %s of those hit. Drawn for %.2f s on average, longest row of perfect shots %d." % (n, pct(arrows["hit"], n), pct(arrows["perfect"], n),
+              pct(arrows["perfect_hit"], arrows["perfect"]), arrows["draw_s"] / n, max(num(dic(r["r"].get("arrows")).get("max_row")) for r in known)))
+        table("Shots by distance", ["metres", "shots", "hit"], [["%d-%d" % (k, k + 3), "%d" % v[0], pct(v[1], v[0])] for k, v in sorted(far.items())])
+    def answers(rs):
+        said = collections.defaultdict(collections.Counter)
+        for r in rs:
+            for k, v in dic(r["r"].get("answers")).items(): said[plain(k, 20)][plain(v, 20)] += 1
+        return [", ".join("%s %d" % x for x in said[k].most_common(4)) or "-" for k in ("hard", "fun", "annoyed")]
+    def answered(title, key):
+        table(title, ["", "missions", "won", "falls", "lost/min", "hard", "fun", "annoyed"], [[k, len(rs), *[outcome(k, rs)[i] for i in (3, 7, 8)], *answers(rs)] for k, rs in sorted(groups(runs, key).items())], 40)
+    if any(dic(r["r"].get("answers")) for r in runs):
+        answered("Answers after a mission, by world and difficulty (lost/min: health lost in a minute of fighting)", lambda r: "%s, %d %s" % (r["world"], r["difficulty"], named(r["difficulty"])))
+        answered("Answers by class", lambda r: r["class"])
+        answered("Answers by level", lambda r: "%03d-%03d" % ((int(num(r["is"].get("level"), 1)) - 1) // 5 * 5 + 1, (int(num(r["is"].get("level"), 1)) - 1) // 5 * 5 + 5))
+    if any(lis(r["r"].get("bots")) for r in runs):
+        helped = lambda r: "with bots" if lis(r["r"].get("bots")) else "without bots"
+        answered("With and without bots", helped)
+        answered("The same by world and difficulty", lambda r: "%s, %d %s, %s" % (r["world"], r["difficulty"], named(r["difficulty"]), helped(r)))
+    rooms(sessions, runs)
+    bots = [dict({"who": "%s %d" % (r["s"]["id"][:4], r["s"]["session"]), "mission": r["n"]}, **dic(b)) for r in runs for b in lis(r["r"].get("bots"))[:8]]
+    if bots:
+        keys = list(dict.fromkeys(k for b in bots for k in b))[:12]
+        table("Bots", keys, [["%g" % b[k] if isinstance(b.get(k), float) else b.get(k, "-") for k in keys] for b in bots], 24)
+    whys = collections.Counter(re.sub(r"\d+", "", plain(a.get("why", "?"), 30)) for s in sessions for a, _ in s["pictures"])
+    if whys: print("\nPictures: %d, %.1f MB (--pictures=folder writes them out). %s" % (sum(whys.values()), sum(len(w) for s in sessions for _, w in s["pictures"]) / 1e6, ", ".join("%s %d" % x for x in whys.most_common(20))))
+
+def write_pictures(folder, sessions):
+    """The bytes as they are; nothing here opens them. Names are made of numbers and plain letters only."""
+    n = 0
+    for s in sessions:
+        if not s["pictures"]: continue
+        to = os.path.join(folder, "%s-%d" % (re.sub(r"[^A-Z0-9]", "x", s["id"][:4]), s["session"])); os.makedirs(to, exist_ok=True); used = set()
+        for about, webp in s["pictures"]:
+            name = base = "m%02d-%04ds-%s" % (min(max(int(num(about.get("run"))), 0), 999), min(max(int(num(about.get("t"))), 0), 999999), re.sub(r"[^a-z0-9-]", "", str(about.get("why", "")).lower())[:30] or "picture")
+            i = 1
+            while name in used: i += 1; name = "%s-%d" % (base, i)
+            used.add(name); n += 1
+            with open(os.path.join(to, name + ".webp"), "wb") as f: f.write(webp)
+    print("\n%d pictures in %s" % (n, folder))
 
 def groups2(items, key):
     out = collections.defaultdict(list)
@@ -407,7 +521,7 @@ if __name__ == "__main__":
         k, _, v = a[2:].partition("=")
         if not a.startswith("--"): files.append(a)
         elif k in ("world", "class", "version"): only[k] = v
-        elif k in ("json", "csv", "heat", "players"): want[k] = v
+        elif k in ("json", "csv", "heat", "players", "pictures"): want[k] = v
         else: sys.exit("Unknown: " + a + "\n" + __doc__)
     if not files: sys.exit(__doc__)
     best, broken = collections.OrderedDict(), 0
@@ -421,8 +535,9 @@ if __name__ == "__main__":
             if old is None or num(s["sums"].get("secs")) >= num(old["sums"].get("secs")): best[(s["id"], s["session"])] = s
     sessions = list(best.values()); runs = runs_of(sessions, only)
     if "players" in want: players(runs, [f for f in files if f.endswith(".jsonl")])
-    else: summary(sessions, runs, broken)
+    else: summary(sessions, runs, broken); finer(sessions, runs)
     if "json" in want:
         with open(want["json"], "w", encoding="utf-8") as f: json.dump([{k: s[k] for k in ("id", "session", "file", "sums")} | {"records": [x for raw in s["detail"] for x in records(raw, schema_of(s["sums"]))]} for s in sessions], f, ensure_ascii=False)
+    if "pictures" in want: write_pictures(want["pictures"], sessions)
     if "csv" in want: write_csv(want["csv"], sessions, runs)
     if "heat" in want: heat(want["heat"], runs)
