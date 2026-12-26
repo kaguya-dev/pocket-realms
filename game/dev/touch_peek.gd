@@ -355,6 +355,7 @@ func _round() -> void:
 			await wait(0.8)
 			await shot("map")
 			check(lobby.map.is_open, "a tap opens the map")
+			print("INFO  the globe is at %s of %s, showing around: %s" % [lobby.map.on_screen("haunted"), get_viewport().get_visible_rect().size, lobby.map.is_showing()])
 			await tap(lobby.map.on_screen("haunted"))
 			await wait(1.8)
 			check(lobby.world_id == "haunted", "a tap on a globe goes there")

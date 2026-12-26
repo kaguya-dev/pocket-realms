@@ -13,7 +13,7 @@ const SHOWS := {"goblin": "cheer", "angel": "wave", "fall": "laugh", "nap": "sle
 	"walk": "wave", "mascot": "dance", "mystery": "laugh"}
 ## How the star of each class stands: a move, stopped at its best moment, and how far it turns.
 const POSES := {"guard": ["1H_Melee_Attack_Chop", 0.3, 0.3], "brawler": ["2H_Melee_Attack_Chop", 0.32, -0.3], "tinker": ["Spellcast_Raise", 0.6, 0.1], "puppet": ["Dualwield_Melee_Attack_Stab", 0.3, 0.35],
-	"maker": ["Cheer", 0.5, -0.15], "archer": ["Throw", 0.3, 0.4]}
+	"maker": ["Cheer", 0.5, -0.15], "archer": ["Cheer", 0.5, 0.15]}
 const LENS := 30.0
 const SIGN_LOW := 0.8          ## share of a sign that hangs lower than the feet
 const SAD := ["Sit_Floor_Idle", "Lie_Idle", "Sit_Floor_Idle"]
