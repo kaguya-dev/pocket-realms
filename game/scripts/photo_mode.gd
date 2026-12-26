@@ -48,9 +48,9 @@ var _kept := {}                ## toy -> how it stood
 
 # --- Where it can be used ----------------------------------------------------------------------
 
-## Whether a mission may stop for a picture: only alone, and not in the middle of a film.
+## Whether a mission may stop for a picture: only for one person (bots don't mind), and not in the middle of a film.
 static func allowed(world: Node) -> bool:
-	return Net.players.size() == 1 and not world.over and not Cinema.is_on() and world.local_player() != null
+	return Bots.people().size() == 1 and not world.over and not Cinema.is_on() and world.local_player() != null
 
 static func in_mission(world: Node) -> PhotoMode:
 	var out := PhotoMode.new()
@@ -123,7 +123,7 @@ func _ready() -> void:
 
 ## A friend is back: the game can't stand still any more.
 func _company() -> void:
-	if Net.players.size() > 1:
+	if Bots.people().size() > 1:
 		close()
 
 ## In the lobby somebody may leave, or change their toy, while you look around.

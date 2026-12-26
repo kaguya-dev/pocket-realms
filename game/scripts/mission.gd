@@ -24,7 +24,7 @@ var plan: LevelPlan
 ## has set foot on, `closed` = gates, `opened`/`locked` = chests, `broken` = crates. `goals`, `spots` and
 ## `awards` belong to Goals, CoinSpots and Awards, `film` to BossFilms, `eggs` to Eggs.
 var state := {"text": "", "say": [], "goal": null, "boss": -1, "stage": 0, "stages": LevelPlan.FIGHTS + 1, "next": 1, "at": 0, "fight": -1,
-	"waiting": null, "fallen": false, "visited": [0], "guarded": false,
+	"waiting": null, "fallen": false, "visited": [0], "guarded": false, "bots": false,
 	"wave": 0, "waves": 0, "closed": [], "opened": [], "locked": [], "broken": [], "rested": false,
 	"goals": [], "spots": [], "awards": {}, "weather": "", "rival": Rival.blank(), "star": -1, "film": {},
 	"eggs": {"done": [], "awake": [], "at": {}, "steps": {}}}
@@ -139,6 +139,7 @@ func spawn_point(slot: int) -> Vector3:
 	return plan.islands[state.at].arrivals[slot % plan.islands[state.at].arrivals.size()] + Vector3.UP * 0.1
 
 func host_start() -> void:
+	state.bots = not Bots.ids().is_empty()      # stays, also when a person takes the place of the last one
 	_running = true
 	goals.host_pick()
 	surprises.host_pick()
@@ -549,13 +550,14 @@ func _wave_kinds(letters: String) -> Array:
 	var kinds := []
 	for c in letters:
 		kinds.append(plan.world.kinds[c])
-	var extra := roundi(kinds.size() * (GameData.for_party("crowd", world.party().x, world.party().y) - 1.0))
+	var big := Balance.big(world.party().x)
+	var extra := roundi(kinds.size() * (GameData.for_party("crowd", world.party().x, world.party().y) - 1.0 + Balance.BIG_CROWD * big))
 	for i in extra:
 		kinds.append(plan.world.kinds.r if i % 3 == 2 else plan.world.kinds.m)
 	kinds = Modifiers.thin(kinds)
 	var hard := int(Net.mission.difficulty)
 	for i in kinds.size():
-		if kinds[i] == plan.world.kinds.m and randf() < TOUGHER[hard]:
+		if kinds[i] == plan.world.kinds.m and randf() < TOUGHER[hard] + Balance.BIG_TOUGHER * big:
 			kinds[i] = plan.world.kinds.d if i % 2 else plan.world.kinds.r
 	_mix_in(kinds)
 	var out := kinds.map(func(kind): return [kind, Champion.NONE])

@@ -36,8 +36,8 @@ static func _rarity(luck: float) -> int:
 
 static func consumable() -> String:
 	var roll := randf()
-	# Spare Keys only work when playing alone.
-	return "oil_can" if roll < 0.45 else "firecracker" if roll < 0.72 else "candy" if roll < 0.95 or Net.players.size() > 1 else "spare_key"
+	# Spare Keys only work for the only person.
+	return "oil_can" if roll < 0.45 else "firecracker" if roll < 0.72 else "candy" if roll < 0.95 or Bots.people().size() > 1 else "spare_key"
 
 ## Foes far above you teach no more than those five levels up. Otherwise the hardest difficulty would
 ## be the quickest way up for a brand-new toy that friends carry through.

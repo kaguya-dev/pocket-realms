@@ -64,6 +64,9 @@ func left(id: int, info: Dictionary) -> void:
 		_away[token] = _back.get(id, {})      # gone again before the world was there
 		_away[token].merge({"name": info.name, "slot": info.slot, "loadout": info.loadout}, true)
 
+## Places in the party that wait for somebody who left. There are always enough: a newcomer needs a bot's place.
+func places() -> Array: return _away.values().map(func(one): return one.slot)
+
 ## The world adds how they were doing.
 func keep(id: int, sheet: Dictionary, counts: Dictionary, rested: bool) -> void:
 	var token: String = _tokens.get(id, "")

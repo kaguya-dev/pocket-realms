@@ -266,6 +266,8 @@ func _register(version: int, player_name: String, loadout: Dictionary) -> void:
 
 func _take_seat(id: int, player_name: String, loadout: Dictionary) -> void:
 	var used := players.values().map(func(p): return p.slot)
+	if phase == "mission":
+		used += comeback.places()
 	var slot := 0
 	while slot in used:
 		slot += 1

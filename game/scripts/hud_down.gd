@@ -64,8 +64,8 @@ func _place() -> void:
 	_note.position = Vector2((size.x - _note.size.x) / 2.0, size.y * 0.76 - _note.size.y / 2.0)
 	_note.position.y = minf(_note.position.y, floor_at - _note.size.y - 22.0)
 
-## A Spare Key only helps somebody who plays alone.
-static func key_works() -> bool: return Net.players.size() < 2 and Modifiers.current() != "no_revive"
+## A Spare Key only helps the only person, with bots or without.
+static func key_works() -> bool: return Bots.people().size() < 2 and Modifiers.current() != "no_revive"
 
 func show_player(me: Player, world: Node) -> void:
 	var down: bool = me.is_down() and not world.over

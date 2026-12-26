@@ -106,7 +106,8 @@ func host_use(id: int, slot: int, pos: Vector3, yaw: float, aim: Vector3) -> voi
 		"overwind": _wind_up(id, slot, n, might)
 		"bubble": _blow(id, slot, n, might)
 
-func _wait(seconds: float) -> void: await get_tree().create_timer(seconds).timeout
+## Stands still with the game, as Photo mode does.
+func _wait(seconds: float) -> void: await get_tree().create_timer(seconds, false).timeout
 
 func _gone(id: int) -> bool: return world.over or not world.sheets.has(id) or world.sheets[id].down
 
