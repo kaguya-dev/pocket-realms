@@ -56,6 +56,7 @@ class Paper extends UltProp:
 		kit.box(Vector3(0.05, 1.5, 0.05), Vector3(0, 2.95, -0.05), WOOD, 0.01)
 		kit.at(Vector3(0, 3.8, -0.05), Basis(Vector3.RIGHT, PI / 2)).lathe([[0.12, -0.04, GOLD], [0.18, 0.0, GOLD], [0.12, 0.04, GOLD], [0.08, 0.0, GOLD], [0.12, -0.04, GOLD]], 12)
 	func act(delta: float) -> void:
+		visible = not Cinema.is_on()      # flat as they are, a film would see them from the side, right before you
 		var spot := player.global_position + RIGHT * side * 1.9 + AWAY * 0.7
 		position = spot if time < 0.05 else position.lerp(spot, 1.0 - exp(-10.0 * delta))
 		var shut := 1.0 - snap(0.1, 0.4) * (1.0 - part(8.25, 8.5))
