@@ -11,7 +11,7 @@ const CRAFT_INK := preload("res://shaders/craft_ink.gdshader")
 const CRAFT := preload("res://shaders/craft.gdshader")
 const STUFFS := preload("res://assets/craft/stuffs.png")
 const PICTURES := preload("res://assets/craft/pictures.png")
-const INK_WIDTH := 0.020            ## metres, the same around everything
+const INK_WIDTH := 0.020            ## the same around everything; craft_ink.gdshader makes it a width on the screen
 const BEND := 0.0042
 
 static var _shared := {}
