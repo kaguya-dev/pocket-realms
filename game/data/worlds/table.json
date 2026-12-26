@@ -242,6 +242,7 @@
 	},
 	"scripts": {
 		"dressing": "res://scripts/table_dressing.gd",
+		"craft": "res://scripts/craft_table.gd",
 		"sky": "res://scripts/table_sky.gd",
 		"twist": "res://scripts/table_twist.gd"
 	},
