@@ -106,7 +106,7 @@ func _host_finish() -> void:
 	mission.state.film.over = true
 	finish.call()
 
-## The host has seen enough, so everybody has. The boss still needs its feet on the ground.
+## The party has seen enough, see SkipVote. The boss still needs its feet on the ground.
 func host_skip() -> void:
 	if not Net.is_host() or not holding() or mission.state.film.over:
 		return
@@ -159,12 +159,7 @@ func _play(film: Dictionary) -> void:
 	_control(false)
 	_film = Cinema.play(world, shots)
 	_film.hold = HOLD
-	if Net.is_host():
-		_film.skip_asked = host_skip
-		_film.hint = "Hold to skip"
-	else:
-		_film.skip_asked = func(): pass
-		_film.hint = "The host can skip this"
+	_film.vote = mission.vote
 	_film.done.connect(func(_skipped):
 		_let_go()
 		_show_toys(true)

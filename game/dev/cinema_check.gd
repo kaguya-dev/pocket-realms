@@ -90,7 +90,7 @@ func _strike_down() -> void:
 
 func _words() -> void:
 	var pt := TranslationServer.get_translation_object("pt_BR")
-	var need: Array = BossFilms.MOODS.values() + PhotoMode.FRAMES + PhotoMode.EXTRA.values().map(func(e): return e[0]) + ["Hold to skip", "The host can skip this", "Photo mode", "Take the photo", "Saved in %s"]
+	var need: Array = BossFilms.MOODS.values() + PhotoMode.FRAMES + PhotoMode.EXTRA.values().map(func(e): return e[0]) + ["Hold to skip", "Skip", "Keep watching", "Fetch the others", "Vote to skip", "Photo mode", "Take the photo", "Saved in %s"]
 	for world in GameData.WORLDS:
 		need.append(GameData.enemies()[GameData.world(world).boss].get("text", "?"))
 	var missing := need.filter(func(t): return pt.get_message(t) == "")

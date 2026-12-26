@@ -11,7 +11,7 @@ extends CanvasLayer
 ## "side": -1.0 puts the card on the left half and 1.0 on the right, beside whoever it is about.
 ## "ease": false moves at one speed instead of starting and stopping softly.
 ## Set right after play(): `hold` for a press that must last (people hammer the attack button when a
-## fight ends), `skip_asked` for who decides, `hint` for other words in the corner.
+## fight ends), `vote` if the whole party watches and decides, `hint` for other words in the corner.
 
 signal done(skipped: bool)
 
@@ -23,8 +23,13 @@ const SKIPS := ["attack", "dodge", "pause", "ui_accept", "ui_cancel"]
 
 static var running: Cinema    ## the one on screen, or null
 
-var can_skip := true          ## guests in a party may have to wait for the host, see `skip_asked`
+var can_skip := true
 var skip_asked := Callable()  ## if set, a press calls this instead of ending the film
+var vote: SkipVote:           ## if set, a press is a vote, and the vote has its own sign in the corner
+	set(value):
+		vote = value
+		skip_asked = value.press
+		hint = "Hold to skip"
 var hold := 0.0               ## seconds a press must last to skip; 0 = a tap will do
 var waits := false           ## stands still while the window is in the background, see StoryScenes.alone
 var hint := "Press to skip"   ## "" for none
@@ -171,7 +176,7 @@ func _process(delta: float) -> void:
 	_card.modulate.a = come
 	_under.modulate.a = smoothstep(0.15, 0.4, _time)
 	_line.modulate.a = come
-	_hint.text = tr(hint) if can_skip else ""
+	_hint.text = tr(hint) if can_skip and not (vote and vote.is_shared()) else ""
 	_hint.modulate.a = smoothstep(PATIENCE, PATIENCE + 0.5, _all)
 	if k >= 1.0:
 		_next()
@@ -194,6 +199,11 @@ func _tremble(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	_come_back()      # some desktops forget to say that the window is in front again
 	if _ending or event is InputEventMouseMotion or event is InputEventJoypadMotion or event is InputEventScreenDrag:
+		return
+	var screen := get_viewport()      # the last vote may end more than the film
+	if vote and vote.hears(event):
+		_held = -1.0
+		screen.set_input_as_handled()
 		return
 	var by := "touch" if event is InputEventScreenTouch else ""
 	for action in SKIPS:

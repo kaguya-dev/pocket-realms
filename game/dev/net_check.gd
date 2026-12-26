@@ -184,6 +184,8 @@ func _send_nonsense() -> void:
 	Net._mission_over.rpc_id(1, true)
 	Net.snapshot.rpc_id(1, PackedFloat32Array([0, NAN]), PackedFloat32Array([1]))
 	Net.world_ready.rpc_id(1)
+	for n in 200:      # votes for films that don't run, that ran once, and more hands than one player has
+		Net.submit_vote.rpc_id(1, [n, -n, 2147483647][n % 3], [1, 0, 2, -9, 99][n % 5])
 	for n in 20:
 		Net.wave_back.rpc_id(1)
 		Net.submit_coins.rpc_id(1, [-1, 0, 99999999][n % 3], [-50, 999999999, 0][n % 3])

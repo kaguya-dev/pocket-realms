@@ -36,6 +36,8 @@ func show_state(waiting: Variant, words: String, map: Dictionary, below: float) 
 			UiKit.pop_in(_tag)
 	_shown = visible
 
+func bottom() -> float: return _tag.position.y + _tag.size.y + 10.0
+
 ## The room being entered holds some of the party. Whoever is not in it is missing; if that
 ## does not add up to the host's count, better to name nobody.
 func _who_is_missing(map: Dictionary, count: int) -> Array:

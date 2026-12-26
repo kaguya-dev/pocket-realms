@@ -502,6 +502,13 @@ func story_seen(pages: Array) -> void:
 	if _accepts(id):
 		world.mission.scenes.host_heard(id, pages)
 
+## Votes to skip film number `n`, takes that back, or wants to keep watching, see SkipVote.Say.
+@rpc("any_peer", "call_local", "reliable")
+func submit_vote(n: int, say: int) -> void:
+	var id := _sender()
+	if _accepts(id):
+		world.mission.vote.host_heard(id, n, say)
+
 @rpc("any_peer", "call_local", "reliable")
 func submit_emote(which: int) -> void:
 	var id := _sender()
@@ -551,6 +558,7 @@ func world_ready() -> void:
 		comeback.loaded(id)
 		mission_state.rpc_id(id, world.mission.state)
 		world.finisher.host_greet(id)
+		world.mission.vote.host_greet(id)
 		if world.twist and world.twist.has_method("host_greet"):
 			world.twist.host_greet(id)       # shows a latecomer what is going on
 		if world.over:

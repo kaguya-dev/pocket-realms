@@ -37,6 +37,7 @@ var weather := Weather.new()
 var scenes := StoryScenes.new()
 var rival := Rival.new()
 var films := BossFilms.new()
+var vote := SkipVote.new()
 var eggs := Eggs.new()
 var helper: HelperBot          ## the found one, once it was wound up
 
@@ -70,7 +71,7 @@ func setup(the_world: Node) -> void:
 	films.finish = func():      # the defeat makes way for the story, and that for the results
 		_send()
 		_in(0.4, func(): scenes.after(world.host_finish.bind(true)))
-	for part: Node in [goals, spots, surprises, hands, weather, scenes, rival, films, eggs]:
+	for part: Node in [goals, spots, surprises, hands, weather, scenes, rival, films, eggs, vote]:
 		part.set("mission", self)
 		part.set("world", world)
 		add_child(part)
@@ -193,6 +194,7 @@ func on_event(kind: String, data: Array) -> void:
 		"mission_piggy", "mission_rain", "mission_present", "mission_gems": surprises.on_event(kind, data)
 		"mission_rival": rival.on_event(data)
 		"mission_scene": scenes.on_event(data)
+		"mission_vote": vote.on_event(data)
 		"mission_egg": eggs.on_event(data)
 		"mission_guards": world.hud.toast(tr("The treasure is guarded!"))
 		"mission_pull":
@@ -425,6 +427,16 @@ func _watch_room() -> void:
 		_send()
 		if newcomers:
 			Net.world_event.rpc("mission_wait", [])
+
+## The party voted not to wait any longer: whoever is still elsewhere comes to the others.
+func host_fetch() -> void:
+	if state.fight != -1 or state.waiting == null or state.fallen or world.over:
+		return
+	for id in world.sheets:
+		if not _in_room.has(id) and not world.sheets[id].down:
+			var pos := _goal(state.next) + Vector3(0.7, 0, 0).rotated(Vector3.UP, Net.players[id].slot * TAU / 6.0) + Vector3.UP * 0.1
+			world.sheets[id].pos = pos
+			Net.world_event.rpc("mission_pull", [id, pos])
 
 ## The gates already stop people. This makes sure that whatever trick gets somebody past one,
 ## they end up back with the party.
