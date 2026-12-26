@@ -47,7 +47,7 @@ func apply(pos: Vector3, yaw: float, new_state: int, new_hp: float) -> void:
 func _show_death() -> void:
 	super()
 	Sound.play("foe_die", global_position)
-	world.hud.toast(tr("%s wound down. Good little toy!") % data.name)
+	world.hud.toast(tr("%s wound down. Good little toy!") % data.name, 0.0, HudNews.Rank.TIP)
 	if not Net.is_host():
 		get_tree().create_timer(_dead_for).timeout.connect(queue_free)
 

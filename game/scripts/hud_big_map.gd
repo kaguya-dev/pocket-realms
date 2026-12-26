@@ -7,9 +7,11 @@ const ROW := 28.0
 const BROWN := Color("8a5a3c")
 var map := {}:
 	set(value):
+		var other: bool = value.get("sign", "") != map.get("sign", "") or value.get("goal") != map.get("goal")
 		map = value
-		_layout()
-		queue_redraw()
+		if other:
+			_layout()
+			queue_redraw()
 var world: Node
 var _pawns := Control.new()          # redrawn every frame, the paper only when it changes
 var _put := Transform2D.IDENTITY
@@ -85,14 +87,14 @@ func _draw() -> void:
 	if map.is_empty():
 		return
 	_draw_sea()
-	for bridge in map.bridges:
-		_draw_bridge(ci, _put * Vector2(bridge.from), _put * Vector2(bridge.to), bridge.open)
+	HudMap.land(self, map, _put, 13.0)
 	for room in map.rooms:
-		_draw_room(ci, room)
-	for chest in map.chests:
-		HudMap.chest(ci, _put * chest.at, 6.0, chest.opened)
+		if room.status == "here":      # a second seam around the island you are on
+			HudArt.begin(ci)
+			HudArt.stitches(ci, HudArt.closed(HudArt.grown(_put * room.shape, 9.0)), 10.0, 7.0, 3.0, UiKit.CORAL)
+			HudArt.end()
 	if map.goal != null:
-		HudMap.cross(ci, _put * map.goal, 10.0)
+		HudMap.flag(ci, _put * map.goal, 11.0)
 	_names.clear()
 	for room in map.rooms:
 		_draw_name(room)
@@ -110,11 +112,14 @@ func _draw_paper(ci: RID) -> void:
 		for i in steps:
 			edge.append(from.lerp(to, i / float(steps)) + (size / 2.0 - from.lerp(to, i / float(steps))).normalized() * rng.randf_range(0.0, 8.0))
 	var ink := HudArt.grown(edge, 4.5)
+	HudArt.begin(ci)
 	HudArt.fill(ci, HudArt.moved(ink, Vector2(0, 5)), UiKit.INK)
 	HudArt.fill(ci, ink, UiKit.INK)
 	HudArt.fill(ci, edge, Color("d9b271"))
 	HudArt.fill(ci, HudArt.grown(edge, -7.0), Color("e8cb90"))
 	HudArt.fill(ci, HudArt.grown(edge, -13.0), HudMap.PAPER)
+	HudArt.stitches(ci, HudArt.closed(HudArt.grown(edge, -10.0)), 11.0, 8.0, 2.4, Color("b98a55"))
+	HudArt.end()
 	for x: float in [size.x / 3.0, size.x * 2.0 / 3.0]:      # where it was folded
 		draw_line(Vector2(x, 14), Vector2(x, size.y - 14), Color(BROWN, 0.16), 3.0)
 
@@ -130,30 +135,6 @@ func _draw_sea() -> void:
 				continue
 			for i in 2:
 				draw_arc(at + Vector2(i * 13, 0), 6.5, PI * 1.1, PI * 1.9, 8, Color(BROWN, 0.35), 2.0, true)
-
-func _draw_bridge(ci: RID, from: Vector2, to: Vector2, open: bool) -> void:
-	draw_dashed_line(from, to, BROWN if open else Color(BROWN, 0.55), 5.0, 8.0)
-	if not open:
-		var at := from.lerp(to, 0.5)
-		var across := (to - from).normalized().orthogonal() * 10.0
-		draw_line(at - across, at + across, UiKit.INK, 9.0, true)
-		draw_line(at - across * 0.85, at + across * 0.85, Color("d9546a"), 4.5, true)
-
-func _draw_room(ci: RID, room: Dictionary) -> void:
-	var shape: PackedVector2Array = _put * room.shape
-	HudArt.fill(ci, HudArt.moved(shape, Vector2(0, 4)), Color(BROWN, 0.55))
-	HudArt.fill(ci, shape, HudMap.COLORS[room.status])
-	var line := shape.duplicate()
-	line.append(line[0])
-	if room.status == "unknown":
-		for i in range(0, line.size() - 1, 2):
-			draw_line(line[i], line[i + 1], BROWN, 2.5, true)
-	else:
-		draw_polyline(line, UiKit.INK, 3.0, true)
-		draw_polyline(HudArt.moved(line, Vector2(1.5, -1.0)), Color(UiKit.INK, 0.3), 1.5, true)      # an unsteady second stroke
-	if room.status == "here":
-		draw_polyline(HudArt.grown(shape, 5.0), UiKit.CORAL, 2.5, true)
-	HudMap.mark(self, room, _put * room.at, 12.0)
 
 ## Room names stand beside their island, wherever no other island or name is in the way.
 func _draw_name(room: Dictionary) -> void:
@@ -227,20 +208,20 @@ func _draw_legend(ci: RID) -> void:
 	if map.goal != null: rows.append(["goal", "Next goal"])
 	if map.chests: rows.append(["chest", "Treasure"])
 	if map.rooms.any(func(r): return r.kind == "arena" and r.status in ["open", "here"]): rows.append(["boss", "Boss"])
-	for row in [["locked", "Locked"], ["beaten", "Cleared"], ["open", "Way is open"], ["unknown", "Not found yet"]]:
+	for row in [["locked", "Locked"], ["beaten", "Cleared"], ["unknown", "Not found yet"]]:
 		if there.call(row[0]): rows.append(row)
 	for row in rows:
 		if y > size.y - 34.0:
 			return
 		var at := Vector2(x + 20, y)
 		match row[0]:
-			"goal": HudMap.cross(ci, at, 9.0)
-			"chest": HudMap.chest(ci, at, 9.0, false)
+			"goal": HudMap.flag(ci, at + Vector2(-5, 9), 8.0)
+			"chest": HudMap.chest_sign(ci, at, 9.0, false)
 			"boss": HudMap.crown(ci, at, 9.0)
 			_:
 				var stone := HudArt.ellipse(at, 12, 10, 14)
 				HudArt.fill(ci, HudArt.grown(stone, 2.5), UiKit.INK)
-				HudArt.fill(ci, stone, HudMap.COLORS[row[0]])
+				HudArt.fill(ci, stone, HudMap.ground(map.rooms.filter(func(r): return r.status == row[0])[0]))
 				HudMap.mark(self, {"status": row[0], "kind": ""}, at, 7.0)
 		_legend_text(self, tr(row[1]), y)
 		y += ROW

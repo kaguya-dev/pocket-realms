@@ -66,8 +66,10 @@ func arrange() -> void:
 		_place("belt_%d" % (i + 1), Vector2(x, size.y - wide * 0.5 - 14.0), wide / 2.0, hud.belt[i], HudBeltSlot.SIZE, hud.belt[i].id)
 	_place("pause", Vector2(size.x - 14 - 37, 14 + 37), 40.0, null)
 	_place("emote", Vector2(52, size.y - 50), 34.0, null)
-	_buttons.map = {"at": hud.mini.position + hud.mini.size / 2.0, "r": hud.mini.size.x / 2.0, "node": hud.mini, "throw": 0.0}
-	hud.fit_touch(_buttons.ultimate.at, _buttons.ultimate.r, _buttons.together.at.x - _buttons.together.r)
+	hud.place_touch_map()
+	var paper := hud.mini.size * Hud.ON_PHONE
+	_buttons.map = {"at": hud.mini.position + paper / 2.0, "r": paper.y / 2.0, "node": hud.mini, "throw": 0.0}
+	hud.fit_touch()
 	queue_redraw()
 
 func _place(what: String, at: Vector2, r: float, node: Control, drawn := 0.0, throws := "") -> void:
@@ -243,11 +245,13 @@ func _draw() -> void:
 	if _buttons.is_empty():
 		return
 	var ci := get_canvas_item()
+	HudArt.begin(ci)
 	_draw_stick(ci)
 	_draw_plate(ci, "attack", UiKit.CORAL)
 	_draw_plate(ci, "dodge", UiKit.TEAL)
 	_draw_plate(ci, "pause", UiKit.SAND)
 	_draw_plate(ci, "emote", UiKit.CREAM)
+	HudArt.flush()
 	EmoteArt.face(self, "wave", _buttons.emote.at, _buttons.emote.r * 0.52)
 	var p: Vector2 = _buttons.pause.at
 	for side in [-9.0, 9.0]:
@@ -259,6 +263,7 @@ func _draw() -> void:
 		tip = HudArt.moved(tip, d + Vector2((i - 0.62) * s * 1.1, 0), s)
 		HudArt.fill(ci, HudArt.grown(tip, 3.5), UiKit.INK)
 		HudArt.fill(ci, tip, UiKit.CREAM)
+	HudArt.end()
 
 func _draw_plate(ci: RID, what: String, color: Color) -> void:
 	var b: Dictionary = _buttons[what]
@@ -274,7 +279,7 @@ func _draw_stick(ci: RID) -> void:
 			knob = at + (finger.now - at).limit_length(STICK)
 	var strength := 1.0 if used else 0.55
 	HudArt.disc(ci, at, STICK + 6, Color(UiKit.INK, 0.28 * strength))
-	draw_arc(at, STICK + 4, 0, TAU, 48, Color(UiKit.CREAM, 0.6 * strength), 4.0, true)
+	HudArt.fill(ci, HudArt.arc(at, STICK + 4, 4.0, 0.0, TAU), Color(UiKit.CREAM, 0.6 * strength))
 	HudArt.disc(ci, knob, 38, Color(UiKit.INK, 0.8 * strength))
 	HudArt.disc(ci, knob, 33, Color(UiKit.CREAM, 0.95 * strength))
 

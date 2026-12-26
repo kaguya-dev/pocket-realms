@@ -416,9 +416,9 @@ func _bag(lobby: Node) -> void:
 ## Nothing lies on a button, and the signs along the top don't touch each other.
 func _overlaps(hud: Hud, when: String) -> void:
 	var parts := {"compass": hud.mini.get_global_rect(), "hearts": hud._own._hearts.get_global_rect(), "goal": hud._goal._sign.get_global_rect()}
-	for box: Control in [hud._toasts, hud._news]:
-		for card: Control in box.get_children():
-			parts["%s %d" % ["toast" if box == hud._toasts else "card", card.get_index()]] = card.get_global_rect()
+	if hud.news.is_speaking():
+		parts.erase("goal")
+		parts.news = hud.news.sign_now().get_global_rect()
 	if hud._boss.active:
 		parts.boss = Rect2(hud._boss.global_position + Vector2(-hud._boss.long / 2.0, 10), Vector2(hud._boss.long + 50.0, 64))
 	for friend: Control in hud._friends.get_children():

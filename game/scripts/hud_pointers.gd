@@ -4,6 +4,7 @@ extends Control
 
 const NEAR_ENEMY := 13.0
 const FAR_GOAL := 9.0
+const CLOSE := 7.0            ## from here on it is said what to do about a fallen friend
 var world: Node
 var _drawn := false
 var _goal_seen := 0.0      # fades the arrow in once things calm down
@@ -50,12 +51,14 @@ func _draw() -> void:
 	if world.over or not world.local_player():
 		return
 	var taken: Array[Vector2] = []
+	HudArt.begin(get_canvas_item())
 	for player: Player in world.players.values():
 		if _calls(player):
 			_draw_fallen(player, taken)
 	var goal: Variant = world.mission.state.get("goal")
 	if goal is Vector3 and _goal_seen > 0.0 and taken.is_empty():      # friends come first
 		_draw_goal(goal)
+	HudArt.end()
 
 func _draw_goal(goal: Vector3) -> void:
 	var at := _spot(goal)
@@ -68,7 +71,7 @@ func _draw_goal(goal: Vector3) -> void:
 
 ## A point on an oval around the middle, clear of every panel.
 func _edge(dir: Vector2) -> Vector2:
-	return size / 2.0 + dir * Vector2(size.y * 0.44, size.y * 0.29)
+	return size * Vector2(0.5, 0.46) + dir * Vector2(size.y * 0.44, size.y * 0.26)
 
 func _arrow(at: Vector2, angle: float, color: Color, scale_by: float) -> void:
 	var ci := get_canvas_item()
@@ -80,7 +83,8 @@ func _draw_fallen(player: Player, taken: Array[Vector2]) -> void:
 	var at := _spot(player.global_position + Vector3.UP * 1.9)
 	if _on_screen(at):
 		_revive_ring(at, player.revive, "")
-		HudArt.text(self, tr("Winding...") if player.revive > 0.02 else tr("Stand here!"), at + Vector2(88, 0), 19, UiKit.GOLD)
+		if player.revive <= 0.02 and player.global_position.distance_to(world.local_player().global_position) < CLOSE:
+			HudArt.text(self, tr("Stand here!"), at + Vector2(0, -48), 18, UiKit.GOLD)
 		return
 	var dir := (at - size / 2.0).normalized()
 	var spot := _edge(dir)

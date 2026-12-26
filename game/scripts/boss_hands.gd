@@ -60,7 +60,7 @@ func _land(center: Vector3, yaws: PackedFloat32Array, length: float, damage: flo
 func show_hands(center: Vector3, yaws: PackedFloat32Array, length: float) -> void:
 	if not _told:
 		_told = true
-		world.hud.toast(tr("The clock strikes! Stand between the hands."))
+		world.hud.toast(tr("The clock strikes! Stand between the hands."), 0.0, HudNews.Rank.DANGER)
 	for i in yaws.size():
 		FoeFx.add(world, 0, FoeMark.new("lane", length, WIDTH, WARN), center, yaws[i])
 		var hand := Inked.put(world, "hand_%.1f" % length, _hand.bind(length), Vector3.ZERO, 0.05, 0.12)

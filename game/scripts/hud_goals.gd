@@ -1,14 +1,19 @@
 class_name HudGoals
 extends PanelContainer
-## The mission's extra goals as a short checklist under the purse, with the house rule on top.
-## In a fight it folds to a few small marks. Where thumbs need the room only a line with the count stays, until the big map is open.
+## The mission's extra goals as a short checklist under the purse, with the house rule on top. It opens
+## when something about it changes and beside the big map; otherwise a few small marks are enough.
+## Where thumbs need the room it never opens to more than a line.
 
 const WIDE := 290.0
 
-const NEWS := 4.5              ## seconds it opens in the middle of a fight when a goal is done or lost
+const NEWS := 4.5              ## seconds it opens when a goal is done or lost
 const MARK := 21.0
 
 var full := true
+var wanted := true:            ## is there room for it at all?
+	set(value):
+		wanted = value
+		visible = wanted and _shown != ""
 var _col := VBoxContainer.new()
 var _shown := ""
 var _state := []               ## [done, lost] of each goal
@@ -23,8 +28,10 @@ func _init() -> void:
 	add_child(_col)
 	visible = false
 
-## `busy`: something is fought. Then only a mark for each goal stays, until one of them changes.
-func show_goals(goals: Array, busy := false) -> void:
+## `brief`: only a mark for each goal stays, until one of them changes.
+func is_folded() -> bool: return _shown.begins_with("true") or _shown.begins_with("[true")
+
+func show_goals(goals: Array, brief := false) -> void:
 	_open_left = maxf(_open_left - get_process_delta_time(), 0.0)
 	var state := goals.map(func(g): return [g.done, g.lost])
 	var news := []      # goals that were just finished
@@ -34,12 +41,12 @@ func show_goals(goals: Array, busy := false) -> void:
 				news.append(i)
 		_state = state
 		_open_left = NEWS
-	var folded := busy and _open_left <= 0.0
+	var folded := brief and _open_left <= 0.0
 	var now := str(folded, full, state, [] if folded else goals.map(func(g): return int(g.have)), TranslationServer.get_locale())
 	if now == _shown or (goals.is_empty() and Modifiers.current() == ""):
 		return
 	_shown = now
-	visible = true
+	visible = wanted
 	LobbyKit.clear(_col)
 	var rule := Modifiers.info(Modifiers.current())
 	if folded:
@@ -112,9 +119,11 @@ class Box extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
+		HudArt.begin(get_canvas_item())
 		var r := Rect2((size - custom_minimum_size) / 2.0, custom_minimum_size)
 		if _glyph in ["", "check", "cross"]:
 			HudArt.fill(get_canvas_item(), HudArt.rounded(r, 4), Color(UiKit.INK, 0.75))
 			HudArt.fill(get_canvas_item(), HudArt.rounded(r.grow(-2), 3), Color.WHITE)
+		HudArt.end()
 		if _glyph != "":
 			LobbyGlyph.paint(self, _glyph, r.grow(-2.5) if _glyph in ["check", "cross"] else r, _tint)

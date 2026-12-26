@@ -66,8 +66,7 @@ func _process(delta: float) -> void:
 	if now != id:
 		if now != "":
 			_look = all()[now]
-			world.hud.toast(tr(_look.name) + "!")
-			world.hud.toast(tr(_look.text))
+			world.hud.toast("%s! %s" % [tr(_look.name), tr(_look.text)])
 			Sound.play("room_wait")
 			_set_up()
 		id = now

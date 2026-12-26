@@ -45,7 +45,7 @@ func _show(id: String) -> void:
 	add_child(_slip)
 	_slip.reset_size()
 	# Low in the middle: over the feet of your toy, clear of thumbs, belt and hearts.
-	var home := Vector2((size.x - _slip.size.x) / 2.0, size.y * 0.8 - _slip.size.y)
+	var home := Vector2((size.x - _slip.size.x) / 2.0, size.y * 0.75 - _slip.size.y)
 	_slip.position = home + Vector2(0, 26)
 	_slip.modulate.a = 0.0
 	Sound.play("ui_equip")

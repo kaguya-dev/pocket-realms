@@ -36,6 +36,7 @@ func refresh() -> void:
 func _draw() -> void:
 	var ci := get_canvas_item()
 	var box := Rect2(Vector2(2, 1), size - Vector2(4, 5))
+	HudArt.begin(ci)
 	HudArt.enamel(ci, HudArt.rounded(box, _font_size * 0.3), UiKit.CREAM, 2.5, 2.5)
 	var words := label(_action)
 	var at := box.get_center()
@@ -45,3 +46,4 @@ func _draw() -> void:
 		HudArt.fill(ci, HudArt.moved(PackedVector2Array([Vector2(0, -1), Vector2(0.95, 0.75), Vector2(-0.95, 0.75)]), at, r, turn * PI / 2.0), UiKit.INK)
 	else:
 		HudArt.text(self, words, at, _font_size, UiKit.INK, false)
+	HudArt.end()

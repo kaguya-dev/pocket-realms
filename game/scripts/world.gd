@@ -73,9 +73,9 @@ func _ready() -> void:
 		add_child(twist)
 	GlobeIris.open_on(self, Warmup.mission.bind(self), realm.plan.world.name)
 	Net.players_changed.connect(_match_players)
-	Net.notice.connect(hud.toast)
+	Net.notice.connect(func(words: String): hud.toast(words, 0.0, HudNews.Rank.TIP))
 	Net.mission_over.connect(_on_mission_over)
-	Profile.levelled_up.connect(func(_l): Sound.play("level_up"); hud.toast("Level up!"))
+	Profile.levelled_up.connect(func(_l): Sound.play("level_up"); hud.toast("Level up!", 0.0, HudNews.Rank.FIND))
 	_match_players()
 	Net.world = self
 	Sound.music(realm.plan.world.music)
@@ -701,8 +701,8 @@ func _player_event(kind: String, player: Player, d: Array) -> void:
 				hud.hurt_flash()
 		"down":
 			Sound.play("down", player.global_position)
-			if Net.players.size() > 1:
-				hud.toast(tr("%s needs winding up!") % Net.players[player.id].name)
+			if Net.players.size() > 1 and not player.is_local:
+				hud.toast(tr("%s needs winding up!") % Net.players[player.id].name, 0.0, HudNews.Rank.DANGER, func(): return is_instance_valid(player) and player.is_down())
 		"revive":
 			Sound.play("revive", player.global_position)
 			Fx.sparkle(self, player.global_position, Color("ffc53d"))
@@ -745,7 +745,7 @@ func _show_loot(pos: Vector3, drop: Dictionary) -> void:
 ## Ultra Gems fly to you like items do.
 func show_gems(many: int) -> void:
 	Profile.add_gems(many)
-	hud.toast(tr("+%d Ultra Gem") % many if many == 1 else tr("+%d Ultra Gems") % many)
+	hud.news.found(["gem", "", 3], tr("+%d Ultra Gem") % many if many == 1 else tr("+%d Ultra Gems") % many)
 	if local_player():
 		for i in many:
 			Pickup.launch(self, local_player().global_position, "gem", "", 3, i * 0.1)

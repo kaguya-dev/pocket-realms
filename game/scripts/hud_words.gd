@@ -6,6 +6,7 @@ func _init(words: String, who: String) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	anchor_top = 0.56
+	anchor_bottom = 0.9      # above the shelf
 	var note := HudArt.panel(HudPlate.Kind.NOTE, Color("f3dfb0"), Vector2(30, 14))
 	add_child(note)
 	var col := LobbyKit.column(4)
