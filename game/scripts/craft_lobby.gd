@@ -15,22 +15,38 @@ static func stall() -> ShopStall: return _one("scene_lobby_stall", "stall", Shop
 static func cat() -> GDScript: return _one("prop_lobby_cat_body", "cat", LobbyCat)
 static func duck() -> GDScript: return _one("prop_lobby_duck", "duck", LobbyDuck)
 
-## Things that never move, as one mesh.
-static func still(names: Array, on_what: Node3D, shadow := true) -> MeshInstance3D:
+static var _plain := {}
+
+## What stands behind the party, as one mesh: no weave, the plain paint of Toy.TOY, so the toys in front stand out and a phone
+## has less to draw. Colours and soft shadows are laid into its points; nearly white parts with a dye take `color`. Kept for good.
+static func plain(names: Array, color := Color.WHITE) -> ArrayMesh:
+	var id := str(names, color)
+	if not _plain.has(id):
+		var from := CraftThings.mesh(names).surface_get_arrays(0)
+		var colors: PackedColorArray = from[Mesh.ARRAY_COLOR]
+		var shade: PackedVector2Array = from[Mesh.ARRAY_TEX_UV]
+		for i in colors.size():
+			var c := colors[i] * (color if colors[i].a8 > 0 else Color.WHITE) * lerpf(0.55, 0.87, shade[i].x)
+			colors[i] = Color(c.r, c.g, c.b)
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		for what in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_INDEX]:
+			arrays[what] = from[what]
+		arrays[Mesh.ARRAY_COLOR] = colors
+		_plain[id] = ArrayMesh.new()
+		_plain[id].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		_plain[id].surface_set_material(0, LevelKit.tinted(false, 0.0, 0.0, 0.12))
+	return _plain[id]
+
+static func still(names: Array, on_what: Node3D, shadow := true, color := Color.WHITE) -> MeshInstance3D:
 	var out := MeshInstance3D.new()
-	out.mesh = CraftThings.mesh(names)
-	out.material_override = Toy.craft()
+	out.mesh = plain(names, color)
 	if not shadow: out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	on_what.add_child(out)
 	return out
 
-## A piece whose nearly white parts take this colour, a little faded: everything here has been used for years.
-static func dyed(piece: String, color: Color, on_what: Node3D, at := Vector3.ZERO, inked := false) -> MeshInstance3D:
-	var out := CraftThings.node(piece, 0.0, color.lerp(Color("85797c"), 0.28))
-	if inked:
-		out.material_override = Toy.craft_own()
-		out.material_override.set_shader_parameter("leaves", color)
-		Toy.ink(out.material_override)
+## The same in a colour, a little faded: everything here has been used for years.
+static func dyed(piece: String, color: Color, on_what: Node3D, at := Vector3.ZERO) -> MeshInstance3D:
+	var out := still([piece], on_what, true, color.lerp(Color("85797c"), 0.28))
 	out.position = at
-	on_what.add_child(out)
 	return out

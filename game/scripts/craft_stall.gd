@@ -8,7 +8,7 @@ func _build_stall() -> void:
 	_sign(Vector3(-1.86, 3.58, 0.1))
 	_things_on_the_counter()
 	for i in 3:                         # cushions for the offers
-		CraftLobby.dyed("prop_lobby_cushion", [Color("c9564a"), Color("3f8f7c"), Color("7a5aa8")][i], self, spot_of("low", i) + Vector3(0, 0.07, 0), true)
+		CraftLobby.dyed("prop_lobby_cushion", [Color("c9564a"), Color("3f8f7c"), Color("7a5aa8")][i], self, spot_of("low", i) + Vector3(0, 0.07, 0))
 	_crate = ShopGoods.crate()
 	add_child(_crate)
 	_crate.position = CRATE
