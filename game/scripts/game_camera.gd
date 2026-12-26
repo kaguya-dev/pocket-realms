@@ -9,9 +9,10 @@ const FOV := 38.0
 const STEPS := {"near": -3.0, "normal": 0.0, "far": 4.0}     ## metres the setting "cam_far" adds
 const FOLLOWS := {"soft": 8.0, "tight": 24.0}                ## "cam_follow": how fast it catches up
 const BAR := 0.15         ## the boss's health bar covers this share of the screen, from the top
+const SPARE := 0.035          ## and a little air, for a boss that sways
 const LOW := 0.86         ## and your own toy stays above this, away from the buttons
 const SIDE := 0.05        ## to the left and right
-const MOST := Vector3(6.0, 6.0, 7.0)      ## never further than this sideways, up and back: the fight stays readable
+const MOST := Vector3(6.0, 6.0, 8.5)      ## never further than this sideways, up and back: the fight stays readable
 
 var target: Player
 var pull_back := 0.0      ## extra distance, for things too big for the normal view
@@ -127,7 +128,7 @@ func _process(delta: float) -> void:
 		_roll = lerpf(_roll, -sideways * 0.0042 * float(_sways), 1.0 - exp(-4.0 * delta))
 		RenderingServer.global_shader_parameter_set("hero_pos", target.global_position)
 	_pulled = lerpf(_pulled, pull_back, 1.0 - exp(-2.0 * delta))
-	_shift = _shift.lerp(_room_for_faces(), 1.0 - exp(-3.0 * delta))
+	_shift = _shift.lerp(_room_for_faces(), 1.0 - exp(-4.5 * delta))
 	_step = lerpf(_step, _stands, 1.0 - exp(-4.0 * delta))
 	_kick_speed += (-_kick * 260.0 - _kick_speed * 20.0) * delta
 	_kick += _kick_speed * delta
@@ -177,7 +178,7 @@ func _room_for_faces() -> Vector3:
 	var free := Rect2(screen.x * SIDE, screen.y * BAR, screen.x * (1.0 - 2.0 * SIDE), screen.y * (LOW - BAR))
 	var from := _focus + Vector3.UP * 1.1 + basis.z * _distance()
 	var view := [from, _focus + Vector3.UP * 1.1, FOV]
-	var move := FilmFrame.fit(view, parts, free, screen, 0.0)
+	var move := FilmFrame.fit(view, parts, free, screen, SPARE)
 	if move == move.clamp(-MOST, MOST):
 		return move
 	# Too far apart for one picture: your own toy comes first.
@@ -189,7 +190,7 @@ func _place() -> void:
 	var distance := _distance() + _shift.z
 	fov = FOV
 	rotation = Vector3(PITCH - _intro * 0.35, YAW + _intro * 0.9, _roll)
-	position = _focus + Vector3.UP * 1.1 + basis.z * distance + basis.x * _shift.x + basis.y * maxf(_shift.y, _room * 0.22)
+	position = _focus + Vector3.UP * 1.1 + basis.z * distance + basis.x * _shift.x + basis.y * (maxf(_shift.y, _room * 0.22) + minf(_shift.y, 0.0))
 	_lens.dof_blur_far_distance = distance + 6.5
 	_lens.dof_blur_near_distance = maxf(distance - 6.0, 0.5)
 	if _shake > 0.0:

@@ -14,6 +14,7 @@ const SLOW := 1.4             ## and to come closer again
 const JOINS := 0.6            ## seconds until the wall is hard for somebody who comes in during a shot
 const WIDEST := 58.0
 const LOWEST := 0.35          ## the camera stays above the floor
+const LEAN := 0.22            ## how far down the lower edge of the picture looks at least, when there are feet to see
 
 var _is := Vector3.ZERO       ## right, up and back from where the film wants it
 var _speed := Vector3.ZERO
@@ -78,6 +79,7 @@ func follow(view: Array, parts: Array, free: Rect2, screen: Vector2, delta: floa
 	var tilt := -atan((slope[0].y + slope[1].y) / 2.0) if parts else 0.0      # the middle of what is free
 	_tilt = tilt if _cut > 0 else lerpf(_tilt, tilt, 1.0 - exp(-4.0 * delta))
 	view = tilted(view, _tilt)
+	view = _look_down(view, parts, slope)
 	var open := _lens(view, parts, free, screen, inside)
 	_open = open if _cut > 0 else lerpf(_open, open, 1.0 - exp(-(6.0 if open > _open else 1.5) * delta))
 	view[2] += _open
@@ -94,6 +96,16 @@ func follow(view: Array, parts: Array, free: Rect2, screen: Vector2, delta: floa
 		_hard = minf(_hard + delta / JOINS, 1.0)
 		_is = _is.lerp(fit(view, parts, free, screen, WALL, _is), smoothstep(0.0, 1.0, _hard))
 	return moved(view, _is, view[2])
+
+## A camera near the floor that looks up only sees the feet from very far away, further with every degree.
+static func _look_down(view: Array, parts: Array, slope: Array) -> Array:
+	var eye := eye_of(view)
+	var edge := FilmBody.edges_of(parts, eye, slope[0], slope[1], view[1])
+	if edge.is_empty():
+		return view
+	var short: float = LOWEST - eye.origin.y - eye.basis.y.y * edge[0].y
+	var most: float = asin(clampf(eye.basis.z.y, -1.0, 1.0)) + atan(-slope[0].y)
+	return tilted(view, -maxf(asin(LEAN) - most, 0.0) * smoothstep(-0.4, 0.1, short))
 
 ## How much wider the lens must be for the camera to stay where it may stand.
 static func _lens(view: Array, parts: Array, free: Rect2, screen: Vector2, inside: Array) -> float:

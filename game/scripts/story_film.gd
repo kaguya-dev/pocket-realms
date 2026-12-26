@@ -37,6 +37,7 @@ var _count := 0                ## pieces, this one included
 var _watching: Array           ## the toys; they leave the picture after the first shot
 var _party := Vector3(0.8, 0, 6.5)      ## where the toys stand, seen from the stage
 var _phone: Node3D
+var _flees := false
 var _talk := 0.0               ## how much the can wobbles
 var _rival := RivalLook.toy()  ## made before the film, so nothing stutters in it
 var _came := false             ## he is on stage
@@ -132,7 +133,7 @@ func to_world(at: Vector3) -> Vector3: return position + at.rotated(Vector3.UP, 
 
 func _can() -> Array: return [_phone]
 func _prize() -> Array: return [_piece] if is_instance_valid(_piece) and _shade == null else []
-func _thief() -> Array: return [_rival] if _came and _rival.position.x < 6.0 else []      # further out he is running away
+func _thief() -> Array: return [_rival] if _came and not (_flees and _rival.position.x > 6.0) else []      # further out he is running away
 
 func _way_to_rest(act: String) -> Vector3:
 	var who: Array = call("_" + SUBJECTS[act][0])
@@ -194,6 +195,7 @@ func _act_take() -> void:
 
 func _get_rival(at: Vector3, face: Vector3) -> CharacterVisual:
 	_came = true
+	_flees = false
 	_rival.visible = true
 	_rival.position = at
 	_look(face)
@@ -241,6 +243,7 @@ func _act_flee() -> void:
 	_rival.squash(-1.0)
 	await get_tree().create_timer(0.55, true, false, true).timeout
 	if is_instance_valid(_rival) and is_inside_tree():
+		_flees = true
 		_walk(Vector3(10.5, 0, -1.8), 1.5, "Running_A", 1.0)
 		Fx.dust(get_parent(), _rival.global_position, UiKit.CREAM, 10, 0.35)
 

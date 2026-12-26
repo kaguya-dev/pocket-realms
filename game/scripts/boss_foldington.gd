@@ -37,6 +37,7 @@ func on_show(what: String, d: Array) -> void:
 		_: super(what, d)
 
 func _lie_flat() -> void:
+	visual.set_meta("film_size", Vector3.ONE * float(look.size))      # the camera knows how big it unfolds
 	visual.scale = Vector3(1.0, 0.03, 1.0) * float(look.size)
 	visual.visible = false
 

@@ -270,11 +270,12 @@ func _watch_hero(k: float, at: Vector3, front: Vector3, free: float) -> Array:
 func _measure(boss: Enemy) -> float: return clampf(FilmBody.new([boss]).top(), 3.5, 9.0)
 
 ## What the camera keeps in the picture. The boss may still be on its way when the film starts.
-func _all_of_it(arrives := false) -> FilmBody:
+## `high`: how far up its arms fly while it falls apart; the camera makes room for them beforehand.
+func _all_of_it(arrives := false, high := 1.0) -> FilmBody:
 	var body := FilmBody.new(func(): return [_boss if _boss else world.enemies.get(int(mission.state.boss))])
 	body.arrives = arrives
 	body.spread = 0.35 if arrives else 0.6      # whoever loses may fall over
-	body.stretch = 1.12 if arrives else 1.0
+	body.stretch = 1.12 if arrives else high
 	return body
 
 func _loser_and_key() -> FilmBody:
@@ -316,7 +317,7 @@ func _defeat(film: Dictionary) -> Array:
 	if film.left < FULL[3] + 0.5:
 		_stand(group, out)
 		return [party]
-	return [last_hit, {"from": close, "to": closer, "time": FULL[1], "say": words, "keep": _all_of_it(), "do": func():
+	return [last_hit, {"from": close, "to": closer, "time": FULL[1], "say": words, "keep": _all_of_it(false, 1.22), "do": func():
 			_let_go()
 			_stand(group, out)
 			_show_toys(false)},

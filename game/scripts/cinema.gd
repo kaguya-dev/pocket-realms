@@ -172,7 +172,8 @@ func _process(delta: float) -> void:
 	else:
 		if not shot.get("ease", true):
 			soft = k
-		_aim([_from[0].lerp(_to[0], soft), _from[1].lerp(_to[1], soft), lerpf(_from[2], _to[2], soft)], delta)
+		var look: Vector3 = _from[1].lerp(_to[1], soft)
+		_aim([_from[0].lerp(_to[0], soft) if shot.has("from") else look + _around(_from[0] - _from[1], _to[0] - _to[1], soft), look, lerpf(_from[2], _to[2], soft)], delta)
 	_tremble(delta)
 	_count_hold(delta)
 	if _ending:
@@ -185,6 +186,12 @@ func _process(delta: float) -> void:
 	_hint.modulate.a = smoothstep(PATIENCE, PATIENCE + 0.5, _all)
 	if k >= 1.0:
 		_next()
+
+## From wherever the game's camera was: around what it looks at. The straight way could lead through a boss.
+static func _around(a: Vector3, b: Vector3, k: float) -> Vector3:
+	var turn := lerp_angle(atan2(a.x, a.z), atan2(b.x, b.z), k)
+	var out := lerpf(Vector2(a.x, a.z).length(), Vector2(b.x, b.z).length(), k)
+	return Vector3(sin(turn) * out, lerpf(a.y, b.y, k), cos(turn) * out)
 
 func _aim(to: Array, delta := 0.0) -> void:
 	view = to

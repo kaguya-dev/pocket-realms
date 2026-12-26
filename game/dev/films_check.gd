@@ -102,6 +102,8 @@ func _fight(world: Node, foe: Enemy) -> void:
 			var toy := cam.unproject_position(me.global_position + Vector3.UP * 0.8) / size
 			all += 1
 			hidden += int(out > 0.02)
+			if out > 0.02 and "--why" in OS.get_cmdline_user_args():
+				print("   hidden %d/%d by %.2f  has %s wants %s  face %s" % [i, frame, out, cam._shift.snappedf(0.1), cam._room_for_faces().snappedf(0.1), cam._faces[foe].box])
 			worst = maxf(worst, out)
 			lost += int(not Rect2(0.02, 0.1, 0.96, 0.82).has_point(toy))
 	get_window().size = was
