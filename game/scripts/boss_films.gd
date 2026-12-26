@@ -4,8 +4,8 @@ extends Node
 ## The host decides when one starts and when it is over, and while one runs nobody can be hurt and
 ## neither can the boss. `state.film` tells everybody: {} or {n, kind, full, left, over, mood}.
 ## Every PC shows it from its own copy of the arena, or doesn't: the setting `scenes`.
-## Works for any boss: its size and colours are measured. "film" in its data may say otherwise:
-## {"tall": metres, "near": 1.0 (less is closer), "text": what the name card says}.
+## Works for any boss: its size is measured, and the camera keeps all of it in the picture (FilmBody, FilmFrame).
+## "film" in its data may say {"near": 1.0 (less is closer), "text": what the name card says}.
 
 const GATHER := 8.6          ## how far from the boss the party lines up
 const LEAD := 2.0            ## full entrance: looking at the empty arena
@@ -21,6 +21,8 @@ const MOODS := {
 	"clean": "And nobody fell. Not even once.",
 	"golden": "Even the golden toy is out of breath.",
 	"again": "Another one wound down."}
+const INSIDE := 13.0         ## the camera stays between the lamps around the arena
+const SPREAD := 0.2          ## of its height: floor that is always seen around the boss
 const ROOM := 3.6            ## metres the fallen boss may reach toward the winners, who stand at 5.2
 
 var mission: Mission
@@ -157,10 +159,13 @@ func _play(film: Dictionary) -> void:
 	if shots.is_empty():
 		return
 	_control(false)
+	for shot: Dictionary in shots:
+		shot.inside = [mission.plan.boss_spot, INSIDE]
 	_film = Cinema.play(world, shots)
 	_film.hold = HOLD
 	_film.vote = mission.vote
 	_film.done.connect(func(_skipped):
+		BossLook.ceiling = INF
 		_let_go()
 		_show_toys(true)
 		_control(true))
@@ -178,7 +183,9 @@ func _control(on: bool) -> void:
 	if me:
 		me.controls_enabled = on and not world.over and not world.hud.pause_menu.visible
 
-func _exit_tree() -> void: _let_go()
+func _exit_tree() -> void:
+	BossLook.ceiling = INF
+	_let_go()
 
 # --- Slow motion -------------------------------------------------------------------------------
 
@@ -187,6 +194,7 @@ func _slow_down(to: float) -> void:
 	_slow = to
 
 func _let_go() -> void: _slow_down(1.0)
+
 
 # --- Where everybody stands ----------------------------------------------------------------------
 
@@ -225,7 +233,7 @@ func _stand(middle: Vector3, ahead: Vector3) -> void:
 func _entrance(film: Dictionary) -> Array:
 	var info: Dictionary = GameData.enemies()[world.realm.plan.world.boss]
 	var own: Dictionary = info.get("film", {})
-	_tall = own.get("tall", 5.6)
+	_tall = 5.6
 	_near = own.get("near", 1.0)
 	_boss = null
 	var pace := Engine.time_scale
@@ -237,8 +245,8 @@ func _entrance(film: Dictionary) -> Array:
 	var free := -1.0 if front.rotated(Vector3.UP, 0.6).dot(gate) > front.rotated(Vector3.UP, -0.6).dot(gate) else 1.0
 	var wide := front.rotated(Vector3.UP, 0.6 * free)
 	var lands := {"from": [at + wide * 10.5 + Vector3.UP * 0.9, at + Vector3.UP * _tall * 0.62, 46.0],
-		"to": [at + wide * 9.6 + Vector3.UP * 1.0, at + Vector3.UP * _tall * 0.55, 44.0], "time": LANDS / pace, "ease": false}
-	var hero := {"follow": _watch_hero.bind(at, front, free), "time": 6.0, "do": _show_toys.bind(false), "side": -1.0, "card": [info.name, own.get("text", info.get("text", ""))]}
+		"to": [at + wide * 9.6 + Vector3.UP * 1.0, at + Vector3.UP * _tall * 0.55, 44.0], "time": LANDS / pace, "ease": false, "do": _show_toys.bind(false), "keep": _all_of_it(true)}
+	var hero := {"follow": _watch_hero.bind(at, front, free), "time": 6.0, "do": _show_toys.bind(false), "keep": _all_of_it(true), "side": -1.0, "card": [info.name, own.get("text", info.get("text", ""))]}
 	if film.left < ARRIVAL - 1.0:
 		return [hero]
 	if not film.full or film.left < ARRIVAL + 0.5:
@@ -258,15 +266,25 @@ func _watch_hero(k: float, at: Vector3, front: Vector3, free: float) -> Array:
 	var look := at + Vector3.UP * _tall * 0.52 + from.cross(Vector3.UP) * away * 0.3
 	return [look + from * away - Vector3.UP * _tall * 0.16, look, 38.0]
 
-## How high it reaches, unless its data says so.
-func _measure(boss: Enemy) -> float:
-	if boss.data.get("film", {}).has("tall"):
-		return boss.data.film.tall
-	var top := 0.0
-	for mesh: MeshInstance3D in boss.visual.find_children("*", "MeshInstance3D", true, false):
-		if mesh.is_visible_in_tree() and mesh.mesh:
-			top = maxf(top, (mesh.global_transform * mesh.get_aabb()).end.y - boss.global_position.y)
-	return clampf(top, 3.5, 7.5)
+## How high it reaches.
+func _measure(boss: Enemy) -> float: return clampf(FilmBody.new([boss]).top(), 3.5, 9.0)
+
+## What the camera keeps in the picture. The boss may still be on its way when the film starts.
+## `high`: how far up its arms fly while it falls apart; the camera makes room for them beforehand.
+func _all_of_it(arrives := false, high := 1.0) -> FilmBody:
+	var body := FilmBody.new(func(): return [_boss if _boss else world.enemies.get(int(mission.state.boss))])
+	body.arrives = arrives
+	body.spread = SPREAD      # more would leave a small boss on a big empty floor
+	body.stretch = 1.06 if arrives else high
+	return body
+
+func _loser_and_key() -> FilmBody:
+	var body := FilmBody.new(func(): return [_boss, _key] if is_instance_valid(_key) and _key.is_inside_tree() else [_boss])
+	body.lid = _tall * 1.2
+	body.stretch = 0.72      # whoever lived inside may still pop up
+	return body
+
+func _everybody() -> Array: return world.players.values() + [_boss]
 
 # --- The defeat ------------------------------------------------------------------------------------
 
@@ -284,12 +302,13 @@ func _defeat(film: Dictionary) -> Array:
 	# Rather from the middle of the arena than from among the lamps at its rim.
 	var free := 1.0 if face.rotated(Vector3.UP, 0.5).dot(home - at) >= face.rotated(Vector3.UP, -0.5).dot(home - at) else -1.0
 	_key = _boss.visual.key
+	BossLook.ceiling = _tall * 1.05
 	_watched = at + Vector3.UP * _tall * 0.6
 	var last_hit := {"to": [at + (face + _screen_way() * 0.4).normalized() * _tall * 2.1 + Vector3.UP * _tall * 0.95, at + Vector3.UP * _tall * 0.5, 36.0],
-		"time": (FULL if film.full else SHORT)[0], "do": _last_hit}
+		"time": (FULL if film.full else SHORT)[0], "do": _last_hit, "keep": _all_of_it()}
 	var words := _last_words()
 	if not film.full:
-		return [last_hit, {"to": [at + face.rotated(Vector3.UP, 0.35 * free) * _tall * 2.0 + Vector3.UP * _tall * 0.6, at + Vector3.UP * _tall * 0.4, 36.0], "time": 8.0, "ease": false, "do": _let_go}]
+		return [last_hit, {"to": [at + face.rotated(Vector3.UP, 0.35 * free) * _tall * 2.0 + Vector3.UP * _tall * 0.6, at + Vector3.UP * _tall * 0.4, 36.0], "time": 8.0, "ease": false, "do": _let_go, "keep": _all_of_it()}]
 	var close := [at + face.rotated(Vector3.UP, 0.55 * free) * _tall * 1.65 * near + Vector3.UP * _tall * 0.4, at + Vector3.UP * _tall * 0.45, 38.0]
 	var closer := [at + face.rotated(Vector3.UP, 0.15 * free) * _tall * 1.5 * near + Vector3.UP * _tall * 0.5, at + Vector3.UP * _tall * 0.36, 36.0]
 	var out := _flat(home - at, _screen_way()) if at.distance_to(home) > 3.0 else _screen_way()
@@ -300,11 +319,11 @@ func _defeat(film: Dictionary) -> Array:
 	if film.left < FULL[3] + 0.5:
 		_stand(group, out)
 		return [party]
-	return [last_hit, {"from": close, "to": closer, "time": FULL[1], "say": words, "do": func():
+	return [last_hit, {"from": close, "to": closer, "time": FULL[1], "say": words, "keep": _all_of_it(false, 1.08), "do": func():
 			_let_go()
 			_stand(group, out)
 			_show_toys(false)},
-		{"follow": _watch_key.bind(at, face.rotated(Vector3.UP, 0.8 * free)), "time": FULL[2], "do": _let_key_fall}, party]
+		{"follow": _watch_key.bind(at, face.rotated(Vector3.UP, 0.8 * free)), "time": FULL[2], "do": _let_key_fall, "keep": _loser_and_key()}, party]
 
 ## A long boss that toppled forward would lie in front of the winners. The picture has just changed, so nobody
 ## sees it being moved back.
@@ -325,7 +344,7 @@ func _make_room() -> void:
 func _party(group: Vector3, out: Vector3, mood: String) -> Dictionary:
 	var away := 5.6 + 0.6 * Net.players.size()
 	return {"from": [group + out * (away + 1.2) + Vector3.UP * 1.5, group + Vector3.UP * 0.95, 40.0], "to": [group + out * away + Vector3.UP * 1.4, group + Vector3.UP * 0.95, 40.0],
-		"time": 9.0, "ease": false, "card": ["You did it!", MOODS.get(mood, MOODS.again)], "do": _cheer}
+		"time": 9.0, "ease": false, "card": ["You did it!", MOODS.get(mood, MOODS.again)], "do": _cheer, "keep": FilmBody.new(_everybody)}
 
 func _last_words() -> Array:
 	var lines: Array = mission.plan.world.get("last_words", [])
@@ -343,12 +362,12 @@ func _let_key_fall() -> void:
 		var at := _boss.global_position * Vector3(1, 0, 1)
 		BossLook.fling(_key, world, at + _flat(_boss.visual.global_basis.z, _screen_way()).rotated(Vector3.UP, 0.9) * 4.2 + Vector3.UP * 0.8, minf(_tall * 0.5 + 1.2, 4.0), 1.2)      # any higher and only sky is in the picture
 
-func _watch_key(_k: float, at: Vector3, from: Vector3) -> Array:
+## The key and what it fell from, always seen from the same side.
+func _watch_key(k: float, at: Vector3, from: Vector3) -> Array:
 	if is_instance_valid(_key) and _key.is_inside_tree():
-		_watched = _watched.lerp(_key.global_position, 1.0 - exp(-9.0 * get_process_delta_time() / Engine.time_scale))
-	var eye := _watched + _flat(_watched - at, from).lerp(from, 0.5).normalized() * 4.6
-	eye.y = maxf(_watched.y * 0.75 + 0.5, 1.0)
-	return [eye, _watched, 42.0]
+		_watched = _key.global_position if k < 0.05 else _watched.lerp(_key.global_position, 1.0 - exp(-5.0 * get_process_delta_time() / Engine.time_scale))
+	var look := (at + Vector3.UP * _tall * 0.3).lerp(_watched, 0.5)
+	return [look + from * _tall * 1.3 + Vector3.UP * 0.5, look, 42.0]
 
 ## Close-ups are about the boss; nobody's hat should be in front of the camera.
 func _show_toys(on: bool) -> void:

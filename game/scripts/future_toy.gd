@@ -51,6 +51,7 @@ func fall() -> void:
 
 func pop_up() -> void:
 	root.scale = Vector3.ONE * 0.1
+	root.set_meta("film_size", Vector3.ONE)
 	root.create_tween().tween_property(root, "scale", Vector3.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 ## `build` gets two kits: one for plastic and one for things that glow.

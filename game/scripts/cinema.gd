@@ -9,6 +9,9 @@ extends CanvasLayer
 ## A shot without "from" goes on from where the last one ended; without "to" it stands still.
 ## [place, what it looks at, field of view]. "follow": a Callable that returns such a view for k = 0..1.
 ## "side": -1.0 puts the card on the left half and 1.0 on the right, beside whoever it is about.
+## "keep": a FilmBody that must stay whole in the picture, between the bars and beside the words; the camera
+## makes room for it, see FilmFrame. {"keep": FilmBody.new([boss], true)} is a close-up of the face.
+## "inside": [middle, metres] the camera doesn't go further away than this; it opens its lens instead.
 ## "ease": false moves at one speed instead of starting and stopping softly.
 ## Set right after play(): `hold` for a press that must last (people hammer the attack button when a
 ## fight ends), `vote` if the whole party watches and decides, `hint` for other words in the corner.
@@ -45,6 +48,11 @@ var _from: Array
 var _to: Array
 var _bars := 0.0
 var _ending := false
+var _frame := FilmFrame.new()
+var view: Array               ## where the film would like its camera, before anybody needed more room
+var step := 0.0               ## how long the last frame took, in the film's own time
+var shown := -1               ## the shot in the picture
+var cuts := 0
 var _drawn := Control.new()
 var _card := Label.new()
 var _under := Label.new()
@@ -114,6 +122,8 @@ func _next() -> void:
 		finish(false)
 		return
 	var shot: Dictionary = _shots[_shot]
+	if shot.has("from") or shot.has("follow"):
+		_frame.cut()
 	_from = shot.get("from", _to)
 	_to = shot.get("to", _from)
 	var card: Array = shot.get("card", [])
@@ -163,11 +173,12 @@ func _process(delta: float) -> void:
 	var soft := smoothstep(0.0, 1.0, k)
 	if shot.has("follow"):
 		_to = shot.follow.call(k)
-		_aim(_to)
+		_aim(_to, delta)
 	else:
 		if not shot.get("ease", true):
 			soft = k
-		_aim([_from[0].lerp(_to[0], soft), _from[1].lerp(_to[1], soft), lerpf(_from[2], _to[2], soft)])
+		var look: Vector3 = _from[1].lerp(_to[1], soft)
+		_aim([_from[0].lerp(_to[0], soft) if shot.has("from") else look + _around(_from[0] - _from[1], _to[0] - _to[1], soft), look, lerpf(_from[2], _to[2], soft)], delta)
 	_tremble(delta)
 	_count_hold(delta)
 	if _ending:
@@ -181,11 +192,26 @@ func _process(delta: float) -> void:
 	if k >= 1.0:
 		_next()
 
-func _aim(view: Array) -> void:
-	_camera.global_position = view[0]
-	if view[0].distance_to(view[1]) > 0.01:
-		_camera.look_at(view[1])
-	_camera.fov = view[2]
+## From wherever the game's camera was: around what it looks at. The straight way could lead through a boss.
+static func _around(a: Vector3, b: Vector3, k: float) -> Vector3:
+	var turn := lerp_angle(atan2(a.x, a.z), atan2(b.x, b.z), k)
+	var out := lerpf(Vector2(a.x, a.z).length(), Vector2(b.x, b.z).length(), k)
+	return Vector3(sin(turn) * out, lerpf(a.y, b.y, k), cos(turn) * out)
+
+func _aim(to: Array, delta := 0.0) -> void:
+	view = to
+	shown = _shot
+	step = delta
+	cuts += int(_frame.is_cut())
+	var seen := view
+	if _shot >= 0 and _shot < _shots.size():
+		var shot: Dictionary = _shots[_shot]
+		var body: FilmBody = shot.get("keep")
+		seen = _frame.follow(view, body.now() if body and body.is_there() else [], free_area(_drawn.size, shot), _drawn.size, delta, shot.get("inside", []))
+	_camera.global_position = seen[0]
+	if seen[0].distance_to(seen[1]) > 0.01:
+		_camera.look_at(seen[1])
+	_camera.fov = seen[2]
 	RenderingServer.global_shader_parameter_set("bend_center", view[1])
 
 ## A jolt of the film's own camera.
@@ -251,6 +277,20 @@ func finish(skipped: bool) -> void:
 func _exit_tree() -> void:
 	if not _ending:
 		finish(true)
+
+## What neither the bars nor the words of this shot cover, on a screen of this size.
+func free_area(size: Vector2, shot: Dictionary) -> Rect2:
+	var bar := size.y * BAR
+	var out := Rect2(0, bar, size.x, size.y - 2.0 * bar)
+	if shot.has("say"):
+		out.size.y -= 8.0 + Settings.subtitle_size(70)
+	if shot.has("card"):
+		var side: float = shot.get("side", 0.0)
+		if side == 0.0:
+			out.end.y = minf(out.end.y, size.y * 0.68)
+		else:
+			out = Rect2(size.x * 0.48 if side < 0.0 else 0.0, out.position.y, size.x * 0.52, out.size.y)
+	return out
 
 func _place_words() -> void:
 	var size := _drawn.size
