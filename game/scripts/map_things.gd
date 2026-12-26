@@ -42,10 +42,11 @@ func _sculpted(kit: LevelKit, kind: String, tint: Color) -> bool:
 	var names: Array = SAME[kind][0].filter(CraftThings.has)
 	if names.is_empty(): return false
 	var name_: String = names[absi(roundi((kit._at.origin.x + kit._at.origin.z) * 7.0)) % names.size()]
-	var piece: Dictionary = CraftThings.all().models[name_]
+	var piece: Dictionary = CraftThings.all().piece(name_)
 	var box := CraftThings.mesh([name_]).get_aabb()
 	var size: float = SAME[kind][1] / box.size.y
 	for i: int in piece.i:
+		if piece.k[i * 4 + 3] > 127: continue      # a second side, see CraftBacks; this paint shows both by itself
 		var c: Color = piece.c[i]
 		var leaf := c.a * 255.0 > 0.5
 		if leaf: c *= tint

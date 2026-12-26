@@ -281,6 +281,7 @@ static func dressed(old: Mesh, soft := Stuff.CLAY, uneven := 1.0) -> Mesh:
 	arrays[Mesh.ARRAY_CUSTOM0] = rest.to_byte_array().to_float32_array()
 	arrays[Mesh.ARRAY_CUSTOM1] = kinds
 	arrays[Mesh.ARRAY_INDEX] = idx
+	CraftBacks.both_arrays(arrays)      # tubes, bowls and flags made by scripts are open, and the paint shows one side
 	var made := ArrayMesh.new()
 	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA8_SNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 	made.surface_set_material(0, Toy.craft_inked())

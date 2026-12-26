@@ -28,6 +28,11 @@ static func plain(names: Array, color := Color.WHITE) -> ArrayMesh:
 		for i in colors.size():
 			var c := colors[i] * (color if colors[i].a8 > 0 else Color.WHITE) * lerpf(0.55, 0.87, shade[i].x)
 			colors[i] = Color(c.r, c.g, c.b)
+		var kinds: PackedByteArray = from[Mesh.ARRAY_CUSTOM1]
+		var index := PackedInt32Array()
+		for i in range(0, from[Mesh.ARRAY_INDEX].size(), 3):      # this paint shows both sides by itself, see CraftBacks
+			if kinds[from[Mesh.ARRAY_INDEX][i] * 4 + 3] <= 127: index.append_array(from[Mesh.ARRAY_INDEX].slice(i, i + 3))
+		from[Mesh.ARRAY_INDEX] = index
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		for what in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_INDEX]:

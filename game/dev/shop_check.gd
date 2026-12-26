@@ -2,6 +2,7 @@ extends Node
 ## Development only: offers, pockets, fusing and trading. Trades run between real separate processes that
 ## die at the worst moments; afterwards the saves are read, and every thing has to exist exactly once.
 ##   LIMIT=60 tools/run --headless res://dev/shop_check.tscn -- --autopilot= --port=42500 --only=offers
+## The whole takes about 200 s: run it with --autopilot= (none ends it after 140 s, "finished in time") and by its four parts.
 ##   ... --only=ui         the pages themselves, pressed with real keys and buttons
 ##   ... --only=trade      every way a trade can go      --only=storm --rounds=12     killed at random moments
 
@@ -327,6 +328,9 @@ func _count(account: Dictionary, id: String) -> int:
 # --- An actor: a whole game that joins, trades and quits -------------------------------------------------
 
 func _play_along() -> void:
+	get_tree().create_timer(75.0, true, false, true).timeout.connect(func():      # or the whole check would wait for it for ever
+		print("[%s] FAIL gave up after 75 s" % _file)
+		_quit())
 	_load(_file)
 	Trade.look_back()
 	var mine := A if asks else B
@@ -356,8 +360,12 @@ func _play_along() -> void:
 		_forge()
 		await wait(0.5)
 	if asks:
-		var friend: int = Net.players.keys().filter(func(id): return id != Net.my_id() and Net.players[id].name.begins_with("Taker")).front()
-		Trade.ask(friend)
+		var friends := Net.players.keys().filter(func(id): return id != Net.my_id() and Net.players[id].name.begins_with("Taker"))
+		if friends.is_empty():
+			print("[%s] nobody to ask, %d players" % [_file, Net.players.size()])
+			_quit()
+			return
+		Trade.ask(friends[0])
 	start = Time.get_ticks_msec()
 	var limit := 6000 if act == "watch" else 14000
 	while state.over == "" and Time.get_ticks_msec() - start < limit:
