@@ -136,9 +136,9 @@ def pot(m):
     m.add(merged([facing(decal(outline("heart", .058, steps=8), 0, False), (np.sin(a) * .463, .405, np.cos(a) * .463), (np.sin(a), 0, np.cos(a))) for a in np.arange(5) * 2 * np.pi / 5]), "clay", "3E9BC0")
 # The crates of the worlds that have their own, in the colours of their crate_mesh(0).
 def block(w, h, d, bevel=.03, **k): return plate([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], d / 2, bevel, **k)
-def bow(m, y, color, s=1.0):
-    for q in (-1, 1): m.add(up(plate(smooth([(0, -.02), (q * .13, -.04), (q * .21, .06), (q * .12, .13), (0, .03)], 8), .055, .035, 0), (0, y, 0), scale=s), "felt", color)
-    m.add(up(knob(.050, 0, 6, 1, 4), (0, y + .02, 0), scale=s), "felt", color)
+def bow(m, y, color, s=1.0, n=8, nut=(6, 4)):
+    for q in (-1, 1): m.add(up(plate(smooth([(0, -.02), (q * .13, -.04), (q * .21, .06), (q * .12, .13), (0, .03)], n), .055, .035, 0), (0, y, 0), scale=s), "felt", color)
+    m.add(up(knob(.050, 0, nut[0], 1, nut[1]), (0, y + .02, 0), scale=s), "felt", color)
 @prop("crate_desert")
 def crate_desert(m):
     # A painted building block.
@@ -162,8 +162,8 @@ def crate_library(m):
     # Three books, returned by post and tied with string.
     for k, (c, t) in enumerate((("3F8A62", -5), ("35568C", 0), ("2F8088", 5))):
         y = .125 + k * .25
-        for me, mat, col in ((up(block(.60, .16, .76, .005, back=True, crease=20), (.03, y, 0)), "paper", "F6EAD0"), (up(block(.70, .86, .024, .020, edge=0), (0, y - .100, 0), (90, 0, 0)), "leather", c), (up(block(.70, .86, .024, .020, edge=0), (0, y + .100, 0), (90, 0, 0)), "leather", c), (up(plank(.86, .24, .030, .025), (-.325, y, 0), (0, -90, 0)), "leather", c)): m.add(up(me, turn=(0, t, 0)), mat, col)
-    m.add(up(block(.80, .775, .045, .005), (0, .387, 0)), "knit", "FFF6E0"); m.add(up(block(.045, .775, .94, .005), (0, .387, 0)), "knit", "FFF6E0"); bow(m, .785, "FFF6E0", .95)
+        for me, mat, col in ((up(block(.60, .16, .76, .005, edge=0, crease=20), (.03, y, 0)), "paper", "F6EAD0"), (up(block(.70, .86, .024, .020, edge=0), (0, y - .100, 0), (90, 0, 0)), "leather", c), (up(block(.70, .86, .024, .020, edge=0), (0, y + .100, 0), (90, 0, 0)), "leather", c), (up(block(.86, .24, .050, .022, edge=0), (-.325, y, 0), (0, -90, 0)), "leather", c)): m.add(up(me, turn=(0, t, 0)), mat, col)
+    m.add(up(block(.80, .775, .045, .005, edge=0), (0, .387, 0)), "knit", "FFF6E0"); m.add(up(block(.045, .775, .94, .005, edge=0), (0, .387, 0)), "knit", "FFF6E0"); bow(m, .785, "FFF6E0", .95, 5, (5, 3))
 def suit(k, r):
     """Heart, club, diamond, spade."""
     foot = [(-.35 * r, -r), (.35 * r, -r), (0, -.1 * r)]

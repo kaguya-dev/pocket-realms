@@ -334,7 +334,7 @@ def charm(name, most=260):
 def c_hook(a):
     # A soft leather tab, sewn to the belt; it droops over the ring, so the charm hangs clear of the skirt of the tunic.
     a(tube([(0, .062, -.208), (0, .070, -.150), (0, .058, -.080), (0, .026, -.022), (0, -.018, .006), (0, -.034, -.012)], [.046, .044, .040, .034, .030, .022], 6, 7, .24, (0, 1, 0), 100), "leather", "A4683C")
-    a(placed(hoop(.040, .015, 8, 4), (0, -.030, 0), (0, 90, 0)), "brass", BRASS); a(placed(hoop(.034, .013, 7, 3), (0, -.078, 0)), "brass", BRASS)
+    a(placed(hoop(.040, .015, 7, 4), (0, -.030, 0), (0, 90, 0)), "brass", BRASS); a(placed(hoop(.034, .013, 6, 3), (0, -.078, 0)), "brass", BRASS)
 @charm("lucky_coin")
 def c_coin(a):
     a(placed(lathe([(0, -.026), (.140, -.026), (.158, 0), (.140, .026), (.118, .026), (.112, .012), (0, .012)], 14, 40), DROP, (90, 0, 0)), "brass", "F7C23E")
