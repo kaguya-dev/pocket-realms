@@ -89,8 +89,8 @@ for s in (1, -1):
     c.line([(.170 * s, 1.668), (.235 * s, 1.690), (.295 * s, 1.672)], .0115, "2E1D26")
 c.egg(0, 1.462, .020, .012, "7E4A31")
 t = np.linspace(0, np.pi, 30); c.poly(np.c_[np.cos(t) * .046, 1.402 - np.sin(t) * .044], "5C2230"); c.egg(0, 1.369, .024, .012, "E2787A")
-for n, f in (("a", a), ("b", b), ("c", c)): f.im.resize((1024, 1024), Image.LANCZOS).save(f"{out}/face_{n}.png")
 if __name__ == '__main__':
+  for n, f in (("a", a), ("b", b), ("c", c)): f.im.resize((1024, 1024), Image.LANCZOS).save(f"{out}/face_{n}.png")
   data = {}
   def put(key, m): data[key + "_v"], data[key + "_n"], data[key + "_i"] = m
   for n, h, hair, skin in heads():

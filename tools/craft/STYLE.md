@@ -10,6 +10,13 @@ built from household objects. Soft, touchable, friendly. The user rejected: droo
 - Cloth is stuffed and sags, seams sink in, hems are thick. Hard things are carved wood, clay, tin, buttons, cardboard.
 - Original designs only: nothing copied from another work, no logos.
 
+## Attractive
+The user asked for "weapons, clothes, everything, with much better graphics, to make it more attractive". So every piece must be something a player wants to own:
+- Weapons read at once from above: a bold outline, a clear colour, a funny household material (ruler, crayon, spoon, needle, clothes hanger), slightly too big for the toy.
+- Clothes have layers, thick hems, fastenings and one lovely detail each.
+- Rarity must show from game distance through shape and material, not only colour: common is plain and patched, rare has trim, epic a second material and a new outline, masterwork something special (brass, embroidery, a small glowing part). Keep the game's rarity order and names.
+- Few, clean, saturated colours that go together; dark against light where parts meet. Never muddy.
+
 ## Weight (the game must stay as light as it is)
 Hard limits, in triangles. `tools/craft/craft` prints FAIL above the number you gave the piece; do not raise a number above these.
 | Piece | Most |
