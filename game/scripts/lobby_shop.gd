@@ -37,7 +37,7 @@ func setup(the_lobby: Node, _panel_width: float, _felt: Color) -> void:
 	width = 0.0
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stall = ShopStall.new()
+	stall = CraftLobby.stall()
 	lobby.add_child(stall)
 	stall.open(false)
 	stall.burst.connect(_on_burst)

@@ -11,7 +11,7 @@ const TABS := [["play", "Play", "play", "ff6b52"], ["gear", "Gear", "shield", "3
 ## Shortcuts a page may use, as in HudKeycap.KEYS.
 const PAGE_KEYS := {"keep": [KEY_F, JOY_BUTTON_Y], "tidy": [KEY_T, JOY_BUTTON_X]}
 
-var stage := LobbyStage.new()
+var stage := CraftLobby.stage()
 var difficulty := 0            ## the host's choice; guests are told
 var world_id := ""             ## the snow globe the host picked; guests are told
 var modifier := ""             ## the house rule the host picked (see Modifiers); guests are told
