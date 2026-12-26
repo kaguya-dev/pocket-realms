@@ -4,8 +4,8 @@ from foes_desert_kit import *
 def both_towers(name, most):
     def keep(f): piece(f"toy_{name}_tower1", most)(lambda m: f(m, 1)); piece(f"toy_{name}_tower-1", most)(lambda m: f(m, -1)); return f
     return keep
-def glow_eyes(m, eyes, r, color="FFE08A", tall=1.2):
-    for c, z in eyes: b = placed(rev([(1, -.2), (.8, .45), (0, .65)], 12, 160), turn=(90, 0, 0)); add(m, facing((b[0] * (r, r * tall, r * .5), b[1], b[2]), c, z), "glow", color); add(m, facing((b[0] * (r * .46, r * .56 * tall, r * .3), b[1], b[2]), np.array(c, float) + np.array(z, float) / np.linalg.norm(z) * r * .26, z), "wood", INK)
+def glow_eyes(m, eyes, r, color="F7C65A", tall=1.2):
+    for c, z in eyes: b = placed(rev([(1, -.2), (.8, .45), (0, .65)], 12, 160), turn=(90, 0, 0)); add(m, facing((b[0] * (r, r * tall, r * .5), b[1], b[2]), c, z), "glow", color); add(m, facing((b[0] * (r * .66, r * .74 * tall, r * .34), b[1], b[2]), np.array(c, float) + np.array(z, float) / np.linalg.norm(z) * r * .24, z), "wood", INK)
 def gate(m, w, h, c, half=.04): p = np.r_[[(-w, 0), (w, 0)], np.c_[np.cos(np.linspace(0, np.pi, 7)) * w, h + np.sin(np.linspace(0, np.pi, 7)) * w]]; return placed(plate(p, half), c[0], c[1])
 def fingers(m, y, r, color, mat, z=.12, dx=.115, n=3): [el(m, ((k - (n - 1) / 2) * dx, y, z), (r, r * 1.15, r), color, mat, 8, 5) for k in range(n)]
 
@@ -88,7 +88,7 @@ def nemes(m):                                                                  #
     for s in (1, -1): el(m, (s * .17, .455, .433), (.108, .060, .06), "4C937A", "felt", 10, 5, (0, s * 22, s * -6)); tb(m, [(s * .06, .545, .47), (s * .17, .575, .45), (s * .28, .54, .39)], [.02, .034, .018], INK, "felt", 5)
     el(m, (0, .20, .463), (.075, .058, .03), INK, "wood", 10, 5); cheeks(m, .25, .27, .43, .055, "8CCBAF", .7); ri(m, .39, .042, (0, .13, .10), WR, "felt", 18, 5, (14, 0, 0)); [cy(m, .070 + k * .012, .066 + k * .012, .10, (0, .03 - k * .095, .50 + k * .014), (GO, BL)[k % 2], "felt", 10) for k in range(4)]
 @piece("toy_pharaoh_eyes", 200)
-def sleepy(m): glow_eyes(m, [((s * .165, .395, .452), (s * .38, -.05, 1)) for s in (1, -1)], .060, "FFF0C0", .8)
+def sleepy(m): glow_eyes(m, [((s * .165, .395, .452), (s * .38, -.05, 1)) for s in (1, -1)], .060, "F7D27A", .8)
 @piece("toy_pharaoh_arm", 700)
 def parm(m): el(m, (0, 0, 0), .18, WR, "felt", 12, 6); wound(m, .14, .16, .28, 0, 3, 12)
 @piece("toy_pharaoh_fist", 1100)
@@ -119,7 +119,7 @@ def torso(m):
         g = grow(f, .035); v = both(g, half((s * .27, 0, .1), (-s, 0, -.12))); blob(m, v, (-.8, -.42, -.65), (.8, .42, .65), .080, VE, "felt"); p, nrm = pull(g, [(s * (.27 + .05 * np.sin(t * 3)), .36 - .70 * t, .5) for t in np.linspace(0, 1, 7)], .015); add(m, tube(p, [.032], 5, crease=120), "brass", GO)
     ri(m, .37, .045, (0, .36, .08), GO, "brass", 18, 6, (26, 0, 0)); el(m, (0, .19, .485), (.085, .11, .05), TEAL, "ceramic", 10, 6)
 @both_towers("genie", 900)
-def pad(m, s): el(m, (0, 0, 0), (.32, .17, .32), GO, "brass", 14, 6); [add(m, pom(c, r, k, .10, .9, (0, 40, 0), .84, under=-2)[0], "plush", col) for c, r, k, col in (((0, .20, 0), .25, "big", SM), ((.08, .40, .02), .16, "small", "C6B8F2"), ((.02, .56, 0), .10, "small", "D9CEF8"))]
+def pad(m, s): el(m, (0, 0, 0), (.32, .17, .32), GO, "brass", 14, 6); [el(m, c, np.array([1, .88, 1]) * r, col, "plush", 9, 5, lo=.82) for c, r, col in (((.13, .18, .08), .17, SM), ((-.13, .18, .08), .17, "BFB0F0"), ((0, .19, -.13), .18, SM), ((.03, .36, .02), .17, "C6B8F2"), ((.05, .55, 0), .10, "D9CEF8"))]
 @piece("toy_genie_helmet", 4100)
 def turban(m):
     H = "37254F"; cy(m, .22, .25, .20, (0, -.06, 0), "4275BE", "felt", 12); f = join(ball((0, .35, .04), (.43, .45, .43)), ball((0, .14, .10), (.36, .24, .32)), k=.1); blob(m, f, (-.55, -.2, -.5), (.55, .9, .6), .078, SK, "felt", .82)
@@ -131,7 +131,7 @@ def turban(m):
     for s in (1, -1): tb(m, [(s * .02, .235, .49), (s * .15, .205, .48), (s * .29, .24, .42), (s * .36, .36, .37), (s * .29, .42, .41)], [.05, .055, .042, .030, .012], H, "plush", 7, 3); el(m, (s * .435, .33, .03), (.06, .13, .085), SK, "felt", 8, 5); tb(m, [(s * .09, .555, .455), (s * .19, .60, .43), (s * .30, .565, .36)], [.022, .040, .018], H, "felt", 6)
     ri(m, .085, .024, (.485, .15, .03), GO, "brass", 12, 5, (90, 90, 0)); cheeks(m, .27, .275, .405, .055, "7FA9E8", .8)
 @piece("toy_genie_eyes", 200)
-def merry(m): glow_eyes(m, [((s * .175, .445, .437), (s * .40, .15, 1)) for s in (1, -1)], .060, "FFF3CF", 1.25)
+def merry(m): glow_eyes(m, [((s * .175, .445, .437), (s * .40, .15, 1)) for s in (1, -1)], .060, "F9D68A", 1.2)
 @piece("toy_genie_arm", 700)
 def garm(m): el(m, (0, 0, 0), .235, SK, "felt", 13, 7); el(m, (0, .15, 0), (.205, .25, .205), "5D93E0", "felt", 13, 7); ri(m, .205, .035, (0, .10, 0), GO, "brass", 14, 6)
 @piece("toy_genie_fist", 900)
@@ -171,7 +171,7 @@ def cab(m):
     t = np.linspace(-1, 1, 9); add(m, tube(np.c_[t * .25, .065 + t * t * .075, 0 * t + .448], [.018, .032, .018], 5, crease=120), "wood", DK); cheeks(m, .36, .13, .447, .05, RE, 0); cy(m, .18, .18, .07, (0, .99, 0), DK, "wood", 14); el(m, (0, 1.05, 0), (.16, .19, .16), RE, "ceramic", 12, 7); el(m, (-.06, 1.15, .09), .035, "FFE3D6", "ceramic", 6, 4)
     add(m, both_sides(ribbon([(-.40, .66, .372), (-.28, .28, .372)], (0, 0, 1), .05)), "ceramic", "56779A")
 @piece("toy_digger_eyes", 200)
-def lights(m): glow_eyes(m, [((s * .19, .47, .375), (0, 0, 1)) for s in (1, -1)], .080, "FFE9A8", 1.25)
+def lights(m): glow_eyes(m, [((s * .19, .47, .375), (0, 0, 1)) for s in (1, -1)], .080, "F9D27A", 1.2)
 @piece("toy_digger_arm", 500)
 def boom(m): cy(m, .205, .205, .30, (0, 0, 0), DK, "wood", 14, (90, 0, 0)); bx(m, (.25, .40, .25), (0, .17, 0), PA, "wood", .05); cy(m, .05, .05, .34, (0, .16, .17), ST, "tin", 8); [button_(m, (0, 0, z * .15), (0, 0, z), .11, BRASS) for z in (1, -1)]
 @piece("toy_digger_fist", 600)
