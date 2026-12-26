@@ -112,6 +112,8 @@ func _fight(world: Node, foe: Enemy) -> void:
 ## The results: every toy whole on every shape of screen, with its hat and wings.
 func _after(world: Node) -> void:
 	await until_results(world)
+	ok(_flash[1] > 0 and _flash[0] < 0.02, "the HUD stays away after the last film (%.2f, %d frames)" % _flash)
+	_flash = [0.0, 0]
 	var stage: ResultsStage = world.hud._results.stage if world.hud._results else null
 	if stage == null:
 		ok(false, "there is a stage")
@@ -135,6 +137,13 @@ func until_results(world: Node) -> void:
 		if world.hud._results and world.hud._results.stage.visible:
 			return
 		await get_tree().process_frame
+
+var _flash := [0.0, 0]       ## how much of the HUD showed after the last film, and in how many frames somebody looked
+
+func _process(_delta: float) -> void:
+	var world: Node = Net.world
+	if is_instance_valid(world) and world.hud and world.mission and world.mission.state.get("film", {}).get("kind", "") == "defeat" and not Cinema.is_on():
+		_flash = [maxf(_flash[0], world.hud._frame.modulate.a if world.hud.visible else 0.0), _flash[1] + 1]
 
 func _measure(film: Cinema) -> void:
 	var shot: Dictionary = film._shots[film.shown]
