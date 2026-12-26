@@ -85,7 +85,7 @@ def decal(poly, by, turn=(0, 0, 0), lift=0.0):
     return placed(fan(np.c_[p, np.zeros(len(p))], (*p.mean(0), lift), (0, 0, 1)), by, turn)
 def slab_at(poly, by, roll=0.0, half=.018): return placed(slab(np.array(poly, float), half), by, (0, 0, roll))
 
-ROWS, SIDE, RISE = (1.05, -.45, -1.95), .68, .22               # the same six places in every ride: two side by side, three rows
+ROWS, SIDE, RISE = (1.05, -.45, -1.95), .68, .34               # the same six places in every ride: two side by side, three rows
 def seats(s0, dz=0.0): return [[x, round(s0 + RISE * r, 3), z + dz] for r, z in enumerate(ROWS) for x in (SIDE, -SIDE)]
 def vessel(m, s0, cut, look, nose, stern, mids=(), front=1.82, back=-2.80, crease=35, shade=None):
     """A hull with three rising decks. cut(z, deck or None when closed) -> half outline; look(z, segment, kind): kind is lid, in, step, wall or cap."""
