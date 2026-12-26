@@ -87,7 +87,7 @@ func _host_step() -> bool:
 		for enemy: Enemy in _world.enemies.values():
 			var to: Vector3 = (enemy.global_position - global_position) * Vector3(1, 0, 1)
 			if not _already.has(enemy.id) and not enemy.is_dead() and to.length() < _opts.radius + enemy.body_radius * 0.8:
-				if _opts.get("note"):
+				if _opts.get("note") and Telemetry.alpha:      # it may be switched off while an arrow flies
 					Telemetry.alpha.arrow_hit(_opts.note, enemy)
 				if _opts.get("splash", 0.0) <= 0.0:
 					_world.host_strike(enemy, _opts.damage, _opts.owner, _dir * _opts.get("push", 3.0), _opts.get("heavy", false), _opts.get("spark", false), false, _opts.get("type", ""))
@@ -121,7 +121,7 @@ func is_foes() -> bool:
 	return _opts.get("team", "") == "foe"
 
 func _host_end() -> void:
-	if _opts.get("note"):
+	if _opts.get("note") and Telemetry.alpha:      # it may be switched off while an arrow flies
 		Telemetry.alpha.arrow_ended(_opts.note, global_position)
 	var splash: float = _opts.get("splash", 0.0)
 	if splash > 0.0:

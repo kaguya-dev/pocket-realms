@@ -3,6 +3,8 @@ extends Control
 ## The bottom left corner: you, your hearts, level and what's boosting you. Your name is not there: you
 ## know who you are.
 
+signal grown                ## more hearts: what stands beside them must move
+
 const REST_AFTER := 1.5      ## seconds of full hearts and peace before it steps back
 
 var _portrait: Portrait
@@ -52,7 +54,9 @@ func _init(info: Dictionary) -> void:
 	col.add_child(_tape)
 
 func show_player(me: Player) -> void:
-	_hearts.max_value = me.max_hp
+	if _hearts.max_value != me.max_hp:
+		_hearts.max_value = me.max_hp
+		grown.emit()
 	_hearts.value = me.hp
 	_hearts.shield = me.shield
 	if _portrait.down != me.is_down():

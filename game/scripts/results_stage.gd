@@ -13,7 +13,7 @@ const SHOWS := {"goblin": "cheer", "angel": "wave", "fall": "laugh", "nap": "sle
 	"walk": "wave", "mascot": "dance", "mystery": "laugh"}
 ## How the star of each class stands: a move, stopped at its best moment, and how far it turns.
 const POSES := {"guard": ["1H_Melee_Attack_Chop", 0.3, 0.3], "brawler": ["2H_Melee_Attack_Chop", 0.32, -0.3], "tinker": ["Spellcast_Raise", 0.6, 0.1], "puppet": ["Dualwield_Melee_Attack_Stab", 0.3, 0.35],
-	"maker": ["Cheer", 0.5, -0.15], "archer": ["Throw", 0.3, 0.4]}
+	"maker": ["Cheer", 0.5, -0.15], "archer": ["Cheer", 0.5, 0.15]}
 const LENS := 30.0
 const SIGN_LOW := 0.8          ## share of a sign that hangs lower than the feet
 const SAD := ["Sit_Floor_Idle", "Lie_Idle", "Sit_Floor_Idle"]
@@ -141,10 +141,14 @@ func _floor(tint: Color) -> void:
 	kit.node(_set)
 	# A round carpet in the colours of the world they come from.
 	LevelKit.new().lathe([[4.9, 0.02, tint.darkened(0.28)], [4.65, 0.035, tint.darkened(0.28)], [4.65, 0.036, tint], [4.2, 0.04, tint], [4.2, 0.041, tint.lightened(0.35)], [0.0, 0.045, tint.lightened(0.35)]], 48, Vector3.ZERO, Vector3(1.25, 1, 0.62)).node(_set)
-	var bulbs := LevelKit.new()
+	var bulbs := LevelKit.new()      # small footlights in brass cups
+	var cups := LevelKit.new()
 	for i in 12:
-		bulbs.ball(0.16, Vector3(-6.05 + i * 1.1, 0.1, 4.2), Color("fff3c4"), 10)
-	bulbs.node(_set, Vector3.ZERO, LevelKit.tinted(false, 0.0, 1.1))
+		var at := Vector3(-6.05 + i * 1.1, 0.0, 4.2)
+		cups.lathe([[0.13, 0.0, Color("8a5a2b")], [0.15, 0.03, Color("c98a3a")], [0.11, 0.07, Color("c98a3a")], [0.0, 0.07, Color("c98a3a")]], 20, at)
+		bulbs.ball(0.105, at + Vector3.UP * 0.13, Color("ffc868"), 20)
+	cups.node(_set)
+	bulbs.node(_set, Vector3.ZERO, LevelKit.tinted(false, 0.0, 0.35))
 
 ## Rays in the colour of the world, like the back of a toy theatre, and paper hills.
 func _backdrop(tint: Color) -> void:
@@ -446,6 +450,9 @@ func _aim(delta := 0.0) -> void:
 			above = maxf(above, _plates[slot].size.y + 6.0)
 		else:
 			below = maxf(below, _plates[slot].size.y * SIGN_LOW)
+	# A narrow sign is a tall one, and a camera that flees from it makes it narrower still.
+	above = minf(above, size.y * 0.28)
+	below = minf(below, size.y * 0.3)
 	var room := Rect2(0, above, size.x * _now.free, size.y - above - maxf(below, size.y * 0.08))
 	var seen := _frame.follow([cam.position, look, LENS], _all_toys.now(), room, size, delta)
 	cam.look_at_from_position(seen[0], seen[1])
@@ -495,6 +502,7 @@ func _plate(info: Dictionary, words: Array, star: bool) -> Control:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(label)
+	plate.custom_minimum_size.x = 160.0      # or its words stand in a column until it finds its place
 	plate.set_meta("star", star)
 	LobbyKit.ignore_mouse(plate)
 	return plate

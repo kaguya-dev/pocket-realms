@@ -16,6 +16,8 @@ const LOW := 0.86         ## your own toy stays above this, away from the button
 const SIDE := 0.05        ## to the left and right
 const MOST := Vector2(6.0, 6.0)      ## never further than this sideways and up: the fight stays readable
 const BACK := {"auto": 0.11, "near": 0.0, "wide": 0.36}      ## "cam_boss": and this much further away. 0.11 leaves your toy at 90 % of its size
+const TALL := 0.07          ## a giant may push it back this much further, or its face would be behind its own bar
+const TALL_FROM := 6.0      ## metres up to the top of the face, all of it a metre later
 
 var target: Player
 var pull_back := 0.0      ## extra distance, for things too big for the normal view
@@ -189,7 +191,7 @@ func _room_for_face() -> Vector3:
 	var free := Rect2(screen.x * SIDE, screen.y * BAR, screen.x * (1.0 - 2.0 * SIDE), screen.y * (LOW - BAR))
 	var from := _focus + Vector3.UP * 1.1 + basis.z * _distance()
 	var view := [from, _focus + Vector3.UP * 1.1, FOV]
-	var most := Vector3(MOST.x, MOST.y, _distance() * _back)
+	var most := Vector3(MOST.x, MOST.y, _distance() * (_back + clampf(_face_box.end.y - TALL_FROM, 0.0, 1.0) * TALL if _back > 0.0 else 0.0))
 	var move := FilmFrame.fit(view, parts, free, screen, SPARE)
 	if move == move.clamp(-most, most):
 		return move

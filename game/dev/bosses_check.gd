@@ -12,6 +12,7 @@ var world: Node
 var home := Vector3.ZERO
 var failures := 0
 var only: Array = []
+var _exit := Vector3.INF      ## where the walker is going: two ways out that are as good made it dither between them until it was hit
 var _part := [1, 1]
 var _time := 0.0
 var _walk := false
@@ -157,6 +158,12 @@ func _fight(kind: String, last: bool) -> void:
 		await _plays(boss)
 		await _falls(boss, last)
 		return
+	for arg in OS.get_cmdline_user_args():      # --moves=flakes --tries=30: one move, many times
+		if arg.begins_with("--moves="):
+			for move in arg.get_slice("=", 1).split(","):
+				for phase in 3:
+					await _can_be_left(boss, move, phase, 1)
+			return
 	for move: String in boss.data.fair:
 		await _hurts(boss, move)
 		for phase in 3:
@@ -225,6 +232,8 @@ func _hurts(boss: Enemy, move: String) -> void:
 func _can_be_left(boss: Enemy, move: String, phase: int, party: int) -> void:
 	var lost := 0.0
 	var tries := TRIES if party == 1 else 1
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--tries="): tries = int(arg.get_slice("=", 1))
 	for i in range(2, party + 1):      # friends who stand around and can't be hurt
 		var friend: Dictionary = sheet().duplicate()
 		friend.merge({"pos": home + Vector3(0, 0, randf_range(4.0, 12.0)).rotated(Vector3.UP, i * 1.1), "safe_until": INF}, true)
@@ -292,12 +301,14 @@ func _leave_danger(delta: float) -> Vector3:
 	var here := (me().global_position - home) * Vector3(1, 0, 1)
 	var best := Vector3.ZERO
 	var best_cost := INF
-	for far in range(0, 28):
-		for i in 24 if far else 1:
-			var spot := here + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 24) * far * 0.5
+	for far in range(-1, 28):
+		if far < 0 and not _exit.is_finite():
+			continue
+		for i in 24 if far > 0 else 1:
+			var spot := _exit if far < 0 else here + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 24) * far * 0.5
 			if spot.length() > 13.3:
 				continue
-			var cost := far * 0.5
+			var cost := far * 0.5 if far >= 0 else maxf(here.distance_to(spot) - 1.5, 0.0)
 			for t in threats:
 				if t[0].call(home + spot):
 					cost += 40.0 - 8.0 * t[1]
@@ -310,6 +321,7 @@ func _leave_danger(delta: float) -> Vector3:
 			if cost < best_cost:
 				best_cost = cost
 				best = spot - here
+	_exit = here + best if best.length() > RUN * delta else Vector3.INF
 	return best.limit_length(RUN * delta)
 
 func _covers(at: Vector3, mark: FoeMark) -> bool:

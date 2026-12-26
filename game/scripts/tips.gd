@@ -52,8 +52,8 @@ static func note(text: String, widest: float) -> Control:
 	sheet.add_child(words)
 	sheet.anchor_left = 0.5
 	sheet.anchor_right = 0.5
-	sheet.anchor_top = 0.8
-	sheet.anchor_bottom = 0.8
+	sheet.anchor_top = 0.88      # under the stand of the snow globe, whose plate has the name
+	sheet.anchor_bottom = 0.88
 	sheet.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	sheet.grow_vertical = Control.GROW_DIRECTION_BOTH
 	return sheet
