@@ -697,6 +697,7 @@ static func pond_mesh(radius: float) -> Mesh:
 		var snow := LevelKit.new()
 		var ice := LevelKit.new()
 		var sides := 26
+		var rim := Color("d9e3f1") if LookParts.crafted else SNOW      # cotton, no glare
 		var edge := func(k: int, r: float) -> Vector3:
 			var a := TAU * k / sides
 			return LevelPlan.toward(a) * r * (1.0 + 0.07 * sin(a * 3.0 + 1.0) + 0.04 * sin(a * 5.0))
@@ -708,8 +709,8 @@ static func pond_mesh(radius: float) -> Mesh:
 				var tone := DEEP.lerp(PALE, pow((ring + 0.5) / 4.0, 2.0))
 				ice.quad(a * ring / 4.0 + up, b * ring / 4.0 + up, b * (ring + 1) / 4.0 + up, a * (ring + 1) / 4.0 + up, tone.lightened(0.05 * (k % 2)), Vector3.UP)
 			var high := Vector3.UP * 0.055      # flat: the warnings on the floor lie at 0.07
-			snow.quad(a + up, b + up, b * 1.06 + high, a * 1.06 + high, SNOW, Vector3.UP - a.normalized() * 0.3)
-			snow.quad(a * 1.06 + high, b * 1.06 + high, b * 1.2, a * 1.2, SNOW.lerp(SHADE, 0.3), Vector3.UP + a.normalized())
+			snow.quad(a + up, b + up, b * 1.06 + high, a * 1.06 + high, rim, Vector3.UP - a.normalized() * 0.3)
+			snow.quad(a * 1.06 + high, b * 1.06 + high, b * 1.2, a * 1.2, rim.lerp(SHADE, 0.3), Vector3.UP + a.normalized())
 		# The scratches.
 		for loop in 3:
 			var middle := LevelPlan.toward(loop * 2.2) * radius * 0.32

@@ -73,12 +73,12 @@ func _close() -> void:
 		var foe: Enemy = world.spawn_enemy(kind, home + Vector3(0, 0.1, 0))
 		var tall: float = foe.look.size
 		foe.set_physics_process(false)
-		await wait(3.0 if tall > 2.0 else 1.2)
-		var far := 17.0 if tall > 2.0 else 5.5 * tall
+		await wait(3.0 if tall > 1.7 else 1.2)
+		var far := 17.0 if tall > 1.7 else 5.5 * tall
 		for turn: float in [0.5, 2.6]:
 			foe.visual.rotation.y = 0.0
 			cam.global_position = foe.global_position + Vector3(sin(turn), 0.42, cos(turn)) * far + Vector3.UP * tall
-			cam.look_at(foe.global_position + Vector3.UP * (3.0 if tall > 2.0 else 1.15 * tall))
+			cam.look_at(foe.global_position + Vector3.UP * (3.0 if tall > 1.7 else 1.15 * tall))
 			await wait(0.15)
 			await shot("close_%s_%d" % [kind, int(turn)])
 		foe.gone = true
