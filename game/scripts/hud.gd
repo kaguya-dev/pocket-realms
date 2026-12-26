@@ -323,6 +323,7 @@ func refresh_party() -> void:
 		if id == Net.my_id():
 			_own = HudOwn.new(Net.players[id])
 			_own_spot.add_child(_own)
+			_own.grown.connect(_place_desk)
 			if belt.is_empty():
 				_build_tray(Net.players[id].loadout.abilities, Net.players[id].loadout.get("ult", Net.players[id].loadout["class"]))
 				input_mode_changed()

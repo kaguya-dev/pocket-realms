@@ -450,6 +450,9 @@ func _aim(delta := 0.0) -> void:
 			above = maxf(above, _plates[slot].size.y + 6.0)
 		else:
 			below = maxf(below, _plates[slot].size.y * SIGN_LOW)
+	# A narrow sign is a tall one, and a camera that flees from it makes it narrower still.
+	above = minf(above, size.y * 0.28)
+	below = minf(below, size.y * 0.3)
 	var room := Rect2(0, above, size.x * _now.free, size.y - above - maxf(below, size.y * 0.08))
 	var seen := _frame.follow([cam.position, look, LENS], _all_toys.now(), room, size, delta)
 	cam.look_at_from_position(seen[0], seen[1])
@@ -499,6 +502,7 @@ func _plate(info: Dictionary, words: Array, star: bool) -> Control:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(label)
+	plate.custom_minimum_size.x = 160.0      # or its words stand in a column until it finds its place
 	plate.set_meta("star", star)
 	LobbyKit.ignore_mouse(plate)
 	return plate
