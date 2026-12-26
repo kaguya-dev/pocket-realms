@@ -1,13 +1,18 @@
 #!/bin/bash
 # Builds a Linux test version, which asks about play data like every other, with a save folder of its own (PocketRealmsTest, or
 # PocketRealmsAlpha with ALPHA=1: the two must never share one), so a real save is never touched. The project is put back afterwards. Prints where the game is.
-#   [SAVES=FolderName] [ALPHA=1 [VERSION=0.7.0-alpha]] tools/sim/playtest /abs/folder
+#   [SAVES=FolderName] [ALPHA=1 [VERSION=0.7.0-alpha]] tools/sim/playtest /abs/folder [Linux|Windows|Android ...]
+# Windows and Android need ALPHA=1. The Android alpha is an app of its own (com.pocketrealms.game.alpha070, "Pocket Realms alfa"):
+# it lies beside the real one and can never replace it or its saves. PACKAGE=, LABEL= and CODE= give other names and another number.
+# CPU=x86_64 builds it for the emulator instead of for phones.
 # ALPHA=1: a private version all about play data. It writes without asking, takes pictures by itself and asks
 # three questions after a mission, see game/scripts/telemetry_alpha.gd. Never give that one to strangers.
 set -e
 cd "$(dirname "$(readlink -f "$0")")/../.."
-OUT=$1; [ "$OUT" ] || { echo "Where to?"; exit 1; }; mkdir -p "$OUT"
-cp game/project.godot /tmp/pocketrealms-project.$$; trap 'cp /tmp/pocketrealms-project.$$ game/project.godot; rm -f /tmp/pocketrealms-project.$$' EXIT
+OUT=$1; [ "$OUT" ] || { echo "Where to?"; exit 1; }; mkdir -p "$OUT"; shift
+[ "$ALPHA" = 1 ] || case "$*" in ''|Linux) ;; *) echo "Without ALPHA=1 only Linux"; exit 1;; esac
+KEEP=$(mktemp -d); cp game/project.godot game/export_presets.cfg "$KEEP/"
+trap 'cp "$KEEP"/project.godot "$KEEP"/export_presets.cfg game/; rm -rf "$KEEP"' EXIT
 python3 - <<'P'
 import os, re; p='game/project.godot'; t=open(p).read(); a='[application]\n'; assert t.count(a)==1
 alpha=os.environ.get("ALPHA") == "1"
@@ -17,7 +22,18 @@ if alpha:      # its own number, so nobody takes its data or its bugs for those 
 if alpha:      # the list of who called whom tells the source of every blow
     assert '[debug]' not in t; t+='\n[debug]\n\nsettings/gdscript/always_track_call_stacks=true\n'
 open(p,'w').write(t)
+if alpha:
+    p='game/export_presets.cfg'; t=open(p).read()
+    def put(old, new):
+        global t
+        assert t.count(old)==1, old; t=t.replace(old, new)
+    name=os.environ.get("PACKAGE") or "com.pocketrealms.game.alpha070"
+    assert name!="com.pocketrealms.game", "that is the real game, whose saves people have"
+    put('package/unique_name="com.pocketrealms.game"', 'package/unique_name="%s"' % name)
+    put('package/name="Pocket Realms"', 'package/name="%s"' % (os.environ.get("LABEL") or "Pocket Realms alfa"))
+    t, n=re.subn(r'version/code=\d+', 'version/code=%d' % int(os.environ.get("CODE") or 700), t); assert n==1
+    if os.environ.get("CPU")=="x86_64":
+        put('architectures/arm64-v8a=true', 'architectures/arm64-v8a=false'); put('architectures/x86_64=false', 'architectures/x86_64=true')
+    open(p,'w').write(t)
 P
-cp CHANGELOG.md game/assets/CHANGELOG.txt
-tools/run --headless --export-release Linux "$OUT/PocketRealms.x86_64"
-ls -lh "$OUT"
+TESTING=1 OUT=$OUT tools/export ${*:-Linux}

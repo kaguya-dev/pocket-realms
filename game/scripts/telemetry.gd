@@ -423,7 +423,7 @@ func _input(event: InputEvent) -> void:
 	if not is_on() or event is InputEventMouseMotion or event is InputEventScreenDrag:
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == NOTE_KEY:
-		_note()
+		note()
 		return
 	if _running:
 		if event.is_action_pressed("attack"):
@@ -460,7 +460,8 @@ func _click(list: String, what: String) -> void:
 func _does_nothing(on: Control) -> bool:
 	return on == null or on.get_script() == null and (on is Label or on is Container or on is Panel or on is ColorRect or on is TextureRect)
 
-func _note() -> void:
+## F8, or the button in the break menu of a private test version.
+func note() -> void:
 	var me := _me()
 	var entry := {"t": int(_clock), "in": _screen}
 	if me:
