@@ -66,10 +66,11 @@ static func on_stage(stage: ResultsStage) -> PhotoMode:
 	out._stage = stage
 	out.cam = stage.cam
 	out.toys = stage.toys()
-	out.middle = Vector3(0, 1.5, 0.6)
+	var many := out.toys.size() > 4      # some stand on a box behind, and all of them jump
+	out.middle = Vector3(0, 2.0 if many else 1.5, 0.6)
 	out.reach = 3.6
-	out.far = 12.5
-	out._away = 10.0
+	out.far = 14.0 if many else 12.5
+	out._away = 12.4 if many else 10.0
 	out._pitch = 0.16
 	out.swing = 0.95
 	return out
