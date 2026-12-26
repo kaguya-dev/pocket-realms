@@ -2,13 +2,13 @@
 from clothes_new_outfits import *
 from piece import _len
 TOP = 1.115
-def zz(y): return np.interp(y, [.05, .20, .45, .70, .93, 1.03, TOP], [-.565, -.540, -.487, -.438, -.402, -.350, -.255])
+def zz(y): return np.interp(y, [.05, .20, .45, .70, .93, 1.03, TOP], [-.565, -.540, -.487, -.438, -.402, -.350, -.255])          # stands off far enough for the arms' swing
 class Cape:
     """u: -1..1 across the back, t: 0..1 from the neck down."""
-    def __init__(self, hem, wide=(.235, .40, .46, .52), wave=.020, curl=.115): self.hem, self.wide, self.wave, self.curl = hem, wide, wave, curl
+    def __init__(self, hem, wide=(.235, .345, .44, .52), wave=.020, curl=.115): self.hem, self.wide, self.wave, self.curl = hem, wide, wave, curl
     def p(self, u, t):
         u, t = np.broadcast_arrays(np.asarray(u, float), np.asarray(t, float)); y = TOP + (self.hem(u) - TOP) * t; x = u * np.interp(t, [0, .17, .5, 1], self.wide)
-        return np.stack([x, y - .05 * u * u * np.clip(1 - t * 3, 0, 1) * (t > 0), zz(y) + self.curl * u * u * np.interp(t, [0, .2, 1], [1.0, 1.0, .75]) + self.wave * np.sin(u * 10 + .5) * step(.1, .8, t)], -1)
+        return np.stack([x, y - .05 * u * u * np.clip(1 - t * 3, 0, 1) * (t > 0), zz(y) - .085 * np.interp(y, [.50, .85, 1.05, TOP], [0, 1, 1, .3]) * step(.0, .25, np.abs(u)) + self.curl * u * u * np.interp(t, [0, .2, .42, 1], [.35, .45, 1.0, .75]) + self.wave * np.sin(u * 10 + .5) * step(.1, .8, t)], -1)
     def n(self, u, t):
         e = .02; a = self.p(np.asarray(u) + e, t) - self.p(np.asarray(u) - e, t); b = self.p(u, np.asarray(t) + e) - self.p(u, np.asarray(t) - e); n = np.cross(b, a); n /= np.maximum(_len(n), 1e-9)[..., None]; return n * np.where(n[..., 2:] > 0, -1, 1)
     def q(self, u, t, off): return self.p(u, t) + self.n(u, t) * np.asarray(off, float)[..., None]
@@ -75,7 +75,7 @@ def cape_mage(m):
 @piece("cape_rogue", 1500)
 def cape_rogue(m):
     """One enormous leaf, with veins and a toothed edge."""
-    c = Cape(lambda u: .15 + .26 * np.abs(np.asarray(u)) ** 1.3 + .035 * (np.round((np.asarray(u) + 1) * 11) % 2), (.235, .42, .50, .47), .012); main(m, c, "felt", "2E8F5B", None, 22, 6)
+    c = Cape(lambda u: .15 + .26 * np.abs(np.asarray(u)) ** 1.3 + .035 * (np.round((np.asarray(u) + 1) * 11) % 2), (.235, .355, .48, .47), .012); main(m, c, "felt", "2E8F5B", None, 22, 6)
     put(m, c.line([(0, .33), (0, .62), (0, .97)], [.016, .020, .006], 6), "felt", "A9DB7C", hangs)
     for s in (-1, 1):
         for a, b, e in (((0, .42), (s * .34, .44), (s * .74, .52)), ((0, .58), (s * .30, .63), (s * .64, .74)), ((0, .74), (s * .20, .80), (s * .40, .90))): put(m, c.line([a, b, e], [.013, .011, .004], 4, n=4), "felt", "A9DB7C", hangs)
@@ -87,7 +87,7 @@ def cape_bat(m):
     fold = lambda u: np.abs(np.sin((np.asarray(u) + 1) * np.pi * 2.5)); c = Cape(lambda u: .16 + .15 * fold(u) ** .8, wave=0.0); main(m, c, "felt", "55437F", "C93A52", 20, 6)
     for k in range(6): u = np.clip(-1 + 2 * k / 5, -.97, .97); put(m, c.line([(u, .06), (u, .5), (u, .985)], [.010, .021, .013], 5, .014, 4), "felt", "55437F", hangs, "cape", 1.32)
     finish(m, c, "55437F", "C93A52"); n = 24; a = np.radians(np.linspace(32, 328, n)); w = np.exp(-((np.abs(np.degrees(a) - 180) - 95) / 30) ** 2)
-    f = lambda r, y, o=0: np.c_[np.sin(a) * (r + .10 * w * (r > .40)), np.zeros(n) + y + o, np.cos(a) * (r * .95 + .02 * w)]
+    f = lambda r, y, o=0: np.c_[np.sin(a) * (r + .10 * w * (r > .40)), np.zeros(n) + y + o + .075 * w * (r > .40), np.cos(a) * (r * .95 + .02 * w)]
     top = lambda r: 1.085 + .38 * (r - .19) - .004; put(m, grid([f(.285, 1.02), f(.350, 1.06), f(.430, top(.40)), f(.415, top(.40) + .022)], closed=False), "felt", "55437F", "chest", "cape", 1.12); put(m, grid([f(.415, top(.40) + .022), f(.335, 1.085), f(.265, 1.055)], closed=False), "felt", "C93A52", "chest")
     for s in (-1, 1): put(m, facing(flat(outline("circle", 1, steps=9), .040, .016), FRONT + [s * .105, .012, -.004], (s * .3, 0, 1)), "brass", BRASS, "chest")
     put(m, strip([FRONT + [-.10, .012, .012], FRONT + [0, -.028, .040], FRONT + [.10, .012, .012]], [.012, .012], (0, 1, 0), .010, 5), "brass", BRASS, "chest")

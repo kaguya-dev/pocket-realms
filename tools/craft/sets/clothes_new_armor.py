@@ -29,11 +29,13 @@ def felt_vest(m):
     put(m, fv.patch(outline("heart", 1, steps=16), 40, .955, .078, .016, -10), "felt", "E0525C", short)
 @piece("armor_felt_vest_1", 800)
 def felt_1(m):
-    """A cream shawl collar and sewn flowers."""
-    a = np.linspace(.42, 2 * np.pi - .42, 26); f = np.clip(np.cos(a), 0, 1) ** 1.5
+    """A cream shawl collar, a wide cream hem and front, and sewn flowers."""
+    put(m, fv.band(.515, .046, .026, 16), "felt", "FFF4DC", short, "trim")
+    for q in (-1, 1): put(m, fv.strap([(q * (np.degrees(gape(y)) + 5), y) for y in (.52, .70, .88, .98, 1.07)], .032, .030, 6), "felt", "FFF4DC", short, "trim")
+    a = np.linspace(.42, 2 * np.pi - .42, 20); f = np.clip(np.cos(a), 0, 1) ** 1.5
     put(m, chin(grid([np.c_[np.sin(a) * r, y - f * d, np.cos(a) * r * .95 + f * .02] for r, y, d in ((.255, 1.085, .02), (.330, 1.045, .10), (.336, 1.070, .10), (.285, 1.130, .05), (.215, 1.178, 0))], closed=False)), "felt", "FFF4DC", "chest", "trim", high(.95, 1.17, 1.02, .90))
     for d, y, r in ((-34, .895, .066), (150, .60, .080), (210, .60, .080), (180, .72, .070), (84, .59, .066), (-88, .59, .066)):
-        put(m, fv.patch(soft_leaf(5, .22, 15), d, y, r, .016, 10), "felt", "FFF4DC", short, "trim"); put(m, fv.patch(outline("circle", 1, steps=6), d, y, r * .36, .028, rings=(), low=.014), "felt", "FFB43D", short)
+        put(m, fv.patch(soft_leaf(5, .22, 10), d, y, r, .016, 10), "felt", "FFF4DC", short, "trim"); put(m, fv.patch(outline("circle", 1, steps=6), d, y, r * .36, .028, rings=(), low=.014), "felt", "FFB43D", short)
 @piece("armor_felt_vest_2", 1000)
 def felt_2(m):
     """A fluffy hem and round shoulder pads with brass piping."""
@@ -54,10 +56,11 @@ def coin(p, n, r, roll, k=12):
     a = np.arange(k) * 2 * np.pi / k; t = r * .22; v, nn, i = grid([np.c_[np.cos(a) * r * q, np.sin(a) * r * q, np.full(k, z)] for q, z in ((1, -t * .2), (.74, t), (0, t * .35))]); c, s = np.cos(np.radians(roll)), np.sin(np.radians(roll)); h = []
     for g in (-1, 1): o = np.array([c, s, 0]) * r * .28 * g; h.append((np.array([o + [r * .17 * np.cos(x), r * .17 * np.sin(x), t * .62] for x in (0, 2.1, 4.2)]), np.tile([0, 0, 1.0], (3, 1)), np.array([(0, 1, 2)])))
     q = np.hypot(v[:, 0], v[:, 1]) / r; return (*facing((v, nn, i), p, n), np.where(q < .5, .70, 1.06)), facing(merged(h), p, n)
+lap = short
 @piece("armor_button_mail", 2500)
 def button_mail(m):
     rng = np.random.default_rng(11); hands(m); linen_sleeves(m, steps=6, n=10)
-    put(m, bm.sheet([.365, .50, .70, .86, 1.04, 1.18], 16, 0), "leather", "6B4A38", short, "gear", .92)
+    put(m, bm.sheet([.365, .50, .70, .86, 1.04, 1.18], 16, 0), "leather", "6B4A38", lap, "gear", .92)
     kinds = [("C9985F", "gear", 1.0), ("C9985F", "gear", 1.16), ("C9985F", "gear", .84), (SILVER, "trim", 1), ("F2766B", "fixed", 1), ("66B9DE", "fixed", 1), ("FFD36B", "fixed", 1), ("FBF1DF", "fixed", 1)]; bag = {}; holes = []; spots = []
     for row, (y, c, r) in enumerate(((.445, 9, .152), (.590, 8, .146), (.830, 8, .146), (.975, 7, .132))):
         last = -1
@@ -65,17 +68,18 @@ def button_mail(m):
             d = 360 * (k + .5 * (row % 2)) / c; q = rng.choice(8, p=[.24, .20, .18, .10, .07, .07, .07, .07])
             while q == last: q = rng.integers(8)
             last = q; p, n = bm.at(d, y, .016 + .006 * (k % 2)); a, h = coin(p, n + [0, .26, 0], r, rng.uniform(0, 180)); bag.setdefault(q, []).append(a); holes.append((*h, 0)); spots.append(a[0].mean(0))
-    for q, ms in sorted(bag.items()): g_, w_ = stiff(ms, short); put(m, g_, "plastic", kinds[q][0], w_, kinds[q][1], kinds[q][2], high(.36, .5, .90, 1.0), np.concatenate([g[3] for g in ms]))
-    c = np.repeat(np.array(spots), 6, 0); put(m, merged([h[:3] for h in holes]), "plastic", "4A2E2A", lambda v: short(c))
-    top = [coin(np.array([x, 1.103 + np.sin(a) * .137, np.cos(a) * .137]), np.array([.25, np.sin(a), np.cos(a)]), .100, 40 * a) for x, a in ((.33, .35), (.35, 1.57), (.33, 2.8))]
+    for q, ms in sorted(bag.items()): g_, w_ = stiff(ms, lap); put(m, g_, "plastic", kinds[q][0], w_, kinds[q][1], kinds[q][2], high(.36, .5, .90, 1.0), np.concatenate([g[3] for g in ms]))
+    c = np.repeat(np.array(spots), 6, 0); put(m, merged([h[:3] for h in holes]), "plastic", "4A2E2A", lambda v: lap(c))
+    top = [coin(np.array([x, 1.098 + np.sin(a) * .112, np.cos(a) * .128]), np.array([.25, np.sin(a), np.cos(a)]), .082, 40 * a) for x, a in ((.38, .35), (.41, 1.57), (.38, 2.8))]
     sides(m, merged([t[0] for t in top]), "plastic", "C9985F", arm, "gear", np.tile(np.concatenate([t[0][3] for t in top]), 2))
-    put(m, bm.band(.705, .044, .044, 16), "leather", LEATHER, short)
+    put(m, bm.band(.705, .044, .044, 16), "leather", LEATHER, lap)
     p, n = bm.at(0, .705, .046); sewn(m, p, n, .100, "plastic", "F0BE3C", "spine", "trim", holes=4, sides_=12)
     put(m, collar(.215, 1.150, .058, 14, 5), "felt", LINEN, "chest", "top", high(1.09, 1.2, .82, 1.02))
 @piece("armor_button_mail_1", 600)
 def mail_1(m):
-    """One huge button on each shoulder and red thread crossed over the chest."""
-    b, h = button((.425, 1.170, 0), (.50, 1, 0), .165, 16, 4, .20); sides(m, b, "tin", SILVER, rides, "trim"); sides(m, h, "plastic", "3A2430", rides)
+    """A wide silver hem, one huge button on each shoulder and red thread crossed over the chest."""
+    put(m, bm.band(.405, .050, .040, 20), "tin", SILVER, short, "trim")
+    b, h = button((.465, 1.140, 0), (.55, 1, 0), .135, 16, 4, .20); sides(m, b, "tin", SILVER, rides, "trim"); sides(m, h, "plastic", "3A2430", rides)
     for q in (-1, 1): put(m, bm.strap([(-30 * q, .77), (0, .895), (34 * q, 1.02)], .021, .052, 9), "knit", "E5484D", short)
 @piece("armor_button_mail_2", 900)
 def mail_2(m):
@@ -87,36 +91,41 @@ def mail_3(m):
     """Glowing jewel buttons over the heart, on the back and on the shoulders."""
     for d in (0, 180):
         p, n = bm.at(d, .905, .062); b, _ = button(p, n, .118, 14, 0, .26); put(m, b, "brass", BRASS, "chest", "trim"); put(m, facing(flat(outline("circle", 1, steps=8), .078, .022, .6), p + n * .030, n), "glow", "57DCFF", "chest")
-    n = np.array([.50, 1, 0]); n /= _len(n); sides(m, facing(flat(outline("circle", 1, steps=8), .088, .022, .6), np.array([.425, 1.170, 0]) + n * .036, n), "glow", "57DCFF", rides)
+    n = np.array([.50, 1, 0]); n /= _len(n); sides(m, facing(flat(outline("circle", 1, steps=8), .088, .022, .6), np.array([.465, 1.140, 0]) + n * .032, n), "glow", "57DCFF", rides)
 
 # --- Acorn plate: a carved nut, acorn caps on shoulders and wrists, bark petals ------------------------------------------
-nut_ = Body([(.60, .400), (.66, .438), (.76, .462), (.88, .455), (.99, .405), (1.08, .325), (1.16, .215), (1.19, .12)], deep=.95)
+nut_ = Body([(.600, .405), (.66, .442), (.76, .466), (.88, .458), (.99, .405), (1.08, .325), (1.16, .215), (1.19, .12)], lambda a, y: .060 * np.exp(-(np.angle(np.exp(1j * a)) / .40) ** 2) * step(.82, .60, y), deep=.95)
+tip = lambda a: -.150 * np.exp(-(np.angle(np.exp(1j * a)) / .36) ** 2)          # the nut's point, in front
+def nutshine(v):
+    """A polished nut: fine grain lines, a long highlight on one side."""
+    a = np.arctan2(v[:, 0], v[:, 2]); grain = 1 - .05 * np.abs(np.cos(a * 4 + .4)) ** 16
+    return grain * (1 + .34 * np.exp(-(np.angle(np.exp(1j * (a + .62))) / .20) ** 2 - ((v[:, 1] - .90) / .14) ** 2)) * (.80 + .26 * step(.52, .98, v[:, 1]))
 def cap(n=14):
     """An acorn's cap with criss-cross scales."""
     a = np.arange(n) * 2 * np.pi / n; rows = []
     for j, (r, y, g) in enumerate(((.150, -.035, 0), (.205, -.030, 0), (.222, .005, .010), (.205, .055, .012), (.165, .110, .012), (.100, .148, .008), (.030, .160, 0), (.026, .215, 0), (.002, .222, 0))):
         s = g * (((np.arange(n) + j) % 2) * 2 - 1); rows.append(np.c_[np.sin(a) * (r + s), np.full(n, y) + s * .5, np.cos(a) * (r + s)])
     v, nn, i = grid(rows); shade = np.concatenate([1 + 9 * g * (((np.arange(n) + j) % 2) * 2 - 1) + (.10 if j < 2 else 0) for j, g in enumerate((0, 0, .010, .012, .012, .008, 0, 0, 0))]); return (v, nn, i), np.r_[shade]
-CAP_AT = dict(by=(.385, 1.105, 0), turn=(0, 0, -16))
+CAP_AT = dict(by=(.405, 1.090, 0), turn=(0, 0, -16))
 @piece("armor_acorn_plate", 2500)
 def acorn_plate(m):
     hands(m, "leather", "8A5A3A", "fixed"); linen_sleeves(m, "6B5644", shape=[(.20, .05), (.24, .112), (.40, .116), (.50, .108), (.56, .10)], steps=5, n=11)
-    put(m, nut_.sheet([.60, .66, .75, .86, .96, 1.05], 26, 0), "wood", "C08347", short, "gear", high(.6, 1.0, .84, 1.10))
-    a = np.arange(24) * 2 * np.pi / 24; j = np.arange(24) % 2; put(m, grid([nut_.p(a, y - .014 * ((j + k // 2) % 2) * (k in (1, 3, 5)), o) for k, (y, o, g) in enumerate(((.985, .0, 0), (.980, .042, 0), (1.018, .024, 0), (1.014, .048, 0), (1.052, .018, 0), (1.048, .040, 0), (1.092, .0, 0), (1.17, -.205, 0)))]), "wood", "8A5028", short, "gear", lambda v: np.array([.8, 1.18, .82, 1.18, .82, 1.18, 1.0, 1.1])[np.minimum(np.arange(len(v)) // 24, 7)])
+    put(m, nut_.sheet([.60, .64, .70, .78, .87, .96, 1.05, 1.12, 1.18], 39, .0, cut=tip), "wood", "A9612E", short, "gear", nutshine)
     b = Body([(.36, .455), (.62, .400)]); put(m, Body([(.40, .405), (.62, .36)]).sheet([.40, .62], 20, .02), "felt", "6B5644", short, "top", .8)
-    ms = []
+    ms = []; kind = []
     for k in range(8):
-        p, n = b.at(k * 45 + 22.5, .490, .018 * (k % 2)); ms.append(facing(flat([(-.13, .11), (-.170, 0), (-.105, -.10), (0, -.145), (.105, -.10), (.170, 0), (.13, .11)], 1, .018, .5), p, n + [0, -.18, 0]))
-    g_, w_ = stiff(ms, short, -.05); put(m, g_, "wood", "9A5C30", w_, "gear", high(.35, .6, 1.12, .80))
-    put(m, nut_.band(.625, .038, .030, 22), "leather", LEATHER, short); p, n = nut_.at(0, .625, .050); put(m, facing(flat(LEAF_SHAPE, .115, .016), p, n), "felt", "86B24A", "spine", "trim")
-    c, t = cap(); sides(m, placed(c, **CAP_AT, scale=.86), "wood", "96592E", rides, "gear", np.r_[t, t])
-    sides(m, sleeve([(.52, .10), (.505, .118), (.525, .140), (.60, .148), (.685, .138), (.715, .112), (.71, .07)], 12, lambda a, x: .006 * np.sin(a * 6 + x * 60)), "wood", "96592E", arm, "gear", out(.52, .70, .85, 1.15))
+        p, n = b.at(k * 45 + 22.5, .505, .016 * (k % 2)); ms.append(facing(flat(LEAF_SHAPE * (1.25, 1), .148, .016, .5), p, n + [0, -.16, 0])); kind.append(k % 2)
+    for q in (0, 1):
+        g_, w_ = stiff([g for g, t_ in zip(ms, kind) if t_ == q], short, -.05); put(m, g_, "felt", ("7FA83F", "5E8A34")[q], w_, "gear", high(.37, .62, .86, 1.10))
+    p, n = nut_.at(0, .975, .036); put(m, facing(merged([knob((0, 0, 0), (.084, .050, .040), 9, 5), strip([(0, .0, .02), (-.008, .064, .050), (.048, .102, .056)], [.034, .027, .024], (1, -.3, 0), .016, 5)]), p, n + [0, .25, 0]), "wood", "6E3C1E", "chest", "fixed")
+    c, t = cap(); sides(m, placed(c, **CAP_AT, scale=.84), "wood", "C69A5E", rides, "gear", np.r_[t, t])
+    sides(m, sleeve([(.52, .10), (.505, .118), (.525, .140), (.60, .148), (.685, .138), (.715, .112), (.71, .07)], 12), "wood", "C69A5E", arm, "gear", out(.52, .70, .85, 1.15))
 LEAF_SHAPE = np.array([(0, -1.1), (.55, -.62), (.45, -.15), (.85, .22), (.38, .58), (0, 1.0), (-.38, .58), (-.85, .22), (-.45, -.15), (-.55, -.62)])
 @piece("armor_acorn_plate_1", 950)
 def plate_1(m):
     """Polished rims."""
     sides(m, placed(hoop(loop(.215, -.022, .215, 14), .027, 4), **CAP_AT, scale=.88), "tin", SILVER, rides, "trim"); sides(m, hoop(wrist(.690, .142, 12), .021, 4, 0), "tin", SILVER, arm, "trim")
-    put(m, nut_.band(.690, .020, .022, 24), "tin", SILVER, short, "trim"); b = Body([(.36, .455), (.62, .400)])
+    a = np.arange(40) * 2 * np.pi / 40; put(m, grid([nut_.p(a, y + tip(a), o) for y, o in ((.604, .0), (.610, .030), (.672, .034), (.680, .002))]), "tin", SILVER, short, "trim"); b = Body([(.36, .455), (.62, .400)])
     put(m, merged([facing(flat(outline("circle", 1, steps=6), .032, .012), *b.at(k * 45 + 22.5, .465, .034 + .018 * (k % 2))) for k in range(8)]), "tin", SILVER, short, "trim")
 @piece("armor_acorn_plate_2", 900)
 def plate_2(m):
@@ -161,7 +170,7 @@ def cloak_1(m):
     """Ribbons tied around the arms and a piped capelet."""
     sides(m, hoop(wrist(.50, .118, 12), .024, 5, 0), "felt", "FF7F9F", arm, "trim")
     sides(m, merged([strip([(.50, 1.0, z * .5), (.52, .90, z - .02), (.50, e, z - .04)], [.028, .042, .042], (0, .1, 1), .009, 5) for z, e in ((-.05, .78), (.045, .84))]), "felt", "FF7F9F", lambda s: ("upperarm.l" if s > 0 else "upperarm.r"), "trim")
-    _, e = capelet(*CL, n=48); put(m, hoop(e, .019, 4), "felt", "FF7F9F", over_arms, "trim")
+    _, e = capelet(*CL, n=48); put(m, hoop(e, .038, 4), "felt", "FFF4DC", over_arms, "trim"); put(m, rc.band(.455, .044, .030, 18), "felt", "FFF4DC", short, "trim")
 @piece("armor_ribbon_cloak_2", 1000)
 def cloak_2(m):
     """Bows on the shoulders and rosettes on the capelet."""
@@ -193,18 +202,19 @@ def patchwork_robe(m):
     for k, ms in sorted(bag.items()): put(m, merged(ms), "felt", CLOTH[k][0], skirt, CLOTH[k][1], CLOTH[k][2], high(.18, .7, .88, 1.05))
     put(m, pr.stitch(sew, .009, .020), "felt", SEW, skirt)
     a = np.arange(32) * 2 * np.pi / 32; put(m, grid([pr.p(a, y, o) for y, o in ((.190, -.05), (.166, .012), (.205, .024), (.225, .0))]), "felt", "F4E3C0", skirt, "trim")
-    bell = [(.12, .05), (.20, .104), (.32, .134), (.50, .158), (.66, .196), (.705, .204), (.70, .175), (.58, .115)]
-    sides(m, sleeve(swept(bell, 9), 13, sag=.18), "felt", "7D62C4", arm, "gear", out(.1, .3, .8, 1.04), lambda v: np.where((np.abs(v[:, 0]) > .55) & (np.hypot(v[:, 1] - 1.1, v[:, 2]) < .14), .5, 1.0))
+    bell = [(.12, .05), (.20, .100), (.32, .122), (.50, .126), (.64, .146), (.705, .154), (.70, .128), (.58, .095)]
+    sides(m, sleeve(swept(bell, 9), 13, sag=.10), "felt", "7D62C4", arm, "gear", out(.1, .3, .8, 1.04), lambda v: np.where((np.abs(v[:, 0]) > .55) & (np.hypot(v[:, 1] - 1.1, v[:, 2]) < .14), .5, 1.0))
     for x, d, g in ((.44, 40, "F2B45C"), (.55, 100, "6FC0AB")):
-        t = np.radians(d); q = np.interp(x, [.32, .50, .66], [.136, .158, .196]) + .004; sides(m, facing(flat([(-.075, -.065), (.068, -.075), (.075, .066), (-.066, .074)], 1, .010), (x, 1.103 + np.sin(t) * q, np.cos(t) * q), (-.18, np.sin(t), np.cos(t)), 12), "felt", g, arm)
+        t = np.radians(d); q = np.interp(x, [.32, .50, .66], [.122, .128, .148]) + .004; sides(m, facing(flat([(-.075, -.065), (.068, -.075), (.075, .066), (-.066, .074)], 1, .010), (x, 1.103 + np.sin(t) * q, np.cos(t) * q), (-.18, np.sin(t), np.cos(t)), 12), "felt", g, arm)
     put(m, collar(.235, 1.135, .078, 16, 5), "felt", "7D62C4", "chest", "gear", high(1.06, 1.2, .74, 1.0))
     put(m, hoop(pr.p(np.arange(24) * 2 * np.pi / 24, .675, .026), .032, 4, 1, lambda i, k: .006 * ((i + k) % 2 * 2 - 1)), "knit", "F4E3C0", short, "trim")
     p, _ = pr.at(20, .672, .055); put(m, merged([knob(p, .046, 7, 4)] + [strip([p, p + [x, -.13, .035], p + [x * 1.6, e, .05]], [.014, .014, .034], (1, 0, 0), .014, 4) for x, e in ((-.03, -.26), (.04, -.31))]), "knit", "F4E3C0", skirt, "trim")
 @piece("armor_patchwork_robe_1", 600)
 def robe_1(m):
-    """Silver moons and stars sewn on the skirt, and a trimmed sleeve edge."""
-    for d, y, r, s in ((48, .41, .095, 1), (-45, .42, .100, 0), (180, .42, .125, 0), (128, .40, .090, 1), (-128, .40, .090, 1)): put(m, pr.patch(star(1, .5), d, y, r, .034, 12, rings=(.8,), low=.014) if s else pr.moon(d, y, r * 1.15, .018, -15, .016), "felt", SILVER, skirt, "trim")
-    n = 14; a = np.arange(n) * 2 * np.pi / n; q = .203 * (1 + .18 * (np.sin(a) < 0)); sides(m, hoop(np.c_[np.full(n, .704), 1.103 + np.sin(a) * q, np.cos(a) * q], .022, 5, 0), "felt", SILVER, arm, "trim")
+    """A wide pale hem, silver moons and stars sewn on the skirt, and a trimmed sleeve edge."""
+    a = np.arange(20) * 2 * np.pi / 20; put(m, grid([pr.p(a, y, o) for y, o in ((.215, .004), (.222, .030), (.300, .034), (.312, .006))]), "felt", SILVER, skirt, "trim")
+    for d, y, r, s in ((48, .41, .095, 1), (-45, .42, .100, 0), (180, .42, .125, 0), (128, .40, .090, 1), (-128, .40, .090, 1)): put(m, pr.patch(star(1, .5), d, y, r, .034, 12, rings=(), low=.014) if s else pr.moon(d, y, r * 1.15, .018, -15, .016), "felt", SILVER, skirt, "trim")
+    n = 10; a = np.arange(n) * 2 * np.pi / n; q = .153 * (1 + .10 * (np.sin(a) < 0)); sides(m, hoop(np.c_[np.full(n, .704), 1.103 + np.sin(a) * q, np.cos(a) * q], .040, 4, 0), "felt", SILVER, arm, "trim")
 @piece("armor_patchwork_robe_2", 1100)
 def robe_2(m):
     """A pointed mantle over the shoulders with brass bobbles."""

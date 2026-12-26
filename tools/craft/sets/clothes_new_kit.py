@@ -86,7 +86,7 @@ def sleeve(shape, n=16, bump=None, y=1.103, sag=0.0):
     """The left sleeve: (x, radius) points from the body outward; the end may turn back in."""
     a = np.arange(n) * 2 * np.pi / n; rows = []
     for k, (x, r) in enumerate(shape):
-        q = r + (bump(a, x) if bump else 0 * a); low = 1 + sag * np.clip((x - .4) / .3, 0, 1) * (np.sin(a) > 0); rows.append(np.c_[np.full(n, x), y - np.sin(a) * q * low, np.cos(a) * q])
+        q = r + (bump(a, x) if bump else 0 * a); low = 1 + sag * np.clip((x - .4) / .3, 0, 1) * (np.sin(a) > 0); yy = y - np.sin(a) * q * low; yy = np.minimum(yy, np.interp(x, [.24, .34, .46], [1.165, 1.195, 1.40])); rows.append(np.c_[np.full(n, x), yy, np.cos(a) * q])
     return grid(rows)
 def swept(shape, steps):
     c = curve([(*p, 0) for p in shape], steps); return [(x, r) for x, r, _ in c]
@@ -178,9 +178,11 @@ def bow(size=1.0, tails=True, droop=.06):
 def over_arms(v):
     """A capelet: chest, giving way to the arms at the sides."""
     x = .42 * step(.22, .46, np.abs(v[:, 0])); l = (v[:, 0] > 0) * x; r = (v[:, 0] <= 0) * x; low = step(1.0, .70, v[:, 1]) * .35; return {"chest": (1 - l - r) * (1 - low), "spine": (1 - l - r) * low, "upperarm.l": l, "upperarm.r": r}
-def chin(m_, low=1.092):
-    """Keeps a collar under the head, which leans when the toy runs."""
-    v, n, i = m_; v = v.copy(); top = low + .38 * np.clip(np.hypot(v[:, 0], v[:, 2]) - .19, 0, .3); top = np.where(np.hypot(v[:, 0], v[:, 2]) < .15, 1.17, top); v[:, 1] = np.minimum(v[:, 1], top); return v, normals(v, i), i
+def chin(m_, low=None):
+    """Keeps a collar under the head in all six poses: the head is lowest (1.12) near the neck and rises outward; behind, the bob hangs lower."""
+    v, n, i = m_; v = v.copy(); r = np.hypot(v[:, 0], v[:, 2]); back = step(95, 135, np.abs(np.degrees(np.arctan2(v[:, 0], v[:, 2]))))
+    front = np.interp(r, [0, .27, .35, .45, .55], [1.098, 1.100, 1.128, 1.182, 1.28]); behind = np.interp(r, [0, .27, .33, .45, .55], [1.098, 1.092, 1.064, 1.052, 1.075])
+    v[:, 1] = np.minimum(v[:, 1], front + (behind - front) * back); return v, normals(v, i), i
 def stiff(ms, bone, dy=0.0):
     """Hard things sewn on cloth: each moves as one. Returns the mesh and its weights."""
     c = np.concatenate([np.tile(g[0].mean(0) + [0, dy, 0], (len(g[0]), 1)) for g in ms]); return merged([g[:3] for g in ms]), (lambda v: bone(c))
