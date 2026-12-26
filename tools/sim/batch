@@ -1,0 +1,29 @@
+#!/bin/bash
+# Many runs of the test player, each in its turn of the queue.
+#   tools/sim/batch JOBS OUT [AT_ONCE]     JOBS: a line each, "name people arguments of sim_player_check"
+# people above 1 is a party of programs of its own (see tools/sim/party). Logs in OUT/name.log; one that
+# has its HEAL line already isn't played again.
+cd "$(dirname "$(readlink -f "$0")")/../.." || exit 1
+run() { tools/run --headless "$@"; }
+if [ "$1" = one ]; then      # OUT number line
+  read -r NAME N ARGS <<< "$4"; PORT=$((47000 + $3 * 8)); LOG=$2/$NAME.log; SCENE=res://dev/sim_player_check.tscn; case $NAME in bots*) SCENE=res://dev/bot_sim_check.tscn;; esac
+  grep -qs "^HEAL" "$LOG" && exit
+  if [ "$N" = 1 ]; then
+    LIMIT=170 run --fixed-fps 60 $SCENE -- --autopilot= --port=$PORT $ARGS > "$LOG" 2>&1
+  else
+    exec tools/queue -w 3 -t 178 "$PWD/tools/sim/batch" party "$N" $PORT "$LOG" "$ARGS"
+  fi
+  exit
+fi
+if [ "$1" = party ]; then     # size port log arguments
+  PIDS=(); OTHERS=(maker archer)
+  for j in $(seq "$2"); do
+    if [ "$j" = 1 ]; then run res://dev/sim_player_check.tscn -- --autopilot= --port=$3 $5 --pace=3 --party=$2 > "$4" 2>&1 &
+    else sleep 0.4; run res://dev/sim_player_check.tscn -- --autopilot= --port=$3 $5 --pace=3 --join=$j --class=${OTHERS[$((j-2))]} > "${4%.log}.$j" 2>&1 & fi
+    PIDS+=($!)
+  done
+  wait "${PIDS[0]}"; kill "${PIDS[@]}" 2>/dev/null; wait; exit
+fi
+mkdir -p "$2"
+awk '{printf "%d\t%s\0", NR, $0}' "$1" | xargs -0 -P "${3:-8}" -n 1 bash -c 'IFS=$'"'"'\t'"'"' read -r i line <<< "$1"; "$0" one "'"$2"'" "$i" "$line"' "$PWD/tools/sim/batch"
+echo "done: $(grep -l '^HEAL' "$2"/*.log 2>/dev/null | wc -l) of $(wc -l < "$1")"

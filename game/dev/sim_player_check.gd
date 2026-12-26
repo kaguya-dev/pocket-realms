@@ -6,6 +6,7 @@ extends "res://dev/balance_check.gd"
 ##   [--body=-2,0,1]     height, weight and head, -2 to 2
 ##   [--level=10 --gear=1 --world=desert --difficulty=1]     one kind of mission, instead of a career
 ##   [--fit --charm=ruby_gear --cans=9]      sturdy things and perks, as somebody who knows the game wears them; a charm; Oil Cans
+##   --boss=b_chef --world=forest --level=15     only that boss's fight, everybody at full health in its room
 ##   --party=3 on one, --join=2 and --join=3 on two others with the same --port: a party, each a program of its own.
 ##   These need the clock on the wall, so no --fixed-fps; --pace=2 runs everything twice as fast.
 ## The host prints one HEAL line per mission: where everybody's life came from.
@@ -40,6 +41,7 @@ var _join := 0
 var _lowest := 1.0
 var _foes := 0                ## --foes: their level, whatever the world and the difficulty say
 var _rule := ""
+var _boss := ""              ## --boss: straight to this boss
 var _seen_hp := {}            ## player id -> {half, up, low}: seconds below half health and seconds standing, in fights
 
 func _ready() -> void:
@@ -68,6 +70,7 @@ func _ready() -> void:
 		elif arg.begins_with("--cans="): cans = int(value)
 		elif arg.begins_with("--foes="): _foes = int(value)
 		elif arg.begins_with("--rule="): _rule = value
+		elif arg.begins_with("--boss="): _boss = value
 		elif arg.begins_with("--party="): _party = int(value)
 		elif arg.begins_with("--join="): _join = int(value)
 		elif arg.begins_with("--pace="):
@@ -129,6 +132,8 @@ func _one_mission() -> void:
 	while Net.world == null or Net.world.local_player() == null or Net.world.realm == null:
 		await get_tree().process_frame
 	_enter()
+	if _boss != "":
+		await _to_the_boss()
 	var ready := Lean.busy()
 	var frame := Engine.get_physics_frames()
 	var began: float = _world.now()
@@ -178,12 +183,28 @@ func _one_mission() -> void:
 			had[from] = snappedf(_world.healing.got[id][from], 0.1)
 		all.append({"class": _world.sheets[id]["class"], "max": roundi(_world.sheets[id].stats.max_hp), "leech": snappedf(_world.sheets[id].stats.lifesteal, 0.0001), "got": had, "half": snappedf(_seen_hp.get(id, {}).get("half", 0.0) / maxf(_seen_hp.get(id, {}).get("up", 0.0), 1.0), 0.001), "low": snappedf(_seen_hp.get(id, {}).get("low", 1.0), 0.01), "hurt": roundi(_world.tally.of(id, "hurt")), "damage": roundi(_world.tally.of(id, "damage")),
 			"armor": snappedf(_world.sheets[id].stats.armor, 0.01), "downs": int(_world.tally.of(id, "downs")), "snacks": int(_world.tally.of(id, "snacks"))})
-	print("HEAL ", JSON.stringify({"who": _who, "world": where[0], "difficulty": where[1], "won": won[0], "secs": roundi(_world.now() - began), "fought": roundi(fought), "foes": _world.level, "rule": _rule, "hunts": [_world.hunt.began, _world.hunt.turned] if "hunt" in _world else [], "from_level": from_level,
+	print("HEAL ", JSON.stringify({"who": _who, "world": where[0], "difficulty": where[1], "won": won[0], "secs": roundi(_world.now() - began), "fought": roundi(fought), "foes": _world.level, "rule": _rule, "boss": Net.mission.boss, "hunts": [_world.hunt.began, _world.hunt.turned] if "hunt" in _world else [], "from_level": from_level,
 		"level": Profile.data.level, "party": _world.sheets.size(), "lowest": snappedf(_lowest, 0.01), "players": all}))
 	_streak = maxi(_streak, 0) + 1 if won[0] else mini(_streak, 0) - 1
 	await Autopilot.wait(4.0)
 	Net.return_to_lobby()
 	await Autopilot.wait(1.5)
+
+## Everybody into the arena, then the mission goes on as if they had walked there.
+func _to_the_boss() -> void:
+	while _world.mission.state.get("stages", 0) == 0 or not _world.mission._running or _world.players.size() < _party:
+		await get_tree().process_frame
+	await Autopilot.wait(1.0)
+	var mission: Mission = _world.mission
+	_world.realm.plan.world.boss = _boss
+	Net.mission.boss = _boss
+	for id in _world.sheets:
+		var pos: Vector3 = _world.realm.plan.boss_spot * Vector3(1, 0, 1) + Vector3(Net.players[id].slot * 1.5 - 1.5, 0.1, 8.0)
+		_world.sheets[id].pos = pos
+		Net.world_event.rpc("mission_pull", [id, pos])
+	mission.state.stage = mission.state.stages - 1
+	mission.state.next = _world.realm.plan.arena
+	mission._arrive(_world.realm.plan.arena)
 
 func _enter() -> void:
 	_world = Net.world
