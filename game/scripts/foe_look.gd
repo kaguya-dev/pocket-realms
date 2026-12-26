@@ -32,15 +32,29 @@ static func _handmade(visual: CharacterVisual, piece: String) -> void:
 	var names := [piece] + ["_weapon", "_weapon_left", "_shield"].map(func(more): return piece + more).filter(CraftThings.has)
 	visual._materials.assign([CraftThings.wear(names, bones)])
 	if visual.key:
-		var middle := Vector3(0, KEYS[piece.trim_prefix("foe_")], 0)
-		var old := visual.key
-		visual.key = Node3D.new()
-		visual.key.position = middle - bones.get_bone_global_rest(bones.find_bone("chest")).origin
-		old.get_parent().add_child(visual.key)
-		old.queue_free()
-		var turns := CraftThings.prop_of(piece + "_key", visual.key)
-		turns.position = -middle
-		turns.material_override = visual._materials[0]
+		new_key(visual, piece, Vector3(0, KEYS[piece.trim_prefix("foe_")], 0), visual._materials[0])
+
+## The sculpted key instead of the usual one. on: what it rides on, if not the chest.
+static func new_key(visual: CharacterVisual, piece: String, middle: Vector3, paint: Material, on: Node3D = null) -> void:
+	var old := visual.key
+	visual.key = part_on(on, piece + "_key", middle, middle, paint) if on else part(visual, piece + "_key", "chest", middle, paint)
+	old.queue_free()
+
+## One sculpted part that moves by itself and rides on a bone. Pieces lie in place in the rest pose; pivot is the spot in there
+## that it turns around (build/craft/foes_forest_pivots.md). What comes back turns in the bone's own directions.
+static func part(visual: CharacterVisual, piece: String, bone: String, pivot: Vector3, paint: Material) -> MeshInstance3D:
+	var bones: Skeleton3D = visual.find_child("Skeleton3D", true, false)
+	var rest := bones.get_bone_global_rest(bones.find_bone(bone))
+	return part_on(on_bone(visual, bone), piece, pivot, rest.affine_inverse() * pivot, paint, rest.basis.orthonormalized().inverse())
+
+static func part_on(on: Node3D, piece: String, pivot: Vector3, at: Vector3, paint: Material, turn := Basis()) -> MeshInstance3D:
+	var out := MeshInstance3D.new()
+	out.mesh = CraftThings.mesh_at(piece, Transform3D(turn, Vector3.ZERO) * Transform3D(Basis(), -pivot))
+	out.material_override = paint
+	out.position = at
+	out.lod_bias = 0.5
+	on.add_child(out)
+	return out
 
 static func on_bone(visual: CharacterVisual, bone: String) -> BoneAttachment3D:
 	var holder := BoneAttachment3D.new()

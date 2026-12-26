@@ -100,35 +100,47 @@ func light_up(with_clouds := true) -> void:
 		_add_clouds()
 		_floating_seeds()
 
-## Two layers of clouds under the islands, each one MultiMesh drifting slowly as a whole.
+const CLOUD_SQUARE := 40.0       ## metres
+
+## Two layers of clouds under the islands, each drifting slowly as a whole.
 func _add_clouds() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = realm.plan.rng.seed if realm.plan else 1
 	var centers := realm.islands.map(func(island): return island.center) if realm.islands else [Vector3.ZERO]
 	var made: Script = LevelDressing.of(realm.plan.world) if realm.plan else null
 	for kind: String in ["big", "small"]:
-		var multi := MultiMesh.new()
-		multi.transform_format = MultiMesh.TRANSFORM_3D
+		var mesh: Mesh
 		if made and made.has_method("cloud_mesh"):
-			multi.mesh = made.cloud_mesh(kind)
+			mesh = made.cloud_mesh(kind)
 		else:
-			multi.mesh = LevelKit.model("nature/cloud_" + kind, Color(0, 0, 0, 0), Color("ffe9dc")).duplicate()
-			var mat: ShaderMaterial = multi.mesh.surface_get_material(0).duplicate()
+			mesh = LevelKit.model("nature/cloud_" + kind, Color(0, 0, 0, 0), Color("ffe9dc")).duplicate()
+			var mat: ShaderMaterial = mesh.surface_get_material(0).duplicate()
 			mat.set_shader_parameter("bend", 0.4)
-			multi.mesh.surface_set_material(0, mat)
-		multi.instance_count = centers.size() * 5 + 6
-		for i in multi.instance_count:
+			mesh.surface_set_material(0, mat)
+		var places := {}          # square of the map -> its clouds, so that only those in view are drawn
+		for i in centers.size() * 5 + 6:
 			var around: Vector3 = centers[i % centers.size()]
 			var pos := around + LevelPlan.toward(rng.randf() * TAU) * rng.randf_range(14, 38) + Vector3.DOWN * rng.randf_range(12, 20)
-			multi.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(2.5, 5.0)), pos))
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = multi
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
+			places.get_or_add(Vector2i((Vector2(pos.x, pos.z) / CLOUD_SQUARE).floor()), []).append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(2.5, 5.0)), pos))
+		var layer: Array[MultiMeshInstance3D] = []
+		for list: Array in places.values():
+			var multi := MultiMesh.new()
+			multi.transform_format = MultiMesh.TRANSFORM_3D
+			multi.mesh = mesh
+			multi.instance_count = list.size()
+			for i in list.size(): multi.set_instance_transform(i, list[i])
+			var group := MultiMeshInstance3D.new()
+			group.multimesh = multi
+			group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			group.extra_cull_margin = 8.0      # the world bends them down, into view
+			add_child(group)
+			layer.append(group)
 		var far := 7.0 if kind == "big" else -5.0
-		var tw := node.create_tween().set_loops()
-		tw.tween_property(node, "position:x", far, 30.0).set_trans(Tween.TRANS_SINE)
-		tw.tween_property(node, "position:x", 0.0, 30.0).set_trans(Tween.TRANS_SINE)
+		var drift := func(x: float):
+			for group in layer: group.position.x = x
+		var tw := create_tween().set_loops()
+		tw.tween_method(drift, 0.0, far, 30.0).set_trans(Tween.TRANS_SINE)
+		tw.tween_method(drift, far, 0.0, 30.0).set_trans(Tween.TRANS_SINE)
 
 func _floating_seeds() -> void:
 	_seeds = CPUParticles3D.new()

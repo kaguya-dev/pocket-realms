@@ -2,6 +2,9 @@ class_name CraftThings
 ## Handmade things that no player wears: scenery, enemies, props. Made by tools/craft/pack.py from every
 ## piece whose name is not one of LookParts. All of them share one material, see Toy.craft().
 
+## As LookParts.FAR, for scenery: it stands further away and nobody studies it.
+const FAR := [0.045, 0.16]
+
 static var _all: LookParts
 static var _meshes := {}
 static var _skins := {}
@@ -20,11 +23,27 @@ static func mesh(names: Array, bones := false) -> ArrayMesh:
 		_meshes[id] = LookParts.joined(names.map(func(n): return all().models[n]), names.map(func(_n): return null), bones, names.all(func(n): return all().models[n].has("o")))
 	return _meshes[id]
 
+## One piece moved to another origin, kept for good. For parts that turn, see FoeLook.part().
+static func mesh_at(name: String, to: Transform3D) -> ArrayMesh:
+	var id := str(name, to)
+	if not _meshes.has(id):
+		_meshes[id] = LookParts.joined([all().models[name]], [to], false, all().models[name].has("o"))
+	return _meshes[id]
+
+## Shapes the old scripts throw or drop, that are part of a sculpted enemy: key -> [piece, where the hand holds it].
+const HELD := {"pirate_anchor": ["boss_pirate_mallet", Vector3(-0.883, 1.049, 0)]}
+
 ## The sculpted stand-in for a shape that HauntedKit.once() or FutureToy.piece() would build: the piece `toy_KEY`, around the same
 ## origin. null: nobody has made it yet, so the old shape stays. This is how whole worlds of enemies are dressed, see WORLDS.md.
 static func toy(key: String) -> Mesh:
-	if not LookParts.crafted or not has("toy_" + key): return null
-	var out := mesh(["toy_" + key])
+	if not LookParts.crafted: return null
+	var out: ArrayMesh
+	if HELD.has(key) and has(HELD[key][0]):
+		out = mesh_at(HELD[key][0], Transform3D(Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP).inverse(), Vector3.ZERO) * Transform3D(Basis(), -HELD[key][1]))
+	elif has("toy_" + key):
+		out = mesh(["toy_" + key])
+	else:
+		return null
 	out.set_meta("handmade", true)
 	return out
 
@@ -43,7 +62,7 @@ static func paint_for(shape: Mesh, old: Material) -> Material:
 
 ## Many pieces, each with its own place, as one mesh with this material inside. Not kept.
 static func put_together(names: Array, where: Array, material: Material) -> ArrayMesh:
-	var out := LookParts.joined(names.map(func(n): return all().models[n]), where, false, false)
+	var out := LookParts.joined(names.map(func(n): return all().models[n]), where, false, false, FAR)
 	out.surface_set_material(0, material)
 	return out
 
@@ -62,6 +81,7 @@ static func prop_of(name: String, on: Node3D, at := Vector3.ZERO) -> MeshInstanc
 	out.mesh = mesh([name])
 	out.material_override = Toy.craft_inked()
 	out.position = at
+	out.lod_bias = 0.5
 	on.add_child(out)
 	return out
 

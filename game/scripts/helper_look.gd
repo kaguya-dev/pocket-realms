@@ -17,6 +17,10 @@ func _init(on: CharacterVisual, name_: String) -> void:
 
 func _build() -> void:
 	waddles = 1.2
+	if handmade("foe_" + who):
+		visual._materials.append(CraftThings.wear(["foe_" + who, "foe_%s_weapon" % who], visual.find_child("Skeleton3D", true, false)))
+		FoeLook.new_key(visual, "foe_" + who, Vector3(0, 0.92, 0), visual._materials[-1])
+		return
 	var main := RED if who == "pop" else MINT
 	var chest := FoeLook.on_bone(visual, "chest")
 	piece(who + "_belly", chest, Vector3(0, -0.2, 0), func(tin: LevelKit, _light: LevelKit):
@@ -61,6 +65,10 @@ func _build() -> void:
 
 ## Eyes shut, until somebody winds it up.
 func sleep() -> void:
+	if handmade("foe_" + who):
+		for side in ["l", "r"]:
+			_lids.append(FoeLook.part(visual, "foe_helper_lid_" + side, "head", Vector3(0.23 if side == "l" else -0.23, 1.681, 0.50), visual._materials[-1]))
+		return
 	var head := FoeLook.on_bone(visual, "head")
 	for side: float in [-1.0, 1.0]:
 		_lids.append(piece("lid", head, Vector3(side * 0.23, 0.44, 0.5), func(tin: LevelKit, _light: LevelKit):

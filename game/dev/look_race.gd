@@ -126,7 +126,10 @@ func _dress(side: String) -> void:
 # --- Pictures ------------------------------------------------------------------------------
 
 ## What to see: how the toys stand, how high the camera looks and how much of the height it shows, in metres.
-const SHOTS := {"game": ["Idle", 0.0, 0.0], "run": ["Running_A", 0.0, 0.0], "near": ["Idle", 1.25, 2.9], "back": ["Idle", 1.25, 2.9], "face": ["Idle", 1.6, 1.3], "chop": ["1H_Melee_Attack_Chop", 1.25, 2.9], "row": ["Idle", 1.35, 5.3], "things": ["Idle", 0.7, 6.4], "row_back": ["Idle", 1.25, 5.0], "fight": ["Running_A", 0.0, 0.0], "foes": ["Idle", 1.0, 11.0], "mill": ["Idle", 2.6, 10.0]}
+const SHOTS := {"game": ["Idle", 0.0, 0.0], "run": ["Running_A", 0.0, 0.0], "near": ["Idle", 1.25, 2.9], "back": ["Idle", 1.25, 2.9], "face": ["Idle", 1.6, 1.3], "chop": ["1H_Melee_Attack_Chop", 1.25, 2.9], "row": ["Idle", 1.35, 5.3], "things": ["Idle", 0.7, 6.4], "row_back": ["Idle", 1.25, 5.0], "fight": ["Running_A", 0.0, 0.0], "foes": ["Idle", 1.0, 11.0], "mill": ["Idle", 2.6, 10.0],
+	"small": ["Idle", 1.0, 6.6], "small_back": ["Idle", 1.0, 6.6], "bosses": ["Idle", 2.3, 9.5], "bosses_back": ["Idle", 2.3, 9.5]}
+const SMALL := ["piggy", "mimic", "snatchet", "pop", "patch", "minion", "rogue", "mage", "warrior"]
+const BOSSES := ["boss", "b_drum", "b_pirate", "b_chef"]
 
 ## Today's enemies, or handmade ones on the same skeleton, and some scenery, all with the one shared material.
 func _things(side: String) -> Node3D:
@@ -173,9 +176,31 @@ func _costume(foe: Enemy) -> void:
 	foe.visual.free()
 	foe.visual = fresh
 
+## Every sculpted enemy in a row, in the middle of a step or a blow.
+func _parade(shot: String) -> Node3D:
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = _me.global_position
+	var names: Array = BOSSES if "bosses" in shot else SMALL
+	for i in names.size():
+		var toy: CharacterVisual
+		if names[i] in ["pop", "patch"]:
+			toy = CharacterVisual.new()
+			root.add_child(toy)
+			toy.setup("res://assets/enemies/Skeleton_Minion.glb", [], Color("ffc53d"))
+			toy.set_meta("look", HelperLook.new(toy, names[i]))
+			if names[i] == "patch": toy.get_meta("look").sleep()
+		else:
+			toy = FoeModel.make(names[i], root)
+		toy.position = Vector3((i - (names.size() - 1) / 2.0) * (4.0 if "bosses" in shot else 1.25), 0, 0.9 * (i % 2)).rotated(Vector3.UP, GameCamera.YAW)
+		toy.rotation.y = GameCamera.YAW + (PI + 0.4 if "back" in shot else 0.25)
+		toy.loop("Running_A" if i % 2 else "1H_Melee_Attack_Chop" if "back" in shot else "Idle_Combat")
+		if i == 2 and not "back" in shot: toy.flash(Color.WHITE, 12.0)
+	return root
+
 func _photograph(shot: String, side: String) -> void:
 	await _dress(side)
-	var extra := _things(side) if shot == "things" else null
+	var extra := _things(side) if shot == "things" else _parade(shot) if "small" in shot or "bosses" in shot else null
 	for toy: Player in Net.world.players.values(): toy.visible = extra == null
 	if shot in ["fight", "foes"] and Net.world.enemies.values().all(func(f): return f.max_hp < 1e6): await _enemies(20)
 	if _args.foes: await _dress(side)
@@ -293,6 +318,10 @@ func _tally() -> void:
 	for key: Array in order: all += sums[key][1]
 	for key: Array in order.slice(0, 32): print("TALLY %6d = %4d x %5d  %s" % [sums[key][1], sums[key][0], key[1], key[0]])
 	print("TALLY %d in all" % all)
+	if LookParts.crafted:
+		for piece: String in CraftThings.all().models:
+			var m: Dictionary = CraftThings.all().models[piece]
+			if piece.begins_with("scene_") or piece.begins_with("prop_"): print("LIGHTER %s %d %d %d" % [piece, m.i.size() / 3, m.i1.size() / 3, m.i2.size() / 3])
 
 # --- The race --------------------------------------------------------------------------------
 

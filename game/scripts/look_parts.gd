@@ -104,7 +104,7 @@ static func join(parts: Array, moved := {}, skinned := true) -> ArrayMesh:
 	return joined(parts.map(part), parts.map(func(p): return moved.get(p)), skinned, true)
 
 ## The same for any arrays. where: a Transform3D or null for each. inked: with what the ink line needs.
-static func joined(pieces: Array, where: Array, skinned: bool, inked: bool) -> ArrayMesh:
+static func joined(pieces: Array, where: Array, skinned: bool, inked: bool, far: Array = FAR) -> ArrayMesh:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var o := PackedFloat32Array()
@@ -167,9 +167,9 @@ static func joined(pieces: Array, where: Array, skinned: bool, inked: bool) -> A
 		arrays[Mesh.ARRAY_WEIGHTS] = w
 	arrays[Mesh.ARRAY_INDEX] = idx[0]
 	var lighter := {}
-	for level in FAR.size():
+	for level in far.size():
 		if idx[level + 1].size() < idx[level].size():
-			lighter[FAR[level]] = idx[level + 1]
+			lighter[far[level]] = idx[level + 1]
 	var made := ArrayMesh.new()
 	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lighter, format)
 	return made
@@ -184,7 +184,7 @@ static func _turned(from: PackedFloat32Array, by: Basis) -> PackedFloat32Array:
 	return out
 
 ## Development: two lighter triangle lists over the same points, for toys far from the camera.
-static func simplify(model: Dictionary) -> void:
+static func simplify(model: Dictionary, far: Array = FAR) -> void:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = model.v
@@ -193,10 +193,10 @@ static func simplify(model: Dictionary) -> void:
 	var whole := ImporterMesh.new()
 	whole.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	whole.generate_lods(45.0, 60.0, [])
-	for level in FAR.size():
+	for level in far.size():
 		var best: PackedInt32Array = model.i
 		for k in whole.get_surface_lod_count(0):
 			var fewer := whole.get_surface_lod_indices(0, k)
-			if whole.get_surface_lod_size(0, k) <= FAR[level] and fewer.size() < best.size():
+			if whole.get_surface_lod_size(0, k) <= far[level] and fewer.size() < best.size():
 				best = fewer
 		model["i%d" % (level + 1)] = best

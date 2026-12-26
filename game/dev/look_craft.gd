@@ -31,7 +31,7 @@ func _pack(from: String, into: String) -> int:
 				"k": model[key] = raw
 				"b", "i": model[key] = raw.to_int32_array()
 				"w", "o": model[key] = raw.to_float32_array()
-		LookParts.simplify(model)
+		LookParts.simplify(model, CraftThings.FAR if part.begins_with("scene_") else LookParts.FAR)
 		out.models[part] = model
 	var error := ResourceSaver.save(out, into, ResourceSaver.FLAG_COMPRESS)
 	print("packed %d pieces into %s: %s, %d KB" % [out.models.size(), into.get_file(), error_string(error), FileAccess.get_file_as_bytes(into).size() / 1024])

@@ -34,6 +34,9 @@ func _init(on: CharacterVisual) -> void:
 
 func _build() -> void: pass
 
+## Is there a sculpted one to build instead? Its material is the twin of `paint`.
+func handmade(piece_name: String) -> bool: return LookParts.crafted and CraftThings.has(piece_name)
+
 ## Called every frame while it works. `speed` is how fast it really moves.
 func move(_delta: float, _speed: float) -> void: pass
 

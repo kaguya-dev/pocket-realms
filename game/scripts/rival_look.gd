@@ -34,6 +34,12 @@ func _init(on: CharacterVisual) -> void:
 	visual = on
 	HauntedKit.bare(visual)
 	visual.key.visible = false
+	var wind := Wind.new()
+	wind.look = self
+	visual.add_child(wind)
+	if LookParts.crafted and CraftThings.has("foe_snatchet"):
+		_sculpted()
+		return
 	var paint := HauntedKit.paint(visual, 0.028)
 	var shine := HauntedKit.paint(visual, 0.0, 1.3)
 	var chest := FoeLook.on_bone(visual, "chest")
@@ -67,9 +73,22 @@ func _init(on: CharacterVisual) -> void:
 		scissors.add_child(blade)
 		_part(blade, "blade" + ("a" if side > 0.0 else "b"), _blade.bind(side), paint)
 		_blades.append(blade)
-	var wind := Wind.new()
-	wind.look = self
-	visual.add_child(wind)
+
+func _sculpted() -> void:
+	var clay := CraftThings.wear(["foe_snatchet"], visual.find_child("Skeleton3D", true, false))
+	visual._materials.append(clay)
+	_coat.free()
+	_tail.free()
+	_coat = FoeLook.part(visual, "foe_snatchet_coat", "chest", Vector3(0, 0.673, -0.26), clay)
+	_tail = FoeLook.part(visual, "foe_snatchet_tail", "chest", Vector3(-0.26, 1.173, -0.30), clay)
+	mask = FoeLook.part(visual, "foe_snatchet_mask", "head", Vector3(0, 1.241, 0), clay)
+	scissors = Node3D.new()
+	FoeLook.on_bone(visual, "handslot.r").add_child(scissors)
+	for side: float in [1.0, -1.0]:
+		var blade := FoeLook.part(visual, "foe_snatchet_blade_" + ("a" if side > 0.0 else "b"), "handslot.r", Vector3(-0.883, 1.049 + side * 0.03, 0.52), clay)
+		blade.reparent(scissors, false)
+		blade.rotation.z = side * 0.16
+		_blades.append(blade)
 
 func _part(on: Node3D, key: String, build: Callable, paint: Material) -> MeshInstance3D:
 	return HauntedKit.put(on, HauntedKit.once("rival_" + key, func():

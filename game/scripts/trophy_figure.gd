@@ -19,6 +19,13 @@ static func of(boss: String, golden := false) -> Mesh:
 static func is_made(boss: String, golden: bool) -> bool: return _made.has(boss + ("/gold" if golden else ""))
 
 static func _melt(boss: String, golden: bool) -> Mesh:
+	var now := LookParts.crafted      # melting knows the old shapes only
+	LookParts.crafted = false
+	var out := _melted(boss, golden)
+	LookParts.crafted = now
+	return out
+
+static func _melted(boss: String, golden: bool) -> Mesh:
 	var data: Dictionary = GameData.enemies()[boss]
 	var visual := CharacterVisual.new()
 	visual.process_mode = Node.PROCESS_MODE_DISABLED
