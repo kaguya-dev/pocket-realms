@@ -320,7 +320,7 @@ func host_attack(id: int, step: int, pos: Vector3, yaw: float) -> void:
 	var move: Dictionary = is_move[1]
 	s.next_attack = now() + move.time * 0.75 / _haste(s)
 	Net.world_event.rpc("attack", [id, step])
-	await get_tree().create_timer(move.windup / _haste(s)).timeout
+	await get_tree().create_timer(move.windup / _haste(s), false).timeout
 	if not sheets.has(id) or s.down:
 		return
 	var facing := Vector3(sin(yaw), 0, cos(yaw))
@@ -422,7 +422,7 @@ func host_consumable(id: int, item: String, pos: Vector3, aim: Vector3) -> void:
 	if not sheets.has(id) or over:
 		return
 	var s: Dictionary = sheets[id]
-	if now() < s.next_item or s.down != (item == "spare_key") or (item == "spare_key" and (sheets.size() > 1 or Modifiers.current() == "no_revive")):
+	if now() < s.next_item or s.down != (item == "spare_key") or (item == "spare_key" and (people().size() > 1 or Modifiers.current() == "no_revive")):
 		return
 	if not healing.host_take(id, item):
 		return
@@ -525,8 +525,8 @@ func _host_downed(delta: float) -> void:
 				tally.add(other, "helped")
 	# Alone, a few seconds of grace, so a spare key can still save the day, or a helper who is on its way.
 	var grace := 1.5
-	if sheets.size() == 1:
-		grace = 9.0 if mission.helper_target() and mission.helper_may_wind(sheets.keys()[0]) else 4.0
+	if people().size() == 1:
+		grace = 9.0 if mission.helper_target() and mission.helper_may_wind(people()[0]) else 4.0
 	if not anyone_up and crew.may_rescue():
 		anyone_up = true
 	if not anyone_up and not sheets.is_empty() and people().all(func(id): return sheets[id].bleed > grace):

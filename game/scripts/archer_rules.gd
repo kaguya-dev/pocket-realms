@@ -124,5 +124,5 @@ func dodged(id: int) -> void:
 			if flings <= 0:
 				band.until = 0.0
 				return
-			await world.get_tree().create_timer(0.8).timeout
+			await world.get_tree().create_timer(0.8, false).timeout
 		await world.get_tree().physics_frame

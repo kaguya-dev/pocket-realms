@@ -117,7 +117,7 @@ func zap(from: Vector3, radius: float, amount: float, id: int, many: int) -> voi
 
 ## Something that runs along a straight line and hits everybody in its way once.
 func _sweep(id: int, from: Vector3, dir: Vector3, length: float, seconds: float, wide: float, amount: float, push: float, delay: float) -> void:
-	await get_tree().create_timer(delay).timeout
+	await get_tree().create_timer(delay, false).timeout
 	var hit := {}
 	var time := 0.0
 	while time < seconds and not world.over and world.sheets.has(id):
@@ -136,7 +136,7 @@ func _magnet(id: int, pos: Vector3, amount: float) -> void:
 	world.sheets[id].shield = maxf(world.sheets[id].shield, 50.0)
 	for i in 9:
 		pull(pos, MAGNET)
-		await get_tree().create_timer(0.1).timeout
+		await get_tree().create_timer(0.1, false).timeout
 	if world.sheets.has(id) and not world.over:
 		world.host_blast(pos, 5.0, amount, id, 15.0)
 		Net.world_event.rpc("ult_land", [id, pos, 5.0])
@@ -148,10 +148,10 @@ func _top(id: int, amount: float) -> void:
 		if not world.sheets.has(id) or s.down or world.over:
 			return
 		world.host_blast(s.pos, 3.0, amount, id, 5.0)
-		await get_tree().create_timer(0.25).timeout
+		await get_tree().create_timer(0.25, false).timeout
 
 func _punch(id: int, pos: Vector3, dir: Vector3, amount: float) -> void:
-	await get_tree().create_timer(0.55).timeout
+	await get_tree().create_timer(0.55, false).timeout
 	if not world.sheets.has(id) or world.over:
 		return
 	for enemy: Enemy in world.enemies.values():
@@ -162,7 +162,7 @@ func _punch(id: int, pos: Vector3, dir: Vector3, amount: float) -> void:
 
 func _coil(id: int, pos: Vector3, amount: float) -> void:
 	for i in 20:
-		await get_tree().create_timer(0.45).timeout
+		await get_tree().create_timer(0.45, false).timeout
 		if not world.sheets.has(id) or world.over:
 			return
 		zap(pos + Vector3.UP * 2.6, COIL, amount, id, 2)
@@ -170,7 +170,7 @@ func _coil(id: int, pos: Vector3, amount: float) -> void:
 func _curtain(id: int, amount: float) -> void:
 	var s: Dictionary = world.sheets[id]
 	s.safe_until = world.now() + 1.6
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	if not world.sheets.has(id):
 		return
 	var near: Array = world.enemies.values().filter(func(e): return not e.is_dead() and e.global_position.distance_to(s.pos) < CURTAIN + e.body_radius)
@@ -180,7 +180,7 @@ func _curtain(id: int, amount: float) -> void:
 			Net.world_event.rpc("ult_cut", [id, from, enemy.global_position])
 			from = enemy.global_position
 			world.host_strike(enemy, amount, id, Vector3.UP * 6.0, true)
-			await get_tree().create_timer(minf(0.07, 0.8 / near.size())).timeout
+			await get_tree().create_timer(minf(0.07, 0.8 / near.size()), false).timeout
 
 func _march(id: int) -> void:
 	for i in 20:
@@ -189,7 +189,7 @@ func _march(id: int) -> void:
 		for other in world.sheets:
 			if world.sheets[other].pos.distance_to(world.sheets[id].pos) < CONCERT:
 				world.sheets[other].perk.march = world.now() + 0.8
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 
 func _lullaby(id: int, pos: Vector3) -> void:
 	for enemy: Enemy in world.enemies.values():
@@ -223,7 +223,7 @@ func _unsprung(id: int, amount: float) -> void:
 			spot += (s.pos - spot).normalized() * best.body_radius
 		s.safe_until = world.now() + 0.9
 		Net.world_event.rpc("ult_bounce", [id, spot, 0.3])
-		await get_tree().create_timer(0.31).timeout
+		await get_tree().create_timer(0.31, false).timeout
 		if world.sheets.has(id):
 			world.host_blast(spot, 2.8, amount, id, 9.0)
 			Net.world_event.rpc("ult_land", [id, spot, 2.8])
@@ -231,7 +231,7 @@ func _unsprung(id: int, amount: float) -> void:
 
 func _fireworks(id: int, center: Vector3, amount: float) -> void:
 	for i in 14:
-		await get_tree().create_timer(0.2).timeout
+		await get_tree().create_timer(0.2, false).timeout
 		if world.over:
 			return
 		# Half of them look for an enemy near the spot, the rest fall anywhere in it.
@@ -255,14 +255,14 @@ func _concert(id: int) -> void:
 			if not s.down and s.pos.distance_to(world.sheets[id].pos) < CONCERT:
 				s.concert_until = world.now() + 0.8
 				world.host_heal(other, s.stats.max_hp * 0.035, i % 4 == 0, id, "ultimate")
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 
 ## Shadow copies repeat what the puppet player lands.
 func echo(id: int, enemy: Enemy, amount: float, push: Vector3) -> void:
 	if world.now() >= world.sheets[id].puppets_until:
 		return
 	for i in 2:
-		await get_tree().create_timer(0.12).timeout
+		await get_tree().create_timer(0.12, false).timeout
 		if is_instance_valid(enemy) and world.sheets.has(id):
 			world.host_strike(enemy, amount * 0.45, id, push * 0.3, false, false, true, "magic")
 

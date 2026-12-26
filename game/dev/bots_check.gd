@@ -3,6 +3,8 @@ extends "res://dev/net_check.gd"
 ##   LIMIT=500 tools/run --headless res://dev/bots_check.tscn -- --autopilot= --port=25500 --case=lobby
 ##   --case=lobby     adding, levels, borrowed toys and the save, a full party that makes room, a person's things only
 ##   --case=mission   a guest leaves and comes back, a newcomer at the checkpoint takes a bot's place, the host closes
+##   --case=seats     a friend drops out, another comes in for the bot, the first returns: a place for each, and the mark "with bots" stays
+##   --case=alone     one person with a bot: Photo mode stops everything, gadgets too, and the Spare Key works
 ##   --case=rules     what a bot may do: the damage budget, the boss's last tenth, ultimates, orders, helping up, nobody left
 ##   --case=worlds    one mission in every world with two bots (--worlds=...): they keep up and stay out of the deep
 ##   --case=again     whole missions with 1, 3 and 5 bots, back to the lobby and off again, and leaving
@@ -270,3 +272,78 @@ func _again() -> void:
 		Net.leave()
 		await until("and out to the menu", func(): return scene() == "Menu" and Net.players.is_empty())
 		await wait(1.0)
+
+func _seats() -> void:
+	await _start("forest", [])
+	await invite("lobby")      # place 1
+	Bots.add({"class": "guard", "level": 1})
+	await _go_in("forest")
+	var w := Net.world
+	var m: Mission = w.mission
+	tell("leave")
+	await until("the friend is gone", func(): return w.people().size() == 1)
+	var end := Time.get_ticks_msec() + 90000
+	while m.state.at != m.plan.rest and Time.get_ticks_msec() < end:
+		for s in w.sheets.values(): s.safe_until = INF
+		if m.state.fight == -1: me_go(m.state.goal + Vector3(0.6, 0.3, 0))
+		else: clear_foes()
+		await wait(0.3)
+	views = {}
+	start(["--role=guest", "--token=" + NEW])
+	await until("another friend takes the bot's place", func(): return Bots.people().size() == 2 and Bots.ids().is_empty(), 30.0)
+	await until("and is there", func(): return views.values().any(func(v): return v.get("scene") == "World" and v.get("state", {}).get("bots", false)), 30.0)
+	ok(Bots.took_part(), "that a bot has played isn't forgotten, on either PC")
+	Profile.account.medals = {"boss": 2, "bots:boss": 1}
+	Profile.medal("boss", 1)
+	ok(Profile.account.medals.has("bots:boss"), "so the mark on a medal stays")
+	Profile.medal("boss", 3)
+	ok(Profile.account.medals.boss == 4 and Profile.account.medals.has("bots:boss"), "and a better one gets it")
+	start(["--role=guest"])
+	await until("the first friend comes back", func(): return Bots.people().size() == 3, 30.0)
+	var places := Net.players.values().map(func(p): return p.slot)
+	places.sort()
+	ok(places == [0, 1, 2], "everybody has a place of their own: %s" % [places])
+	await until("both see their world", func(): return views.size() == 2 and views.values().all(func(v): return v.get("scene") == "World" and v.has("hp")), 30.0)
+	var ids := Bots.people().filter(func(id): return id != 1)
+	for i in 2:
+		w.sheets[ids[i]].hp = [11.0, 44.0][i]
+	await until("and their own health", func(): return range(2).all(func(i): return is_equal_approx(views[ids[i]].get("hp", -1.0), w.sheets[ids[i]].hp)), 3.0)
+
+func _alone() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	Profile.data.level = 30
+	Profile.build().abilities = ["music_box", "whirl"]
+	Profile.data.consumables = {"spare_key": 2}
+	await _start("forest", ["guard"])
+	await _go_in("forest")
+	var w := Net.world
+	ok(PhotoMode.allowed(w) and HudDown.key_works(), "with a bot there are photos and Spare Keys")
+	me_go(w.mission.state.goal + Vector3(0, 0.3, 0))
+	await until("a fight", func(): return w.mission.state.fight == 1 and w.living_enemies() > 0)
+	await wait(1.0)
+	var me: Player = w.local_player()
+	var bot: int = Bots.ids()[0]
+	w.sheets[1].merge({"safe_until": INF, "hp": 10.0}, true)
+	var foe: Enemy = Autopilot.nearest_foe()
+	foe.max_hp = 100000.0
+	foe.hp = 100000.0
+	foe.global_position = me.global_position + Vector3(1.5, 0, 0)
+	Net.submit_ability.rpc_id(1, 0, me.global_position, 0.0, Vector3.ZERO)
+	Net.submit_ability.rpc_id(1, 1, me.global_position, 0.0, Vector3.ZERO)
+	var photo := PhotoMode.in_mission(w)
+	w.hud.add_child(photo)
+	await get_tree().process_frame
+	ok(get_tree().paused, "Photo mode stops the game")
+	var hp: float = w.sheets[1].hp
+	var its: float = foe.hp
+	await wait(4.0)
+	ok(w.sheets[1].hp == hp and foe.hp == its, "Music Box and Whirl stand still, too (%.1f to %.1f, %.0f to %.0f)" % [hp, w.sheets[1].hp, its, foe.hp])
+	photo.close()
+	await until("then the music goes on", func(): return not get_tree().paused and w.sheets[1].hp > hp, 5.0)
+	for id in [bot, 1]:      # both fall
+		w.sheets[id].safe_until = 0.0
+		w._host_lose_hp(id, 99999.0)
+	await wait(2.0)
+	ok(w.sheets[1].down and not w.over, "with the bot down as well there is time for the key")
+	Net.submit_consumable.rpc_id(1, "spare_key", me.global_position, Vector3.ZERO)
+	await until("and it winds you up", func(): return not w.sheets[1].down and not w.over, 2.0)

@@ -78,7 +78,7 @@ func _pulses(kind: Dictionary, a: int, b: int, pos: Vector3, might: float) -> vo
 				world.ults.pull(pos, kind.radius)
 				world.host_blast(pos, kind.radius * 0.6, kind.damage * might, owner, 0.0)
 			"zap": world.ults.zap(pos + Vector3.UP * 0.5, kind.radius, kind.damage * might, owner, 3)
-		await get_tree().create_timer(float(kind.every)).timeout
+		await get_tree().create_timer(float(kind.every), false).timeout
 
 # --- Everyone ------------------------------------------------------------------------
 

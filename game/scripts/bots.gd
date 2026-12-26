@@ -18,6 +18,10 @@ static func ids() -> Array: return Net.players.keys().filter(is_id)
 
 static func people() -> Array: return Net.players.keys().filter(func(id): return not is_id(id))
 
+## Did any play in the mission that runs or has just ended? One who made room for a person counts, too.
+static func took_part() -> bool:
+	return not ids().is_empty() or is_instance_valid(Net.world) and Net.world.mission != null and Net.world.mission.state.get("bots", false)
+
 ## Without the mark.
 static func name_of(id: int) -> String: return str(Net.players.get(id, {}).get("name", "")).trim_suffix(MARK)
 

@@ -331,7 +331,7 @@ func refresh_party() -> void:
 	_fit_friends()
 	# The Spare Key is only for playing alone.
 	if belt:
-		belt[GameData.BELT.find("spare_key")].visible = Net.players.size() < 2
+		belt[GameData.BELT.find("spare_key")].visible = Bots.people().size() < 2
 		if _touch:
 			_touch.arrange()
 		_tray.arrange()

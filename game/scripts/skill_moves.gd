@@ -68,7 +68,7 @@ func host_shoot(id: int, step: int, move: Dictionary, facing: Vector3, amount: f
 		var fan := Charge.skill("bow")
 		host_do(id, "bow", fan, facing, fan.damage * Stats.might(s.stats, type), type, "finale")
 	if world.perks.path(id, "double_nock"):
-		await world.get_tree().create_timer(0.09).timeout
+		await world.get_tree().create_timer(0.09, false).timeout
 		if world.sheets.has(id) and not world.over:
 			world.spawn_shot(shot.merged({"damage": shot.damage * 0.3, "look": "dart", "source": "double nock", "note": {}, "landed": Callable(), "from": shot.from - facing * 0.2}, true))
 
