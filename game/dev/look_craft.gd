@@ -34,7 +34,9 @@ func _pack(from: String, into: String, add := false) -> int:
 				"b", "i": model[key] = raw.to_int32_array()
 				"w", "o": model[key] = raw.to_float32_array()
 		LookParts.simplify(model, CraftThings.FAR if part.begins_with("scene_") else LookParts.FAR)
-		out.models[part] = model
-	var error := ResourceSaver.save(out, into, ResourceSaver.FLAG_COMPRESS)
-	print("packed %d pieces into %s: %s, %d KB" % [out.models.size(), into.get_file(), error_string(error), FileAccess.get_file_as_bytes(into).size() / 1024])
+		CraftBacks.give(part, model)
+		CraftBacks.sort(model)
+		out.press(part, model)
+	var error := ResourceSaver.save(out, into)
+	print("packed %d pieces into %s: %s, %d KB" % [out.pressed.size(), into.get_file(), error_string(error), FileAccess.get_file_as_bytes(into).size() / 1024])
 	return error

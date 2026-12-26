@@ -26,7 +26,7 @@ static func of(parts: Array, moved: Dictionary, look: Dictionary, now := false) 
 	var space: LookSpace = _made.get(id)
 	if space == null:
 		space = LookSpace.new()
-		var work := space._make.bind(parts.map(LookParts.part), LookParts.all().bones, parts.duplicate(), moved.duplicate(), LookBody.head_size(look), LookBody.wide(look))
+		var work := space._make.bind(parts.map(LookParts.part), LookParts.rig_bones(), parts.duplicate(), moved.duplicate(), LookBody.head_size(look), LookBody.wide(look))
 		if now:
 			work.call()
 			space._done()

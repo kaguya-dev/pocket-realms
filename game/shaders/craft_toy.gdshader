@@ -1,6 +1,6 @@
 shader_type spatial;
 // A whole handmade toy in one mesh and one draw. Colours and dyes as in look.gdshader, stuffs as in craft_stuff.gdshaderinc.
-render_mode world_vertex_coords, cull_disabled;
+render_mode world_vertex_coords, cull_back;        // see craft.gdshader
 uniform vec4 dyes[15] : source_color;   // see LookPlan.palette(); a = 0 keeps the original colour
 uniform vec3 drag = vec3(0.0);          // where loose cloth is blown to, in the world
 varying flat vec3 brow_color;

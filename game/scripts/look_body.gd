@@ -65,7 +65,7 @@ static func _make(look: Dictionary, skeleton: Skeleton3D) -> Skin:
 	var out := Skin.new()
 	var shape: Array = _step_of(look, "shape").size      # torso, arms, legs
 	var head := head_size(look)
-	for bone in LookParts.all().bones:
+	for bone in LookParts.rig_bones():
 		var size := Vector3.ONE
 		if bone in ["hips", "spine", "chest"]:
 			size = Vector3(shape[0], 1.0, shape[0])

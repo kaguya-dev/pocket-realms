@@ -543,6 +543,11 @@ func _stands_still() -> bool:
 	var me: Player = world.local_player()
 	return me != null and me.state == Player.State.IDLE
 
+## After the last film: nothing of the fight shows again before the results.
+func clear_away() -> void:
+	for part: CanvasItem in root.get_children():
+		if part != stage and part != pause_menu: part.modulate.a = 0.0
+
 func show_results(victory: bool) -> void:
 	if _results:
 		return

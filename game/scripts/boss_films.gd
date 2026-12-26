@@ -164,6 +164,7 @@ func _play(film: Dictionary) -> void:
 	_film = Cinema.play(world, shots)
 	_film.hold = HOLD
 	_film.vote = mission.vote
+	_film.to_results = film.kind == "defeat"
 	_film.done.connect(func(_skipped):
 		BossLook.ceiling = INF
 		_let_go()

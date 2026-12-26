@@ -17,20 +17,20 @@ static func all() -> LookParts:
 		_all = load("res://assets/craft/things.res")
 	return _all
 
-static func has(name: String) -> bool: return all().models.has(name)
+static func has(name: String) -> bool: return all().has_piece(name)
 
 ## One mesh of one or more pieces, kept for good. bones: hangs on a skeleton, see skin().
 static func mesh(names: Array, bones := false) -> ArrayMesh:
 	var id := str(names, bones)
 	if not _meshes.has(id):
-		_meshes[id] = LookParts.joined(names.map(func(n): return all().models[n]), names.map(func(_n): return null), bones, names.all(func(n): return all().models[n].has("o")))
+		_meshes[id] = LookParts.joined(names.map(func(n): return all().piece(n)), names.map(func(_n): return null), bones, names.all(func(n): return all().piece(n).has("o")))
 	return _meshes[id]
 
 ## One piece moved to another origin, kept for good. For parts that turn, see FoeLook.part().
 static func mesh_at(name: String, to: Transform3D) -> ArrayMesh:
 	var id := str(name, to)
 	if not _meshes.has(id):
-		_meshes[id] = LookParts.joined([all().models[name]], [to], false, all().models[name].has("o"))
+		_meshes[id] = LookParts.joined([all().piece(name)], [to], false, all().piece(name).has("o"))
 	return _meshes[id]
 
 ## Shapes the old scripts throw or drop, that are part of a sculpted enemy: key -> [piece, where the hand holds it].
@@ -74,7 +74,7 @@ static func paint_for(shape: Mesh, old: Material) -> Material:
 
 ## Many pieces, each with its own place, as one mesh with this material inside. Not kept.
 static func put_together(names: Array, where: Array, material: Material) -> ArrayMesh:
-	var out := LookParts.joined(names.map(func(n): return all().models[n]), where, false, false, FAR)
+	var out := LookParts.joined(names.map(func(n): return all().piece(n)), where, false, false, FAR)
 	out.surface_set_material(0, material)
 	return out
 
@@ -82,7 +82,7 @@ static func put_together(names: Array, where: Array, material: Material) -> Arra
 static func thrown(names: Array, where: Array, leaves := Color(0, 0, 0, 0)) -> ArrayMesh:
 	var id := str("thrown", names, where, leaves)
 	if not _meshes.has(id):
-		_meshes[id] = LookParts.joined(names.map(func(n): return all().models[n]), where, false, true)
+		_meshes[id] = LookParts.joined(names.map(func(n): return all().piece(n)), where, false, true)
 		var paint := Toy.craft_inked()
 		if leaves.a > 0.0:
 			paint = Toy.craft_own()
@@ -123,8 +123,13 @@ static func shade(whole: ArrayMesh) -> ArrayMesh:
 			if seen.has(id): continue
 			seen[id] = true
 			few.append_array([a, b, c])
+			# So coarse a shape has holes: it throws its shadow with both sides.
+			var back := Vector3i(low, id.z, id.y)
+			if not seen.has(back):
+				seen[back] = true
+				few.append_array([back.x, back.y, back.z])
 		var out: ArrayMesh = null
-		if few.size() < many.size() * 0.7:
+		if few.size() < many.size() * 1.4:
 			arrays[Mesh.ARRAY_INDEX] = few
 			out = ArrayMesh.new()
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, whole.surface_get_format(0) & ~0x1fff)
@@ -166,7 +171,7 @@ static func wear(names: Array, skeleton: Skeleton3D, bend := 1.0) -> ShaderMater
 	var out := MeshInstance3D.new()
 	out.mesh = mesh(names, true)
 	out.material_override = Toy.craft_own(0.0, bend)
-	if names.all(func(n): return all().models[n].has("o")): Toy.ink(out.material_override, Toy.INK_WIDTH, bend)
+	if names.all(func(n): return all().piece(n).has("o")): Toy.ink(out.material_override, Toy.INK_WIDTH, bend)
 	out.extra_cull_margin = 0.6
 	out.lod_bias = 0.5
 	skeleton.add_child(out)

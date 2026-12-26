@@ -28,6 +28,7 @@ void vertex() {
 	VERTEX += side / max(length(side), 0.45) * thick + ray * (thick * 1.1 + (hair ? 0.10 : 0.022));
 	vec2 d = VERTEX.xz - bend_center.xz;
 	VERTEX.y -= dot(d, d) * bend_amount * bend;
+	if (CUSTOM1.w < 0.0) VERTEX = CAMERA_POSITION_WORLD;       // the second side of a sleeve or a leaf (CraftBacks) has no line: all in one point
 	vec4 dye = dyes[int(COLOR.a * 255.0 + 0.5) == 11 ? 1 : int(COLOR.a * 255.0 + 0.5)];
 	COLOR.rgb = mix(color.rgb, mix(pow(COLOR.rgb, vec3(2.2)), dye.rgb, step(0.5, dye.a)) * 0.20, 0.22);
 }

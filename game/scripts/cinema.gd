@@ -63,6 +63,7 @@ var _held_by := ""            ## the action that is held, "touch" for a finger
 var _shake := 0.0
 var _away := false            ## the player is looking at another window
 var _paused := false
+var to_results := false      ## the results come next, so the HUD must not flash up in between
 
 static func play(host: Node, shots: Array) -> Cinema:
 	if is_instance_valid(running):
@@ -268,6 +269,7 @@ func finish(skipped: bool) -> void:
 	if is_instance_valid(_before) and _before.is_inside_tree():
 		_before.make_current()
 	if is_instance_valid(_hud):
+		if to_results: _hud.clear_away()
 		_hud.visible = true
 	if running == self:
 		running = null
