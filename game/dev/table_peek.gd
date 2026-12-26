@@ -23,16 +23,16 @@ func _floor() -> void:
 	var spots := []
 	for x in 3:
 		for z in 3:
-			if (x + z) % 2 == 0: spots.append(TableFlip.square_at(middle, middle + Vector3(x - 1, 0, z - 1) * TableFlip.SIZE) + Vector3.UP * middle.y * 0.0)
-	var flip := TableFlip.new(spots.map(func(s): return Vector3(s.x, middle.y, s.z)), 0.8)
+			if (x + z) % 2 == 0: spots.append(TableFlip.square_at(middle, middle + Vector3(x - 1, 0, z - 1) * TableFlip.SIZE))
+	var flip := TableFlip.new(spots.map(func(s): return Vector3(s.x, middle.y, s.z)), 1.0)
 	world.add_child(flip)
 	for k in 3:
 		var stroke := TablePaint.new(9.0, 1.9, 0.1, 9.0, 0.0, k)
 		world.add_child(stroke)
-		stroke.global_position = Vector3(middle.x, middle.y, middle.z) + Vector3(-7.5 + k * 1.2, 0, -5.0 + k * 3.4)
+		stroke.global_position = Vector3(middle.x, middle.y, middle.z) + Vector3(-10.5 + k * 1.2, 0, -5.0 + k * 3.4)
 		stroke.rotation.y = 0.9
-	for i in 8:
-		await wait(0.12 if i else 0.75)
+	for i in 14:
+		await wait(0.05 if i else 0.3)
 		await shot("floor_%d" % i)
 
 ## Everybody by themselves, from near, in front and behind.
@@ -50,8 +50,12 @@ func _close() -> void:
 		foe.visual.show()
 		if tall > 2.0: foe.visual.position = Vector3.ZERO
 		var far := 17.0 if tall > 2.0 else 6.0 * tall
-		for turn: float in [0.4, 2.6]:
+		for turn: float in ([0.4, 0.4, 2.6] if tall > 2.0 else [0.4, 2.6]):      # a boss needs a moment to come down
 			foe.visual.rotation.y = 0.0
+			if tall > 2.0:
+				for tween in get_tree().get_processed_tweens(): tween.kill()      # Baron and Dominic hang in the air until their fight begins
+				foe.visual.position = Vector3.ZERO
+				if "_deep" in foe: foe._deep = 0.0
 			cam.global_position = foe.global_position + Vector3(sin(turn), 0.42, cos(turn)) * far + Vector3.UP * tall
 			cam.look_at(foe.global_position + Vector3.UP * (3.2 if tall > 2.0 else 1.0 * tall))
 			cam.make_current()
