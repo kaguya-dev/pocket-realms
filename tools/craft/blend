@@ -1,0 +1,6 @@
+#!/bin/sh
+# Blender without a window, sound or graphics card, in the tests' shared 6 GB, one place in the queue: at most 2.5 GB and 2 cores each.
+R=$(cd "$(dirname "$0")/../.." && pwd); cd "$R" || exit 1
+[ "$POCKET_TICKET" ] || exec tools/queue -t ${LIMIT:-240} tools/craft/blend "$@"
+. tools/limits
+exec env -u DISPLAY -u WAYLAND_DISPLAY CUDA_VISIBLE_DEVICES= systemd-run --user --scope --quiet --slice=prtests.slice -p MemoryMax=2500M -p MemorySwapMax=0 -p CPUQuota=200% nice -n 19 blender --background --factory-startup -noaudio -t 2 "$@"
