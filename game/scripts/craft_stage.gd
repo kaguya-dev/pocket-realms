@@ -4,7 +4,7 @@ extends LobbyStage
 ## and the room, the bench and what lies on it come from tools/craft/sets/lobby_room.py and lobby_things.py.
 
 const GLOBE_FOOT := Vector3(-0.5, 0, -4.3)
-const LAMP := Vector3(-9.0, 0, -5.8)
+const LAMP := Vector3(-11.4, 0, -5.8)       ## left of the close picture of a toy
 
 var _nothing := MeshInstance3D.new()      # stands in for every box that is not built
 var _bulb: ShaderMaterial
@@ -28,9 +28,8 @@ func _build_room() -> void:
 func _build_bench() -> void:
 	super()
 	CraftLobby.still(["scene_lobby_bench"], self, false)
-	var lamp := CraftThings.node("scene_lobby_lamp")
+	var lamp := CraftLobby.still(["scene_lobby_lamp"], self)
 	lamp.position = LAMP
-	add_child(lamp)
 	var bulb := CraftThings.node("scene_lobby_bulb")
 	bulb.position = Vector3(1.30, 4.52, 0.35)
 	bulb.rotation_degrees = Vector3(-14, 0, 24)
@@ -92,9 +91,8 @@ func _blocks(pos: Vector3, letters: String) -> void:
 		life.add(cube, 0.0, 0.62, life.flip)
 
 func _pencil_tin(pos: Vector3) -> void:
-	var tin := CraftThings.node("scene_lobby_tin")
+	var tin := CraftLobby.still(["scene_lobby_tin"], self)
 	tin.position = pos
-	add_child(tin)
 	life.add(tin, 1.6, 1.0, life.rattle)
 
 func _button(pos: Vector3, color: Color) -> void:

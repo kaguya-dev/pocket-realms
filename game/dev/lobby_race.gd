@@ -1,5 +1,6 @@
 extends Node
-## Development only: what a frame of the lobby costs the graphics card, page by page.
+## Development only: what a frame of the lobby costs the graphics card, page by page. Drawn at twice the size, so the card
+## runs at full speed and small differences show.
 ##   SIZE=1920x1080 LIMIT=100 tools/peek res://dev/lobby_race.tscn -- --autopilot=none --port=N --hour=15 [--lobby=old] [--large --rendering-method mobile]
 
 func _ready() -> void:
@@ -12,6 +13,7 @@ func _ready() -> void:
 	var view := get_tree().root.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(view, true)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	get_tree().root.scaling_3d_scale = 2.0
 	for page in ["play", "look", "shop", "mirror"]:
 		if page == "mirror":
 			lobby._pages.shop.stall.go_to_mirror(true)
@@ -24,6 +26,11 @@ func _ready() -> void:
 			gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(view))
 		gpu.sort()
 		var count := func(kind: int, what: int) -> int: return RenderingServer.viewport_get_render_info(view, kind, what)
-		print("RACE %s %-7s gpu middle %.2f p95 %.2f ms | draws %d +shadow %d | ktris %.0f +shadow %.0f" % ["old" if "--lobby=old" in OS.get_cmdline_user_args() else "new", page, gpu[120], gpu[228],
+		print("RACE %s %-7s gpu middle %.2f p95 %.2f ms | draws %d +shadow %d | ktris %.0f +shadow %.0f" % [_side(), page, gpu[120], gpu[228],
 			count.call(0, 2), count.call(1, 2), count.call(0, 1) / 1000.0, count.call(1, 1) / 1000.0])
 	get_tree().quit()
+
+func _side() -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--lobby="): return arg.get_slice("=", 1)
+	return "new"
