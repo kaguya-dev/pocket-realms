@@ -127,9 +127,13 @@ func _dress(side: String) -> void:
 
 ## What to see: how the toys stand, how high the camera looks and how much of the height it shows, in metres.
 const SHOTS := {"game": ["Idle", 0.0, 0.0], "run": ["Running_A", 0.0, 0.0], "near": ["Idle", 1.25, 2.9], "back": ["Idle", 1.25, 2.9], "face": ["Idle", 1.6, 1.3], "chop": ["1H_Melee_Attack_Chop", 1.25, 2.9], "row": ["Idle", 1.35, 5.3], "things": ["Idle", 0.7, 6.4], "row_back": ["Idle", 1.25, 5.0], "fight": ["Running_A", 0.0, 0.0], "foes": ["Idle", 1.0, 11.0], "mill": ["Idle", 2.6, 10.0],
-	"small": ["Idle", 1.0, 6.6], "small_back": ["Idle", 1.0, 6.6], "bosses": ["Idle", 2.3, 9.5], "bosses_back": ["Idle", 2.3, 9.5]}
+	"small": ["Idle", 1.0, 8.6], "small_back": ["Idle", 1.0, 8.6], "bosses": ["Idle", 2.6, 12.4], "bosses_back": ["Idle", 2.6, 12.4],
+	"pirate": ["Idle", 2.8, 12.0], "pirate_back": ["Idle", 2.8, 12.0], "lamps_0": ["Idle", 3.4, 21.0], "lamps_1": ["Idle", 3.4, 21.0], "lamps_2": ["Idle", 3.4, 21.0], "lamps_hot": ["Idle", 3.4, 21.0]}
 const SMALL := ["piggy", "mimic", "snatchet", "pop", "patch", "minion", "rogue", "mage", "warrior"]
 const BOSSES := ["boss", "b_drum", "b_pirate", "b_chef"]
+const NEON := ["f_boss", "f_claw", "f_toast", "f_juke"]
+## What the pirate does with his anchor, and how far into it, 0..1.
+const SWINGS := [["2H_Melee_Idle", 0.3], ["2H_Melee_Attack_Chop", 0.38], ["2H_Melee_Attack_Chop", 0.49], ["2H_Melee_Attack_Spin", 0.3], ["2H_Melee_Attack_Spinning", 0.5]]
 
 ## Today's enemies, or handmade ones on the same skeleton, and some scenery, all with the one shared material.
 func _things(side: String) -> Node3D:
@@ -181,7 +185,10 @@ func _parade(shot: String) -> Node3D:
 	var root := Node3D.new()
 	add_child(root)
 	root.global_position = _me.global_position
-	var names: Array = BOSSES if "bosses" in shot else SMALL
+	var pirate := "pirate" in shot
+	var big := pirate or "bosses" in shot or "lamps" in shot
+	var names: Array = SWINGS.map(func(_s): return "b_pirate") if pirate else NEON if "lamps" in shot else BOSSES if big else SMALL
+	for node: Node3D in Net.world.find_children("*", "LevelCrate", true, false): node.visible = false      # they stand in front
 	for i in names.size():
 		var toy: CharacterVisual
 		if names[i] in ["pop", "patch"]:
@@ -192,15 +199,22 @@ func _parade(shot: String) -> Node3D:
 			if names[i] == "patch": toy.get_meta("look").sleep()
 		else:
 			toy = FoeModel.make(names[i], root)
-		toy.position = Vector3((i - (names.size() - 1) / 2.0) * (4.0 if "bosses" in shot else 1.25), 0, 0.9 * (i % 2)).rotated(Vector3.UP, GameCamera.YAW)
+		toy.position = Vector3((i - (names.size() - 1) / 2.0) * (8.6 if "lamps" in shot else 4.0 if big else 1.4), 0, 0.9 * (i % 2)).rotated(Vector3.UP, GameCamera.YAW)
 		toy.rotation.y = GameCamera.YAW + (PI + 0.4 if "back" in shot else 0.25)
-		toy.loop("Running_A" if i % 2 else "1H_Melee_Attack_Chop" if "back" in shot else "Idle_Combat")
-		if i == 2 and not "back" in shot: toy.flash(Color.WHITE, 12.0)
+		if not pirate: toy.loop("Running_A" if i % 2 else "1H_Melee_Attack_Chop" if "back" in shot else "Idle_Combat")
+		if pirate:
+			toy.anim.play(SWINGS[i][0], 0.0, 0.0001)
+			toy.anim.seek(toy.anim.get_animation(SWINGS[i][0]).length * SWINGS[i][1], true)
+		if "lamps" in shot:
+			var look: FutureToy = toy.get_meta("look")
+			if shot == "lamps_hot": look.pose("hot", 9.0)
+			else: look.set_phase(int(shot.right(1)))
+			for k in 40: look.move(0.05, 0.0)
 	return root
 
 func _photograph(shot: String, side: String) -> void:
 	await _dress(side)
-	var extra := _things(side) if shot == "things" else _parade(shot) if "small" in shot or "bosses" in shot else null
+	var extra := _things(side) if shot == "things" else _parade(shot) if ["small", "bosses", "pirate", "lamps"].any(func(n): return n in shot) else null
 	for toy: Player in Net.world.players.values(): toy.visible = extra == null
 	if shot in ["fight", "foes"] and Net.world.enemies.values().all(func(f): return f.max_hp < 1e6): await _enemies(20)
 	if _args.foes: await _dress(side)
