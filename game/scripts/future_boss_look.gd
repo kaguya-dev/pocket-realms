@@ -108,11 +108,16 @@ func _cuff(plastic: LevelKit, light: LevelKit, color: Color) -> void:
 
 func set_phase(phase: int) -> void:
 	_phase = phase
-	neon.set_shader_parameter("tint", phases[phase])
+	_light(phases[phase])
 	screen.color = phases[phase].lightened(0.25)
 	screen._face = ""
 	screen.show_face("angry" if phase else "happy")
 	_hearts(3 - phase)
+
+## All its lamps in one colour. A handmade one keeps a little of what they were painted in, but not when they are out.
+func _light(color: Color, out := false) -> void:
+	neon.set_shader_parameter("tint", color)
+	CraftThings.lamps(paint, Color(color.darkened(0.55), 1.0) if out else Color(color, 0.85))
 
 func _hearts(left: int) -> void:
 	var rows := []
@@ -193,12 +198,12 @@ func pose(what: String, seconds: float) -> void:
 		"face_happy", "face_angry", "face_aim", "face_grin", "face_shock": screen.show_face(what.trim_prefix("face_"))
 		"hot":
 			hanging = true
-			neon.set_shader_parameter("tint", Color("6a6488"))      # the lights go out
+			_light(Color("6a6488"), true)      # the lights go out
 			_bow = 0.2
 			screen.show_face("hot")
 		"load":
 			_load = seconds
-			neon.set_shader_parameter("tint", phases[_phase])
+			_light(phases[_phase])
 			_bow = -0.08
 		"cool":
 			hanging = false

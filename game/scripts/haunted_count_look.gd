@@ -85,7 +85,7 @@ func cut(i: int) -> void:
 	_strings[i][0].visible = false
 
 func glow(strength: float) -> void:
-	_eyes.set_shader_parameter("glow", strength)
+	CraftThings.shine(_eyes, strength)
 
 ## While he stands between you and the camera he turns into a see-through toy.
 func set_ghost(on: bool) -> void:

@@ -2,6 +2,7 @@
 global uniform vec3 hero_pos;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 leaves : source_color = vec4(0.0);   // colours leaves and petals (points with a dye, see PACKING.md) while a > 0; in a MultiMesh its custom data does
+uniform vec4 glow_tint : source_color = vec4(0.0);    // the colour of the lamps (glow), and how much of their own colour it takes away
 uniform bool vertex_tint = true;         // false: all of it in the tint, as a golden champion
 uniform float sway = 0.0;               // leaves and grass in the wind: how far the top moves
 
@@ -21,6 +22,7 @@ void vertex() {
 	if (!vertex_tint) COLOR.rgb = tint.rgb * (0.35 + 0.9 * dot(pow(max(COLOR.rgb / max(tint.rgb, vec3(0.02)), 0.0), vec3(0.4545)), vec3(0.3, 0.59, 0.11)));
 	if (leaf.a > 0.0 && COLOR.a * 255.0 > 0.5) COLOR.rgb *= leaf.rgb;
 	KNOW_STUFF
+	if (stuff == 14) COLOR.rgb = mix(COLOR.rgb, glow_tint.rgb, glow_tint.a);
 	soft_shadow = pow(UV.x, 2.2);
 }
 

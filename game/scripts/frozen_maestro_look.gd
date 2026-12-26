@@ -117,7 +117,7 @@ func move(delta: float, beat: float, lean: float) -> void:
 	head.rotation.x = lerpf(head.rotation.x, nod, 1.0 - exp(-9.0 * delta))
 
 func glow(strength: float) -> void:
-	_eyes.set_shader_parameter("glow", strength)
+	CraftThings.shine(_eyes, strength)
 
 ## While he stands between you and the camera he turns into a see-through toy.
 func set_ghost(on: bool) -> void:
