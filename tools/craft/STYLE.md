@@ -13,6 +13,12 @@ So: a handmade toy drawn by a cartoonist, not a photograph of a toy.
 - Flat, clean, saturated colours in large areas. Cloth texture only as a whisper close up (a quarter of what it was), never stripes in hair. A few big stitches are drawn, not modelled.
 - Each enemy is one joke you get in half a second, with its own silhouette in plain black. If it could stand in any other game, it is wrong.
 
+### The target, chosen by the user on 27 December
+`build/look07/user_this_is_good.webp`, "now this one is very good": the dolls exactly as in our Blender photographs (tools/craft/craft photo), with their proportions, small simple
+eyes far apart, thin brows, small smile, soft rounded light. Plus the dark ink line around characters, clothes, weapons and every item ("don't forget the outline on the items").
+Rejected on the way: eyes too large or too close together, staring white eyes, gradients or purple shadows inside eyes, very big heads.
+Eyes, brows and mouths are drawn in `tools/craft/eyes.py`; the game must show those shapes.
+
 ## Shape
 - Start from what the game has today (`tools/looks/*.py`, `game/scripts/*_look.gd`, `*_dressing.gd`) and keep each thing recognisable: same idea, size, place, colours that players know. Better made, not replaced by something else.
 - One strong silhouette per thing, big soft volumes, few details. Check it at game distance (`--shots game`); what cannot be seen there is not worth triangles.
