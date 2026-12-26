@@ -1,8 +1,20 @@
-#!/bin/sh
+#!/bin/bash
 # tools/craft/craft AREA [names...]       sculpt pieces of sets/AREA.py, check their weight; writes build/craft/NAME.npz
 # tools/craft/craft photo NAMES [options] photograph finished pieces (see photo.py), e.g.
 #   tools/craft/craft photo hat_top_hat,neck_scarf --on doll --hide scarf,tail --shots three,back,game --out build/craft/_photos/hats.png
+# Runs on the PC named in .tools/far when it answers (results come back by themselves), else here. HERE=1 forces here.
 R=$(cd "$(dirname "$0")/../.." && pwd); cd "$R" || exit 1
+HOST=$(cat .tools/far 2>/dev/null); DIR=pocket-realms-test/look07
+SSH="ssh -o BatchMode=yes -o ConnectTimeout=6 -o ServerAliveInterval=15 -o ControlMaster=auto -o ControlPath=/tmp/pocketrealms-craft-%C -o ControlPersist=300"
+if [ -z "$HERE" ] && [ "$HOST" ] && $SSH "$HOST" "mkdir -p $DIR/game/assets/heroes $DIR/build/craft/_photos $DIR/build/look07" 2>/dev/null; then
+  rsync -a -e "$SSH" --exclude=__pycache__ tools "$HOST:$DIR/" && rsync -a -e "$SSH" --exclude=/audio --exclude="*.import" game/assets/ "$HOST:$DIR/game/assets/" &&
+  rsync -a -e "$SSH" build/look07/plush.npz "$HOST:$DIR/build/look07/" && rsync -au -e "$SSH" --exclude=_photos --exclude='*.md' build/craft "$HOST:$DIR/build/" || exit 1
+  { echo "cd ~/$DIR || exit 1; ln -sfn ../.tools .tools; . ../limits; export HERE=1 CRAFT_CORES=4 LIMIT=${LIMIT:-240}"; printf '%q ' tools/craft/craft "$@"; echo '</dev/null'; } | $SSH "$HOST" bash -s
+  CODE=$?
+  # Photographs keep the name asked for; pieces come back only when they are newer.
+  rsync -au -e "$SSH" "$HOST:$DIR/build/craft/" build/craft/ || exit 1
+  exit $CODE
+fi
 [ "$1" = photo ] && { shift; exec tools/craft/blend -P tools/craft/photo.py -- "$@"; }
 [ "$POCKET_TICKET" ] || exec tools/queue -t ${LIMIT:-240} tools/craft/craft "$@"
 . tools/limits

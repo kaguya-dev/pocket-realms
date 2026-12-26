@@ -58,7 +58,7 @@ def light(at, energy, sz, color):
 light((-3.6, -4.8, 5.6), 330, 2, (1, .91, .80)); light((4.4, -3.4, 2.8), 70, 4, (.80, .88, 1)); light((1.6, 4.6, 4.4), 130, 2, (1, .84, .80))
 w = bpy.data.worlds.new("w"); S.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = lin(hexa("F6E3CB")); w.node_tree.nodes["Background"].inputs[1].default_value = .30
 cam = bpy.data.cameras.new("c"); co = bpy.data.objects.new("c", cam); S.collection.objects.link(co); S.camera = co; cam.sensor_width = 36
-S.render.engine = "CYCLES"; S.cycles.device = "CPU"; S.cycles.samples = A.samples; S.cycles.use_denoising = True; S.cycles.max_bounces = 4; S.render.threads_mode = "FIXED"; S.render.threads = 2
+S.render.engine = "CYCLES"; S.cycles.device = "CPU"; S.cycles.samples = A.samples; S.cycles.use_denoising = True; S.cycles.max_bounces = 4; S.render.threads_mode = "FIXED"; S.render.threads = int(os.environ.get("CRAFT_CORES", 2))
 S.render.resolution_x = S.render.resolution_y = A.size; S.view_settings.view_transform = "AgX"; S.view_settings.look = "AgX - Medium High Contrast"; S.view_settings.exposure = .35
 fps = S.render.fps / S.render.fps_base
 V = {"front": ("Idle", .4, 0, 14, 9, 1.17, 2.7), "three": ("Idle", .4, -34, 14, 9, 1.17, 2.7), "back": ("Idle", .4, 150, 14, 9, 1.17, 2.7), "run": ("Running_A", .12, -50, 14, 9, 1.17, 2.9),
