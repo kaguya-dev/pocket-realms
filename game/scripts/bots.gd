@@ -8,15 +8,11 @@ const FIRST := 101             ## ids of bots: FIRST .. FIRST + MOST - 1
 const MOST := 5
 const MARK := " · bot"         ## part of the name, so every sign, list and older guest shows it
 
-static var equals := false     ## only for tests: they count as people, to try big parties in one program
 static var _spare := {}        ## id -> what it was picked as: {class or toy, level}
 
 static func data() -> Dictionary: return GameData._load("bots.json")
 
 static func is_id(id: int) -> bool: return id >= FIRST and id < FIRST + MOST
-
-## Helps, but doesn't count: enemies, goals and defeat go by the people.
-static func is_helper(id: int) -> bool: return is_id(id) and not equals
 
 static func ids() -> Array: return Net.players.keys().filter(is_id)
 

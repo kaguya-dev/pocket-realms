@@ -55,6 +55,8 @@ func _init() -> void:
 	view.own_world_3d = true
 	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	view.add_child(_set)
+	for one in [cam, _sun, _spot]:      # they go with the stage, also when nobody ever sees it
+		_set.add_child(one)
 	add_child(view)
 	_picture.texture = view.get_texture()
 	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -102,18 +104,15 @@ func _build_set() -> void:
 	_env.ambient_light_energy = 0.75
 	cam.environment = _env
 	cam.fov = LENS
-	_set.add_child(cam)
 	_sun.rotation_degrees = Vector3(-38, 28, 0)
 	_sun.light_color = Color("fff0d2")
 	_sun.shadow_enabled = Settings.get_value("shadows") > 0
 	_sun.directional_shadow_max_distance = 40.0
-	_set.add_child(_sun)
 	_spot.position = Vector3(0, 7.5, 6.0)
 	_spot.rotation_degrees = Vector3(-55, 0, 0)
 	_spot.spot_range = 16.0
 	_spot.spot_angle = 15.0
 	_spot.light_color = Color("ffe9b0")
-	_set.add_child(_spot)
 	_floor(tint)
 	_backdrop(tint)
 	_curtains()
