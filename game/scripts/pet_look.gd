@@ -21,6 +21,7 @@ var hop := 0.0                  ## how high it is in the air
 var sleepy := 0.0               ## 1 = fast asleep
 var lean := Vector3.ZERO        ## bow, turn of the head, tilt
 var body := Node3D.new()
+var _crafted := false           # the handmade look; its upright key stands by itself
 var _parts := {}
 var _lids: MeshInstance3D
 var _key: MeshInstance3D
@@ -37,7 +38,7 @@ func _init(which: String) -> void:
 	_lids = _part("lids", Vector3.ZERO, Callable(self, "_%s_lids" % kind), false)
 	_lids.visible = false
 	_key = _part("key_up" if kind in UPRIGHT else "key", KEYS[kind], _make_key.bind(kind in UPRIGHT), false)
-	if kind in UPRIGHT:
+	if kind in UPRIGHT and not _crafted:
 		_key.rotation.x = PI / 2.0
 	match moves:
 		"walk":
@@ -58,6 +59,15 @@ func _init(which: String) -> void:
 
 ## `inked`: with a line around it. Small moving pieces do without, to save drawing.
 func _part(name_: String, pos: Vector3, build: Callable, inked := true) -> MeshInstance3D:
+	var piece := "pet_%s_%s" % [kind, "key" if name_.begins_with("key") else name_]
+	if LookParts.crafted and CraftThings.has(piece):      # sculpted: made in place on the whole pet, so taken back to the point it turns around
+		_crafted = true
+		var made := CraftThings.prop_of(piece, body, pos)
+		made.mesh = CraftThings.mesh_at(piece, Transform3D(Basis(), -pos))
+		if not inked:
+			made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_parts[name_] = made
+		return made
 	var node := Inked.put(body, "pet/%s/%s" % ["" if name_.begins_with("key") else kind, name_], build, pos, LINE)
 	if not inked:
 		node.get_child(0).free()
@@ -112,7 +122,7 @@ func animate(delta: float) -> void:
 			for side in ["spring_1", "spring_-1"]:
 				_parts[side].rotation.x = up * 1.5
 				_parts[side].position.y = 0.13 - up * 0.04
-	_key.rotate_object_local(Vector3.BACK, delta * lerpf(1.4 + 5.0 * gait, 0.25, sleepy))
+	_key.rotate_object_local(Vector3.UP if _crafted and kind in UPRIGHT else Vector3.BACK, delta * lerpf(1.4 + 5.0 * gait, 0.25, sleepy))
 	_blink -= delta
 	if _blink < -0.13:
 		_blink = randf_range(1.8, 5.0)

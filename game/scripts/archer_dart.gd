@@ -6,6 +6,8 @@ const CUP := Color("5fd08a")
 const GOLD := Color("ffd23f")
 
 static func mesh(look: String) -> Mesh:
+	if LookParts.crafted:
+		return CraftThings.thrown(["prop_dart_gold" if look == "dart_gold" else "prop_dart"], [Transform3D()])
 	return Fx._once(["dart", look], func():
 		var cup := GOLD if look == "dart_gold" else CUP
 		var kit := LevelKit.new()
