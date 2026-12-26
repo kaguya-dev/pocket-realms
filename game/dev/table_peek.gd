@@ -5,6 +5,7 @@ extends "res://dev/desert_peek.gd"
 
 func _ready() -> void:
 	if "--old" in OS.get_cmdline_user_args(): LookParts.crafted = false
+	if "--pt" in OS.get_cmdline_user_args(): TranslationServer.set_locale("pt_BR")
 	await super()
 
 ## For the sheet: every island, every landmark, everybody from near.
@@ -14,6 +15,27 @@ func _sheet() -> void:
 	await _close()
 	world.hud.visible = hud
 	await _marks()
+
+## The four masters as they really stand, walk and hit, from near.
+func _masters() -> void:
+	world.hud.visible = false
+	home = world.realm.plan.boss_spot
+	world.local_player().global_position = home + Vector3(0, 0.1, 6)
+	var cam := Camera3D.new()
+	cam.fov = 34.0
+	world.add_child(cam)
+	for kind: String in ["t_baron", "t_domino", "t_shuffle", "t_dragon"]:
+		var boss: Enemy = world.spawn_enemy(kind, home)
+		for i in 4:
+			await wait(6.5 if i == 0 else 1.6)
+			cam.global_position = boss.global_position + Vector3(sin(boss.visual.global_rotation.y + 0.45), 0.42, cos(boss.visual.global_rotation.y + 0.45)) * 13.0 + Vector3.UP * 2.0
+			cam.look_at(boss.global_position + Vector3.UP * 2.6)
+			cam.make_current()
+			await wait(0.1)
+			await shot("master_%s_%d" % [kind, i])
+		boss.gone = true
+		world._remove_enemy(boss.id)
+		await wait(0.3)
 
 ## Squares that turn over and a stroke of wet paint, as the game shows them.
 func _floor() -> void:
@@ -46,18 +68,18 @@ func _close() -> void:
 		var foe: Enemy = world.spawn_enemy(kind, home + Vector3(0, 0.1, 0))
 		var tall: float = foe.look.size
 		foe.set_physics_process(false)
-		await wait(5.5 if tall > 2.0 else 1.2)
+		await wait(5.5 if tall > 1.5 else 1.2)
 		foe.visual.show()
-		if tall > 2.0: foe.visual.position = Vector3.ZERO
-		var far := 17.0 if tall > 2.0 else 6.0 * tall
-		for turn: float in ([0.4, 0.4, 2.6] if tall > 2.0 else [0.4, 2.6]):      # a boss needs a moment to come down
+		if tall > 1.5: foe.visual.position = Vector3.ZERO
+		var far := 17.0 if tall > 1.5 else 6.0 * tall
+		for turn: float in ([0.4, 0.4, 2.6] if tall > 1.5 else [0.4, 2.6]):      # a boss needs a moment to come down
 			foe.visual.rotation.y = 0.0
-			if tall > 2.0:
+			if tall > 1.5:
 				for tween in get_tree().get_processed_tweens(): tween.kill()      # Baron and Dominic hang in the air until their fight begins
 				foe.visual.position = Vector3.ZERO
 				if "_deep" in foe: foe._deep = 0.0
 			cam.global_position = foe.global_position + Vector3(sin(turn), 0.42, cos(turn)) * far + Vector3.UP * tall
-			cam.look_at(foe.global_position + Vector3.UP * (3.2 if tall > 2.0 else 1.0 * tall))
+			cam.look_at(foe.global_position + Vector3.UP * (3.2 if tall > 1.5 else 1.0 * tall))
 			cam.make_current()
 			await wait(0.15)
 			await shot("close_%s_%d" % [kind, int(turn)])

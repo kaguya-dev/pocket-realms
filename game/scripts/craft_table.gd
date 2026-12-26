@@ -170,7 +170,10 @@ func _mark_box(pos: Vector3) -> void:
 	var root := _front(pos, 0.25)
 	LevelKit.place(root, piece("box"))
 	var lid := Basis(Vector3.RIGHT, -PI / 10.0)
-	_letters(root, tr("GAME\nNIGHT"), 0.72, Vector3(0, 1.95, -1.95) + lid * Vector3(-0.75, 0.25, 0.36), IVORY, lid)
+	var words := tr("GAME\nNIGHT")
+	var longest := 0
+	for line in words.split("\n"): longest = maxi(longest, line.length())
+	_letters(root, words, 0.72 * minf(1.0, 5.6 / longest), Vector3(0, 1.95, -1.95) + lid * Vector3(-0.75, 0.25, 0.36), IVORY, lid)
 
 func _mark_glass(pos: Vector3) -> void:
 	var root := _front(pos)
@@ -185,7 +188,7 @@ func _mark_scores(pos: Vector3) -> void:
 	var lean := Basis(Vector3.RIGHT, -0.22)
 	var at := Vector3(0, 2.0, 0)
 	_letters(root, "Tic", 0.52, at + lean * Vector3(-0.75, 1.3, 0.07), INK, lean)
-	_letters(root, tr("You"), 0.52, at + lean * Vector3(0.9, 1.3, 0.07), INK, lean)
+	_letters(root, tr("You"), 0.52 if tr("You").length() < 4 else 0.44, at + lean * Vector3(0.9, 1.3, 0.07), INK, lean)
 	for i in 3:
 		_letters(root, ["12", "19", "41"][i], 0.42, at + lean * Vector3(-0.75, 0.7 - i * 0.48, 0.07), PLUM if i == 2 else INK, lean)
 		_letters(root, ["15", "24", "40"][i], 0.42, at + lean * Vector3(0.9, 0.7 - i * 0.48, 0.07), INK, lean)
