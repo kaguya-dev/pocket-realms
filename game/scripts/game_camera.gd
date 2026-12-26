@@ -9,20 +9,17 @@ const FOV := 38.0
 const STEPS := {"near": -3.0, "normal": 0.0, "far": 4.0}     ## metres the setting "cam_far" adds
 const FOLLOWS := {"soft": 8.0, "tight": 24.0}                ## "cam_follow": how fast it catches up
 const BAR := 0.15         ## the boss's health bar covers this share of the screen, from the top
-const SPARE := 0.035          ## and a little air, for a boss that sways
-const LOW := 0.86         ## and your own toy stays above this, away from the buttons
-const SIDE := 0.05        ## to the left and right
-const MOST := Vector3(6.0, 6.0, 8.5)      ## never further than this sideways, up and back: the fight stays readable
+const SLIDE := 3.6        ## never further than this, or your own toy would sit too low
 
 var target: Player
 var pull_back := 0.0      ## extra distance, for things too big for the normal view
 var _pulled := 0.0
 var _room := 0.0          ## see step_back()
-var _boss: Node3D         ## wherever it stands, the picture moves to show its face
+var _boss: Node3D         ## while it stands far up the screen, the picture slides down to show its face
+var _boss_tall := 0.0
+var _slide := 0.0
 var _guest: Node3D        ## the same for something big that only visits; see step_back()
-var _faces := {}          ## node -> its FilmBody and where its face is, measured now and then
-var _shift := Vector3.ZERO      ## how far the camera has moved for them: right, up, back
-var _count := 0
+var _guest_tall := 0.0
 var _focus := Vector3.ZERO
 var _last := Vector3.ZERO
 var _lead := Vector3.ZERO
@@ -75,24 +72,20 @@ func swoop(seconds := 1.5) -> void:
 	tw.tween_property(self, "_intro", 0.16, seconds * 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(self, "_intro", 0.0, seconds * 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-## A boss needs more room on screen, and its face must not hide behind its own health bar. `tall` only counts
-## until it can be measured.
+## A boss needs more room on screen, and its face must not hide behind its own health bar.
 func watch_boss(boss: Node3D, tall: float, extra: float) -> void:
 	_boss = boss
-	_remember(boss, tall)
+	_boss_tall = tall
 	pull_back = extra
 
 func forget_boss() -> void:
-	_faces.erase(_boss)
 	_boss = null
 	pull_back = 0.0
 
 ## Makes room for a moment for something big behind the party, and keeps its head in the picture.
 func step_back(extra: float, seconds: float, guest: Node3D = null, tall := 0.0) -> void:
-	_faces.erase(_guest)
 	_guest = guest
-	if guest:
-		_remember(guest, tall)
+	_guest_tall = tall
 	var tw := create_tween()
 	tw.tween_property(self, "_room", extra, 0.6).set_trans(Tween.TRANS_SINE)
 	tw.tween_interval(maxf(seconds - 0.6, 0.0))
@@ -128,7 +121,7 @@ func _process(delta: float) -> void:
 		_roll = lerpf(_roll, -sideways * 0.0042 * float(_sways), 1.0 - exp(-4.0 * delta))
 		RenderingServer.global_shader_parameter_set("hero_pos", target.global_position)
 	_pulled = lerpf(_pulled, pull_back, 1.0 - exp(-2.0 * delta))
-	_shift = _shift.lerp(_room_for_faces(), 1.0 - exp(-4.5 * delta))
+	_slide = lerpf(_slide, maxf(_slide_for(_boss, _boss_tall), _slide_for(_guest, _guest_tall)), 1.0 - exp(-3.0 * delta))
 	_step = lerpf(_step, _stands, 1.0 - exp(-4.0 * delta))
 	_kick_speed += (-_kick * 260.0 - _kick_speed * 20.0) * delta
 	_kick += _kick_speed * delta
@@ -137,60 +130,23 @@ func _process(delta: float) -> void:
 		RenderingServer.global_shader_parameter_set("bend_center", _focus)
 	_place()
 
-func _remember(who: Node3D, tall: float) -> void:
-	_faces[who] = {"body": FilmBody.new([who], true), "box": AABB(Vector3(-1, tall * 0.6, -1), Vector3(2, tall * 0.4, 2))}
-
-## Where the face is above the spot the boss stands on. A jump or a dive doesn't count, and it changes slowly,
-## so the camera doesn't nod along.
-func _measure(who: Node3D, face: Dictionary) -> void:
-	var parts: Array = face.body.now() if who.is_visible_in_tree() else []
-	if parts.is_empty():
-		return
-	var box: AABB = parts[0][3]
-	for part in parts:
-		box = box.merge(part[3])
-	box.position -= who.global_position * Vector3(1, 0, 1)
-	var toy: Variant = who.get("visual")
-	if toy is Node3D:
-		box.position.y -= toy.position.y
-	if box.end.y > 1.0:
-		face.box = AABB(face.box.position.lerp(box.position, 0.15), face.box.size.lerp(box.size, 0.15))
-
-## Right, up and back: what it takes to show the faces under the health bar, with your own toy still in the picture.
-func _room_for_faces() -> Vector3:
-	if _intro > 0.05 or not target:
-		return Vector3.ZERO
-	_count += 1
-	var parts := []
-	for who: Variant in [_boss, _guest]:
-		if not is_instance_valid(who) or not _faces.has(who):
-			continue
-		if _count % 8 == 0:
-			_measure(who, _faces[who])
-		var at := Transform3D(Basis(), who.global_position * Vector3(1, 0, 1))
-		parts.append([at, _faces[who].box, true, at * (_faces[who].box as AABB)])
-	if parts.is_empty():
-		return Vector3.ZERO
-	var me := Transform3D(Basis(), _focus)
-	var toy := AABB(Vector3(-0.8, 0, -0.8), Vector3(1.6, 2.4, 1.6))
-	parts.append([me, toy, true, me * toy])
-	var screen := get_viewport().get_visible_rect().size
-	var free := Rect2(screen.x * SIDE, screen.y * BAR, screen.x * (1.0 - 2.0 * SIDE), screen.y * (LOW - BAR))
-	var from := _focus + Vector3.UP * 1.1 + basis.z * _distance()
-	var view := [from, _focus + Vector3.UP * 1.1, FOV]
-	var move := FilmFrame.fit(view, parts, free, screen, SPARE)
-	if move == move.clamp(-MOST, MOST):
-		return move
-	# Too far apart for one picture: your own toy comes first.
-	return FilmFrame.fit(view, parts.slice(-1), free, screen, 0.0, move.clamp(-MOST, MOST))
-
-func _distance() -> float: return DISTANCE - _kick - smoothstep(4.0, 9.0, _still) * 4.0 * float(_sways) + _intro * 48.0 + _step + _pulled + _room
+## How far the camera moves up, in metres, so the top of something big stays under the bar.
+func _slide_for(what: Variant, tall: float) -> float:
+	if not is_instance_valid(what) or _intro > 0.05:
+		return 0.0
+	var top: Vector3 = what.global_position * Vector3(1, 0, 1) + Vector3.UP * tall
+	top.y -= Toy.drop(top, _focus)
+	var from_middle := (top - (_focus + Vector3.UP * 1.1)).dot(basis.y)
+	var depth := maxf((position - top).dot(basis.z), 1.0)
+	var half := depth * tan(deg_to_rad(FOV) / 2.0)
+	return clampf(from_middle - half * (1.0 - 2.0 * BAR), 0.0, SLIDE)
 
 func _place() -> void:
-	var distance := _distance() + _shift.z
+	var idle_zoom := smoothstep(4.0, 9.0, _still) * 4.0 * float(_sways)
+	var distance := DISTANCE - _kick - idle_zoom + _intro * 48.0 + _step + _pulled + _room
 	fov = FOV
 	rotation = Vector3(PITCH - _intro * 0.35, YAW + _intro * 0.9, _roll)
-	position = _focus + Vector3.UP * 1.1 + basis.z * distance + basis.x * _shift.x + basis.y * (maxf(_shift.y, _room * 0.22) + minf(_shift.y, 0.0))
+	position = _focus + Vector3.UP * 1.1 + basis.z * distance + basis.y * maxf(_slide, _room * 0.22)
 	_lens.dof_blur_far_distance = distance + 6.5
 	_lens.dof_blur_near_distance = maxf(distance - 6.0, 0.5)
 	if _shake > 0.0:

@@ -75,6 +75,7 @@ static func tilted(view: Array, angle: float) -> Array:
 
 ## `view` is [place, what it looks at, field of view], `parts` what FilmBody.now() says.
 func follow(view: Array, parts: Array, free: Rect2, screen: Vector2, delta: float, inside := []) -> Array:
+	if parts: view = _indoors(view, inside)
 	var slope := slopes(free, screen, view[2], AIR)
 	var tilt := -atan((slope[0].y + slope[1].y) / 2.0) if parts else 0.0      # the middle of what is free
 	_tilt = tilt if _cut > 0 else lerpf(_tilt, tilt, 1.0 - exp(-4.0 * delta))
@@ -106,6 +107,20 @@ static func _look_down(view: Array, parts: Array, slope: Array) -> Array:
 	var short: float = LOWEST - eye.origin.y - eye.basis.y.y * edge[0].y
 	var most: float = asin(clampf(eye.basis.z.y, -1.0, 1.0)) + atan(-slope[0].y)
 	return tilted(view, -maxf(asin(LEAN) - most, 0.0) * smoothstep(-0.4, 0.1, short))
+
+## A film may ask for a place among the lamps at the rim: then it starts closer, on the same line.
+static func _indoors(view: Array, inside: Array) -> Array:
+	if inside.is_empty():
+		return view
+	var from := Vector2(view[1].x - inside[0].x, view[1].z - inside[0].z)
+	var way := Vector2(view[0].x - view[1].x, view[0].z - view[1].z)
+	if from.length() >= inside[1] or (from + way).length() <= inside[1]:
+		return view
+	# Where the line from what it looks at to the camera crosses the circle.
+	var a := way.length_squared()
+	var b := from.dot(way)
+	var k := (-b + sqrt(b * b - a * (from.length_squared() - inside[1] * inside[1]))) / a
+	return [view[1] + (view[0] - view[1]) * k, view[1], view[2]]
 
 ## How much wider the lens must be for the camera to stay where it may stand.
 static func _lens(view: Array, parts: Array, free: Rect2, screen: Vector2, inside: Array) -> float:

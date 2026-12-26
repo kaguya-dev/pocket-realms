@@ -22,6 +22,7 @@ const MOODS := {
 	"golden": "Even the golden toy is out of breath.",
 	"again": "Another one wound down."}
 const INSIDE := 13.0         ## the camera stays between the lamps around the arena
+const SPREAD := 0.2          ## of its height: floor that is always seen around the boss
 const ROOM := 3.6            ## metres the fallen boss may reach toward the winners, who stand at 5.2
 
 var mission: Mission
@@ -169,6 +170,7 @@ func _play(film: Dictionary) -> void:
 		_film.skip_asked = func(): pass
 		_film.hint = "The host can skip this"
 	_film.done.connect(func(_skipped):
+		BossLook.ceiling = INF
 		_let_go()
 		_show_toys(true)
 		_control(true))
@@ -186,7 +188,9 @@ func _control(on: bool) -> void:
 	if me:
 		me.controls_enabled = on and not world.over and not world.hud.pause_menu.visible
 
-func _exit_tree() -> void: _let_go()
+func _exit_tree() -> void:
+	BossLook.ceiling = INF
+	_let_go()
 
 # --- Slow motion -------------------------------------------------------------------------------
 
@@ -195,6 +199,7 @@ func _slow_down(to: float) -> void:
 	_slow = to
 
 func _let_go() -> void: _slow_down(1.0)
+
 
 # --- Where everybody stands ----------------------------------------------------------------------
 
@@ -274,13 +279,14 @@ func _measure(boss: Enemy) -> float: return clampf(FilmBody.new([boss]).top(), 3
 func _all_of_it(arrives := false, high := 1.0) -> FilmBody:
 	var body := FilmBody.new(func(): return [_boss if _boss else world.enemies.get(int(mission.state.boss))])
 	body.arrives = arrives
-	body.spread = 0.35 if arrives else 0.6      # whoever loses may fall over
-	body.stretch = 1.12 if arrives else high
+	body.spread = SPREAD      # more would leave a small boss on a big empty floor
+	body.stretch = 1.06 if arrives else high
 	return body
 
 func _loser_and_key() -> FilmBody:
 	var body := FilmBody.new(func(): return [_boss, _key] if is_instance_valid(_key) and _key.is_inside_tree() else [_boss])
 	body.lid = _tall * 1.2
+	body.stretch = 0.72      # whoever lived inside may still pop up
 	return body
 
 func _everybody() -> Array: return world.players.values() + [_boss]
@@ -301,6 +307,7 @@ func _defeat(film: Dictionary) -> Array:
 	# Rather from the middle of the arena than from among the lamps at its rim.
 	var free := 1.0 if face.rotated(Vector3.UP, 0.5).dot(home - at) >= face.rotated(Vector3.UP, -0.5).dot(home - at) else -1.0
 	_key = _boss.visual.key
+	BossLook.ceiling = _tall * 0.9
 	_watched = at + Vector3.UP * _tall * 0.6
 	var last_hit := {"to": [at + (face + _screen_way() * 0.4).normalized() * _tall * 2.1 + Vector3.UP * _tall * 0.95, at + Vector3.UP * _tall * 0.5, 36.0],
 		"time": (FULL if film.full else SHORT)[0], "do": _last_hit, "keep": _all_of_it()}
@@ -317,7 +324,7 @@ func _defeat(film: Dictionary) -> Array:
 	if film.left < FULL[3] + 0.5:
 		_stand(group, out)
 		return [party]
-	return [last_hit, {"from": close, "to": closer, "time": FULL[1], "say": words, "keep": _all_of_it(false, 1.22), "do": func():
+	return [last_hit, {"from": close, "to": closer, "time": FULL[1], "say": words, "keep": _all_of_it(false, 1.08), "do": func():
 			_let_go()
 			_stand(group, out)
 			_show_toys(false)},

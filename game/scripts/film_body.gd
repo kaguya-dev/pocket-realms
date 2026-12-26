@@ -9,6 +9,7 @@ extends RefCounted
 const AGAIN := 20             ## frames until it looks for new parts
 const ENDLESS := 9.0          ## cords longer than this go up into the sky; nobody expects to see their end
 const FLUNG := 0.9            ## of its height, as far as a part's middle may be from where it stands
+const HIGHEST := 7.5          ## nobody stands taller; what looks so in the sky is strings
 const SETTLES := 4.0          ## metres a second, see _settle()
 const HEAD_SHARE := 0.4       ## of a thing without a head: this much from the top
 
@@ -135,7 +136,7 @@ func now() -> Array:
 	if spread > 0.0 and out: _hold_near(out)
 	if arrives and is_finite(low):
 		out = _settle(out, low)
-	if spread > 0.0 and out:
+	if (spread > 0.0 or stretch > 0.0) and out:
 		out.append(_around(out))
 	if head_only and out:
 		var faces := out.filter(func(one): return one[2]) if _has_head else _upper(out)
@@ -170,7 +171,7 @@ func _hold_near(parts: Array) -> void:
 			one[0].origin += back
 			one[3].position += back
 
-func _height() -> float: return _heights.get(_kind(), _tall)
+func _height() -> float: return _heights.get(_kind(), minf(_tall, HIGHEST))
 
 func _kind() -> String:
 	var who: Node = nodes()[0]
@@ -215,7 +216,8 @@ func _settle(parts: Array, low: float) -> Array:
 		_low = low
 		_low_at = frame
 	if _coming:      # strings are stretched all the way to him
-		parts = parts.filter(func(one): return one[4] or one[3].size.y < 3.0)
+		var near := parts.filter(func(one): return one[3].end.y - low < HIGHEST if one[4] else one[3].end.y < HIGHEST and one[3].size.y < 3.0)
+		parts = near if near else parts
 	for one in parts:
 		if one[4]:
 			one[0].origin.y += _stands - low

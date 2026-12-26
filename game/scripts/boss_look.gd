@@ -123,7 +123,11 @@ func glow_gems(strength: float) -> void:
 		gem.set_shader_parameter("glow", strength)
 
 ## Lets a part go: it flies off, tumbles, and stays where it falls.
+## While a boss falls apart in a film nothing flies higher than this, or it would leave the picture.
+static var ceiling := INF
+
 static func fling(part: Node3D, world: Node, to: Vector3, height: float, seconds: float, turn := Vector3(9, 4, 7), stay := 3.0) -> void:
+	height = maxf(minf(height, ceiling), to.y)
 	var at := part.global_transform
 	part.get_parent().remove_child(part)
 	world.add_child(part)

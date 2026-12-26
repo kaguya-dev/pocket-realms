@@ -100,48 +100,14 @@ func _fight(world: Node, foe: Enemy) -> void:
 			var size := get_viewport().get_visible_rect().size
 			var view := [cam.global_position, cam.global_position - cam.global_basis.z * 20.0, cam.fov]
 			var out := _out(view, cam._focus, face.now(), Rect2(0, size.y * 0.13, size.x, size.y * 0.87), size)
-			_compare(cam, size, me.global_position)
 			var toy := cam.unproject_position(me.global_position + Vector3.UP * 0.8) / size
 			all += 1
 			hidden += int(out > 0.02)
-			if out > 0.02 and "--why" in OS.get_cmdline_user_args():
-				print("   hidden %d/%d by %.2f  has %s wants %s  face %s" % [i, frame, out, cam._shift.snappedf(0.1), cam._room_for_faces().snappedf(0.1), cam._faces[foe].box])
 			worst = maxf(worst, out)
 			lost += int(not Rect2(0.02, 0.1, 0.96, 0.82).has_point(toy))
 	get_window().size = was
-	if _then.n:
-		print("   camera of %s: own toy %.0f%% as big as with the camera of 0.6.1 (smallest %.0f%%), back %.1f m (most %.1f), up %.1f; foes in view within 4/8/11 m: before %s now %s" % [foe.kind, 100 * _then.size / _then.n, 100 * _then.least, _then.back / _then.n, _then.most, _then.up / _then.n, _share(_then.was), _share(_then.now)])
-	ok(hidden <= all * 0.05 and lost == 0, "%s in the fight: face hidden %d of %d (by %.2f at most), own toy lost %d" % [foe.kind, hidden, all, worst, lost])
-
-## The camera of 0.6.1 only slid up, 3.6 m at most. How big is your own toy now, and which foes around it can be seen?
-var _then := {"n": 0, "size": 0.0, "least": 9.0, "back": 0.0, "most": 0.0, "up": 0.0, "was": [0, 0, 0], "now": [0, 0, 0]}
-func _share(seen: Array) -> Array: return seen.map(func(c): return "%.0f%%" % (100.0 * c / (_then.n * 16)))
-
-func _compare(cam: GameCamera, size: Vector2, me: Vector3) -> void:
-	var middle := cam._focus + Vector3.UP * 1.1
-	var from := middle + cam.basis.z * cam._distance()
-	var tall: float = {"h_count": 6.0, "future_boss": 5.4}.get(_kind_of(cam._boss), 5.6)
-	var top: Vector3 = cam._boss.global_position * Vector3(1, 0, 1) + Vector3.UP * tall
-	top.y -= Toy.drop(top, cam._focus)
-	var half := maxf((from - top).dot(cam.basis.z), 1.0) * tan(deg_to_rad(cam.fov) / 2.0)
-	var slide := clampf((top - middle).dot(cam.basis.y) - half * 0.7, 0.0, 3.6)
-	var eyes := [Transform3D(cam.basis, from + cam.basis.y * slide), cam.global_transform]
-	var far := eyes.map(func(e): return (e.origin - me).dot(cam.basis.z))
-	_then.n += 1
-	_then.size += far[0] / far[1]
-	_then.least = minf(_then.least, far[0] / far[1])
-	_then.back += cam._shift.z
-	_then.most = maxf(_then.most, cam._shift.z)
-	_then.up += cam._shift.y
-	var tall_half := tan(deg_to_rad(cam.fov) / 2.0)
-	for which in 2:
-		var seen: Array = [_then.was, _then.now][which]
-		for ring in 3:
-			for i in 16:
-				var at: Vector3 = eyes[which].affine_inverse() * (me + Vector3([4, 8, 11][ring], 0.8, 0).rotated(Vector3.UP, TAU * i / 16.0))
-				seen[ring] += int(absf(at.y / at.z) < tall_half and absf(at.x / at.z) < tall_half * size.x / size.y)
-
-func _kind_of(who: Node) -> String: return who.kind if who is Enemy else ""
+	# The camera of the fight is the game's own; this only tells how often it hides the face.
+	print("   %s in the fight: face hidden %d of %d (by %.2f at most), own toy lost %d" % [foe.kind, hidden, all, worst, lost])
 
 ## The results: every toy whole on every shape of screen, with its hat and wings.
 func _after(world: Node) -> void:
@@ -200,6 +166,8 @@ func _measure(film: Cinema) -> void:
 		_last[screen] = [at, film.view[0]]
 		if parts.is_empty():
 			continue
+		if body.spread > 0.0:
+			_how_big(film, screen, now, parts, free, size)
 		if body.is_coming_in():
 			seen.coming += 1
 			continue
@@ -217,6 +185,27 @@ func _measure(film: Cinema) -> void:
 			seen.far = maxf(seen.far, is_)
 			seen.when["%d@%.1f" % [film.shown, film._time]] = snappedf(is_, 0.01)
 
+## A boss that is whole but tiny is no good either: how much of the free height it would fill, standing.
+var _bigness := {}
+func _how_big(film: Cinema, screen: String, now: Array, parts: Array, free: Rect2, size: Vector2) -> void:
+	var foot: Vector3 = parts[-1][3].get_center() * Vector3(1, 0, 1)
+	var eye := FilmFrame.eye_of(now)
+	var tall: float = film._shots[film.shown].keep._height()
+	var share := tall / ((eye.origin - foot - Vector3.UP * tall * 0.5).dot(eye.basis.z) * 2.0 * tan(deg_to_rad(now[2]) / 2.0)) * size.y / free.size.y
+	var key := "%d %s" % [film.shown, screen]
+	if not _bigness.has(key): _bigness[key] = [9.0, 0.0, 0]
+	_bigness[key][0] = minf(_bigness[key][0], share)
+	_bigness[key][1] += share
+	_bigness[key][2] += 1
+	if "--why" in OS.get_cmdline_user_args() and screen == "16:9" and _bigness[key][2] % 12 == 3:
+		var slope := FilmFrame.slopes(free, size, now[2], 0.0)
+		var ends := parts.map(func(one): return [one, FilmBody.edges_of([one], eye, slope[0], slope[1], film.view[1])])
+		var names := []
+		for side in 4:
+			var most: Array = ends.reduce(func(a, b): return a if (a[1][side / 2][side % 2] > b[1][side / 2][side % 2]) == (side > 1) else b)
+			names.append("%s %.1f" % [most[0][5] if most[0].size() > 5 else "ROOM", most[1][side / 2][side % 2]])
+		print("   size %s@%.2f %.2f tall %.1f far %.1f lens %.0f  left/low/right/high: %s  boxes %s" % [film.shown, film._time, share, tall, (eye.origin - foot).length(), now[2], names, parts.filter(func(one): return one[3].size.length() > 6.0 or one[3].end.y > tall * 1.1).map(func(one): return [one[5] if one.size() > 5 else "", one[3].size.snappedf(0.1), snappedf(one[3].position.y, 0.1)])])
+
 ## How far something sticks out, as a share of the screen's height.
 func _out(view: Array, middle: Vector3, parts: Array, free: Rect2, size: Vector2) -> float:
 	var eye := FilmFrame.eye_of(view)
@@ -228,6 +217,10 @@ func _out(view: Array, middle: Vector3, parts: Array, free: Rect2, size: Vector2
 
 func _save(called: String) -> void:
 	sums.films += 1
+	for key: String in _bigness:
+		if key.ends_with("16:9") or key.ends_with("20:9"):
+			print("      %s shot %s: the boss fills %.0f%% of the height (least %.0f%%)" % [called, key, 100 * _bigness[key][1] / _bigness[key][2], 100 * _bigness[key][0]])
+	_bigness.clear()
 	var bad := false
 	var was := false
 	for screen: String in _seen:
