@@ -57,7 +57,9 @@ func add_to(parent: Node3D) -> void:
 	mat.set_shader_parameter("path_color", Color(island.colors.path))
 	mat.set_shader_parameter("baked", ImageTexture.create_from_image(_image))
 	mesh.surface_set_material(0, mat)
-	LevelKit.place(parent, mesh, island.center)
+	var ground_node := LevelKit.place(parent, mesh, island.center)
+	ground_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	LevelKit.place(ground_node, _shade(mat)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 	var body := StaticBody3D.new()
 	body.position = island.center
@@ -77,6 +79,22 @@ func add_to(parent: Node3D) -> void:
 		post.position = Vector3(s.x, 2.0, s.y)
 		body.add_child(post)
 	parent.add_child(body)
+
+## What throws its shadow: the sides as they are, and the flat top in as few pieces as its edge has.
+func _shade(mat: Material) -> Mesh:
+	var verts := PackedVector3Array()
+	for i in range(0, _verts.size(), 3):
+		if _uvs[i].x == -1.0: verts.append_array(_verts.slice(i, i + 3))
+	for i in range(0, _solid.size(), 9):
+		var up := Plane(_solid[i], _solid[i + 1], _solid[i + 2]).normal.y > 0.0
+		verts.append_array([_solid[i], _solid[i + 1], _solid[i + 2]] if up else [_solid[i], _solid[i + 2], _solid[i + 1]])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, mat)
+	return mesh
 
 # --- Mesh ------------------------------------------------------------------------------
 

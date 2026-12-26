@@ -8,6 +8,9 @@ const FAR := [0.045, 0.16]
 static var _all: LookParts
 static var _meshes := {}
 static var _skins := {}
+static var _shades := {}
+static var simple := true             ## false: every tree throws its own shadow, for comparisons
+const COARSE := 0.14                  ## of the size of a thing: how close corners are one, in its shadow
 
 static func all() -> LookParts:
 	if _all == null:
@@ -87,6 +90,57 @@ static func thrown(names: Array, where: Array, leaves := Color(0, 0, 0, 0)) -> A
 			Toy.ink(paint)
 		_meshes[id].surface_set_material(0, paint)
 	return _meshes[id]
+
+## Round, bulky scenery: a shape with a third of the corners throws the same soft shadow.
+static func casts_simply(name: String) -> bool:
+	return simple and (name.begins_with("scene_") and ["_tree_", "_bush", "_rock_"].any(func(kind): return kind in name) or name in ["scene_forest_windmill", "scene_forest_mushrooms", "scene_forest_tower"])
+
+## The lighter shape that throws the shadow of a mesh, kept for good: corners that lie close together become one of them, so the wind
+## and the curve of the world move it like the thing itself. null when that would save little.
+static func shade(whole: ArrayMesh) -> ArrayMesh:
+	if not _shades.has(whole):
+		var arrays := whole.surface_get_arrays(0)
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var many: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var cell := whole.get_aabb().get_longest_axis_size() * COARSE
+		var first := {}
+		for i in v.size():
+			var box := Vector3i((v[i] / cell).round())
+			# Of the corners in a box the one furthest out stays, so nothing shrinks.
+			if not first.has(box) or v[i].length_squared() > v[first[box]].length_squared(): first[box] = i
+		var few := PackedInt32Array()
+		var seen := {}
+		var to := PackedInt32Array()
+		to.resize(v.size())
+		for i in v.size(): to[i] = first[Vector3i((v[i] / cell).round())]
+		for i in range(0, many.size(), 3):
+			var a := to[many[i]]
+			var b := to[many[i + 1]]
+			var c := to[many[i + 2]]
+			if a == b or b == c or a == c: continue
+			var low := mini(a, mini(b, c))
+			var id := Vector3i(a, b, c) if low == a else Vector3i(b, c, a) if low == b else Vector3i(c, a, b)
+			if seen.has(id): continue
+			seen[id] = true
+			few.append_array([a, b, c])
+		var out: ArrayMesh = null
+		if few.size() < many.size() * 0.7:
+			arrays[Mesh.ARRAY_INDEX] = few
+			out = ArrayMesh.new()
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, whole.surface_get_format(0) & ~0x1fff)
+			out.surface_set_material(0, whole.surface_get_material(0))
+		_shades[whole] = out
+	return _shades[whole]
+
+## A thing in its place whose shadow is thrown by the lighter shape, if it has one.
+static func cast_simply(node: MeshInstance3D) -> void:
+	var light: ArrayMesh = shade(node.mesh) if casts_simply(node.mesh.resource_name) else null
+	if light == null: return
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var below := MeshInstance3D.new()
+	below.mesh = light
+	below.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	node.add_child(below)
 
 ## A piece that only stands there. The same mesh and material every time, so many of them are cheap.
 static func node(name: String, sway := 0.0, leaves := Color(0, 0, 0, 0)) -> MeshInstance3D:

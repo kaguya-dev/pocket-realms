@@ -76,6 +76,16 @@ func _flush(island: Dictionary, shadows: bool) -> void:
 			Settings.thin_out(multi)
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		realm.add_child(node)
+		# A handmade tree has many corners; a lighter shape throws its shadow.
+		var light: ArrayMesh = CraftThings.shade(mesh) if shadows and CraftThings.casts_simply(mesh.resource_name) else null
+		if light:
+			var below: MultiMeshInstance3D = node.duplicate()
+			below.multimesh = multi.duplicate()
+			below.multimesh.mesh = light
+			below.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.add_child(below)
+			below.position = Vector3.ZERO
 	_batches.clear()
 
 # --- Plants ------------------------------------------------------------------------------

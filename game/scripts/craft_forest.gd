@@ -133,6 +133,7 @@ func _garlands(island: Dictionary) -> void:
 func _mark(name: String, pos: Vector3, yaw := 0.0) -> MeshInstance3D:
 	var node := LevelKit.place(realm, piece(name), pos)
 	node.rotation.y = yaw
+	CraftThings.cast_simply(node)
 	return node
 
 func _mark_windmill(pos: Vector3) -> void:
