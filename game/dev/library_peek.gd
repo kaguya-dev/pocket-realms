@@ -1,6 +1,6 @@
 extends "res://dev/desert_peek.gd"
 ## Development only: pictures of The Whispering Stacks' islands, enemies, boss, pop-up book and stopped clock.
-##   tools/peek res://dev/library_peek.tscn -- --autopilot=none --port=N --world=library --out=/abs/dir --what=all|look|marks|close|play|boss|twist|clock|globe|masters|small [--moves=spade,roll,squares,recruit,clock,crumble,die]
+##   tools/peek res://dev/library_peek.tscn -- --autopilot=none --port=N --world=library --out=/abs/dir --what=all|look|marks|close|play|boss|twist|clock|globe|masters|small|relative (--kind=l_blotch) [--moves=spade,roll,squares,recruit,clock,crumble,die]
 ## What a guest sees: --what=host headless and --what=guest in a window, both on the same --port.
 
 ## Every island as the game shows it.
@@ -143,3 +143,29 @@ func _small() -> void:
 			await wait(0.3)
 			await shot("fly_%d_%d" % [i, k])
 	await _clock()
+
+## One relative of the Keeper (--kind) doing its --moves, half a second between pictures, and how it falls.
+func _relative() -> void:
+	var boss = world.spawn_enemy(kind_of_boss, home)
+	world.mission.state.boss = boss.id
+	await wait(4.0)
+	for move in moves:
+		boss.phase = 1
+		boss._drop_plan()
+		boss._rest = 1e6
+		boss._choose_target()
+		await wait(0.5)
+		boss.call("_do_" + move)
+		var n := 0
+		while not boss._plan.is_empty() and n < 9:
+			await wait(0.5)
+			await shot("boss_%s_%d" % [move, n])
+			n += 1
+		boss._drop_plan()
+		await wait(0.8)
+	boss.phase = 2
+	boss._safe = false
+	boss.host_damage(1e6, Vector3.ZERO)
+	for i in 6:
+		await wait(0.7)
+		await shot("boss_die_%d" % i)
