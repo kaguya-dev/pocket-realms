@@ -1,7 +1,7 @@
 extends Node
 ## Development only: how much lighter the shadows of scenery get, see CraftThings.shade(). Runs headless.
 func _ready() -> void:
-	for name: String in CraftThings.all().models:
+	for name: String in CraftThings.all().piece_names():
 		if not CraftThings.casts_simply(name): continue
 		var whole := CraftThings.mesh([name])
 		var t := Time.get_ticks_usec()

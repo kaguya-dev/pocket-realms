@@ -2,24 +2,53 @@ class_name LookParts
 extends Resource
 ## Every sculpted piece a toy can wear, as raw arrays. Plain arrays join into one mesh in a moment,
 ## without asking the graphics card for anything.
-## There are two sets: today's (tools/looks/bake.py) and the handmade one (tools/craft/pack.py). While the handmade
-## one is worn, pieces it does not have yet are borrowed from today's, with the new materials.
+## There are two sets: the handmade one (tools/craft/pack.py), and the old one (tools/looks/bake.py), which only development
+## still sees and which no build carries.
 
 @export var bones: PackedStringArray
 ## name -> {v, n, o, c, s, l, b, w, i, i1, i2}; o = the smooth normals of the ink line.
 ## Handmade: {v, n, o, c, s, k, b, w, i, i1, i2}, sometimes p. See dressed().
 @export var models := {}
+## The handmade sets keep each piece pressed: name -> [size, bytes], see press(). All of them open would take 120 MB of a phone's
+## memory and a third more of its storage. piece() opens one when it is needed, in about a tenth of a millisecond.
+@export var pressed := {}
 
 const FAR := [0.016, 0.034]    ## how far off, in metres, the two lighter versions of a part may be
 const KEEP := 24              ## joined meshes remembered, enough for a full lobby
 ## What things are made of. The order is that of KINDS in tools/craft/pack.py.
 enum Kind {SKIN, HAIR, FELT, KNIT, PLUSH, LEATHER, WOOD, PAPER, CLAY, PLASTIC, CERAMIC, GLASS, TIN, BRASS, GLOW}
 
-static var crafted := not "--look=old" in OS.get_cmdline_user_args()      ## the handmade look; toys keep the look they were made with
+static var crafted := not ("--look=old" in OS.get_cmdline_user_args() and ResourceLoader.exists("res://assets/looks/parts.res"))      ## the handmade look; toys keep the look they were made with
+const OPEN := 32               ## pieces that stay open in case they are needed again
+var _open := {}
+
 static var _all: LookParts
 static var _new: LookParts
 static var _joined := {}
 static var _borrowed := {}      ## today's pieces, converted when somebody wears them
+
+func has_piece(name: String) -> bool: return pressed.has(name) or models.has(name)
+
+func piece_names() -> Array: return pressed.keys() if pressed else models.keys()
+
+## The arrays of one piece. Don't change what you get.
+func piece(name: String) -> Dictionary:
+	if not pressed.has(name): return models[name]
+	var out: Variant = _open.get(name)
+	if out == null:
+		out = bytes_to_var((pressed[name][1] as PackedByteArray).decompress(pressed[name][0], FileAccess.COMPRESSION_ZSTD))
+	_open.erase(name)             # newest last
+	_open[name] = out
+	if _open.size() > OPEN: _open.erase(_open.keys()[0])
+	return out
+
+## Development: puts a piece in.
+func press(name: String, model: Dictionary) -> void:
+	var raw := var_to_bytes(model)
+	pressed[name] = [raw.size(), raw.compress(FileAccess.COMPRESSION_ZSTD)]
+
+## The names of the bones, in the order the pieces count them; both sets have the same.
+static func rig_bones() -> PackedStringArray: return handmade().bones if crafted else all().bones
 
 static func all() -> LookParts:
 	if _all == null:
@@ -33,18 +62,18 @@ static func handmade() -> LookParts:
 	return _new
 
 static func has(name: String) -> bool:
-	return all().models.has(name) or crafted and handmade().models.has(name)
+	return handmade().has_piece(name) or _borrowed.has(name) if crafted else all().models.has(name)
 
 ## Is this one really handmade, not borrowed?
 static func is_new(name: String) -> bool:
-	return crafted and handmade().models.has(name)
+	return crafted and handmade().has_piece(name)
 
 ## The arrays of one piece, in the look that is worn now. Don't change what you get.
 static func part(name: String) -> Dictionary:
 	if not crafted:
 		return all().models[name]
-	if handmade().models.has(name):
-		return handmade().models[name]
+	if handmade().has_piece(name):
+		return handmade().piece(name)
 	if not _borrowed.has(name):
 		_borrowed[name] = dressed(all().models[name])
 	return _borrowed[name]
@@ -52,10 +81,10 @@ static func part(name: String) -> Dictionary:
 ## Adds a piece made while playing.
 static func keep(name: String, model: Dictionary) -> void:
 	if crafted: _borrowed[name] = model
-	all().models[name] = model
+	else: all().models[name] = model
 
-## Every name, of both sets.
-static func names() -> Array: return all().models.keys()
+## Every name of the set that is worn now.
+static func names() -> Array: return handmade().piece_names() if crafted else all().models.keys()
 
 ## A piece of today's set, ready for the new materials: s = brightness and sway, k = the normal at rest, the kind of stuff + 16 x (thickness of the ink line, 0..7).
 static func dressed(old: Dictionary) -> Dictionary:

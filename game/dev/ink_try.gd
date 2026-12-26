@@ -3,8 +3,8 @@ extends Node
 func _ready() -> void:
 	var sums := {}
 	for all: LookParts in [CraftThings.all(), LookParts.handmade()]:
-		for name: String in all.models:
-			var m: Dictionary = all.models[name]
+		for name: String in all.piece_names():
+			var m: Dictionary = all.piece(name)
 			var kind := name.get_slice("_", 0)
 			var row: Array = sums.get_or_add(kind, [0, 0, {}, []])
 			row[0] += 1

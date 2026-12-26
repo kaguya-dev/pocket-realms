@@ -4,7 +4,7 @@ extends Node
 ##   LIMIT=60 tools/run --headless res://dev/old_list.tscn -- --autopilot=none --port=N
 func _ready() -> void:
 	for name: String in LookParts.all().models:
-		if not LookParts.handmade().models.has(name):
+		if not LookParts.handmade().has_piece(name):
 			print("OLD worn ", name)
 	var ask := RegEx.create_from_string("(HauntedKit\\.once|Inked\\.put|_once)\\([^\"\\n]*\"([a-z_/0-9]+)\"")
 	for file in DirAccess.get_files_at("res://scripts/"):

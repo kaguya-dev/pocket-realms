@@ -64,8 +64,8 @@ static func _without_hands(part: String) -> String:
 	if LookParts.has(bare) or not LookParts.has(part):
 		return bare
 	var arms := []
-	for i in LookParts.all().bones.size():
-		var bone: String = LookParts.all().bones[i]
+	for i in LookParts.rig_bones().size():
+		var bone: String = LookParts.rig_bones()[i]
 		if "wrist" in bone or "hand" in bone:
 			arms.append(i)
 	var piece: Dictionary = LookParts.part(part).duplicate()
@@ -83,6 +83,7 @@ static func _without_hands(part: String) -> String:
 			if not on_arm.call(piece[level][t]):
 				kept.append_array(piece[level].slice(t, t + 3))
 		piece[level] = kept
+	if LookParts.crafted: CraftBacks.both(piece)       # without the hand one looks into the sleeve
 	LookParts.keep(bare, piece)
 	return bare
 

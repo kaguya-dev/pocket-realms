@@ -43,7 +43,7 @@ func _ready() -> void:
 			_ok(_parts({}, equip) == _parts({"hide": {"hat": true, "armor": true, "charm": true}}, equip) if slot == "weapon" else _parts({}, equip) != _parts({"hide": {"hat": true, "armor": true, "charm": true}}, equip), "hiding %s" % id)
 	for size in 125:
 		_try("body %d" % size, {"shape": looks.parts.shape[size % 5][0], "height": looks.parts.height[size / 5 % 5][0], "head_size": looks.parts.head_size[size / 25][0]})
-	var spare: Array = LookParts.all().models.keys().filter(func(p): return not _used.has(p) and not p.begins_with("weapon_staff") )
+	var spare: Array = LookParts.names().filter(func(p): return not _used.has(p) and not p.begins_with("weapon_staff") )
 	_ok(spare.is_empty(), "sculpted but never worn: %s" % [spare])
 	_time()
 	print("%d toys built, %d problems. Heaviest: %s, %d triangles" % [_built, _failed, _heaviest, _most])

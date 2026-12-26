@@ -245,6 +245,8 @@ func _photograph(shot: String, side: String) -> void:
 	for toy: Player in Net.world.players.values(): toy.visible = extra == null or "ink" in shot and not "things" in shot
 	if shot in ["fight", "foes"] and Net.world.enemies.values().all(func(f): return f.max_hp < 1e6): await _enemies(20)
 	if _args.foes: await _dress(side)
+	_put_back()
+	if _args.has("without"): _take_away(Array(str(_args.without).split("-")))
 	Net.world.hud.visible = false
 	Pointer.visible = false
 	var how: Array = SHOTS[shot]
@@ -360,8 +362,8 @@ func _tally() -> void:
 	for key: Array in order.slice(0, 32): print("TALLY %6d = %4d x %5d  %s" % [sums[key][1], sums[key][0], key[1], key[0]])
 	print("TALLY %d in all" % all)
 	if LookParts.crafted:
-		for piece: String in CraftThings.all().models:
-			var m: Dictionary = CraftThings.all().models[piece]
+		for piece: String in CraftThings.all().piece_names():
+			var m: Dictionary = CraftThings.all().piece(piece)
 			if piece.begins_with("scene_") or piece.begins_with("prop_"): print("LIGHTER %s %d %d %d" % [piece, m.i.size() / 3, m.i1.size() / 3, m.i2.size() / 3])
 
 # --- The race --------------------------------------------------------------------------------
@@ -474,6 +476,12 @@ func _take_away(what: Array) -> void:
 				var rank := -40 if m is ShaderMaterial and m.shader == Toy.CRAFT_TOY else 0 if up and up is not CharacterVisual else -30 if up else -20 if m.next_pass else -10
 				_change(m, "render_priority", rank)
 				if m.next_pass: _change(m.next_pass, "render_priority", rank + 1)
+			if "inkshade" in what and m.next_pass and m.next_pass.shader == Toy.CRAFT_INK:      # the line throws no shadow
+				if not _cut_shaders.has("inkshade"):
+					var fresh := Shader.new()
+					fresh.code = _whole(Toy.CRAFT_INK.code).replace("if (CUSTOM1.w < 0.0)", "if (CUSTOM1.w < 0.0 || IN_SHADOW_PASS)")
+					_cut_shaders["inkshade"] = fresh
+				_change(m.next_pass, "shader", _cut_shaders["inkshade"])
 			if "ink" in what and m.next_pass: _change(m, "next_pass", null)
 			if cuts and m is ShaderMaterial and m.shader.resource_path.get_file() in ["craft.gdshader", "craft_toy.gdshader"]:
 				var id := str(m.shader.resource_path, cuts)

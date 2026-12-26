@@ -89,7 +89,7 @@ func _solid(toy: CharacterVisual) -> Dictionary:
 			var best := i * 4
 			for k in range(i * 4, i * 4 + 4):
 				if m.w[k] > m.w[best]: best = k
-			var bone: String = LookParts.all().bones[m.b[best]]
+			var bone: String = LookParts.rig_bones()[m.b[best]]
 			var v: Vector3 = toy._worn.moved[part] * m.v[i] if toy._worn.moved.has(part) else m.v[i]
 			var to := ""
 			if bone == "head":

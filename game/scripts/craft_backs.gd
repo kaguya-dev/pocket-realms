@@ -27,7 +27,7 @@ static func give(name: String, model: Dictionary) -> Array:
 	for at: int in model.i: faces.append(v[at])
 	if name.begins_with("hair_") or name.begins_with("beard_"):       # they never leave the head, which hides their inside
 		for part: String in HEAD:
-			var head: Dictionary = LookParts.handmade().models[part]
+			var head: Dictionary = LookParts.handmade().piece(part)
 			for at: int in head.i: faces.append(MIDDLE + (head.v[at] - MIDDLE) * 0.97)
 	whole.create_from_faces(faces)
 	var ways: Array[Vector3] = []
@@ -49,10 +49,15 @@ static func give(name: String, model: Dictionary) -> Array:
 			own.append_array(faces.slice(model_size))
 			reach = TriangleMesh.new()
 			if own.size() < 9 or not reach.create_from_faces(own): reach = whole
+		var beside := {}                         # edges of those that show: a neighbour may show too, between two looks
 		for i in range(0, list.size(), 3):
 			var id := Vector3i(list[i], list[i + 1], list[i + 2])
 			if not seen.has(id): seen[id] = _shows(reach, v[id.x], v[id.y], v[id.z], ways)
-			if not seen[id]: continue
+			if seen[id]:
+				for k in 3: beside[_edge(v[id[k]], v[id[(k + 1) % 3]])] = true
+		for i in range(0, list.size(), 3):
+			var id := Vector3i(list[i], list[i + 1], list[i + 2])
+			if not seen[id] and not range(3).any(func(k): return beside.has(_edge(v[id[k]], v[id[(k + 1) % 3]]))): continue
 			if level == 0: told[1] += 1
 			for at: int in [id.x, id.z, id.y]:
 				if not twin.has(at):
@@ -86,6 +91,40 @@ static func turn(model: Dictionary, from: PackedInt32Array) -> void:
 	model.n = n
 	model.k = k
 
+## The triangles in the order in which the graphics card meets the same points again soonest, and the points in the order it asks for
+## them: fewer points to work out twice, and a smaller file. The picture stays.
+static func sort(model: Dictionary) -> void:
+	var count: int = model.v.size()
+	var to := PackedInt32Array()
+	to.resize(count)
+	to.fill(-1)
+	var from := PackedInt32Array()
+	for key: String in ["i", "i1", "i2"]:
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = model.v
+		arrays[Mesh.ARRAY_INDEX] = model[key]
+		var tool := SurfaceTool.new()
+		tool.create_from_arrays(arrays)
+		tool.optimize_indices_for_cache()
+		var list: PackedInt32Array = tool.commit_to_arrays()[Mesh.ARRAY_INDEX]
+		assert(list.size() == model[key].size())
+		for i in list.size():
+			if to[list[i]] < 0:
+				to[list[i]] = from.size()
+				from.append(list[i])
+			list[i] = to[list[i]]
+		model[key] = list
+	for key: String in ["v", "n", "o", "c", "s", "l", "p", "k", "b", "w"]:
+		if not model.has(key): continue
+		var was: Variant = model[key]
+		var each: int = was.size() / count
+		var list: Variant = was.duplicate()
+		list.resize(from.size() * each)
+		for i in from.size():
+			for j in each: list[i * each + j] = was[from[i] * each + j]
+		model[key] = list
+
 ## Both sides of all of it, for a piece borrowed from the old look.
 static func both(model: Dictionary) -> void:
 	var count: int = model.v.size()
@@ -94,6 +133,8 @@ static func both(model: Dictionary) -> void:
 		var list: PackedInt32Array = model[key]
 		for i in range(0, list.size(), 3): list.append_array([list[i] + count, list[i + 2] + count, list[i + 1] + count])
 		model[key] = list
+
+static func _edge(a: Vector3, b: Vector3) -> Vector3i: return Vector3i(((a + b) * 5000.0).round())
 
 static func _shows(whole: TriangleMesh, a: Vector3, b: Vector3, c: Vector3, ways: Array[Vector3]) -> bool:
 	var front := (c - a).cross(b - a).normalized()
