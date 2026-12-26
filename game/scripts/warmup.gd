@@ -91,6 +91,7 @@ static func _effects(stage: Node3D) -> void:
 	var at := stage.global_position
 	Fx.dust(stage, at)
 	Fx.star(stage, at, 1.0, Color.WHITE)
+	Fx.burst(stage, at, 1.0, Color.WHITE)
 	Fx.ring(stage, at, 2.0, Color.WHITE)
 	Fx.puff(stage, at, Color.WHITE, 0.2)
 	Fx.key_pop(stage, at, Color("ffc53d"))

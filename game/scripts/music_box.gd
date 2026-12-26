@@ -54,7 +54,7 @@ func _process(delta: float) -> void:
 	if int(_time / _n.every) > _beat:
 		_beat = int(_time / _n.every)
 		if _beat <= int(_n.beats) and _strength >= 1.0:
-			Fx.star(get_parent(), get_parent().bent(position) + Vector3.UP * 0.9, 1.1, FriendMark.color(_cls))
+			Fx.burst(get_parent(), get_parent().bent(position) + Vector3.UP * 0.9, 0.8, FriendMark.color(_cls))
 	var hop := maxf(1.0 - part * 4.0, 0.0) if _beat > 0 else 0.0
 	_box.scale = Vector3(1.0 + 0.16 * hop, 1.0 - 0.2 * hop, 1.0 + 0.16 * hop)
 	_lid.rotation.x = -1.0 - 0.5 * hop

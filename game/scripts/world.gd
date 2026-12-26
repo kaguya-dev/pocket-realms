@@ -686,7 +686,7 @@ func _show_hit(enemy_id: int, damage: int, attacker: int, heavy: bool, killed: b
 	var at := bent(enemy.global_position)
 	numbers.hit(enemy, at, damage, finisher.credit(attacker), heavy or crit, crit, suits)
 	var loud := (heavy or crit) and not ults.is_calm(attacker)
-	Fx.star(self, at + Vector3.UP * 1.1, 3.2 if loud else 1.2 if ults.is_calm(attacker) else 1.8, Color("ff7a45") if loud else Color("ffc53d"))
+	Fx.burst(self, at + Vector3.UP * 1.1, 1.6 if loud else 1.0 if ults.is_calm(attacker) else 1.3, Color("ff7a45") if loud else Color("ffc53d"), players.get(attacker))
 	Sound.play("crit" if crit else "hit_heavy" if heavy else "hit", enemy.global_position, 1.0 if attacker == Net.my_id() else 0.4)
 	if killed:
 		LobbyBook.note(enemy.kind, 1)

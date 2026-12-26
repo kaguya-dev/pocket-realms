@@ -28,7 +28,7 @@ static func on_event(world: Node, kind: String, d: Array) -> void:
 				FriendMark.ring(world, d[1], r, player.cls, Player.LEAP_TIME + 0.35, strength)
 		"gad_trap": world.add_child(Trap.new(d[0], d[2], d[3], FriendMark.color(player.cls)))
 		"gad_chord":
-			Fx.star(world, world.bent(d[1]) + Vector3.UP, 3.4 if mine else 2.0, Color("fff0a0"))
+			Fx.burst(world, world.bent(d[1]) + Vector3.UP, 1.7 if mine else 1.0, Color("fff0a0"))
 			Fx.ring(world, d[1], d[2], FriendMark.color(player.cls))
 			Fx.dust(world, d[1], Color("fff0d2"), 14, 0.45)
 			Sound.play("frost_all", d[1], 0.6)
@@ -44,7 +44,7 @@ static func on_event(world: Node, kind: String, d: Array) -> void:
 			if mine:
 				world.add_child(Spring.new(player, d[1], d[2]))
 		"gad_soft":
-			Fx.star(world, world.bent(player.global_position) + Vector3.UP * 1.2, 1.5, Color("4fb8ff"))
+			Fx.burst(world, world.bent(player.global_position) + Vector3.UP * 1.2, 1.0, Color("4fb8ff"))
 			for node in world.get_tree().get_nodes_in_group("gadget_springs"):
 				if node.player == player:
 					node.settle()
@@ -167,7 +167,7 @@ class Trap extends Node3D:
 		remove_from_group("gadget_traps")
 		var tw := create_tween()
 		if sprung:
-			Fx.star(get_parent(), get_parent().bent(position) + Vector3.UP, 2.4, Color("ffc53d"))
+			Fx.burst(get_parent(), get_parent().bent(position) + Vector3.UP, 1.2, Color("ffc53d"))
 			Fx.ring(get_parent(), position, 2.6, Color("fff0d2"))
 			Sound.play("ability_leap", position, 0.7)
 			tw.tween_property(_coil, "scale:y", 3.6, 0.1).set_ease(Tween.EASE_OUT)

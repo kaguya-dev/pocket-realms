@@ -186,7 +186,7 @@ func roll(at: Vector3, speed: Vector3, kicks: int, kicked: bool) -> void:
 			_sign.queue_free()
 
 func bang(at: Vector3, radius: float) -> void:
-	Fx.star(_world, _world.bent(at) + Vector3.UP * 0.6, radius * 1.7, Color("ff7a45"))
+	Fx.burst(_world, _world.bent(at) + Vector3.UP * 0.6, radius * 0.85, Color("ff7a45"))
 	Fx.ring(_world, at, radius, Color("ff7a45").lightened(0.3))
 	Fx.dust(_world, at, Color("fff0d2"), 16, 0.6)
 	Sound.play("explode", at)
