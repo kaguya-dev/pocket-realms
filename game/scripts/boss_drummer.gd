@@ -62,7 +62,7 @@ func _step_out(windup: float) -> void:
 	_hurt = {}
 	_charges -= 1
 	_show_state(State.WINDUP)
-	_mark("lane", global_position, yaw, length + 1.5, CHARGE_WIDTH, windup)
+	_mark("lane", global_position, yaw, length + CHARGE_PAST, CHARGE_WIDTH, windup)
 	_tell("act", ["Dualwield_Melee_Attack_Slice", windup * 0.9])
 	_cry("foe_windup")
 	_start_plan([

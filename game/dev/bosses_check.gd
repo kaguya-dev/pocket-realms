@@ -1,6 +1,7 @@
 extends Node
 ## Development only: a headless check of the boss variants, in the real arena.
 ##   LIMIT=60 tools/run --headless res://dev/bosses_check.tscn -- --autopilot= --port=44000 [--only=b_drum,h_moth] [--case=rules]
+## The whole takes longer than a run may: --part=1/6 to --part=6/6 share the bosses out, each fits into LIMIT=170.
 ## --only takes kinds, or worlds ("forest"). --case=rules checks who is chosen, and the save, and is quick.
 ## --case=play lets every boss go through all moves of all phases instead, once.
 
@@ -11,6 +12,7 @@ var world: Node
 var home := Vector3.ZERO
 var failures := 0
 var only: Array = []
+var _part := [1, 1]
 var _time := 0.0
 var _walk := false
 var _play_all := false
@@ -21,13 +23,14 @@ func _ready() -> void:
 	var case := ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="): only = Array(arg.get_slice("=", 1).split(","))
+		if arg.begins_with("--part="): _part = [int(arg.get_slice("=", 1).get_slice("/", 0)), int(arg.get_slice("/", 1))]
 		if arg.begins_with("--case="): case = arg.get_slice("=", 1)
 	if case == "rules":
 		_rules()
 	else:
 		_play_all = case == "play"
 		await _fights()
-	print("BOSSES CHECK %s failures=%d" % ["PASS" if failures == 0 else "FAIL", failures])
+	print("BOSSES CHECK %s failures=%d, %d s" % ["PASS" if failures == 0 else "FAIL", failures, Time.get_ticks_msec() / 1000])
 	get_tree().quit(1 if failures else 0)
 
 func check(ok: bool, what: String) -> void:
@@ -79,11 +82,15 @@ func _fights() -> void:
 	await get_tree().process_frame
 	get_tree().current_scene = null
 	var kinds := GameData.variants().keys().filter(func(k): return only.is_empty() or k in only or _world_of(k) in only)
+	kinds = kinds.filter(func(k): return kinds.find(k) % _part[1] == _part[0] - 1)
+	print("PART %d of %d: %s" % [_part[0], _part[1], ", ".join(kinds)])
 	Autopilot.world_id = _world_of(kinds[0])
 	Autopilot.boss_id = kinds[0]
 	Net.host()
 	await get_tree().create_timer(0.3).timeout
 	Net.start_mission(0)
+	while Net.world == null or Net.world.realm == null or Net.world.local_player() == null:      # a busy PC needs its time
+		await get_tree().process_frame
 	await get_tree().create_timer(0.5).timeout
 	world = Net.world
 	check(Net.mission.boss == kinds[0] and world.realm.plan.world.boss == kinds[0] and GameData.world(Autopilot.world_id).boss != kinds[0], "--boss brings %s" % kinds[0])

@@ -9,6 +9,7 @@ const SLAM_AHEAD := 4.0
 const HOP := 4.2
 const CHARGE_WIDTH := 4.0
 const CHARGE_SPEED := 15.0
+const CHARGE_PAST := CHARGE_WIDTH * 0.5 + 0.4      ## he hits that far beyond the spot where he stops, so the mark shows it
 const SPIN := "2H_Melee_Attack_Spinning"
 const PHASE_AT := [0.66, 0.33]
 const MOVES := [
@@ -359,7 +360,7 @@ func _aim_charge(windup: float) -> void:
 	_hurt = {}
 	_charges -= 1
 	_show_state(State.WINDUP)
-	_mark("lane", global_position, yaw, length + 1.5, CHARGE_WIDTH, windup)
+	_mark("lane", global_position, yaw, length + CHARGE_PAST, CHARGE_WIDTH, windup)
 	_tell("strike", ["2H_Melee_Attack_Spin", windup + 0.2, 0.25, 0.3])
 	_cry("foe_windup")
 	var end := windup + length / CHARGE_SPEED
