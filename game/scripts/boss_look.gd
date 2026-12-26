@@ -21,6 +21,7 @@ const SCULPTED := {
 	"boss_pirate": {"piece": "boss_pirate", "crown": ["_hat", Vector3(0, 1.981, -0.03)], "gem": ["_badge", Vector3(0, 1.981, -0.03)], "left": "_hook", "key": Vector3(0, 0.973, -1.2)},
 	"boss_chef": {"piece": "boss_chef", "crown": ["_hat", Vector3(0, 1.981, -0.03)], "gem": ["_nose", Vector3(0, 1.611, 0.49)], "left": "_whisk", "key": Vector3(0, 0.923, -1.62)}}
 const HAND := Vector3(0.883, 1.049, 0)
+const HAT_BACK := {"boss": 0.10, "boss_drummer": 0.26, "boss_pirate": 0.34, "boss_chef": 0.24}       ## how far the hat sits back, so that a face stays under it
 
 func _init(visual: CharacterVisual) -> void:
 	_visual = visual
@@ -46,11 +47,35 @@ func _sculpted(its: Dictionary) -> void:
 	if its.gem[1] == its.crown[1]:
 		gem.reparent(crown, false)
 		gem.position = Vector3.ZERO
+	var back: float = HAT_BACK[get_script().resource_path.get_file().trim_suffix("_look.gd")]
+	crown.rotation.x = -back
+	crown.position += Vector3(0, 0.05, -0.12) * back / 0.3
+	var bones: Skeleton3D = _visual.find_child("Skeleton3D", true, false)
+	bones.add_child(Gaze.new())
 	mallet = FoeLook.part(_visual, its.piece + "_mallet", "handslot.r", HAND * Vector3(-1, 1, 1), paint)
 	if its.has("left"):
 		FoeLook.part(_visual, its.piece + its.left, "handslot.l", HAND, paint)
 	FoeLook.new_key(_visual, its.piece, its.key, paint)
 	key = _visual.key
+
+## The camera looks down on everybody, and a boss is all hat from there. So he lifts his chin toward it, as far as he faces it.
+class Gaze extends SkeletonModifier3D:
+	const MOST := 0.42          # radians
+	var _head := -1
+	var _up := 0.0
+	func _process_modification_with_delta(delta: float) -> void:
+		var bones := get_skeleton()
+		var cam := get_viewport().get_camera_3d()
+		if bones == null or cam == null: return
+		if _head < 0: _head = bones.find_bone("head")
+		var way := bones.global_basis.inverse() * (cam.global_position - bones.global_position)
+		var steep := atan2(way.y, Vector2(way.x, way.z).length())
+		var toward := clampf(Vector2(way.x, way.z).normalized().y * 1.4, 0.0, 1.0)          # his face looks along +z
+		_up = lerpf(_up, clampf(steep * 0.75, 0.0, MOST) * toward, 1.0 - exp(-5.0 * delta))
+		if _up < 0.01: return
+		var pose := bones.get_bone_global_pose(_head)
+		pose.basis = Basis(Vector3.RIGHT, -_up) * pose.basis
+		bones.set_bone_global_pose(_head, pose)
 
 func _paint(color: Color) -> ShaderMaterial:
 	var mat: ShaderMaterial = Toy.solid(color, 0.8).duplicate()
