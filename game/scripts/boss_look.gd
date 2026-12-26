@@ -126,8 +126,18 @@ func glow_gems(strength: float) -> void:
 ## While a boss falls apart in a film nothing flies higher than this, or it would leave the picture.
 static var ceiling := INF
 
+static func _reach(part: Node3D) -> float:
+	var far := 0.0
+	for mesh: MeshInstance3D in part.find_children("*", "MeshInstance3D", true, false) + ([part] if part is MeshInstance3D else []):
+		if mesh.mesh and mesh.is_visible_in_tree():
+			var box: AABB = mesh.global_transform * mesh.get_aabb()
+			for i in 8:
+				far = maxf(far, box.get_endpoint(i).distance_to(part.global_position))
+	return far
+
 static func fling(part: Node3D, world: Node, to: Vector3, height: float, seconds: float, turn := Vector3(9, 4, 7), stay := 3.0) -> void:
-	height = maxf(minf(height, ceiling), to.y)
+	if is_finite(ceiling):
+		height = maxf(minf(height, ceiling - _reach(part)), to.y)
 	var at := part.global_transform
 	part.get_parent().remove_child(part)
 	world.add_child(part)

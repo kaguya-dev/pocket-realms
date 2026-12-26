@@ -307,7 +307,7 @@ func _defeat(film: Dictionary) -> Array:
 	# Rather from the middle of the arena than from among the lamps at its rim.
 	var free := 1.0 if face.rotated(Vector3.UP, 0.5).dot(home - at) >= face.rotated(Vector3.UP, -0.5).dot(home - at) else -1.0
 	_key = _boss.visual.key
-	BossLook.ceiling = _tall * 0.9
+	BossLook.ceiling = _tall * 1.05
 	_watched = at + Vector3.UP * _tall * 0.6
 	var last_hit := {"to": [at + (face + _screen_way() * 0.4).normalized() * _tall * 2.1 + Vector3.UP * _tall * 0.95, at + Vector3.UP * _tall * 0.5, 36.0],
 		"time": (FULL if film.full else SHORT)[0], "do": _last_hit, "keep": _all_of_it()}
