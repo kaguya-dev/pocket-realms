@@ -16,6 +16,12 @@ const GAP_MOST := 6                                     ## levels above that sti
 const HUNTERS := [0, 0, 1, 1, 2]                        ## how many at once, never two at the same player
 const HUNT_EVERY := [0.0, 0.0, 11.0, 8.0, 6.0]          ## seconds between two of them
 
+# --- Parties of four and more (GameData.PARTY has what holds for everybody); the first two difficulties know nothing of it ---
+const BIG := [0.0, 0.0, 0.6, 1.0, 1.0]                  ## how much of the three below
+const BIG_CROWD := 0.06                                 ## more small enemies in a wave, times big()
+const BIG_TOUGHER := 0.05                               ## and more of them are a tougher kind
+const BIG_BITE := 0.06                                  ## and all of them, bosses too, hit harder
+
 # --- Healing (see Healing) ---
 const SIP := [0.04, 0.025, 0.015, 0.0125, 0.01]         ## of your health a second, at most, from life on hit
 const GIFT := [1.0, 0.9, 0.75, 0.7, 0.65]               ## of what pickups, helpers and your own music used to give
@@ -27,6 +33,9 @@ const OIL := 0.3                                        ## of your health, from 
 # --- Levels ---
 const LEARN := [1.0, 0.4, 0.2]                          ## what experience is worth after none, one, more levels gained in one mission
 const LEARN_FROM := 8                                   ## younger toys always learn in full
+
+## 2 for a party of four, 3 for five, 4 for six, less on Tricky, else 0. Bots don't count.
+static func big(people: int) -> float: return by(BIG) * (people - 2) if people >= 4 else 0.0
 
 static func by(list: Array) -> float: return list[clampi(int(Net.mission.get("difficulty", 0)), 0, list.size() - 1)]
 

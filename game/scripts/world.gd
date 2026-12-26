@@ -163,8 +163,10 @@ func spawn_enemy(kind: String, pos: Vector3, opts := {}) -> Enemy:
 	_next_enemy += 1
 	enemy.max_hp = enemy.data.hp * _party_health(enemy, party()) * (1.0 + 0.16 * (level - 1)) * rule_hp * opts.get("hp", 1.0)
 	enemy.hp = enemy.max_hp
-	enemy.damage = enemy.data.damage * Balance.by(Balance.BITE) * GameData.for_party("damage", party().x, party().y) * (1.0 + 0.11 * (level - 1)) * Modifiers.value("damage") * Champion.of(enemy.mark, "damage") * opts.get("damage", 1.0)
+	enemy.damage = enemy.data.damage * Balance.by(Balance.BITE) * _party_bite(party()) * (1.0 + 0.11 * (level - 1)) * Modifiers.value("damage") * Champion.of(enemy.mark, "damage") * opts.get("damage", 1.0)
 	return enemy
+
+func _party_bite(who: Vector2i) -> float: return GameData.for_party("damage", who.x, who.y) * (1.0 + Balance.BIG_BITE * Balance.big(who.x))
 
 func _party_health(enemy: Enemy, who: Vector2i) -> float:
 	return GameData.for_party("boss" if enemy.kind == realm.plan.world.boss or enemy.data.has("duel") else "health", who.x, who.y)
@@ -178,7 +180,7 @@ func _fit_enemies(before: Vector2i, after: Vector2i) -> void:
 			var change := _party_health(enemy, after) / _party_health(enemy, before)
 			enemy.max_hp *= change
 			enemy.hp *= change
-			enemy.damage *= GameData.for_party("damage", after.x, after.y) / GameData.for_party("damage", before.x, before.y)
+			enemy.damage *= _party_bite(after) / _party_bite(before)
 
 func living_enemies() -> int:
 	return enemies.values().filter(func(e): return not e.is_dead()).size()

@@ -549,13 +549,14 @@ func _wave_kinds(letters: String) -> Array:
 	var kinds := []
 	for c in letters:
 		kinds.append(plan.world.kinds[c])
-	var extra := roundi(kinds.size() * (GameData.for_party("crowd", world.party().x, world.party().y) - 1.0))
+	var big := Balance.big(world.party().x)
+	var extra := roundi(kinds.size() * (GameData.for_party("crowd", world.party().x, world.party().y) - 1.0 + Balance.BIG_CROWD * big))
 	for i in extra:
 		kinds.append(plan.world.kinds.r if i % 3 == 2 else plan.world.kinds.m)
 	kinds = Modifiers.thin(kinds)
 	var hard := int(Net.mission.difficulty)
 	for i in kinds.size():
-		if kinds[i] == plan.world.kinds.m and randf() < TOUGHER[hard]:
+		if kinds[i] == plan.world.kinds.m and randf() < TOUGHER[hard] + Balance.BIG_TOUGHER * big:
 			kinds[i] = plan.world.kinds.d if i % 2 else plan.world.kinds.r
 	_mix_in(kinds)
 	var out := kinds.map(func(kind): return [kind, Champion.NONE])
