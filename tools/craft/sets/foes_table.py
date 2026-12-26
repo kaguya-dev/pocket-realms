@@ -96,3 +96,10 @@ def t_sand(m): put(m, lathe([(.05, 0), (.27, .19), (.41, .43), (.40, .53), (0, .
 def t_heap(m): put(m, lathe([(.40, .0), (.415, .16), (.27, .42), (.075, .575)], 14, 80), "felt", "E27FB8")
 @piece("toy_t_glass_feet", 420)
 def t_feet(m): boots(m, .20, 0, .22, 1.05)
+# --- A square of the board that turns over: nearly white, it takes the colour of the board; its secret side shows a button or star ---------
+@piece("toy_t_flip_tile", 190)
+def t_tile(m):
+    w = 2.48; put(m, brick((w, .20, w), (0, 0, 0), .05), "wood", "FFFFFF", wear=.25)
+    for s in (1, -1):
+        T = (-90 * s, 0, 0); put(m, placed(flat(card_poly(w * .80, w * .80, .10, 3)), (0, s * .106, 0), T), "felt", "E9E4DC"); put(m, merged([placed(flat(outline("star", .26, 4, .5)), (x * .74, s * .112, z * .74), T) for x in (-1, 1) for z in (-1, 1)]), "clay", "C9B79A")
+    put(m, placed(sign(2, .52)[0], (0, -.113, 0), (90, 0, 0)), "clay", "A98F6C")

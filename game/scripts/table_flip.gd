@@ -25,14 +25,14 @@ func _init(spots: Array, wait: float, tones := [TableKit.IVORY, TableKit.FELT]) 
 	_tones = tones
 
 func _ready() -> void:
-	for layer in [[_frames, "t_flip_frame", _frame, Toy.shared_flat(Color.WHITE)], [_fills, "t_flip_fill", _fill, _heat], [_tiles, "t_flip_tile", _tile, TableFlip.paint()]]:
+	for layer in [[_frames, "t_flip_frame", _frame, Toy.shared_flat(Color.WHITE)], [_fills, "t_flip_fill", _fill, _heat], [_tiles, "t_flip_tile", _tile, null]]:
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
 		many.use_colors = layer[0] == _tiles
 		many.mesh = HauntedKit.once(layer[1], layer[2])
 		many.instance_count = _spots.size()
 		layer[0].multimesh = many
-		layer[0].material_override = layer[3]
+		layer[0].material_override = layer[3] if layer[3] else Toy.craft() if many.mesh.has_meta("handmade") else TableFlip.paint()
 		layer[0].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		layer[0].custom_aabb = AABB(Vector3(-30, -6, -30), Vector3(60, 14, 60))
 		layer[0].top_level = true
