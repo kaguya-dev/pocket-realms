@@ -117,7 +117,9 @@ func _centred(words: String, size_px: int, tint := UiKit.INK) -> Label:
 
 ## The world and how hard it was.
 func _where() -> String:
-	return "%s · %s" % [tr(GameData.world(Net.mission.world).name), tr(GameData.DIFFICULTIES[int(Net.mission.difficulty)])]
+	var bots := Bots.ids().size()
+	return "%s · %s" % [tr(GameData.world(Net.mission.world).name), tr(GameData.DIFFICULTIES[int(Net.mission.difficulty)])] \
+		+ ("" if bots == 0 else " · " + (tr("With %d bot") if bots == 1 else tr("With %d bots")) % bots)
 
 func _comfort() -> String:
 	if int(Net.mission.difficulty) == 0:      # there is nothing easier

@@ -61,7 +61,7 @@ func _physics_process(delta: float) -> void:
 			_look_for_a_catch(i)
 
 func _look_for_a_catch(i: int) -> void:
-	for t in world.host_targets():
+	for t in world.people_targets():
 		if ((t.pos - _spots[i]) * Vector3(1, 0, 1)).length() < TOUCH:
 			_spots[i] = null
 			var s: Dictionary = world.sheets[t.id]
@@ -81,7 +81,7 @@ func host_greet(id: int) -> void:
 func _pick_spots() -> Array:
 	var plan: LevelPlan = world.realm.plan
 	var out := []
-	for t in world.host_targets():
+	for t in world.people_targets():
 		for index in plan.islands.size():
 			if not plan.inside(index, t.pos):
 				continue

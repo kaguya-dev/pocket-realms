@@ -140,7 +140,7 @@ func _ring_plates() -> void:
 	for i in NOTES:
 		if _spots[i] == null or world.now() < _times[i]:
 			continue
-		var on: Array = world.host_targets().filter(func(t): return ((t.pos - _spots[i]) * Vector3(1, 0, 1)).length() < TOUCH)
+		var on: Array = world.people_targets().filter(func(t): return ((t.pos - _spots[i]) * Vector3(1, 0, 1)).length() < TOUCH)
 		_spots[i] = null
 		for t in on:
 			world.host_heal(t.id, HEAL)
@@ -268,8 +268,11 @@ func _process(delta: float) -> void:
 		plate[0].get_child(0).position.y = 0.05 * FrozenBeat.pulse(world) if left < 1.0 else 0.0
 	_skate(delta)
 
-## Our own toy loses its grip on a puddle.
+## Our own toy loses its grip on a puddle, and so do the bots that move on this PC.
 func _skate(delta: float) -> void:
+	for player: Player in world.players.values():
+		if player.hands:
+			player.grip = GRIP if player.is_on_floor() and _ponds.any(func(pond): return ((pond[0] - player.global_position) * Vector3(1, 0, 1)).length() < pond[1] * 0.97) else 1.0
 	var me: Player = world.local_player()
 	if me == null:
 		return

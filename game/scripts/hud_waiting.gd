@@ -42,7 +42,7 @@ func _who_is_missing(map: Dictionary, count: int) -> Array:
 	var rooms: Array = map.get("rooms", [])
 	# From outside that room is "open"; for those standing in it, it is "here".
 	for room in rooms.filter(func(r): return r.status == "open") + rooms.filter(func(r): return r.status == "here"):
-		var away: Array = world.players.values().filter(func(p): return not Geometry2D.is_point_in_polygon(HudMap.flat(p.global_position), room.shape))
+		var away: Array = world.players.values().filter(func(p): return not Bots.is_id(p.id) and not Geometry2D.is_point_in_polygon(HudMap.flat(p.global_position), room.shape))
 		if away.size() == count and away.size() < world.players.size():
 			return away.map(func(p): return Net.players.get(p.id, {}).get("name", ""))
 	return []

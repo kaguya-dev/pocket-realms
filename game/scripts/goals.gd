@@ -29,7 +29,7 @@ static func counts(goal: Dictionary) -> bool: return int(goal.need) > 1 and goal
 # --- Host ---
 
 func host_pick() -> void:
-	var party: int = maxi(world.sheets.size(), 1)
+	var party: int = maxi(world.party().x, 1)
 	var groups := {}
 	for id in GameData.goals():
 		if _possible(id):
@@ -63,6 +63,8 @@ func _need(id: String, party: int) -> int:
 	return need
 
 func _counted(id: int, what: String, by: float) -> void:
+	if Bots.is_id(id):
+		return
 	for goal in list:
 		if GameData.goals()[goal.id].get("counts", "") == what:
 			_move(goal, goal.have + by)

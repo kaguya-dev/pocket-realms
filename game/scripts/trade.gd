@@ -110,7 +110,7 @@ func _end(one: Dictionary, why: String, who := 0, who_name := "") -> void:
 @rpc("any_peer", "call_local", "reliable")
 func ask_for(to: int) -> void:
 	var id := Net._sender()
-	if not _may(id) or not Net.players.has(to) or to == id or not _deal_of(id).is_empty():
+	if not _may(id) or not Net.players.has(to) or Bots.is_id(to) or to == id or not _deal_of(id).is_empty():
 		return
 	var name: String = Net.players[to].name
 	if not _deal_of(to).is_empty():

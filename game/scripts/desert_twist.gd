@@ -74,7 +74,7 @@ func _pick_spots(foes: Array) -> Array:
 			if out.all(func(o): return o.distance_to(spot) > APART) and _is_open(plan, spot):
 				out.append(spot)
 				break
-	return out.slice(0, 3 + world.sheets.size() / 3)
+	return out.slice(0, 3 + world.party().x / 3)
 
 func _is_open(plan: LevelPlan, spot: Vector3) -> bool:
 	for index in plan.islands.size():

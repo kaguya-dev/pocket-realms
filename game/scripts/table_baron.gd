@@ -186,7 +186,7 @@ func _do_recruit() -> void:
 	var helpers: int = world.living_enemies() - 1
 	var start := randf() * TAU
 	var steps := []
-	for i in clampi(2 + phase / 2 + world.sheets.size() / 2 - helpers, 0, 5):
+	for i in clampi(2 + phase / 2 + world.party().x / 2 - helpers, 0, 5):
 		var spot := home + BossBits.toward(start + i * TAU / 5.0 * 2.0) * 9.0
 		_mark("circle", spot, 0.0, 1.3, 0.0, 1.0)
 		steps.append([1.0 + i * 0.08, func():

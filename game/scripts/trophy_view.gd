@@ -87,6 +87,8 @@ func _show(index: int) -> void:
 		_text.text = "Beaten on Overwound. It doesn't get any better than gold!"
 	else:
 		_text.text = LobbyKit.t("Beaten on %s. On Overwound it turns to gold.") % LobbyKit.t(GameData.DIFFICULTIES[step - 1])
+	if step > 0 and Profile.account.medals.has("bots:" + place.boss):
+		_text.text = LobbyKit.t(_text.text) + " (" + LobbyKit.t("with bots") + ")"
 
 func _process(_delta: float) -> void:
 	for i in _buttons.size():

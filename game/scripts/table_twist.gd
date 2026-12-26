@@ -90,7 +90,7 @@ func _throw(foes: Array) -> void:
 	Net.world_event.rpc("twist_die", [spot, _number, FALL, FALL + THINK])
 
 func _pick_spot(foes: Array) -> Vector3:
-	var players: Array = world.host_targets()
+	var players: Array = world.people_targets()
 	if players.is_empty():
 		return Vector3.INF
 	var around: Vector3 = players.pick_random().pos
@@ -128,7 +128,7 @@ func _watch() -> void:
 		return
 	if _kicks >= KICKS or world.now() < _free_at:
 		return
-	for t in world.host_targets():
+	for t in world.people_targets():
 		var away: Vector3 = (spot - t.pos) * Vector3(1, 0, 1)
 		if away.length() < REACH and absf(t.pos.y - spot.y) < 1.6:
 			_kick(spot, away)

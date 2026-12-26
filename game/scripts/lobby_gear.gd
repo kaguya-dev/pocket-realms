@@ -166,7 +166,7 @@ func opened() -> void:
 	_sure = false
 	_asked = 1
 	_order.clear()
-	show_corner("bag" if corner != "swap" or Net.players.size() < 2 else corner)
+	show_corner("bag" if corner != "swap" or Bots.people().size() < 2 else corner)
 	# Something new and better? Then that is what you came for: show it, one press from wearing it.
 	var best := Profile.find(_sort()[0]) if Profile.data.bag else {}
 	if Profile.is_new(best) and Profile.better(best):

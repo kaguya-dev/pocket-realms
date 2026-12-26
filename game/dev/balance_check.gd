@@ -15,6 +15,7 @@ const ROLLS := 0.4           ## share of the waves, beams and bolts it rolls thr
 var _me: Player
 var _world: Node
 var _seen := {}              ## mark -> does it notice this one
+var _sense: BotSense         ## what the game's own bots know, too
 var _tap := 0.0
 var _hp := 0.0
 var _now := {}               ## the room being played
@@ -61,6 +62,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	_world = Net.world
 	_me = _world.local_player()
+	_sense = BotSense.new(_world)
 	Engine.time_scale = SPEED
 	await _play()
 	_report(world, difficulty)
@@ -205,45 +207,9 @@ func _escape(at: Vector3) -> Vector3:
 					return _inward(at, mark.global_basis.x * (1.0 if p.x >= 0.0 else -1.0))
 	return Vector3.ZERO
 
-## Never over the edge.
-func _inward(at: Vector3, way: Vector3) -> Vector3:
-	way = (way * Vector3(1, 0, 1)).normalized()
-	if way == Vector3.ZERO:
-		way = Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)
-	var plan: LevelPlan = _world.realm.plan
-	var room: int = _world.mission.state.at
-	if not plan.inside(room, at + way * 2.0, 0.6):
-		way = (way + (plan.islands[room].center - at).normalized() * 1.5).normalized()
-	return way
+func _inward(at: Vector3, way: Vector3) -> Vector3: return _sense.inward(at, way)
 
-## Something without a mark is about to touch it. True once for each thing.
-func _sudden(at: Vector3) -> bool:
-	for node in get_tree().get_nodes_in_group("foe_things"):
-		var id := node.get_instance_id()
-		if _seen.has(id):
-			continue
-		var from: Vector3 = (at - node.global_position) * Vector3(1, 0, 1) if node is Node3D else Vector3.INF
-		var near := false
-		if node is FoeWave:
-			near = from.length() - node._radius < 1.3 and from.length() > node._radius
-		elif node is FoeVolley:
-			near = range(node._angles.size()).any(func(i): return not node._gone.has(i) and (from - node._offset(i)).length() < 1.5)
-		elif node is FutureSweep and node._age > node._warn:
-			for beam: Node3D in node._beams:
-				var p := from.rotated(Vector3.UP, -beam.get_parent().global_rotation.y)
-				near = near or p.z > 0.0 and absf(p.x) < 1.4
-			if near:
-				_seen[id] = true
-				get_tree().create_timer(1.2).timeout.connect(func(): _seen.erase(id))      # it comes round again
-				return true
-		if near:
-			_seen[id] = true
-			return true
-	for shot: Shot in _world._shots.values():
-		if shot.is_foes() and not _seen.has(shot.get_instance_id()) and shot.global_position.distance_to(at + Vector3.UP) < 1.8:
-			_seen[shot.get_instance_id()] = true
-			return true
-	return false
+func _sudden(at: Vector3) -> bool: return _sense.sudden(at)
 
 func _steer(way: Vector3) -> void:
 	var local := way.rotated(Vector3.UP, -GameCamera.YAW)

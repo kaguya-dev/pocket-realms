@@ -383,9 +383,9 @@ func _party_size() -> void:
 	var full := foe.max_hp
 	foe.hp = foe.max_hp * 0.5
 	var harm := foe.damage
-	w._fit_enemies(1, 6)
+	w._fit_enemies(Vector2i(1, 0), Vector2i(6, 0))
 	ok(is_equal_approx(foe.max_hp, full * 2.8) and is_equal_approx(foe.hp, foe.max_hp * 0.5) and foe.damage > harm, "five friends join: tougher, and as hurt as before")
-	w._fit_enemies(6, 1)
+	w._fit_enemies(Vector2i(6, 0), Vector2i(1, 0))
 	ok(is_equal_approx(foe.max_hp, full) and is_equal_approx(foe.damage, harm), "they leave: back to normal")
 	foe.queue_free()
 	w.enemies.erase(foe.id)

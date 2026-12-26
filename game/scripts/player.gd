@@ -27,6 +27,7 @@ const RHYTHM_ALL := RHYTHM * 7
 var id := 0
 var slot := 0
 var is_local := false
+var hands: BotHands          ## host: a bot moves this toy the way a person does, see BotCrew
 var hp := 100.0
 var max_hp := 100.0
 var shield := 0.0
@@ -77,11 +78,13 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	id = peer_id
 	slot = info.slot
 	is_local = id == Net.my_id()
+	if info.has("bot") and Net.is_host():
+		hands = BotHands.new()
 	name = "Player%d" % id
 	position = spawn
 	_safe_pos = spawn
 	collision_layer = 2
-	collision_mask = 1 | 4 if is_local else 0
+	collision_mask = 1 | 4 if moves_here() else 0
 	floor_snap_length = 0.3
 
 	var shape := CollisionShape3D.new()
@@ -124,6 +127,16 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	if not is_local:
 		add_child(NameTag.new(self, info.name, color, visual.top()))
 
+## Whether this PC decides where the toy goes.
+func moves_here() -> bool: return is_local or hands != null
+
+## Asks the host for something, for a bot in its name.
+func ask(what: StringName, args := []) -> void:
+	if hands:
+		Net.as_bot(id, what, args)
+	else:
+		Net.callv("rpc_id", [1, what] + args)
+
 func _bring_pet(loadout: Dictionary) -> void:
 	var pet := Pet.of(loadout)
 	if pet and is_inside_tree():
@@ -151,7 +164,7 @@ func push_state(pos: Vector3, yaw: float, new_state: int, new_hp: float, new_max
 	_bubble.visible = shield > 0.5
 	visual.key_speed = 4.0 if buffs & OVERWIND else 1.0
 	visual.life.worried = hp < max_hp * 0.3
-	if not is_local:
+	if not moves_here():
 		_interp.push(pos, yaw)
 		_set_state(new_state)
 	elif new_state == State.DOWN:
@@ -170,7 +183,7 @@ func dodge_part() -> float:
 func bounce_to(spot: Vector3, time: float) -> void:
 	visual.once("Jump_Full_Short", time * 1.1)
 	visual.squash(-1.2)
-	if is_local:
+	if moves_here():
 		_leap_time = time
 		_leap = (spot - global_position) * Vector3(1, 0, 1) / time
 		velocity.y = GRAVITY * time / 2.0
@@ -235,7 +248,7 @@ func play_consumable(item: String) -> void:
 		Profile.save()
 
 func shove(push: Vector3) -> void:
-	if is_local and state != State.DODGE and state != State.LEAP:
+	if moves_here() and state != State.DODGE and state != State.LEAP:
 		_shove = push
 
 func _set_state(new_state: int) -> void:
@@ -267,9 +280,9 @@ func _process(_delta: float) -> void:
 		if _step_sound <= 0.0:
 			_step_sound = 0.27
 			Sound.play("step", global_position, 0.6 if is_local else 0.3)
-	if not is_local:
+	if not moves_here():
 		_interp.apply(self, visual)
-	else:
+	elif is_local:
 		_update_aim_hint()
 
 func _update_aim_hint() -> void:
@@ -313,7 +326,7 @@ func _use_ability(slot: int) -> void:
 	visual.rotation.y = atan2(aim.x, aim.z)
 	_attack_time = 0.0
 	charge.cancel()
-	Net.submit_ability.rpc_id(1, slot, global_position, visual.rotation.y, aim)
+	ask(&"submit_ability", [slot, global_position, visual.rotation.y, aim])
 	if abilities[slot] == "leap":
 		_leap_time = LEAP_TIME
 		_leap = aim.limit_length(6.0) / LEAP_TIME
@@ -324,17 +337,19 @@ func _use_consumable(item: String, action: String) -> void:
 		Net.submit_consumable.rpc_id(1, item, global_position, _aim_offset(action))
 
 func _physics_process(delta: float) -> void:
-	if not is_local:
+	if not moves_here():
 		return
 	var can_act := controls_enabled and not is_down()
 	var stick := Vector2.ZERO
-	if can_act:
+	if can_act and is_local:
 		stick = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var wish := Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW)
-	var pressed := can_act and Input.is_action_just_pressed("attack") and not EmoteWheel.takes_clicks()
-	var tapping: bool = Settings.get_value("attack_mode") == "tap"
+	var pressed: bool = can_act and (hands.take(&"blow") if hands else Input.is_action_just_pressed("attack") and not EmoteWheel.takes_clicks())
+	var tapping: bool = is_local and Settings.get_value("attack_mode") == "tap"
+	if hands and can_act:
+		wish = hands.walk(self)
 	_goes_on = tapping and can_act and _goes_on != pressed
-	if pressed and (_goes_on or InputMode.is_mouse() and not tapping):
+	if pressed and (_goes_on or hands or InputMode.is_mouse() and not tapping):
 		_attack_buffered = true      # asked here as well, so nothing on the display can ever swallow a blow
 	dodge_cooldown = maxf(dodge_cooldown - delta, 0.0)
 	for i in 2:
@@ -348,7 +363,7 @@ func _physics_process(delta: float) -> void:
 	band_wait = maxf(band_wait - delta, 0.0)
 	_lunge = _lunge.move_toward(Vector3.ZERO, 40.0 * delta)
 
-	if can_act and Input.is_action_just_pressed("dodge") and _leap_time <= 0.0 and dodge_cooldown <= 0.0 and is_on_floor():
+	if can_act and (hands.take(&"roll") if hands else Input.is_action_just_pressed("dodge")) and _leap_time <= 0.0 and dodge_cooldown <= 0.0 and is_on_floor():
 		dodge_cooldown = DODGE_COOLDOWN * dodge_part()
 		_dodge_time = DODGE_TIME
 		_count_roll(wish)
@@ -417,7 +432,7 @@ func _physics_process(delta: float) -> void:
 	_send_timer += delta
 	if _send_timer >= SEND_RATE:
 		_send_timer = fmod(_send_timer, SEND_RATE)
-		Net.submit_state.rpc_id(1, global_position, visual.rotation.y, state)
+		ask(&"submit_state", [global_position, visual.rotation.y, state])
 
 ## Rolling is never refused and protects as always. Only the way it carries you gets shorter, so it can't replace walking.
 func _count_roll(wish: Vector3) -> void:
@@ -425,13 +440,15 @@ func _count_roll(wish: Vector3) -> void:
 	_since_roll = 0.0
 	var pace := top_speed() * Weather.value("heroes") * Weather.push(wish) * LibraryBlot.pace(global_position)
 	_dodge_speed = DODGE_SPEED if roll_row <= LONG_ROLLS else minf(pace, DODGE_SPEED)
-	if _dots == null:
-		_dots = RollDots.new()
-		add_child(_dots)
-	_dots.show_row(roll_row)
+	if is_local:
+		if _dots == null:
+			_dots = RollDots.new()
+			add_child(_dots)
+		_dots.show_row(roll_row)
 	if band_wait <= 0.0:
 		band_wait = ArcherRules.BAND_REST * (0.5 if has_rule("trapper") else 1.0)
-	Diary.write("roll", [roll_row])
+	if is_local:
+		Diary.write("roll", [roll_row])
 
 func clear_rolls() -> void:
 	roll_row = 0
@@ -441,6 +458,8 @@ func clear_rolls() -> void:
 ## Whether the attack button counts as held, see Charge. For hands that can't hold a button, one press
 ## starts and the next one lets go.
 func _holds_on() -> bool:
+	if hands:
+		return hands.hold
 	if EmoteWheel.takes_clicks():
 		return false
 	return _goes_on if Settings.get_value("attack_mode") == "tap" else Input.is_action_pressed("attack")
@@ -460,11 +479,13 @@ func _start_attack(step := Charge.PLAIN) -> void:
 	visual.rotation.y = atan2(aim.x, aim.z)
 	_lunge = aim * move.lunge
 	play_attack(_combo_step)
-	Net.submit_attack.rpc_id(1, _combo_step, global_position, visual.rotation.y)
+	ask(&"submit_attack", [_combo_step, global_position, visual.rotation.y])
 
 func _swing_direction() -> Vector3:
 	if aim_override != Vector3.ZERO:
 		return aim_override.normalized()
+	if hands:
+		return visual.basis.z
 	var stick := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if stick.length() > 0.1:
 		return AimHelp.improve(self, "swing", Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, GameCamera.YAW)).normalized()
@@ -476,7 +497,7 @@ func _aim_direction() -> Vector3:
 ## Where something takes you that carries your toy along: like _aim_offset, or the way you walk if you
 ## chose that in the settings. Standing still, it is the way you look.
 func _move_offset(action: String) -> Vector3:
-	if aim_override != Vector3.ZERO or not InputMode.is_mouse() or Settings.get_value("moves_by") != "keys":
+	if hands or aim_override != Vector3.ZERO or not InputMode.is_mouse() or Settings.get_value("moves_by") != "keys":
 		return _aim_offset(action)
 	return _swing_direction() * 6.0
 
@@ -486,6 +507,8 @@ func _aim_offset(action: String) -> Vector3: return AimHelp.improve(self, action
 func _pointed_at(action: String) -> Vector3:
 	if aim_override != Vector3.ZERO:
 		return aim_override
+	if hands:
+		return visual.basis.z * 4.0
 	if InputMode.is_touch() and touch_aim.is_valid():
 		var pointed: Vector3 = touch_aim.call(action)
 		return pointed if pointed != Vector3.ZERO else visual.basis.z * 4.0
@@ -506,7 +529,7 @@ func _pointed_at(action: String) -> Vector3:
 
 ## Remembers the last spot with solid ground all around it, so falls return you there.
 func _track_safe_ground() -> void:
-	if not is_on_floor() or _dodge_time > 0.0 or _leap_time > 0.0:
+	if not is_on_floor() or _dodge_time > 0.0 or _leap_time > 0.0 or hands and Engine.get_physics_frames() % 12 != id % 12:
 		return
 	for offset: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
 		if not _ground_at(global_position + offset * 1.1):
@@ -521,4 +544,4 @@ func _return_to_ground() -> void:
 	global_position = _safe_pos + Vector3.UP * 0.2
 	velocity = Vector3.ZERO
 	visual.once("Jump_Land", 0.4)
-	Net.submit_fell.rpc_id(1)
+	ask(&"submit_fell")

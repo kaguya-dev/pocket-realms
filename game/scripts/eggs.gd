@@ -198,14 +198,14 @@ func _watch_touch(i: int) -> void:
 		_: _done(i)
 
 func _watch_still(i: int, delta: float) -> void:
-	var still: bool = world.sheets.values().any(func(s): return not s.down and s.state == Player.State.IDLE and _beside(i, s.pos))
+	var still: bool = world.people().any(func(id): return not world.sheets[id].down and world.sheets[id].state == Player.State.IDLE and _beside(i, world.sheets[id].pos))
 	var before: float = _since.get(i, 0.0)
 	_since[i] = before + delta if still else 0.0
 	if int(_since[i]) > int(before):
 		_step(i, int(_since[i]))
 
 func _watch_rolls(i: int) -> void:
-	for id in world.sheets:
+	for id in world.people():
 		var rolls: bool = world.sheets[id].state == Player.State.DODGE
 		if not rolls:
 			_rolls.erase([i, id])
@@ -234,7 +234,7 @@ func _step(i: int, by: int) -> void:
 		_tell(i, "step", by)
 
 func _on_emoted(id: int, which: int) -> void:
-	if not Net.is_host() or not quiet() or not world.sheets.has(id):
+	if not Net.is_host() or not quiet() or not id in world.people():
 		return
 	for i in all.size():
 		if all[i].needs == "emote" and all[i].emote == Emotes.ids()[which] and not is_done(i) and _beside(i, world.sheets[id].pos):

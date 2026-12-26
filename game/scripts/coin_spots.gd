@@ -44,7 +44,7 @@ func _place(kind: String, island: int, price: float, more := {}) -> void:
 			break
 	if at == Vector3.INF:
 		return
-	var party: float = 0.6 + 0.4 * world.sheets.size()
+	var party: float = 0.6 + 0.4 * world.party().x
 	var spot := {"kind": kind, "pos": info.center + at, "yaw": yaw, "island": island,
 		"price": roundi(snappedf(price * party * (1.0 + 0.2 * (world.level - 1)), 5.0)), "paid": 0, "done": false, "who": ""}
 	spot.merge(more, true)

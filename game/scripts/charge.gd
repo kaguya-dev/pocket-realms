@@ -94,7 +94,7 @@ func step(delta: float, pressed: bool, held: bool) -> int:
 		var snap := snaps()
 		_snap_until = 0.0
 		return PERFECT if snap or is_perfect(was, fast) else PLAIN
-	Net.submit_charge.rpc_id(1, false)
+	_player.ask(&"submit_charge", [false])
 	return PLAIN if was >= EARLY and not keeps_on() else NOT_YET
 
 func dodged() -> void:
@@ -107,7 +107,7 @@ func snaps() -> bool: return _snap_until > 0.0 and Net.world.now() < _snap_until
 func _start() -> void:
 	time = 0.0
 	show(true)
-	Net.submit_charge.rpc_id(1, true)
+	_player.ask(&"submit_charge", [true])
 
 func _end() -> void:
 	time = -1.0
@@ -118,7 +118,7 @@ func _end() -> void:
 func cancel() -> void:
 	if active():
 		_end()
-		Net.submit_charge.rpc_id(1, false)
+		_player.ask(&"submit_charge", [false])
 
 func _foe_near(reach: float) -> bool:
 	for foe: Enemy in Net.world.enemies.values() if Net.world else []:
