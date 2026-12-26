@@ -56,7 +56,7 @@ static func band(on: Node3D, color: Color, thick := 0.05) -> MeshInstance3D:
 
 static func peg_mesh(height: float) -> Mesh:
 	return Fx._once(["archer_peg", height], func():
-		return LevelKit.new().lathe([[0.0, 0.0, WOOD], [0.2, 0.0, WOOD], [0.15, 0.12, WOOD.lightened(0.15)], [0.13, height - 0.22, WOOD.lightened(0.15)], [0.21, height - 0.16, GREEN], [0.24, height - 0.06, GREEN.lightened(0.15)], [0.15, height + 0.04, GREEN.lightened(0.3)], [0.0, height + 0.06, GREEN.lightened(0.3)]], 12).mesh())
+		return CraftThings.dressed(LevelKit.new().lathe([[0.0, 0.0, WOOD], [0.2, 0.0, WOOD], [0.15, 0.12, WOOD.lightened(0.15)], [0.13, height - 0.22, WOOD.lightened(0.15)], [0.21, height - 0.16, GREEN], [0.24, height - 0.06, GREEN.lightened(0.15)], [0.15, height + 0.04, GREEN.lightened(0.3)], [0.0, height + 0.06, GREEN.lightened(0.3)]], 12).mesh()))
 
 static func splinter(world: Node, from: Vector3, to: Vector3) -> void:
 	var node := band(world, ArcherDart.GOLD, 0.04)
@@ -170,7 +170,7 @@ class Plunger extends Node3D:
 			var cup := ArcherFx.GREEN
 			kit.lathe([[0.0, -2.5, ArcherFx.WOOD], [0.17, -2.5, ArcherFx.WOOD], [0.2, -2.38, ArcherFx.WOOD.lightened(0.1)], [0.15, -2.2, ArcherFx.WOOD.lightened(0.1)], [0.15, 0.0, ArcherFx.WOOD.lightened(0.1)]], 12)
 			kit.lathe([[0.15, -0.15, cup.darkened(0.2)], [0.34, -0.1, cup.darkened(0.12)], [0.4, 0.05, cup], [0.62, 0.2, cup], [1.05, 0.55, cup], [1.2, 0.9, cup.lightened(0.12)], [1.3, 1.0, cup.lightened(0.25)], [1.22, 1.1, cup.lightened(0.3)], [0.95, 0.9, cup.darkened(0.4)], [0.3, 0.4, cup.darkened(0.5)], [0.0, 0.35, cup.darkened(0.5)]], 26)
-			return kit.mesh())
+			return CraftThings.dressed(kit.mesh()))
 	func _ready() -> void:
 		_tool = LevelKit.place(self, shape(), Vector3(0, OVER, 0.4))
 		for side: float in [-1.0, 1.0]:

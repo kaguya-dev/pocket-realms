@@ -18,7 +18,8 @@ func _ready() -> void:
 	_bolts.multimesh.mesh = HauntedKit.once("frozen_note", note)
 	var mat := FoeFx.bolt_ball(Color.WHITE, 0.08)
 	mat.set_shader_parameter("vertex_tint", true)
-	_bolts.material_override = mat
+	CraftThings.twin(mat, true, 0.25)
+	_bolts.material_override = CraftThings.paint_for(_bolts.multimesh.mesh, mat)
 
 func _grown() -> float:
 	return smoothstep(-FrozenBeat.BEAT, -0.1, _age)

@@ -74,12 +74,16 @@ func dust(pos: Vector3, color := CREAM, amount := 10, size := 0.34) -> void: Fx.
 
 # --- Building ----------------------------------------------------------------------------
 
-## A shape made with LevelKit, built once and kept.
+## The sculpted piece `toy_ult_KEY`, or else a shape made with LevelKit. Built once and kept.
 static func shape(key: Variant, sculpt: Callable) -> Mesh:
 	return Fx._once(["ult", key], func():
+		var made := CraftThings.toy("ult_" + "_".join((key if key is Array else [key]).map(str)).replace(" ", "_"))
+		if made:
+			made.surface_set_material(0, Toy.craft_inked())
+			return made
 		var kit := LevelKit.new()
 		sculpt.call(kit)
-		return kit.mesh())
+		return CraftThings.dressed(kit.mesh()))
 
 func add(key: Variant, sculpt: Callable, pos := Vector3.ZERO, parent: Node3D = self) -> MeshInstance3D:
 	return LevelKit.place(parent, shape(key, sculpt), pos)

@@ -42,6 +42,7 @@ func setup(world: Node, id: int, look: String, from: Vector3, dir: Vector3, spee
 static func ball(look: String) -> Mesh:
 	if look == "rocket":
 		return UltTinker.rocket()
+	if look == "bomb" and LookParts.crafted: return CraftThings.dyed("toy_gadget_bomb", Color.WHITE)
 	return Fx._once(["shot", look], func():
 		var mat: ShaderMaterial = Toy.solid(Color(LOOKS[look][0]), 0.9).duplicate()
 		if look.begins_with("spark"):

@@ -8,16 +8,18 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--from="): from = arg.get_slice("=", 1)
 	var error := OK
-	for file: String in ["worn", "things"]:
-		error = maxi(error, _pack(from.path_join(file + ".raw"), FOLDER + file + ".res"))
+	var add := "--add" in OS.get_cmdline_user_args()      # only new things, the rest stays
+	for file: String in (["things"] if add else ["worn", "things"]):
+		error = maxi(error, _pack(from.path_join(file + ".raw"), FOLDER + file + ".res", add))
 	get_tree().quit(error)
 
-func _pack(from: String, into: String) -> int:
+func _pack(from: String, into: String, add := false) -> int:
 	var file := FileAccess.open(from, FileAccess.READ)
 	var head: Dictionary = JSON.parse_string(file.get_buffer(file.get_32()).get_string_from_utf8())
 	var start := file.get_position()
 	var out := LookParts.new()
 	out.bones = PackedStringArray(head.bones)
+	if add: out = (load(into) as LookParts).duplicate()
 	for part: String in head.models:
 		var model := {}
 		for key: String in head.models[part]:

@@ -20,7 +20,7 @@ func _ready() -> void:
 	multi.mesh = HauntedKit.once("boss_wall", _block)
 	multi.instance_count = maxi(roundi(_length / 1.9), 1)
 	_many.multimesh = multi
-	_many.material_override = BossBits.clay(0.05)
+	CraftThings.wrap(_many, _many.multimesh.mesh, BossBits.clay(0.05))
 	_many.custom_aabb = AABB(Vector3(-3, -4, -2), Vector3(6, 9, _length + 4))
 	add_child(_many)
 	_place()

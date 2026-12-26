@@ -62,7 +62,7 @@ static func shape(what: String) -> Mesh:
 		kit.box(Vector3(0.42, 0.07, 0.12), FrozenKit.GOLD, Vector3(0, 0.68, 0.32))
 		var mesh := kit.mesh()
 		mesh.surface_set_material(0, LevelKit.tinted(false, 0.0, 0.12, 0.8))
-		return mesh)
+		return CraftThings.dressed(mesh))
 
 func _process(delta: float) -> void:
 	_age += delta

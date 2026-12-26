@@ -51,7 +51,7 @@ static func _wrap(ball: MeshInstance3D) -> void:
 		return HauntedKit.new().ball(0.34, FrozenKit.SNOW).ball(0.16, FrozenKit.SHADE, Vector3(0.2, 0.12, 0.12)).ball(0.13, FrozenKit.SHADE, Vector3(-0.18, -0.14, 0.16)).ball(0.08, FrozenKit.RED, Vector3(0, 0.26, -0.2)).mesh())
 	var mat := FoeFx.ink_ball(Color.WHITE, 0.05)
 	mat.set_shader_parameter("vertex_tint", true)
-	ball.material_override = mat
+	CraftThings.wrap(ball, ball.mesh, mat)
 
 func _host_move(delta: float) -> Vector3:
 	var to := _to_target()

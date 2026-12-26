@@ -47,7 +47,7 @@ func _add_edge() -> void:
 		var at := Vector3((_wide * 0.5 + 0.12) * (1 if i % 2 else -1), 0.0, (i / 2 + 0.5) * _length * 2.0 / multi.instance_count)
 		multi.set_instance_transform(i, Transform3D(Basis(Vector3.UP, i * 1.3).scaled(Vector3(size, size * 0.9, size)), at))
 	heaps.multimesh = multi
-	heaps.material_override = DesertKit.clay(0.05)
+	CraftThings.wrap(heaps, heaps.multimesh.mesh, DesertKit.clay(0.05))
 	heaps.custom_aabb = AABB(Vector3(-4, -2, -2), Vector3(8, 5, _length + 4))
 	_pit.add_child(heaps)
 

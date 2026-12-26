@@ -183,10 +183,11 @@ class Express extends UltProp:
 		for i in 4:
 			var paint: Color = [Color("fff27a"), Color("4cc3b5"), CREAM, Color("8f9ff0")][i]
 			_cars.append(add("engine", _engine) if i == 0 else add(["wagon", i], _wagon.bind(paint)))
+			var sculpted := CraftThings.dyed("toy_ult_wagon", paint)
+			if i > 0 and sculpted: _cars[i].mesh = sculpted
 		_key = Toy.wind_up_key(GOLD)
-		_key.position = Vector3(0, 1.5, -1.35)
+		_key.position = Vector3(0, 1.5, -1.95)
 		_key.scale = Vector3.ONE * 2.0
-		_key.rotation.y = PI
 		_cars[0].add_child(_key)
 	static func _piece(kit: LevelKit) -> void:
 		for side: float in [-0.6, 0.6]:

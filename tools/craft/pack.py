@@ -2,6 +2,7 @@
 """Turns the sculpted pieces of build/craft into the files the game reads. PACKING.md says what it expects of a piece.
    tools/craft/pack.py                    every piece, about a minute; writes game/assets/craft/
    tools/craft/pack.py --check NAMES      only says what would happen to these pieces (beginnings of names are fine)
+   tools/craft/pack.py --add NAMES       only these things, the rest stays as packed
    tools/craft/pack.py --stuffs           also draws the shared cloth, wood and leather textures again
    Needs numpy, Pillow and the Godot in .tools. Turns and memory limits are taken care of."""
 import ast, glob, hashlib, json, os, pickle, struct, subprocess, sys
@@ -393,6 +394,9 @@ def main():
         print(f"  {name}{' (the doll)' if made_of else ''}: {len(m['i'])} triangles, {len(m['v'])} points  {note}", flush=True)
     print(f"{len(worn)} of {len(old.models)} wearable pieces, {len(things)} things, {len(PICTURES)} own pictures, {problems} to look at")
     if check: return
+    if "--add" in sys.argv:      # only these, into what is packed already: for things without a picture, in a copy that has not all pieces
+        if not things or worn or PICTURES: sys.exit("--add NAMES is for things that nobody wears and that have no picture of their own.")
+        save(things, old, "things"); return godot("look_craft", "--add", "--from=" + WORK)
     if only: sys.exit("Packing always takes every piece. Leave the names out, or use --check.")
     if "--stuffs" in sys.argv or not os.path.exists(OUT + "/stuffs.png"): imported("stuffs.png", stuffs())
     if not PICTURES: PICTURES.append(("", np.zeros((16, 16, 4)), None))       # the shader wants something to hold

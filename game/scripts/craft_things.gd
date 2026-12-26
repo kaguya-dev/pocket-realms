@@ -184,3 +184,125 @@ static func skin(skeleton: Skeleton3D) -> Skin:
 			out.add_named_bind(bone, skeleton.get_bone_global_rest(at).affine_inverse() if at >= 0 else Transform3D())
 		_skins[id] = out
 	return _skins[id]
+
+# --- Shapes built in code ---------------------------------------------------------------------
+
+## Of what a colour is made when nobody says: numbers as in craft_stuff.gdshaderinc.
+enum Stuff { AUTO = -1, FELT = 2, KNIT = 3, PLUSH = 4, LEATHER = 5, WOOD = 6, PAPER = 7, CLAY = 8, PLASTIC = 9, TIN = 12, BRASS = 13, GLOW = 14 }
+static var _dressed := {}
+
+## A shape a script put together from boxes and balls (colours in its corners), as if somebody had made it by hand: soft corners, edges
+## that are not quite straight, shade below, cloth, wood or tin by its colour, and ready for the ink line. Kept for good. Shapes that
+## players see often and long are sculpted instead (toy_KEY); this is for the many small ones.
+static func dressed(old: Mesh, soft := Stuff.CLAY, uneven := 1.0) -> Mesh:
+	if not LookParts.crafted or old == null or old.has_meta("handmade") or old.get_surface_count() == 0: return old
+	var id := [old.get_instance_id(), soft, uneven]
+	if _dressed.has(id): return _dressed[id][0]
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var idx := PackedInt32Array()
+	for s in old.get_surface_count():
+		var part := old.surface_get_arrays(s)
+		var from := v.size()
+		var more: PackedVector3Array = part[Mesh.ARRAY_VERTEX]
+		v.append_array(more)
+		n.append_array(part[Mesh.ARRAY_NORMAL])
+		var paint: PackedColorArray = part[Mesh.ARRAY_COLOR] if part[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+		if paint.is_empty():
+			paint.resize(more.size())
+			paint.fill(Color.WHITE)
+		c.append_array(paint)
+		if part[Mesh.ARRAY_INDEX] != null:
+			for i: int in part[Mesh.ARRAY_INDEX]: idx.append(from + i)
+		else:
+			for i in more.size(): idx.append(from + i)
+	var box := AABB(v[0], Vector3.ZERO)
+	for one in v: box = box.expand(one)
+	var size := maxf(box.get_longest_axis_size(), 0.01)
+	# Corners on one spot: they share the way the ink goes, and their light where the edge between them is no real edge.
+	var spots := {}
+	for i in v.size():
+		var at := Vector3i((v[i] / size * 2000.0).round())
+		if not spots.has(at): spots[at] = PackedInt32Array()
+		spots[at].append(i)
+	var light := n.duplicate()
+	var out := PackedFloat32Array()
+	out.resize(v.size() * 4)
+	for at in spots:
+		var here: PackedInt32Array = spots[at]
+		var whole := Vector3.ZERO
+		for i in here: whole += n[i]
+		whole = whole.normalized() if whole.length() > 0.01 else n[here[0]]
+		for i in here:
+			var sum := Vector3.ZERO
+			for k in here:
+				if n[i].dot(n[k]) > 0.68 and c[i].is_equal_approx(c[k]): sum += n[k]
+			light[i] = sum.normalized()
+			out[i * 4] = whole.x
+			out[i * 4 + 1] = whole.y
+			out[i * 4 + 2] = whole.z
+			out[i * 4 + 3] = 1.0
+	var mids := box.size[box.size.max_axis_index()] + box.size[box.size.min_axis_index()]
+	var fine := clampi(roundi((box.size.x + box.size.y + box.size.z - mids) / 0.22 * 8.0) - 1, 1, 7)
+	var uv := PackedVector2Array()
+	uv.resize(v.size())
+	var none := uv.duplicate()
+	var rest := v.duplicate()
+	var kinds := PackedByteArray()
+	kinds.resize(v.size() * 4)
+	for i in v.size():
+		var low := clampf((v[i].y - box.position.y) / maxf(box.size.y, 0.01), 0.0, 1.0)
+		uv[i] = Vector2(clampf(0.80 + 0.14 * low + 0.08 * light[i].y, 0.6, 1.0), 0.0)
+		for a in 3: kinds.encode_s8(i * 4 + a, roundi(light[i][a] * 127.0))
+		kinds.encode_s8(i * 4 + 3, (stuff_of(c[i]) if soft == Stuff.AUTO or stuff_of(c[i]) != Stuff.CLAY else soft) + 16 * fine)
+		c[i].a = 0.4 / 255.0
+		var q := v[i] / size * 9.0
+		v[i] += Vector3(sin(q.y * 1.3 + q.z), sin(q.x * 1.1 + q.z * 0.7) * low, sin(q.x + q.y * 1.7)) * size * 0.009 * uneven
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = light
+	arrays[Mesh.ARRAY_TANGENT] = out
+	arrays[Mesh.ARRAY_COLOR] = c
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_TEX_UV2] = none
+	arrays[Mesh.ARRAY_CUSTOM0] = rest.to_byte_array().to_float32_array()
+	arrays[Mesh.ARRAY_CUSTOM1] = kinds
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var made := ArrayMesh.new()
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA8_SNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	made.surface_set_material(0, Toy.craft_inked())
+	made.set_meta("handmade", true)
+	_dressed[id] = [made, old]      # the old one stays, or another shape could get its number
+	return made
+
+## A sculpted piece whose dyed part takes this colour, with its paint inside. null: there is none.
+static func dyed(name: String, color: Color) -> ArrayMesh:
+	if not LookParts.crafted or not has(name): return null
+	var out := thrown([name], [null], color)
+	out.set_meta("handmade", true)
+	out.set_meta("dyed", true)
+	return out
+
+## Gives something that flies (or a crowd of them) this shape, dressed, and what belongs on it.
+static func wrap(ball: GeometryInstance3D, shape: Mesh, old: Material) -> void:
+	shape = dressed(shape)
+	if ball is MultiMeshInstance3D: ball.multimesh.mesh = shape
+	else: ball.mesh = shape
+	ball.material_override = paint_for(shape, old)
+
+## Gold is brass, grey is tin, brown is wood, cream is paper; every other colour is painted clay.
+static func stuff_of(color: Color) -> int:
+	if color.s < 0.22 and color.v > 0.86 and (color.h < 0.2 or color.s < 0.05): return Stuff.PAPER
+	if color.s < 0.3 and color.v > 0.45 and color.h > 0.5 and color.h < 0.7: return Stuff.TIN
+	if color.h > 0.095 and color.h < 0.145 and color.s > 0.6 and color.v > 0.85: return Stuff.BRASS
+	if color.h > 0.03 and color.h < 0.13 and color.s > 0.3 and color.v < 0.86: return Stuff.WOOD
+	return Stuff.CLAY
+
+## Marks a material as plain painted clay with a line around it: shapes under it may be dressed(), see HauntedKit.put().
+static func plain(old: ShaderMaterial) -> ShaderMaterial:
+	old.set_meta("plain", true)
+	return old
+
+static func is_plain(old: Material) -> bool: return LookParts.crafted and old != null and old.has_meta("plain")

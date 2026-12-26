@@ -47,6 +47,10 @@ func on_show(what: String, d: Array) -> void:
 
 ## Turns a flying blob into a wrapped sweet.
 static func _wrap(ball: MeshInstance3D, color: Color) -> void:
+	var sculpted := CraftThings.dyed("toy_sweet", color)
+	if sculpted:
+		ball.mesh = sculpted
+		return
 	ball.mesh = HauntedKit.once("sweet " + color.to_html(), func():
 		return HauntedKit.new().ball(0.34, color).ring(0.3, 0.06, Color("fff0d2"), Vector3.ZERO, Vector3(0, 0, PI / 2)) \
 			.tube(0.24, 0.05, 0.3, color.lightened(0.25), Vector3(0.42, 0, 0), Vector3(0, 0, PI / 2)) \

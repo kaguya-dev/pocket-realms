@@ -117,6 +117,8 @@ static func burr() -> Mesh:
 		return kit.mesh())
 
 static func blossom(color: Color) -> Mesh:
+	var sculpted := CraftThings.dyed("toy_d_blossom", color)
+	if sculpted: return sculpted
 	return HauntedKit.once("d_blossom" + color.to_html(), func():
 		var kit := HauntedKit.new().ball(0.25, DesertKit.SUN)
 		for i in 6:

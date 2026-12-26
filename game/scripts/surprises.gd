@@ -135,6 +135,10 @@ func _drop(index: int, spot: Vector3, delay: float) -> void:
 
 static func present(on: Node3D, index: int) -> void:
 	var color: Color = [Color("ff6b52"), Color("46b8f0"), Color("8be36a"), Color("b98ae0")][index % 4]
+	var sculpted := CraftThings.dyed("toy_present", color)
+	if sculpted:
+		LevelKit.place(on, sculpted)
+		return
 	Inked.put(on, "present_%d" % (index % 4), func(kit: LevelKit):
 		kit.box(Vector3(0.8, 0.62, 0.8), Vector3(0, 0.31, 0), color, 0.06).box(Vector3(0.9, 0.18, 0.9), Vector3(0, 0.68, 0), color.lightened(0.12), 0.05)
 		for turn: float in [0.0, PI / 2]:

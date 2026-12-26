@@ -190,6 +190,12 @@ static func drop(pos: Vector3, center: Vector3) -> float:
 ## The wind-up key every toy carries on its back.
 static func wind_up_key(color: Color) -> Node3D:
 	var key := Node3D.new()
+	var sculpted := CraftThings.dyed("toy_windup_key", color)
+	if sculpted:
+		var one := MeshInstance3D.new()
+		one.mesh = sculpted
+		key.add_child(one)
+		return key
 	var mat := solid(color, 0.9)
 	var shaft := MeshInstance3D.new()
 	var rod := CylinderMesh.new()

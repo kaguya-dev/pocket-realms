@@ -27,7 +27,7 @@ static func clay(line := 0.03, glow := 0.0) -> ShaderMaterial:
 			ink.shader = Toy.OUTLINE
 			ink.set_shader_parameter("width", line)
 			mat.next_pass = ink
-		_paints[key] = mat
+		_paints[key] = CraftThings.plain(mat) if line > 0.0 else mat
 	return _paints[key]
 
 static func put(parent: Node3D, key: String, build: Callable, pos := Vector3.ZERO, line := 0.03, glow := 0.0) -> MeshInstance3D:

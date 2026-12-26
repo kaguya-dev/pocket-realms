@@ -22,16 +22,16 @@ func _init(pos: Vector3, n: Dictionary, cls: String, strength: float) -> void:
 
 func _ready() -> void:
 	add_child(_box)
-	LevelKit.place(_box, Fx._once(["music_box"], func():
+	LevelKit.place(_box, GadgetFx.made("music_box", func():
 		var kit := LevelKit.new()
 		kit.box(Vector3(1.0, 0.56, 0.74), Vector3(0, 0.3, 0), Color("ff7eb0"), 0.08)
 		kit.box(Vector3(1.08, 0.12, 0.82), Vector3(0, 0.08, 0), Color("8a4a7c"), 0.04)
 		return kit.box(Vector3(0.5, 0.2, 0.06), Vector3(0, 0.32, 0.38), Color("ffe39a"), 0.03).mesh()))
-	_lid = LevelKit.place(_box, Fx._once(["music_lid"], func(): return LevelKit.new().box(Vector3(1.0, 0.1, 0.74), Vector3(0, 0.05, 0.37), Color("ffb3d2"), 0.04).mesh()), Vector3(0, 0.58, -0.37))
+	_lid = LevelKit.place(_box, GadgetFx.made("music_lid", func(): return LevelKit.new().box(Vector3(1.0, 0.1, 0.74), Vector3(0, 0.05, 0.37), Color("ffb3d2"), 0.04).mesh()), Vector3(0, 0.58, -0.37))
 	_lid.rotation.x = -1.0
 	_key = Toy.wind_up_key(Color("ffc53d"))
-	_key.position = Vector3(0.52, 0.32, 0)
-	_key.rotation.y = PI / 2
+	_key.position = Vector3(0.82, 0.32, 0)
+	_key.rotation.y = -PI / 2
 	_box.add_child(_key)
 	FriendMark.ring(get_parent(), position, _n.radius, _cls, _long(), _strength)
 	_closing.mesh = Fx._once(["music_ring"], func():

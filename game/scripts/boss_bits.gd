@@ -30,7 +30,7 @@ static func clay(line := 0.05) -> ShaderMaterial:
 	var mat := FoeFx.ink_ball(Color.WHITE, line)
 	mat.set_shader_parameter("vertex_tint", true)
 	mat.set_shader_parameter("glow", 0.12)
-	return mat
+	return CraftThings.plain(mat) if line > 0.0 else mat
 
 ## See Warmup.
 static func warm(stage: Node3D) -> void:

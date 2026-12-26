@@ -92,7 +92,7 @@ class Wave extends Node3D:
 				var board := MeshInstance3D.new()
 				board.mesh = Fx._once(["skill_board", (row + i) % 3, color], func():
 					var tint: Color = [Color("fff0d8"), Color("e8b06c"), color][(row + i) % 3]
-					return LevelKit.new().box(Vector3(0.95, 0.9, 0.34), Vector3(0, -0.45, 0), tint, 0.07).mesh())
+					return CraftThings.dressed(LevelKit.new().box(Vector3(0.95, 0.9, 0.34), Vector3(0, -0.45, 0), tint, 0.07).mesh(), CraftThings.Stuff.WOOD))
 				board.position = LevelPlan.toward(turn) * out
 				board.rotation = Vector3(0.35, turn, 0)
 				board.visible = false
@@ -134,7 +134,7 @@ class Blades extends Node3D:
 				var kit := LevelKit.new()
 				kit.box(Vector3(0.2, 0.08, 0.95), Vector3(0, 0, 0.3), STEEL, 0.03)
 				kit.box(Vector3(0.44, 0.12, 0.13), Vector3(0, 0, -0.2), Color("ffc53d"), 0.03)
-				return kit.box(Vector3(0.14, 0.12, 0.36), Vector3(0, 0, -0.42), Color("5a4a7c"), 0.03).mesh())
+				return CraftThings.dressed(kit.box(Vector3(0.14, 0.12, 0.36), Vector3(0, 0, -0.42), Color("5a4a7c"), 0.03).mesh()))
 			blade.visible = false
 			add_child(blade)
 			_pair.append(blade)

@@ -23,7 +23,7 @@ func _ready() -> void:
 	many.mesh = HauntedKit.once("l_spike", _spike)
 	many.instance_count = _spots.size()
 	_many.multimesh = many
-	_many.material_override = DesertKit.clay(0.045)
+	CraftThings.wrap(_many, _many.multimesh.mesh, DesertKit.clay(0.045))
 	_many.custom_aabb = AABB(Vector3(-3, -1, -1), Vector3(6, 4, 12))
 	add_child(_many)
 	_pose()

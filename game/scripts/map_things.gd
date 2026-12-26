@@ -27,8 +27,34 @@ func put(kit: LevelKit, prop: Array, from: Vector3, rng: RandomNumberGenerator) 
 	var turn: float = prop[5] if prop.size() > 5 else rng.randf_range(-0.6, 0.6)
 	kit.at(from + Vector3(prop[1], 0.03 + (float(prop[6]) if prop.size() > 6 else 0.0), prop[2]), Basis(Vector3.UP, turn).scaled(Vector3.ONE * float(prop[3])))
 	var tint := Color(prop[4])
+	if _sculpted(kit, prop[0], tint): return
 	if has_method("_" + prop[0]):
 		call("_" + prop[0], kit, tint)
+
+## What a kind is in the worlds, where it has been sculpted: pieces to choose from, and how high the thing on the bench is.
+const SAME := {"fir": [["scene_forest_tree_b", "scene_frozen_tree_b"], 2.35], "pom": [["scene_forest_tree_a"], 2.5],
+	"stone": [["scene_forest_rock_c", "scene_forest_rock_d"], 0.6], "tuft": [["scene_forest_tuft"], 0.5], "flower": [["scene_forest_flower_a", "scene_forest_flower_b"], 0.55],
+	"tomb": [["scene_haunted_grave_a", "scene_haunted_grave_c"], 1.1]}
+
+## Puts the sculpted thing into the same mesh as the rest of the country, so it costs no draw of its own.
+func _sculpted(kit: LevelKit, kind: String, tint: Color) -> bool:
+	if not LookParts.crafted or not SAME.has(kind): return false
+	var names: Array = SAME[kind][0].filter(CraftThings.has)
+	if names.is_empty(): return false
+	var name_: String = names[absi(roundi((kit._at.origin.x + kit._at.origin.z) * 7.0)) % names.size()]
+	var piece: Dictionary = CraftThings.all().models[name_]
+	var box := CraftThings.mesh([name_]).get_aabb()
+	var size: float = SAME[kind][1] / box.size.y
+	for i: int in piece.i:
+		var c: Color = piece.c[i]
+		var leaf := c.a * 255.0 > 0.5
+		if leaf: c *= tint
+		c *= lerpf(0.55, 1.05, clampf(piece.s[i].x, 0.0, 1.0))
+		c.a = 1.0
+		kit._verts.append(kit._at * (piece.v[i] * size))
+		kit._normals.append((kit._at.basis * piece.n[i]).normalized())
+		kit._colors.append(c)
+	return true
 
 func _pom(kit: LevelKit, tint: Color) -> void:      # a pompom on the end of a pencil
 	kit.post(0.13, 1.1, Vector3.ZERO, Color("c98243"), 6)

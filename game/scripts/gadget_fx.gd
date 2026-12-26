@@ -4,6 +4,11 @@ class_name GadgetFx
 
 const SOAP := Color("bdf6ef")
 
+## The sculpted piece `toy_KEY` with its paint inside (dye: the colour of its dyed part), or else the plain shape. Built once.
+static func made(key: String, plain: Callable, dye := Color.WHITE) -> Mesh:
+	var out := CraftThings.dyed("toy_" + key, dye)
+	return out if out else Fx._once([key], plain)
+
 static func on_event(world: Node, kind: String, d: Array) -> void:
 	if kind == "gad_turned":
 		Fx.star(world, world.bent(d[0]), 1.3, Color("fff0a0"))
@@ -135,26 +140,28 @@ class Trap extends Node3D:
 		add_child(_coil)
 		for i in 4:
 			var ring := MeshInstance3D.new()
-			ring.mesh = Fx._once(["gadget_coil"], func():
+			if i > 0 and CraftThings.has("toy_gadget_coil"): break      # sculpted, it is one long coil
+			ring.mesh = GadgetFx.made("gadget_coil", func():
 				var torus := TorusMesh.new()
 				torus.inner_radius = 0.34
 				torus.outer_radius = 0.46
 				torus.rings = 18
 				torus.ring_segments = 6
+				torus.material = Toy.solid(Color("dfeaf6"), 0.8)
 				return torus)
-			ring.material_override = Toy.solid(Color("dfeaf6"), 0.8)
-			ring.position.y = 0.08 + i * 0.1
-			ring.rotation.z = 0.12
+			if not CraftThings.has("toy_gadget_coil"):
+				ring.position.y = 0.08 + i * 0.1
+				ring.rotation.z = 0.12
 			_coil.add_child(ring)
 		var plate := MeshInstance3D.new()
-		plate.mesh = Fx._once(["gadget_plate"], func():
+		plate.mesh = GadgetFx.made("gadget_plate", func():
 			var disc := CylinderMesh.new()
 			disc.top_radius = 0.5
 			disc.bottom_radius = 0.5
 			disc.height = 0.12
 			disc.radial_segments = 16
-			return disc)
-		plate.material_override = Toy.solid(color, 0.6)
+			return disc, color)
+		if not CraftThings.has("toy_gadget_plate"): plate.material_override = Toy.solid(color, 0.6)
 		plate.position.y = 0.48
 		_coil.add_child(plate)
 	func _process(delta: float) -> void:
@@ -196,7 +203,7 @@ class Puddle extends Node3D:
 		add_child(disc)
 		for i in 24:      # suds: a few in the middle, the rest along the edge, so you see where it ends
 			var drop := MeshInstance3D.new()
-			drop.mesh = Fx._once(["gadget_drop"], func(): return Fx.ball(0.16, Toy.solid(Color("eafffb"), 0.9)))
+			drop.mesh = GadgetFx.made("gadget_drop", func(): return Fx.ball(0.16, Toy.solid(Color("eafffb"), 0.9)))
 			drop.position = LevelPlan.toward(i * 2.4) * (0.5 + i * 0.36) if i < 7 else LevelPlan.toward(TAU * i / 17.0) * Gadgets.PUDDLE * (0.93 + 0.05 * (i % 2))
 			drop.scale = Vector3.ONE * (0.6 + 0.12 * (i % 4))
 			add_child(drop)
@@ -237,7 +244,8 @@ class Note extends Node3D:
 	func _init(pos: Vector3, color: Color) -> void:
 		position = pos
 		var shape := MeshInstance3D.new()
-		shape.mesh = Fx._once(["gadget_note", color], func():
+		var sculpted := CraftThings.dyed("toy_gadget_note", color)
+		shape.mesh = sculpted if sculpted else Fx._once(["gadget_note", color], func():
 			var kit := LevelKit.new()
 			kit.ball(0.17, Vector3(-0.12, 0, 0), color, 10, Vector3(1.25, 0.9, 0.7))
 			kit.box(Vector3(0.07, 0.62, 0.07), Vector3(0.05, 0.3, 0), Color("fff6df"), 0.02)

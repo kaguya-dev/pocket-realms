@@ -132,6 +132,7 @@ static func paint(visual: CharacterVisual, line := 0.026, glow := 0.0) -> Shader
 
 static func put(parent: Node3D, what: Mesh, mat: Material, pos := Vector3.ZERO, shadow := true) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
+	if CraftThings.is_plain(mat): what = CraftThings.dressed(what)
 	node.mesh = what
 	node.material_override = CraftThings.paint_for(what, mat)
 	node.position = pos

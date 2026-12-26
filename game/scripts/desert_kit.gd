@@ -76,12 +76,12 @@ static func clay(outline := 0.045) -> ShaderMaterial:
 	var mat := FoeFx.ink_ball(Color.WHITE, outline)
 	mat.set_shader_parameter("vertex_tint", true)
 	mat.set_shader_parameter("glow", 0.08)
-	return mat
+	return CraftThings.plain(mat) if outline > 0.0 else mat
 
 ## Gives a flying shot another shape. See FoeCactus and the knight.
 static func wrap(world: Node, shot: int, what: Mesh, size := 1.0) -> void:
 	if world._shots.has(shot):
 		var ball: MeshInstance3D = world._shots[shot]._ball
-		ball.mesh = what
-		ball.material_override = clay()
+		CraftThings.wrap(ball, what, clay())
+		if what.has_meta("dyed"): ball.material_override = null      # it brings its own colour
 		ball.scale = Vector3.ONE * size

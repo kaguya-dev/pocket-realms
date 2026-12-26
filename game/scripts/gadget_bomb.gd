@@ -43,6 +43,9 @@ func setup(world: Node, no: int, by: int, from: Vector3, to: Vector3, radius: fl
 	position = from
 	_walks = Net.players.has(by) and Gadgets.of_player(by, "bomb").legs > 0.0
 
+static func shape() -> Mesh:
+	return GadgetFx.made("gadget_bomb", func(): return Fx.ball(LIES, Toy.solid(Color("4a3a5e"), 0.9)))
+
 func arm(n: Dictionary, might: float) -> void:
 	_n = n
 	_might = might
@@ -53,16 +56,16 @@ func is_lying() -> bool: return _age >= FLIGHT
 func _ready() -> void:
 	add_child(_body)
 	var ball := MeshInstance3D.new()
-	ball.mesh = Fx._once(["gadget_bomb"], func(): return Fx.ball(LIES, Toy.solid(Color("4a3a5e"), 0.9)))
+	ball.mesh = shape()
 	_body.add_child(ball)
 	_key = Toy.wind_up_key(Color("ffc53d"))
-	_key.position = Vector3(0, LIES * 0.7, 0)
-	_key.rotation.x = -PI / 2
+	_key.position = Vector3(0, LIES + 0.28, 0)
+	_key.rotation.x = PI / 2
 	_body.add_child(_key)
 	if _walks:
 		for side: float in [-1.0, 1.0]:
 			var foot := MeshInstance3D.new()
-			foot.mesh = Fx._once(["gadget_foot"], func(): return Fx.ball(0.16, Toy.solid(Color("ff6b52"), 0.6)))
+			foot.mesh = GadgetFx.made("gadget_foot", func(): return Fx.ball(0.16, Toy.solid(Color("ff6b52"), 0.6)))
 			foot.position = Vector3(side * 0.2, 0.12, 0)
 			foot.visible = false
 			add_child(foot)
@@ -97,7 +100,7 @@ func _physics_process(delta: float) -> void:
 func _land() -> void:
 	_landed = true
 	position = _to + Vector3.UP * LIES
-	_body.rotation = Vector3.ZERO
+	_body.rotation = Vector3(0, GameCamera.YAW, 0)      # it scowls at the camera
 	for foot in _feet:
 		foot.visible = true
 	Fx.dust(_world, _to, Color("fff0d2"), 5, 0.25)

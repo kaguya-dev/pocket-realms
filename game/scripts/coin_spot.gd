@@ -29,8 +29,15 @@ func _ready() -> void:
 		disc.position.y = 0.012 * _circle.get_child_count()
 		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_circle.add_child(disc)
+	if CraftThings.has("toy_coin_spot_coin"): LevelKit.place(_circle, CraftThings.dyed("toy_coin_spot_coin", Color.WHITE), Vector3.UP * 0.04)
+	else: _plain_coin()
+	_tag_up()
+
+func _plain_coin() -> void:
 	var coin := LevelKit.new().lathe([[0.0, 0.0, Color("ffc53d")], [0.62, 0.0, Color("f0a02c")], [0.62, 0.07, Color("ffd76a")], [0.5, 0.09, Color("f0a02c")], [0.46, 0.06, Color("ffc53d")], [0.0, 0.06, Color("ffc53d")]], 22)
 	coin.box(Vector3(0.11, 0.05, 0.42), Vector3(0, 0.08, 0), Color("f08a2c"), 0.02).node(_circle, Vector3.UP * 0.04)
+
+func _tag_up() -> void:
 	_tag.font = UiKit.title_font()
 	_tag.font_size = 54
 	_tag.outline_size = 18
@@ -85,6 +92,10 @@ func take_coin(from: Vector3) -> void:
 		round_.height = 0.07
 		return round_)
 	coin.material_override = Toy.solid(Color("ffc53d"), 1.0)
+	if CraftThings.has("toy_coin_spot_coin"):
+		coin.mesh = CraftThings.dyed("toy_coin_spot_coin", Color.WHITE)
+		coin.material_override = null
+		coin.scale = Vector3.ONE * 0.34
 	_mission.world.add_child(coin)
 	var to := global_position + Vector3.UP * 0.9
 	var tw := coin.create_tween()
