@@ -25,6 +25,7 @@ var _feet: Array[Node3D] = []
 var _mark: FriendMark
 var _sign: GadgetFx.Sign
 var _walks := false
+var _landed := false
 # Host only
 var _n := {}
 var _might := 1.0
@@ -69,14 +70,13 @@ func _ready() -> void:
 	Sound.play("bomb_tick", _from)
 
 func _physics_process(delta: float) -> void:
-	var lay := is_lying()
 	_age += delta
 	if not is_lying():
 		var t := _age / FLIGHT
 		position = _from.lerp(_to + Vector3.UP * LIES, t) + Vector3.UP * sin(t * PI) * HIGH
 		_body.rotation += Vector3(7, 9, 5) * delta
 		return
-	if not lay:
+	if not _landed:
 		_land()
 	_speed *= exp(-DRAG * delta)
 	position += _speed * delta
@@ -95,6 +95,7 @@ func _physics_process(delta: float) -> void:
 		_end()      # the host's last word got lost with somebody who left
 
 func _land() -> void:
+	_landed = true
 	position = _to + Vector3.UP * LIES
 	_body.rotation = Vector3.ZERO
 	for foot in _feet:
@@ -172,6 +173,8 @@ func _host_bang() -> void:
 
 func roll(at: Vector3, speed: Vector3, kicks: int, kicked: bool) -> void:
 	_age = maxf(_age, FLIGHT)
+	if not _landed:      # on a slow line the news comes before the bomb is down here
+		_land()
 	position = at
 	_speed = speed
 	_kicks = kicks
