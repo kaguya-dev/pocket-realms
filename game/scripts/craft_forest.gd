@@ -64,7 +64,7 @@ func _flush(island: Dictionary, shadows: bool) -> void:
 		before = realm.get_child_count()
 		super(island, true)
 		for i in range(before, realm.get_child_count()):
-			(realm.get_child(i) as GeometryInstance3D).lod_bias = 0.25
+			(realm.get_child(i) as GeometryInstance3D).lod_bias = 0.05
 			(realm.get_child(i) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 # --- Things people made ---------------------------------------------------------------------

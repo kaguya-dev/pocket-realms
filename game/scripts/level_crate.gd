@@ -17,7 +17,14 @@ func _init(info: Dictionary, dressing: Script = null, dust: Array = DUST) -> voi
 	var mesh: Mesh
 	var handmade: bool = LookParts.crafted and not (dressing and dressing.has_method("crate_mesh"))
 	if handmade:
-		CraftThings.prop(["crate", "barrel", "pot"][info.look], self)
+		var thing := CraftThings.prop(["crate", "barrel", "pot"][info.look], self)
+		# There are many, so a plain box or drum throws the shadow.
+		thing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var shade := MeshInstance3D.new()
+		shade.mesh = _shade(info.look, thing.mesh.get_aabb())
+		shade.position = thing.mesh.get_aabb().get_center()
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		add_child(shade)
 	elif dressing and dressing.has_method("crate_mesh"):
 		look = ["", 1.0]
 		mesh = dressing.crate_mesh(info.look)
@@ -35,6 +42,19 @@ func _init(info: Dictionary, dressing: Script = null, dust: Array = DUST) -> voi
 	shape.shape = cylinder
 	shape.position.y = 0.8
 	add_child(shape)
+
+static var _shades := {}
+
+static func _shade(look: int, size: AABB) -> Mesh:
+	if not _shades.has(look):
+		var small := size.size * 0.94
+		if look == 0:
+			_shades[look] = BoxMesh.new()
+			_shades[look].size = small
+		else:
+			_shades[look] = BossLook.tube(small.x * 0.42, small.x * 0.42, small.y, 10)
+			_shades[look].rings = 0
+	return _shades[look]
 
 func smash(instant := false) -> void:
 	if broken:

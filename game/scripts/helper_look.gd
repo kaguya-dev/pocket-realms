@@ -67,7 +67,7 @@ func _build() -> void:
 func sleep() -> void:
 	if handmade("foe_" + who):
 		for side in ["l", "r"]:
-			_lids.append(FoeLook.part(visual, "foe_helper_lid_" + side, "head", Vector3(0.23 if side == "l" else -0.23, 1.681, 0.50), visual._materials[-1]))
+			_lids.append(FoeLook.part(visual, "foe_helper_lid_" + side, "head", Vector3(0.185 if side == "l" else -0.185, 1.627, 0.50), visual._materials[-1]))
 		return
 	var head := FoeLook.on_bone(visual, "head")
 	for side: float in [-1.0, 1.0]:

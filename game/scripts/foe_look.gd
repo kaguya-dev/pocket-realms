@@ -3,8 +3,8 @@ class_name FoeLook
 
 const CLOTH := ["Cloak", "Hood", "Cape", "Hat", "Helmet"]
 
-## Where the keys of the handmade ones turn, in the rest pose. See build/craft/foes_forest_pivots.md.
-const KEYS := {"minion": 0.92, "rogue": 0.90, "mage": 0.92, "warrior": 0.90}
+## Where the keys of the handmade ones turn, in the rest pose. See tools/craft/sets/foes_forest_pivots.md.
+const KEYS := {"minion": 0.88, "rogue": 0.90, "mage": 0.90, "warrior": 0.86}
 
 ## look: {cloth: colour, right/left: model names in assets/enemies}. kind: its name in enemies.json, for those that are handmade.
 static func dress(visual: CharacterVisual, look: Dictionary, kind := "") -> void:
@@ -41,7 +41,7 @@ static func new_key(visual: CharacterVisual, piece: String, middle: Vector3, pai
 	old.queue_free()
 
 ## One sculpted part that moves by itself and rides on a bone. Pieces lie in place in the rest pose; pivot is the spot in there
-## that it turns around (build/craft/foes_forest_pivots.md). What comes back turns in the bone's own directions.
+## that it turns around (tools/craft/sets/foes_forest_pivots.md). What comes back turns in the bone's own directions.
 static func part(visual: CharacterVisual, piece: String, bone: String, pivot: Vector3, paint: Material) -> MeshInstance3D:
 	var bones: Skeleton3D = visual.find_child("Skeleton3D", true, false)
 	var rest := bones.get_bone_global_rest(bones.find_bone(bone))
