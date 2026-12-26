@@ -15,6 +15,8 @@ varying vec2 drawn;                     // where on its own picture
 varying flat int own;                   // which picture, -1 = none
 varying flat int stuff;
 varying float soft_shadow;              // for pictures; everything else has it in its colour
+varying flat vec4 weave;                // which texture, tiles per metre, how deep, how much lighter and darker
+varying flat vec4 finish;               // shine, how tight it is, fuzz, metal
 
 //                          skin                     hair                     felt                     knit                     plush
 const vec4 WEAVE[15] = {vec4(5, 8.5, 0.0, 0.0), vec4(0, 5.0, 0.06, 0.025), vec4(0, 4.0, 0.16, 0.05), vec4(1, 5.0, 0.35, 0.13), vec4(2, 3.6, 0.32, 0.11),
@@ -25,9 +27,6 @@ const vec4 WEAVE[15] = {vec4(5, 8.5, 0.0, 0.0), vec4(0, 5.0, 0.06, 0.025), vec4(
 const vec4 FINISH[15] = {vec4(0.05, 0.10, 0.35, 0.0), vec4(0.10, 0.12, 0.45, 0.0), vec4(0.03, 0.05, 0.75, 0.0), vec4(0.03, 0.05, 0.75, 0.0), vec4(0.02, 0.05, 1.10, 0.0),
 	vec4(0.22, 0.25, 0.20, 0.0), vec4(0.16, 0.25, 0.10, 0.0), vec4(0.04, 0.10, 0.15, 0.0), vec4(0.10, 0.20, 0.15, 0.0), vec4(0.55, 0.60, 0.0, 0.0),
 	vec4(0.85, 0.85, 0.0, 0.0), vec4(1.00, 1.00, 0.0, 0.0), vec4(0.75, 0.40, 0.0, 0.85), vec4(0.85, 0.45, 0.0, 0.80), vec4(0.0, 0.0, 0.0, 0.0)};
-// Looked up at every pixel: a phone would have to keep eight more numbers for every corner between its two halves of the work.
-#define weave WEAVE[stuff]              // which texture, tiles per metre, how deep, how much lighter and darker
-#define finish FINISH[stuff]            // shine, how tight it is, fuzz, metal
 const float CALM = 0.46;                // how much of the sky's own light reaches these things; see light()
 const float FINEST = 0.0055;            // metres per pixel where no thread can be seen any more
 
@@ -42,6 +41,8 @@ int packed_kind(float w) {
 	rest = CUSTOM0.xyz; \
 	rest_up = CUSTOM1.xyz; \
 	stuff = min(packed_kind(CUSTOM1.w) & 15, 14); \
+	weave = WEAVE[stuff]; \
+	finish = FINISH[stuff]; \
 	own = int(floor(UV2.x * 0.5)) - 1; \
 	drawn = own < 0 ? vec2(0.0) : vec2(UV2.x - 2.0 * float(own + 1), UV2.y);
 
