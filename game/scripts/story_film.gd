@@ -24,6 +24,13 @@ const VIEWS := {
 	"drop": [[Vector3(1.6, 2.2, 6.4), Vector3(0, 2.4, 0), 38.0], [Vector3(0.9, 1.9, 4.6), Vector3(0, 1.35, 0), 32.0]],
 	"take": [[Vector3(1.2, 1.9, 5.4), Vector3(0, 1.5, 0), 32.0], [Vector3(1.6, 2.4, 6.4), Vector3(0, 2.2, 0), 34.0]]}
 
+## Who must be whole in the picture meanwhile, see FilmBody. "face" is a close-up, "lands" comes from above.
+const SUBJECTS := {"can": ["can", ""], "crackle": ["can", ""], "piece": ["prize", ""], "sneak": ["thief", ""], "jump": ["thief", "lands"], "flee": ["thief", ""],
+	"rumble": ["thief", ""], "peek": ["thief", ""], "back": ["thief", "face"], "land": ["thief", "lands"], "snip": ["thief", ""], "sit": ["thief", ""], "drop": ["prize", ""], "take": ["prize", ""]}
+
+## Where that thing comes to rest, or was before it left: only these axes count.
+const REST := {"can": Vector3(INF, PHONE.y, INF), "crackle": Vector3(INF, PHONE.y, INF), "drop": Vector3(INF, 1.7, INF), "peek": Vector3(2.4, INF, 0.4)}
+
 var _page := ""
 var _world_id := ""
 var _count := 0                ## pieces, this one included
@@ -108,6 +115,11 @@ func _shot(act: String, who: String, text: String) -> Dictionary:
 	var out := {"time": Story.seconds(text), "from": _view(view[0]), "to": _view(view[1]), "do": Callable(self, "_act_" + act)}
 	if text != "":
 		out.say = [Story.name_of(who, _world_id), text]
+	if SUBJECTS.has(act):
+		out.keep = FilmBody.new(Callable(self, "_" + SUBJECTS[act][0]), SUBJECTS[act][1] == "face")
+		out.keep.arrives = SUBJECTS[act][1] == "lands"
+		if REST.has(act):      # nobody waits for the camera to find it
+			out.keep.shift = _way_to_rest.bind(act)
 	if who == Story.RIVAL and not Story.seen(Story.MET):
 		Profile.saw_scene(Story.MET)
 		out.card = Story.data().cards.snatchet
@@ -117,6 +129,20 @@ func _shot(act: String, who: String, text: String) -> Dictionary:
 func _view(view: Array) -> Array: return [to_world(view[0]), to_world(view[1]), view[2]]
 
 func to_world(at: Vector3) -> Vector3: return position + at.rotated(Vector3.UP, GameCamera.YAW)
+
+func _can() -> Array: return [_phone]
+func _prize() -> Array: return [_piece] if is_instance_valid(_piece) and _shade == null else []
+func _thief() -> Array: return [_rival] if _came and _rival.position.x < 6.0 else []      # further out he is running away
+
+func _way_to_rest(act: String) -> Vector3:
+	var who: Array = call("_" + SUBJECTS[act][0])
+	if who.is_empty():
+		return Vector3.ZERO
+	var way := Vector3.ZERO
+	for axis in 3:
+		if is_finite(REST[act][axis]):
+			way[axis] = REST[act][axis] - who[0].position[axis]
+	return way.rotated(Vector3.UP, GameCamera.YAW)
 
 ## Close by the camera, somebody's head would be all there is to see.
 func _show_party(on: bool) -> void:

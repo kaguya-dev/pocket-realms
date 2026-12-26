@@ -14,6 +14,8 @@ const SHOWS := {"goblin": "cheer", "angel": "wave", "fall": "laugh", "nap": "sle
 ## How the star of each class stands: a move, stopped at its best moment, and how far it turns.
 const POSES := {"guard": ["1H_Melee_Attack_Chop", 0.3, 0.3], "brawler": ["2H_Melee_Attack_Chop", 0.32, -0.3], "tinker": ["Spellcast_Raise", 0.6, 0.1], "puppet": ["Dualwield_Melee_Attack_Stab", 0.3, 0.35],
 	"maker": ["Cheer", 0.5, -0.15], "archer": ["Throw", 0.3, 0.4]}
+const LENS := 30.0
+const SIGN_LOW := 0.8          ## share of a sign that hangs lower than the feet
 const SAD := ["Sit_Floor_Idle", "Lie_Idle", "Sit_Floor_Idle"]
 
 var view := SubViewport.new()
@@ -43,6 +45,8 @@ var _awards := {}
 var _now := {}                 ## the camera: {x, y, tall}
 var _goal := {}
 var _built := false
+var _frame := FilmFrame.new()
+var _all_toys := FilmBody.new(toys)
 
 func _init() -> void:
 	visible = false
@@ -97,7 +101,7 @@ func _build_set() -> void:
 	_env.ambient_light_color = Color("c9b8f0")
 	_env.ambient_light_energy = 0.75
 	cam.environment = _env
-	cam.fov = 30.0
+	cam.fov = LENS
 	_set.add_child(cam)
 	_sun.rotation_degrees = Vector3(-38, 28, 0)
 	_sun.light_color = Color("fff0d2")
@@ -360,7 +364,7 @@ func _process(delta: float) -> void:
 		var to: float = free if key == "free" else _goal[key]
 		_now[key] = lerpf(_now[key], to, 1.0 - exp(-4.5 * delta))
 	if not held:
-		_aim()
+		_aim(delta)
 		_place_plates()
 	if not _won or held:
 		return
@@ -422,10 +426,11 @@ func _fit() -> void:
 
 func _jump() -> void:
 	_now = {"x": _goal.x, "wide": _goal.wide, "free": free}
+	_frame.cut()
 	_aim()
 
-## Frames the whole party in the part of the screen that is free.
-func _aim() -> void:
+## Frames the whole party in the part of the screen that is free, with hats and wings, and room for the signs.
+func _aim(delta := 0.0) -> void:
 	var aspect := view.size.x / float(view.size.y)
 	var tall := maxf(_now.wide / (aspect * _now.free), 6.0 if _goal.high else 5.0)
 	var far := tall / 2.0 / tan(deg_to_rad(cam.fov / 2.0))
@@ -433,6 +438,18 @@ func _aim() -> void:
 	var look := Vector3(_now.x + (1.0 - _now.free) * tall / 2.0 * aspect, 1.25 + (0.45 if _goal.high else 0.0), 0.8)
 	cam.position = look + Vector3(0, tall * 0.16, far)
 	cam.rotation = Vector3(-atan2(tall * 0.16, far), 0, 0)
+	if size.y < 8.0:
+		return
+	var above := 0.0
+	var below := 0.0
+	for slot in _plates:
+		if _high.has(slot):
+			above = maxf(above, _plates[slot].size.y + 6.0)
+		else:
+			below = maxf(below, _plates[slot].size.y * SIGN_LOW)
+	var room := Rect2(0, above, size.x * _now.free, size.y - above - maxf(below, size.y * 0.08))
+	var seen := _frame.follow([cam.position, look, LENS], _all_toys.now(), room, size, delta)
+	cam.look_at_from_position(seen[0], seen[1])
 
 ## A place on the stage, in this control's own pixels.
 func on_screen(at: Vector3) -> Vector2:
@@ -504,7 +521,7 @@ func _place_plates() -> void:
 		var feet := on_screen(_spots[slot] * Vector3(1, 0, 1) + Vector3(0, 0.0, 1.1 if star else 0.75))
 		var spot := feet - Vector2(plate.size.x / 2.0, 0)
 		if _high.has(slot):
-			spot = on_screen(_spots[slot] + Vector3.UP * 2.75) - Vector2(plate.size.x / 2.0, plate.size.y)
+			spot = on_screen(_spots[slot] + Vector3.UP * maxf(2.75, _toys[slot].visual.top() + 0.15)) - Vector2(plate.size.x / 2.0, plate.size.y)
 		spot.x = clampf(spot.x, 6.0, maxf(size.x * free - plate.size.x - 6.0, 6.0))
 		spot.y = clampf(spot.y, 6.0, size.y - plate.size.y - 8.0)
 		plate.position = spot

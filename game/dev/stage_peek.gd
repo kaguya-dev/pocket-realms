@@ -1,6 +1,6 @@
 extends Node
 ## Development only: the results on their stage, the globe at the start and the photo mode.
-##   tools/peek res://dev/stage_peek.tscn -- --autopilot=none --port=42510 --dir=/abs/folder --what=win|lose|guest|globe|photo|lobby [--party=6] [--loot=12] [--world=forest] [--portuguese]
+##   tools/peek res://dev/stage_peek.tscn -- --autopilot=none --port=42510 --dir=/abs/folder --what=win|lose|guest|globe|photo|lobby [--party=6] [--loot=12] [--world=forest] [--portuguese] [--big]
 
 var folder := ""
 var what := "win"
@@ -87,6 +87,9 @@ func _results() -> void:
 		info.loadout.look.top = ["barbarian", "mage", "rogue", "knight", "mage"][i]
 		info.loadout.look.hat = ["barbarian", "mage", "none", "knight", "none"][i]
 		Net.players[i + 2] = info
+	if "--big" in OS.get_cmdline_user_args():
+		for id in Net.players:
+			load("res://dev/films_peek.gd").grow(Net.players[id])
 	Net.players_changed.emit()
 	for key in ["damage", "kills", "cliff", "downs", "gold", "crates", "healed", "ults"]:
 		world.tally.add(randi() % party + 1, key, 500.0)
