@@ -120,7 +120,9 @@ static func _indoors(view: Array, inside: Array) -> Array:
 	var a := way.length_squared()
 	var b := from.dot(way)
 	var k := (-b + sqrt(b * b - a * (from.length_squared() - inside[1] * inside[1]))) / a
-	return [view[1] + (view[0] - view[1]) * k, view[1], view[2]]
+	# Gently: high above the lamps there is no need, and what it looks at may itself be at the rim.
+	var much := (1.0 - smoothstep(4.0, 9.0, view[0].y)) * (1.0 - smoothstep(inside[1] * 0.6, inside[1], from.length()))
+	return [view[1] + (view[0] - view[1]) * lerpf(1.0, k, much), view[1], view[2]]
 
 ## How much wider the lens must be for the camera to stay where it may stand.
 static func _lens(view: Array, parts: Array, free: Rect2, screen: Vector2, inside: Array) -> float:
