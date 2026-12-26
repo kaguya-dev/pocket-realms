@@ -29,7 +29,7 @@ def chips(m):                                                         # chunky c
 def hand(m):                                                          # five cards in a wooden rack: a bad hand, held up high
     add(m, brick((2.3, .42, .95), (0, .21, 0), .07), "wood", PINE, Y0(0, .4)); add(m, brick((2.36, .12, 1.0), (0, .10, 0), 0), "wood", OAK)
     for i in range(5):
-        a = (2 - i) * 17; z = -.24 + i * .115; R = euler((-6, 0, a)); c = np.array([0, .30, z]) + R @ np.array([0, 2.15, 0]); w = 1.42; h = 2.15; P = card_poly(w, h); g = lambda q: placed(q, c, (-6, 0, a)); add(m, g(plate(P, .035)), "wood", IVORY)
+        a = (2 - i) * 17; z = -.24 + i * .115; R = euler((-6, 0, a)); c = np.array([0, .30, z]) + R @ np.array([0, 1.33, 0]); w = 1.62; h = 2.50; P = card_poly(w, h); g = lambda q: placed(q, c, (-6, 0, a)); add(m, g(plate(P, .035)), "wood", IVORY)
         leaf(m, g(flat(card_poly(w * .86, h * .90), .046))); add(m, g(flat(card_poly(w * .70, h * .79), .058)), "wood", IVORY)
         s, b = sign(i, .40); s = g(placed(s, (0, .10 if i != 2 else 0, .072)))
         if i % 2: add(m, s, "wood", INK)

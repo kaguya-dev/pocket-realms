@@ -1,6 +1,6 @@
 # Handover: Dicey Heights (world `table`), 26 December 04:25
-State: every shape is WRITTEN and builds without error within its triangle limit (counted on the notebook, no pictures). NOBODY HAS SEEN ANY OF IT YET:
-enzolab's queue was blocked for the whole time (films_check of film07, then a weight 17 race), so there is no photograph, no .npz of most pieces, nothing packed, nothing switched on.
+State: every shape is WRITTEN and builds without error within its triangle limit (counted on the notebook, no pictures). The scenery was photographed after the first hand-over: build/craft/_photos/table_scene.png (small, seen from far). It reads well; the hand of cards
+(tree_c) floated above its rack, corrected since but not photographed again. The enemies and masters have NOT been seen (job may still be queued). Nothing packed or switched on.
 
 ## Files
 - tools/craft/sets/scene_table_kit.py (dice, cards, pawns, dominoes, jigsaws, signs), scene_table.py (small scenery), scene_table_marks.py (7 landmarks, home, islets), scene_table_view.py (sheets)
