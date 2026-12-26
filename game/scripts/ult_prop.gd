@@ -33,6 +33,7 @@ static func put(prop: UltProp, the_world: Node, who: Player, the_class: String, 
 	return prop
 
 func _ready() -> void:
+	add_to_group("ult_props")      # see HiddenLine
 	build()
 	act(0.0)
 

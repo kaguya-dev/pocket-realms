@@ -58,8 +58,6 @@ static func _foes(stage: Node3D, plan: Dictionary) -> void:
 			var look: Object = load(data.dress).new(visual)       # foes and bosses built in code
 			if look.has_method("hang"):
 				look.hang(visual)
-			if look is BossLook:
-				look.set_ghost(true)
 		visual.loop("Idle_Combat")
 	var bar := MeshInstance3D.new()
 	bar.mesh = QuadMesh.new()
@@ -83,6 +81,7 @@ static func _visitors(stage: Node3D) -> void:
 			HelperLook.new(visual, who)
 
 	stage.add_child(RivalLook.toy())
+	HiddenLine.warm(stage)
 	StoryProps.crank(stage, Vector3.ZERO, 0.0)
 	StoryProps.note(stage, Vector3.ZERO)
 

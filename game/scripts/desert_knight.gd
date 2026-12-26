@@ -35,7 +35,6 @@ var _heap: MeshInstance3D
 var _deep := BURIED              ## shown: how far he has sunk into the sand
 var _deep_tween: Tween
 var _shown_phase := 0
-var _seen_through := false
 var _age := 0.0
 
 func _init() -> void:
@@ -97,20 +96,6 @@ func _process(delta: float) -> void:
 	_heap.visible = big > 0.01
 	_heap.scale = Vector3(2.5, 2.4 + sin(_age * 17.0) * 0.14, 2.5) * maxf(big, 0.01)
 	_heap.rotation.y = _age * 0.7 if _deep > SLUMPED + 0.3 else _heap.rotation.y
-	if state != State.DEAD:
-		_look_through()
-
-## While he blocks the view of your own toy, he turns see-through around it.
-func _look_through() -> void:
-	var me: Player = world.local_player()
-	var hides := false
-	if me:
-		var to := (me.global_position - global_position) * Vector3(1, 0, 1)
-		var away := Vector3(-sin(GameCamera.YAW), 0, -cos(GameCamera.YAW))
-		hides = to.dot(away) > -1.5 and to.dot(away) < 11.0 and absf(to.cross(away).y) < 4.5
-	if hides != _seen_through:
-		_seen_through = hides
-		_parts.set_ghost(hides)
 
 func on_show(what: String, d: Array) -> void:
 	match what:
@@ -175,7 +160,6 @@ func _show_phase(number: int) -> void:
 func _show_death() -> void:
 	world.camera.forget_boss()
 	_bubble.visible = false
-	_parts.set_ghost(false)
 	Sound.play("boss_die", global_position)
 	visual._busy = false
 	visual.once("Hit_B", 1.5, true)

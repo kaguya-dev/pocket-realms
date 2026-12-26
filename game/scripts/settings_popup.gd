@@ -49,7 +49,8 @@ const PAGES := {
 	"comfort": [
 		["Easier on the eyes", [
 			["flashes", "Flashes", "Off: toys only glow a little when hit, and there are no big bursts of light.", OFF_ON],
-			["patterns", "Warnings with patterns", "Stripes and a \"!\" on the floor, for eyes that mix up red and green.", OFF_ON]]],
+			["patterns", "Warnings with patterns", "Stripes and a \"!\" on the floor, for eyes that mix up red and green.", OFF_ON],
+			["hidden_line", "Outline behind things", "A line shows where toys are when a boss or a house hides them.", OFF_ON]]],
 		["Easier on the hands", [
 			["attack_mode", "Attack button", "One tap starts attacking, and the next one stops.", [["hold", "Hold"], ["tap", "Tap"]]],
 			["aim_help", "Aim help", "Turns you a little toward the enemy you nearly point at.", [["off", "Off"], ["pad", "With a gamepad"], ["always", "Always"]]]]]]}

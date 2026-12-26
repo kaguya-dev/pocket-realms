@@ -5,7 +5,6 @@ render_mode world_vertex_coords, cull_disabled;
 global uniform vec3 bend_center;
 global uniform float bend_amount;
 global uniform vec3 hero_pos;
-uniform bool see_through = false;   // dissolve when standing between the camera and the player
 uniform float bend = 1.0;
 uniform float sway = 0.0;
 uniform float glow = 0.75;
@@ -25,15 +24,6 @@ void vertex() {
 }
 
 void fragment() {
-	if (see_through && !IN_SHADOW_PASS) {
-		vec3 hero = (VIEW_MATRIX * vec4(hero_pos + vec3(0.0, 1.0, 0.0), 1.0)).xyz;
-		if (VERTEX.z > hero.z + 0.6) {
-			float gap = length(VERTEX.xy * (hero.z / VERTEX.z) - hero.xy);
-			float keep = smoothstep(2.3, 3.8, gap);
-			float dither = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
-			if (keep < dither) discard;
-		}
-	}
 	vec3 c = pow(COLOR.rgb, vec3(2.2));
 	float lit = 1.0 - COLOR.a;
 	float beat = 0.92 + 0.08 * sin(TIME * 1.6 + world.x * 0.35 + world.z * 0.35);

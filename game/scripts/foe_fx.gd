@@ -34,7 +34,7 @@ static func add(world: Node, owner_id: int, node: Node3D, pos: Vector3, yaw := 0
 ## A thick ink skin and a spot on the floor, so a bolt stands out on bright grass.
 static func dress_bolt(shot: Node3D) -> void:
 	var skin := MeshInstance3D.new()
-	skin.mesh = Fx.ball(0.34, ink_ball(Color("d8ff5e")))
+	skin.mesh = Fx.ball(0.34, bolt_ball(Color("d8ff5e")))
 	shot.add_child(skin)
 	var spot := MeshInstance3D.new()
 	spot.mesh = FoeMark.disc_mesh(0.34, Color(Fx.INK, 0.45))
@@ -45,6 +45,22 @@ static func dress_bolt(shot: Node3D) -> void:
 	follow.call()
 	shot.get_tree().physics_frame.connect(follow)
 	shot.tree_exiting.connect(func(): shot.get_tree().physics_frame.disconnect(follow))
+
+## A faint second look at something dangerous, where a boss or a house stands before it. Goes last in a chain of materials.
+static func seen_through(color := Color.WHITE, strength := 0.45, gap := Vector2(3.2, 4.2)) -> ShaderMaterial:
+	var out := ShaderMaterial.new()
+	out.shader = preload("res://shaders/through.gdshader")
+	out.set_shader_parameter("tint", color)
+	out.set_shader_parameter("strength", strength)
+	out.set_shader_parameter("gap", gap)
+	return out
+
+## The same for what flies: ink_ball(), which also stays in sight behind something big.
+static func bolt_ball(color: Color, outline := 0.07) -> ShaderMaterial:
+	var mat := ink_ball(color, outline)
+	mat.next_pass.next_pass = seen_through(color, 0.4, Vector2(2.4, 3.2))
+	mat.next_pass.next_pass.set_shader_parameter("inside", 0.4)
+	return mat
 
 static func ink_ball(color: Color, outline := 0.07) -> ShaderMaterial:
 	var mat: ShaderMaterial = Toy.solid(color, 0.9).duplicate()

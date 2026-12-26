@@ -10,7 +10,6 @@ const REST := 1.7            ## it sits up, waves and sinks
 const BEHIND := 5.2          ## how far behind the middle of the party it stands,
 const FURTHEST := 7.5        ## and at most, or its head would leave the picture
 const TALL := 6.2            ## up to its brow; more would push the party down among the buttons
-const PEERS := 8             ## as many as the toy shader knows
 const SOME_WOOD := Color("d9a566")
 
 var who: Array = []          ## [[player id, class]] in the order of their pieces
@@ -20,7 +19,6 @@ var _body: Node3D
 var _head: Node3D
 var _arms: Array[Node3D] = []
 var _key: Node3D
-var _paint: ShaderMaterial   ## its own, because it dissolves in front of every toy
 var _pieces: Array = []      ## [when, nodes]
 
 ## Seconds between two pieces; a big party doesn't take longer.
@@ -73,19 +71,6 @@ func build() -> void:
 				if piece[2] == cls:
 					_pieces.append([when, piece[1], "+"])
 					break
-	_paint = LevelKit.tinted(true).duplicate()
-	for one: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		one.material_override = _paint
-
-## Whoever walks behind it stays visible: it dissolves there. Your own toy is known to the shader anyway.
-func _let_see() -> void:
-	var spots := PackedVector3Array()
-	for one: Player in world.players.values():
-		if not one.is_local and spots.size() < PEERS:
-			spots.append(world.bent(one.global_position) + Vector3.UP)
-	_paint.set_shader_parameter("peers", spots.size())
-	spots.resize(PEERS)
-	_paint.set_shader_parameter("peer_pos", spots)
 
 # --- The giant ---------------------------------------------------------------------------------
 
@@ -205,7 +190,6 @@ static func _sash(kit: LevelKit, color: Color) -> void:
 # --- Its performance -----------------------------------------------------------------------------
 
 func act(delta: float) -> void:
-	_let_see()
 	var up := smoothstep(0.0, 1.0, part(0.0, RISE - 0.1))
 	var down := part(_slam + 1.15, _slam + REST)
 	_body.position.y = lerpf(-9.0, 0.0, up) - down * down * 9.0

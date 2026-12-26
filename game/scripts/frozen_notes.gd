@@ -16,7 +16,7 @@ func _ready() -> void:
 	_age = -FrozenBeat.BEAT          # they swell for one whole beat and hop off on the next
 	super()
 	_bolts.multimesh.mesh = HauntedKit.once("frozen_note", note)
-	var mat := FoeFx.ink_ball(Color.WHITE, 0.08)
+	var mat := FoeFx.bolt_ball(Color.WHITE, 0.08)
 	mat.set_shader_parameter("vertex_tint", true)
 	_bolts.material_override = mat
 

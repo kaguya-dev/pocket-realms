@@ -71,7 +71,6 @@ func _own_materials(realm: Realm) -> Array:
 			return m
 		if not copies.has(m):
 			copies[m] = m.duplicate()
-			copies[m].set_shader_parameter("see_through", false)
 			var wind: Variant = m.get_shader_parameter("sway")
 			if wind:
 				leaves.append([copies[m], wind])

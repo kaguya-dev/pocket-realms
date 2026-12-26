@@ -30,7 +30,6 @@ var _next := 0
 var _safe := true                ## can't be hurt: entrance and phase changes
 var _too_far := 0.0
 var _shell: MeshInstance3D
-var _seen_through := false
 var _lean := 0.0                 ## shown
 var _glide := 0.0                ## shown: how fast he moves
 var _last := Vector3.ZERO
@@ -94,19 +93,6 @@ func _process(delta: float) -> void:
 	if _glide > 9.0 and _puff <= 0.0:
 		_puff = 0.03
 		Fx.dust(world, global_position, FrozenKit.SNOW, 5, 0.5)
-	_look_through()
-
-## While he blocks the view of your own toy, he turns see-through around it.
-func _look_through() -> void:
-	var me: Player = world.local_player()
-	var hides := false
-	if me:
-		var to := (me.global_position - global_position) * Vector3(1, 0, 1)
-		var away := Vector3(-sin(GameCamera.YAW), 0, -cos(GameCamera.YAW))
-		hides = to.dot(away) > -1.5 and to.dot(away) < 9.0 and absf(to.cross(away).y) < 4.0
-	if hides != _seen_through:
-		_seen_through = hides
-		parts.set_ghost(hides)
 
 func on_show(what: String, d: Array) -> void:
 	if what in ["rest", "nap", "pose", "phase"]:
@@ -167,7 +153,6 @@ func _show_death() -> void:
 	_poses += 1
 	world.camera.forget_boss()
 	_shell.visible = false
-	parts.set_ghost(false)
 	Sound.play("boss_die", global_position)
 	parts.strike("up")
 	for i in 4:

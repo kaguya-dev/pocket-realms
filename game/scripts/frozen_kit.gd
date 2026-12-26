@@ -113,12 +113,11 @@ static func ice(visual: CharacterVisual, glow := 0.16) -> ShaderMaterial:
 	visual._materials.append(mat)
 	return mat
 
-## Ice for scenery. It dissolves in front of your own toy.
+## Ice for scenery.
 static func scenery_ice() -> ShaderMaterial:
 	if _ice == null:
 		_ice = ShaderMaterial.new()
 		_ice.shader = preload("res://shaders/ice.gdshader")
-		_ice.set_shader_parameter("see_through", true)
 	return _ice
 
 ## A piece with sharp edges and a clean ink line. `build` fills the kit it gets. Returns the piece;

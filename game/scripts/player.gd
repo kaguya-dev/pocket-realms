@@ -113,6 +113,7 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	_bring_pet.call_deferred(info.loadout)
 
 	var color := GameData.SLOT_COLORS[info.slot]
+	HiddenLine.attach(visual, color, is_local)
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.66

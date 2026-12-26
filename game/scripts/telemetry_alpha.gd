@@ -31,7 +31,7 @@ const SCHEMA := {
 	ARROW: ["arrow", "draw", "perfect", "row", "far", "hits", "@foe"],      ## draw in ms, far in tenths of a metre: the first hit, or where it ended
 }
 ## Who heals, by the code that does it. Anything else goes by the name of its code.
-const HEALERS := {"world/host_consumable": "item", "healing/tick": "item: oil can", "world/host_ability": "gadget: music_box", "world/host_help_up": "got up", "perks/landed": "perk: high_note", "perks/used_gadget": "perk: encore",
+const HEALERS := {"world/host_consumable": "item", "healing/tick": "item", "world/host_ability": "gadget: music_box", "world/host_help_up": "got up", "perks/landed": "perk: high_note", "perks/used_gadget": "perk: encore",
 	"late_perks/hurt": "perk: second wind", "late_perks/landed": "perk: crescendo", "late_perks/beat": "kill (perk)", "party_finisher": "finisher", "ultimates": "ultimate", "archer_ults": "ultimate", "helper_bot": "found bot", "bot_brain": "bot, snack",
 	"mission": "checkpoint", "haunted_twist": "event", "table_twist": "event", "frozen_twist": "event", "desert_twist": "event", "library_twist": "event", "future_twist": "event"}
 const RULES := ["host_strike", "host_blast", "host_hurt_player", "host_hurt_area", "_host_lose_hp", "host_heal", "_host_revive"]      ## of world.gd: they only pass it on

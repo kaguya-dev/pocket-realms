@@ -87,7 +87,7 @@ func _once(key: Variant, build: Callable) -> Mesh:
 
 func _tree_mesh(look: int, leaves: Color) -> Mesh:
 	if look < 2:
-		return LevelKit.model("nature/tree_single_" + "AB"[look], leaves, Color.WHITE, 0.09, true)
+		return LevelKit.model("nature/tree_single_" + "AB"[look], leaves, Color.WHITE, 0.09)
 	return _once(["tree", look, leaves], func():
 		var kit := LevelKit.new()
 		kit.lathe([[0.075, -0.05, Color("9a6248")], [0.05, 0.25, Color("9a6248")], [0.045, 0.5, Color("9a6248")]], 7)
@@ -337,8 +337,7 @@ func _imported(file: String, pos: Vector3, size: float, yaw: float, tint := Colo
 	node.scale = Vector3.ONE * size
 	node.rotation.y = yaw
 	realm.add_child(node)
-	for m in Toy.paint(node, 0.0, 1.0, 0.0, tint):
-		m.set_shader_parameter("see_through", true)
+	Toy.paint(node, 0.0, 1.0, 0.0, tint)
 	return node
 
 func _mark_windmill(pos: Vector3) -> void:

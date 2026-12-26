@@ -29,7 +29,6 @@ var _spinning := false
 var _parts: BossLook
 var _bubble: MeshInstance3D
 var _key_wind := 1.0        ## shown: 1 = fully wound
-var _seen_through := false
 var _rush_pose := SPIN      ## how he looks while he charges
 
 func _init() -> void:
@@ -147,16 +146,6 @@ func _process(delta: float) -> void:
 	if state == State.DEAD:
 		return
 	visual.key_speed = _key_wind * (1.6 + phase * 0.8)
-	# While he blocks the view of your own toy, he turns see-through around it.
-	var me: Player = world.local_player() if world else null
-	var hides := false
-	if me:
-		var to := (me.global_position - global_position) * Vector3(1, 0, 1)
-		var away := Vector3(-sin(GameCamera.YAW), 0, -cos(GameCamera.YAW))
-		hides = to.dot(away) > -1.5 and to.dot(away) < 11.0 and absf(to.cross(away).y) < 4.5
-	if hides != _seen_through:
-		_seen_through = hides
-		_parts.set_ghost(hides)
 
 func _loose_gear(from_height: float) -> void:
 	var gear := BossLook.gear([Color("ffc53d"), Color("5fd0e8"), Color("ff7eb0")].pick_random())
@@ -170,7 +159,6 @@ func _loose_gear(from_height: float) -> void:
 func _show_death() -> void:
 	world.camera.forget_boss()
 	_bubble.visible = false
-	_parts.set_ghost(false)
 	visual.waddle = 0.0
 	Sound.play("boss_die", global_position)
 	visual._busy = false

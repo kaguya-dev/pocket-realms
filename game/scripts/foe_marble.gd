@@ -20,7 +20,7 @@ func _init(radius: float, seconds: float, damage: float, delay: float) -> void:
 	_delay = delay
 
 func _ready() -> void:
-	_ball.mesh = Fx.ball(_radius * 0.5, FoeFx.ink_ball(COLORS.pick_random(), 0.06))
+	_ball.mesh = Fx.ball(_radius * 0.5, FoeFx.bolt_ball(COLORS.pick_random(), 0.06))
 	_ball.visible = false
 	add_child(_ball)
 

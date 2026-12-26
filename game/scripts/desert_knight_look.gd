@@ -56,17 +56,6 @@ func set_phase(number: int) -> void:
 			towers[i].visible = false
 	helmet.rotation.z = [0.0, 0.08, -0.14][clampi(number, 0, 2)]
 
-## While he stands between you and the camera he turns into a see-through toy.
-func set_ghost(on: bool) -> void:
-	for mat in _visual._materials:
-		mat.set_shader_parameter("see_through", on)
-		if on and mat.next_pass:
-			mat.set_meta("line", mat.next_pass)
-			mat.next_pass = null
-		elif not on and mat.has_meta("line"):
-			mat.next_pass = mat.get_meta("line")
-			mat.remove_meta("line")
-
 # --- Shapes ----------------------------------------------------------------------------------
 
 ## The castle he stands in instead of legs: wall, gate, windows, shells and a foot of loose sand.

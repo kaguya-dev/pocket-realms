@@ -32,7 +32,6 @@ var _too_far := 0.0
 var _spot := Vector3.ZERO        ## where the drop will land
 var _parts: HauntedCountLook
 var _bubble: MeshInstance3D
-var _seen_through := false
 var _lift := HANG                ## shown: height of his feet
 var _slack := 0.0                ## shown: how loose the strings hang
 var _limp := false
@@ -114,19 +113,6 @@ func _process(delta: float) -> void:
 	if not _away:
 		_parts.pull(_lean * 3.0, sin(_age * 1.7) * 0.08 + side.x, _slack)
 		_parts.bar.position.y += maxf(_lift - HANG, 0.0)
-	_look_through()
-
-## While he blocks the view of your own toy, he turns see-through around it.
-func _look_through() -> void:
-	var me: Player = world.local_player()
-	var hides := false
-	if me:
-		var to := (me.global_position - global_position) * Vector3(1, 0, 1)
-		var away := Vector3(-sin(GameCamera.YAW), 0, -cos(GameCamera.YAW))
-		hides = to.dot(away) > -1.5 and to.dot(away) < 11.0 and absf(to.cross(away).y) < 4.5
-	if hides != _seen_through:
-		_seen_through = hides
-		_parts.set_ghost(hides)
 
 func _hide_away(on: bool) -> void:
 	_away = on
@@ -227,7 +213,6 @@ func _show_death() -> void:
 	world.camera.forget_boss()
 	_bubble.visible = false
 	_hide_away(false)
-	_parts.set_ghost(false)
 	Sound.play("boss_die", global_position)
 	visual._busy = false
 	visual.once("Hit_B", 1.5, true)

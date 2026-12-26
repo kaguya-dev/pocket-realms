@@ -78,7 +78,7 @@ func _lit(plain: LevelKit, glowing: LevelKit, material: Material = null, glow :=
 	var out := plain.mesh(material)
 	var arrays := glowing.mesh().surface_get_arrays(0)
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	out.surface_set_material(1, LevelKit.tinted(material != null and material.get_shader_parameter("see_through"), 0.0, glow))
+	out.surface_set_material(1, LevelKit.tinted(false, 0.0, glow))
 	return out
 
 # --- Shapes -------------------------------------------------------------------------------------

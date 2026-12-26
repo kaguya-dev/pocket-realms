@@ -219,12 +219,5 @@ func punch(i: int, spot: Vector3, seconds: float, stuck: float) -> void:
 	tw.tween_interval(seconds * 0.45 - 0.14)
 	tw.tween_property(fist, "global_position", spot + Vector3.UP * 0.75, 0.14).set_ease(Tween.EASE_IN)
 
-## While it stands between you and the camera it turns into a see-through toy.
-func set_ghost(on: bool) -> void:
-	for mat in visual._materials:
-		mat.set_shader_parameter("see_through", on)
-	for line in lines:
-		line.visible = not on
-
 func fall() -> void:
 	hanging = false
