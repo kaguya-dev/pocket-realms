@@ -17,7 +17,7 @@ def house(m, full=True):
     plank_wall(m, (3.3, 2.3, 2.6), (-.06, 1.45, 0), low, wall, line, 5); add(m, brick((3.75, .22, 3.05), (-.12, 2.68, 0), .06, low), "wood", BONE)
     plank_wall(m, (2.4, 1.75, 2.1), (-.29, 3.60, 0), high, "A98BE0", "8467C0", 4); add(m, brick((2.75, .18, 2.45), (-.23, 4.50, 0), .05, high), "wood", BONE)
     tip = hat(m, (-.22, 4.58, 0), 1.62, 2.85, (-1.05, 0, .1), ROOF, 12, band="E8862F", stitched=False, square=True, turn=0, brim=.5, low=.60)
-    for q, r, c in (((-.62, 5.98, .74), 12, "D9577F"), ((.16, 5.50, .99), -10, "F0B840")):          # patches on the roof
+    for q, r, c in (((-.62, 6.02, .84), 12, "D9577F"), ((.16, 5.54, 1.10), -10, "F0B840")):          # patches on the roof
         z = np.array([0, .42, .90]); o = np.array([(-.22, -.20), (.20, -.22), (.23, .19), (-.19, .22)]); e = np.concatenate([[a * .8 + b * .2, a * .2 + b * .8] for a, b in zip(o * 1.12, np.roll(o * 1.12, -1, 0))]).reshape(4, 2, 2)
         add(m, facing(fan(np.c_[o, np.zeros(4)], (0, 0, .015), (0, 0, 1)), q, z, r), "felt", c); add(m, facing(merged([ribbon(np.c_[k, [.02, .02]], (0, 0, 1), .035) for k in e]), q, z, r), "wood", THREAD)
     add(m, brick((.42, 1.5, .42), (.72, 5.35, -.45), .04, (0, 0, -8)), "wood", "7C4F7C", grade(4.6, 6.0, .7)); add(m, brick((.58, .18, .58), (.82, 6.10, -.45), .04, (0, 0, -8)), "wood", BONE)
@@ -120,8 +120,8 @@ def ride(m):                                                           # turns r
     S = ["7E58C8", "F3E6D8"]; n = 16
     add(m, rev([(2.60, .40), (2.62, .50), (.70, .53)], 26, 50), "wood", "8FB6DC", lambda v: .80 + .20 * step(1, 2.6, np.hypot(v[:, 0], v[:, 2]))); add(m, rev([(.72, .5), (.72, .66), (.48, .90)], 14, 60), "brass", GOLD)
     turns = []
-    for k in range(12): y0, y1 = .9 + k * .23, .9 + (k + 1) * .23; turns.append(rev([(.45, y0), (.45, y1)], 12, 80))
-    me = merged(turns); me2, col = dyed(me, lambda q: np.where(((np.arctan2(q[:, 0], q[:, 2]) / TAU * 4 + q[:, 1] * 1.0) % 1 < .5)[:, None], rgb(S[0]), rgb(S[1]))); add(m, me2, "wood", col)
+    for k in range(5): turns.append(loop(.45, .9 + k * .69, 16, turn=k * TAU / 16))          # stripes that wind up the pole: every row turned by one side
+    me = skin(turns, 80); me2, col = dyed(me, lambda q: np.where((np.floor(np.arctan2(q[:, 0], q[:, 2]) / TAU * 16 - (q[:, 1] - .9) / .69 + 1e-3) % 4 < 2)[:, None], rgb(S[0]), rgb(S[1]))); add(m, me2, "wood", col)
     P = [(2.30, 3.76), (2.42, 3.80), (2.36, 3.98), (1.40, 4.58), (.55, 5.12)]; sag = lambda a: (1 - .05 * (np.round(a * n * 2 / TAU).astype(int) % 2 == 0), 0); me = skin([loop(r, y, n * 2, sag) for r, y in P], 80); me2, col = dyed(me, lambda q: np.where((np.floor(np.arctan2(q[:, 0], q[:, 2]) / TAU * n) % 2 == 0)[:, None], rgb(S[0]), rgb(S[1]))); add(m, me2, "felt", col, lambda v: .78 + .22 * step(3.7, 4.8, v[:, 1]))
     add(m, rev([(0, 3.74), (2.30, 3.76)][::-1], 16, 80), "felt", "4A3A76"); add(m, rev([(.45, 3.45), (.85, 3.76)], 12, 80), "brass", GOLD); hat(m, (0, 5.02, 0), .74, 1.75, (.55, 0, 0), "6A45B0", 10, band="E8862F", low=.7)
     V = [[], []]
@@ -133,10 +133,10 @@ def ride(m):                                                           # turns r
 def horse(m):                                                          # a bedsheet ghost of a hobby horse on its brass pole; five of them ride
     coat = "BFE2F2"; n = 14; hem = lambda a: (np.where(np.round(a * n / TAU).astype(int) % 2 == 0, .93, 1.06), np.where(np.round(a * n / TAU).astype(int) % 2 == 0, .10, 0)); rows = [(.52, (0, -.62, -.08), n, hem, (0, 0), 0), (.46, (0, -.28, -.02), n, None, (0, 0), 0), (.40, (0, .06, .02), n, None, (-8, 0), 0), (.30, (0, .32, .18), 10, None, (24, 0), 0), (.21, (0, .56, .38), 10, None, (38, 0), 0), (.20, (0, .74, .50), 10, None, (60, 0), 0), (0, (0, .92, .52), 1, None, (0, 0), 0)]
     v, nn, i = rows_at(rows, 120); v = v * (1, 1, 1); add(m, ((v - (0, 0, 0)) * np.where(v[:, 1:2] < .1, (.86, 1, 1.25), (1, 1, 1)), nn, i), "felt", coat, lambda q: .74 + .26 * step(-.6, .3, q[:, 1]))
-    add(m, placed(rev([(0, -.36), (.15, -.30), (.19, -.14), (.17, .10), (0, .22)], 9, 120), (0, .72, .68), (72, 0, 0)), "felt", coat); add(m, merged([placed(rev([(0, 0), (.075, .07), (0, .25)], 5, 100), (s * .11, .84, .44), (-14, 0, -s * 16)) for s in (-1, 1)]), "felt", "E3F4FB")
-    add(m, merged([facing(rev_eye(.036, .052, 7), (s * .172, .80, .70), (s, .25, .18)) for s in (-1, 1)] + [facing(rev_eye(.02, .026, 5), (s * .075, .70, 1.035), (s * .3, .1, 1)) for s in (-1, 1)]), "wood", NIGHT); M = [((0, .92, .40), .13), ((0, .74, .24), .14), ((0, .53, .08), .14), ((0, .94, .60), .10)]
+    add(m, placed(rev([(0, -.24), (.16, -.20), (.175, -.06), (.135, .16), (.165, .34), (.12, .46), (0, .50)], 9, 120), (0, .74, .56), (112, 0, 0)), "felt", coat); add(m, merged([placed(rev([(0, 0), (.085, .08), (0, .33)], 5, 100), (s * .11, .85, .46), (-10, 0, -s * 14)) for s in (-1, 1)]), "felt", "E3F4FB")
+    add(m, merged([facing(rev_eye(.042, .062, 7), (s * .160, .775, .66), (s, .22, .25)) for s in (-1, 1)] + [facing(rev_eye(.022, .028, 5), (s * .07, .60, 1.035), (s * .3, .1, 1)) for s in (-1, 1)]), "wood", NIGHT); M = [((0, .92, .40), .13), ((0, .74, .24), .14), ((0, .53, .08), .14), ((0, .94, .60), .10)]
     add(m, merged([placed(rev([(0, -1), (.9, -.2), (.8, .5), (0, 1)], 6, 120), c, (-35, 0, 0), (r * .75, r, r)) for c, r in M]), "plush", "A583E0"); add(m, tube([(0, .02, -.52), (0, .16, -.76), (0, -.08, -.98), (0, -.34, -.94)], [.08, .13, .12, .02], 6, crease=100), "plush", "A583E0")
-    add(m, placed(brick((.72, .09, .44), cut=.03), (0, .24, -.06), (-10, 0, 0)), "felt", "E0669A"); add(m, tube([(-.17, .60, .80), (0, .55, .86), (.17, .60, .80)], [.022], 4), "wood", "E0669A"); add(m, merged([stick((0, -.95, 0), (0, -.55, 0), .045, 5), stick((0, .26, 0), (0, 2.6, 0), .045, 5)]), "brass", GOLD)
+    add(m, placed(brick((.60, .16, .42), cut=.05), (0, .17, -.10), (-8, 0, 0)), "felt", "E0669A"); add(m, tube([(-.155, .60, .74), (-.15, .74, .82), (0, .79, .84), (.15, .74, .82), (.155, .60, .74)], [.022], 3), "wood", "E0669A"); add(m, merged([stick((0, -.95, 0), (0, -.55, 0), .045, 5), stick((0, .26, 0), (0, 2.6, 0), .045, 5)]), "brass", GOLD)
 
 # --- The home island and the islets far away ------------------------------------------------------------------------------------------------------
 @piece("scene_haunted_home", 3500)

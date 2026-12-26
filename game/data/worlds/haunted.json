@@ -237,6 +237,7 @@
 	},
 	"scripts": {
 		"dressing": "res://scripts/haunted_dressing.gd",
+		"craft": "res://scripts/craft_haunted.gd",
 		"sky": "res://scripts/haunted_sky.gd",
 		"twist": "res://scripts/haunted_twist.gd"
 	},

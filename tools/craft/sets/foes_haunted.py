@@ -76,7 +76,7 @@ def jack_head(m):
     f = pumpkin_f; a_ = lambda v: np.arctan2(v[:, 0], v[:, 2]); me = cut(f, 900, .065, (-1, -1, -1), (1, 1, 1)); put(m, me, "felt", PUMP, extra=lambda v: .85 * (1 - np.abs(np.cos(a_(v) * 4))) ** 1.5 * step(.1, .4, np.hypot(v[:, 0], v[:, 2])), low=(-.1, -.5), high=.16)
     mark(m, f, face_f(.034), .010, "7E2E1C", "felt", 420, .030)
     for s in (-1, 1):                                                 # one brow up: he knows something
-        q, n = onto(f, [(s * x, y + .05 * (s > 0), 1.2) for x, y in ((.12, .235), (.24, .345), (.40, .385))], (0, 0, -1)); put(m, tube(q + n * .02, [.022, .042, .020], 5, 5, crease=120), "felt", "6A2A20")
+        q, n = onto(f, [(s * x, y + .05 * (s > 0), 1.2) for x, y in ((.12, .235), (.22, .315), (.35, .320))], (0, 0, -1)); put(m, tube(q + n * .02, [.022, .042, .020], 5, 5, crease=120), "felt", "6A2A20")
     # A leaf for a jester's cap, a bell on every tip.
     for a, L, d in ((-1.9, .62, -.26), (1.7, .66, -.20), (3.3, .50, -.05)):
         o = np.array([np.sin(a), 0, np.cos(a)]); c = curve([(0, .47, 0), o * L * .55 + (0, .66, 0), o * L + (0, .56, 0), o * L * 1.22 + (0, .56 + d, 0)], 7); put(m, tube(c, [.17, .16, .10, .035], 7, crease=120, flat=.62), "felt", "4F9440" if a < 0 else "66A648"); put(m, knob(c[-1] - (0, .03, 0), .068, 8, 5), "brass", GOLD)
@@ -125,8 +125,12 @@ def witch(m):
     put(m, g(placed(pad(.17, .16, .02, .006), (.27, .30, .245), (-12, 46, 10))), "felt", "3FA79C")
 @piece("toy_witch_candy", 700)
 def witch_candy(m):
-    put(m, tube([(0, -.10, 0), (0, .70, 0)], [.036], 6, crease=60), "wood", "EADFCB"); c = np.array([0, .87, 0]); prof = [(0, -.10), (.20, -.095), (.30, -.05), (.32, 0), (.30, .05), (.20, .095), (0, .10)]; me = placed(lathe(prof[::1], 28, 100), c, (90, 0, 0)); v = me[0] - c; r = np.hypot(v[:, 0], v[:, 1]); a = np.arctan2(v[:, 1], v[:, 0])
-    m2, col = K.dyed(me, lambda q: np.where((((np.arctan2(q[:, 1] - c[1], q[:, 0]) / TAU * 5 + np.hypot(q[:, 0], q[:, 1] - c[1]) * 3.4) % 1) < .5)[:, None], rgb("D9447C"), rgb("F1E0D2"))); m.add(m2, "clay", "FFFFFF", tint=lambda v: col)
+    put(m, tube([(0, -.10, 0), (0, .70, 0)], [.036], 6, crease=60), "wood", "EADFCB"); c = np.array([0, .87, 0]); n = 10; R = ((.0, .100, 0), (.13, .095, .42), (.24, .080, .80), (.32, .0, 1.05)); P, I, C = [], [], []
+    for z in (1, -1):                                                 # twisted slices, each a clean strip from the middle to the rim
+        for k in range(n):
+            b = len(P); q = [(np.cos(TAU * (k + e) / n + w) * r, np.sin(TAU * (k + e) / n + w) * r, d * z) for r, d, w in R for e in (0, 1)]; P += q; C += [rgb(("D9447C", "F1E0D2")[k % 2])] * len(q)
+            for j in range(3): t = [(b + 2 * j, b + 2 * j + 2, b + 2 * j + 3), (b + 2 * j, b + 2 * j + 3, b + 2 * j + 1)][0 if j else 0:]; I += [x if z > 0 else x[::-1] for x in t if not (j == 0 and x[1] - x[0] == 3)]
+    P = np.array(P); N = P * (2.6, 2.6, 0) + np.c_[np.zeros((len(P), 2)), np.where(np.arange(len(P)) < len(P) // 2, 1, -1) * (1.05 - _len(P[:, :2]) * 2.6)]; N /= _len(N)[:, None]; m.add((P + c, N, np.array(I)), "clay", "FFFFFF", tint=lambda v: np.array(C))
     put(m, merged([along([(0, 0), (.075, .45), (.03, 1)], (0, .52, 0), (s * .19, .60 - .06 * s, .02), 6) for s in (-1, 1)] + [knob((0, .52, .02), .045, 6, 4)]), "felt", "3FA79C")
 
 # --- Mummy Bear ----------------------------------------------------------------------------------------------------------------------------------------
@@ -134,7 +138,8 @@ FUR, BELLY = "9C6440", "CF9A66"
 BODY = join(ball((0, -.27, .02), (.60, .52, .53)), ball((0, .04, 0), (.44, .32, .39)), k=.14)
 @piece("toy_bear_body", 2000)
 def bear_body(m):
-    soft(m, BODY, 580, FUR, "plush", .065, low=(-.3, -.75), wear=.3); mark(m, BODY, oval(0, -.36, .33, .33), .018, BELLY, "plush", 150, .05); mark(m, BODY, lambda p: np.abs(p[:, 0]) + 9.0 * (np.abs(((p[:, 1] + 3) / .085) % 1 - .5) > .28) - .012 + 9.0 * (p[:, 1] > -.10), .026, "6B3E2A", "plush", 60, .02)
+    soft(m, BODY, 580, FUR, "plush", .065, low=(-.3, -.75), wear=.3); belly = lambda p: np.maximum(np.maximum(BODY(p) - .020, oval(0, -.36, .34, .33)(p)), .10 - p[:, 2]); soft(m, belly, 170, BELLY, "plush", .045)
+    q, n = onto(BODY, [(0, y, 1.4) for y in (-.20, -.26, -.34, -.40, -.46, -.52)], (0, 0, -1)); put(m, merged([K.ribbon(q[k:k + 2] + n[k:k + 2] * .034, n[k:k + 2], .028) for k in (0, 2, 4)]), "plush", "6B3E2A")
     paper(m, BODY, .13, .17, (.3, 2.4, -1.5), tilt=(6, 13), seed=1); paper(m, BODY, -.06, .18, (.9, -.5, 3.0), tilt=(-7, -10), seed=2, lift=.03); paper(m, BODY, -.60, .19, (.2, 1.7, -1.9), tilt=(4, 8), seed=4)
     q, n = lay(BODY, (.23, -.07, 1.5)); put(m, facing(placed(slab(outline("heart", .105, steps=8), .026, .012)), q + n * .055, n, 8), "felt", "CC4668"); s = np.array([(-.22, -.62), (-.05, -.62)]); q, n = onto(BODY, [(.34, -.62, 1.4), (.36, -.80, 1.4)], (0, 0, -1)); L = np.array([q[0] + n[0] * .05, q[0] + (.03, -.14, .10), q[0] + (.10, -.30, .06), q[0] + (.09, -.36, .15)]); put(m, K.both_sides(K.ribbon(curve(L, 7), np.array([.25, .1, 1.0]), .17)), "paper", "E6DABF")
 BHEAD = join(ball((0, .40, 0), (.58, .51, .50)), ball((0, .27, .10), (.46, .33, .42)), k=.08)
@@ -145,7 +150,7 @@ def bear_head(m):
     put(m, placed(knob((0, 0, 0), (.125, .125, .05), 10, 5), (-.44, .82, .07), (0, -8, 20)), "plush", "C97A6A"); soft(m, both(SNOUT, ball((0, .25, .47), (.265, .20, .22)), k=.02), 220, BELLY, "plush", .05); nose = join(ball((0, .325, .625), (.095, .062, .05)), ball((0, .285, .625), (.05, .045, .04)), k=.03); soft(m, nose, 90, NIGHT, "leather", .035)
     mark(m, SNOUT, lambda p: np.minimum(line(p * [1, 1, 0], [(0, .29, 0), (0, .20, 0)]), np.minimum(line(p * [1, 1, 0], [(0, .20, 0), (-.06, .165, 0), (-.13, .185, 0)]), line(p * [1, 1, 0], [(0, .20, 0), (.06, .165, 0), (.13, .205, 0)]))) - .012, .012, NIGHT, "clay", 90, .018, box=((-.3, .05, .3), (.3, .4, 1)))
     q, n = lay(BHEAD, (.235, .505, 1.5)); g = lambda e: facing(e, q + n * .012, n); put(m, g(placed(lathe([(.105, 0), (.112, .03), (.090, .045), (.082, .030), (0, .030)], 14, 50), turn=(90, 0, 0))), "clay", "E3B23C"); put(m, g(merged([placed(disc((x, y, .034), (0, 0, 1), .017, .006, 6)) for x in (-.032, .032) for y in (-.032, .032)])), "clay", NIGHT)      # the good eye
-    put(m, facing(pad(.23, .055, .045, .015), *lay(BHEAD, (.24, .665, 1.5)), 14), "felt", "5B3422")
+    put(m, facing(pad(.23, .055, .045, .015), *lay(BHEAD, (.24, .665, 1.5)), 14), "felt", "3E2216")
     paper(m, BHEAD, .50, .22, (-.05, 1.2, -2.2), tilt=(2, -20), at=(0, 0, 0), seed=3, lift=.030); paper(m, BHEAD, .715, .16, (.9, -.9, 2.6), tilt=(-12, 12), seed=0)
     q, n = onto(SNOUT, [(-.23, .485, 1.3)], (0, 0, -1)); z = q[0] + n[0] * .060; put(m, facing(merged([pad(.040, .15, .014, .005, turn=(0, 0, t)) for t in (45, -45)]), z, n[0]), "clay", "7B4A5C")         # a cross drawn where the other eye should be
     # What is left of the roll sits on one ear like a hat.

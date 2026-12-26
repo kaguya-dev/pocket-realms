@@ -86,6 +86,7 @@ func light_up(with_clouds := true) -> void:
 
 func _add_clouds() -> void:
 	super()
+	if LookParts.crafted and realm.plan and realm.plan.world.scripts.has("craft"): return      # sculpted in the night's colours
 	for layer in find_children("*", "MultiMeshInstance3D", false, false):
 		layer.multimesh.mesh.surface_get_material(0).set_shader_parameter("tint", Color("5f5a9c"))
 

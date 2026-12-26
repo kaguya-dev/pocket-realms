@@ -14,7 +14,7 @@ func _ready() -> void:
 	_bolts.multimesh.mesh = HauntedKit.once("bat", bat)
 	var mat := FoeFx.ink_ball(Color.WHITE, 0.07)
 	mat.set_shader_parameter("vertex_tint", true)
-	_bolts.material_override = mat
+	_bolts.material_override = CraftThings.paint_for(_bolts.multimesh.mesh, mat)
 
 static func bat() -> Mesh:
 	var pink := Color("ff5fa8")

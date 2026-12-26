@@ -1,16 +1,18 @@
 extends Node
 ## Development only: pictures of Haunted Hollow's enemies, its boss and its twist.
-##   tools/peek res://dev/haunted_peek.tscn -- --autopilot=none --port=N --world=haunted --out=/abs/dir --what=close|play|boss|twist [--moves=cape,bats,drop,web,mirror,tangle,die]
+##   tools/peek res://dev/haunted_peek.tscn -- --autopilot=none --port=N --world=haunted --out=/abs/dir --what=close|marks|play|boss|twist [--moves=cape,bats,drop,web,mirror,tangle,die]
 ## What a guest sees: --what=host headless and --what=guest in a window, both on the same --port.
 var out := ""
 var what := "close"
 var moves: Array = []             ## --moves=cape,web: only these of the boss
+var kind_of_boss := ""            ## --kind=h_moth: a relative of the boss instead
 var world: Node
 var home := Vector3.ZERO
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="): out = arg.get_slice("=", 1)
+		if arg.begins_with("--kind="): kind_of_boss = arg.get_slice("=", 1)
 		if arg.begins_with("--what="): what = arg.get_slice("=", 1)
 		if arg.begins_with("--moves="): moves = Array(arg.get_slice("=", 1).split(","))
 	await get_tree().process_frame
@@ -53,11 +55,13 @@ func _close() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 30.0
 	world.add_child(cam)
-	for kind in world.realm.plan.world.kinds.values() + [world.realm.plan.world.boss]:
+	for kind in world.realm.plan.world.kinds.values() + [world.realm.plan.world.boss, "h_moth", "h_straw", "h_patch"]:
 		var foe: Enemy = world.spawn_enemy(kind, home + Vector3(0, 0.1, 0))
 		var tall: float = foe.look.size
 		foe.set_physics_process(false)
 		await wait(3.0 if tall > 2.0 else 1.2)
+		foe.visual.show()
+		if tall > 2.0: foe.visual.position = Vector3.ZERO
 		var far := 17.0 if tall > 2.0 else 5.5 * tall
 		for turn: float in [0.5, 2.6]:
 			foe.visual.rotation.y = 0.0
@@ -82,7 +86,7 @@ func _play() -> void:
 		await wait(0.3)
 
 func _boss() -> void:
-	var boss = world.spawn_enemy(world.realm.plan.world.boss, home)
+	var boss = world.spawn_enemy(kind_of_boss if kind_of_boss else world.realm.plan.world.boss, home)
 	world.mission.state.boss = boss.id
 	for i in 4 if moves.is_empty() else 0:
 		await wait(0.65)
@@ -148,7 +152,7 @@ func _host() -> void:
 	await wait(6.0)
 	for foe in world.enemies.values(): world.host_strike(foe, 1e6, 1, Vector3.ZERO)
 	await wait(1.5)
-	var boss = world.spawn_enemy(world.realm.plan.world.boss, home)
+	var boss = world.spawn_enemy(kind_of_boss if kind_of_boss else world.realm.plan.world.boss, home)
 	await wait(4.2)
 	for move in ["mirror", "drop", "tangle"]:
 		boss.phase = 1
@@ -172,3 +176,19 @@ func _guest() -> void:
 			await shot("guest_%02d" % i)
 		i += 1
 	get_tree().quit()
+
+## The six landmarks one after another on the same spot, with a toy in front, through the game's camera.
+func _marks() -> void:
+	var realm: Realm = world.realm
+	home = realm.plan.islands[1].center
+	world.hud.visible = false
+	var dresser = LevelDressing.of(realm.plan.world).new(realm, 1)
+	for mark: String in realm.plan.world.landmarks:
+		var before := realm.get_child_count()
+		dresser.call("_mark_" + mark, home)
+		world.local_player().global_position = home + Vector3(0.4, 0.1, 4.4).rotated(Vector3.UP, GameCamera.YAW)
+		world.camera.snap()
+		await wait(0.8)
+		await shot("mark_" + mark)
+		for i in range(before, realm.get_child_count()):      # hidden, not freed: some of them turn
+			if realm.get_child(i) is Node3D: realm.get_child(i).hide()
