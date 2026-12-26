@@ -19,9 +19,9 @@ def party_fir(m):                                                     # slim, dr
 @piece(P_ + "tree_c", 500)
 def mitten(m):                                                        # a mitten hung out to dry on its stick
     trunk(m, .17, 1.05, 5); f = join(pill((0, 1.7, 0), (.04, 3.10, 0), .88, .74), pill((.62, 1.75, 0), (1.30, 2.55, 0), .34, .33), k=.22); g = lambda p: f(np.c_[p[:, 0], p[:, 1], p[:, 2] * 1.55]) / 1.3
-    me = mesh(g, (-1.1, .95, -.75), (1.8, 4.0, .75), .30, .62); leaf(m, me, lambda v: .68 + .32 * step(1.0, 3.2, v[:, 1]), "knit")
+    me = mesh(g, (-1.1, .95, -.75), (1.8, 4.0, .75), .30, .62); leaf(m, me, lambda v: .68 + .32 * step(1.0, 3.2, v[:, 1]))
     n = 10; w = puffs(n, .07); add(m, skin([loop(.45, .80, 6, squash=(1, .72)), loop(.84, .74, 2 * n, w, (1, .72)), loop(.90, 1.0, 2 * n, w, (1, .72)), loop(.72, 1.28, n, None, (1, .72))], 100), "knit", IVORY, lambda v: .72 + .28 * step(.7, 1.2, v[:, 1]))
-    fl = flakes(.50, .10); q = fl[0] + (0, 2.35, .9); p, nn = pull(g, q, .03); add(m, (p, nn, fl[2]), "felt", IVORY)
+    fl = flakes(.50, .10); q = fl[0] + (0, 2.35, .9); p, nn = pull(g, q, .03); add(m, (p, nn, fl[2]), "wood", IVORY)
     cot(m, placed(rev([(.70, 0), (.66, .20), (.38, .40), (0, .46)], 9, 130, puffs(5, .0), (1, .72)), (.03, 3.58, 0)), 3.5, 3.9); cot(m, placed(rev([(.34, 0), (.24, .20), (0, .25)], 7, 130, squash=(1, .8)), (1.36, 2.72, 0), (0, 0, -24)), 2.6, 2.9)
 @piece(P_ + "tree_d", 500)
 def hat_tree(m): trunk(m, .22, 1.3); beanie(m, (0, 1.12, 0), 1.18, None, 1.85, 8, slouch=.14, lean=(.28, .05), bobble="big", stitch=IVORY)

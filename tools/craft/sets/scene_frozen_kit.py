@@ -3,8 +3,8 @@ from scene_haunted_kit import rows_at, candle, THREAD
 from scene_forest_kit import *
 from shapes import _len
 COT, COTLOW, ICE, PALE, DEEP, NAVY, RED, BRASS, IVORY, BARK, PINE, LAMP, WARM, LILAC, BLUE, MINT, INK = "EFEFF3", "A9C0E2", "8FC6E8", "C3E2F1", "5E9FD6", "41548F", "C9475C", "F0B447", "F4E8D4", "8E6B70", "3F8C8B", "FFD27A", "FFB04E", "9C8CDC", "5C9FDC", "55AE9A", "2A2F56"
-def cot(m, me, lo, hi, mat="plush", low=COTLOW, high=COT):
-    """Cotton: blue in its folds, cream where the light is."""
+def cot(m, me, lo, hi, mat="knit", low=COTLOW, high=COT):
+    """Cotton: blue in its folds, cream where the light is. Of "knit", because white felt and plush on a tree take the palette's colour."""
     a, b = rgb(low), rgb(high); return m.add(me, mat, "FFFFFF", tint=lambda v: a + (b - a) * step(lo, hi, v[:, 1])[:, None])
 def frost(m, me, lo, hi, low=DEEP, high=PALE, mat="glass"): return cot(m, me, lo, hi, mat, low, high)
 def leaf(m, me, shade, mat="felt"): return add(m, me, mat, "FFFFFF", shade if callable(shade) else (lambda v: np.ones(len(v)) * shade))
@@ -33,14 +33,14 @@ def tier(m, y, R, h, n=8, turn=0.0, snow=True, low=.70, top=.10, cover=.70, droo
     if snow: q = puffs(n, .26, h * .10); g = lambda r: y + h * .5 * (R - r) / (R * .48); cot(m, skin([loop(R * cover, g(R * cover) + h * .015, 2 * n, q, turn=turn), loop(R * cover * .93, g(R * cover * .86) + h * .11, n, turn=turn), loop(R * top * 1.3, y + h * 1.03, max(n // 2, 4), turn=turn)], 120), y + h * .05, y + h * .45)
 def trunk(m, r, h, sides=6): add(m, rev([(r * 1.35, -.1), (r, h * .4), (r * .9, h)], sides, 80), "wood", BARK, grade(-.1, h, .66))
 def pompom(m, c, r, kind="small", color=None, turn=(10, 20, 0)):
-    me, d = pom(np.array(c, float), r, kind, .16, 1.0, turn, .90, under=-1.1); add(m, me, "plush", color or IVORY, lambda v: d)
+    me, d = pom(np.array(c, float), r, kind, .16, 1.0, turn, .90, under=-1.1); add(m, me, "knit", color or IVORY, lambda v: d)
 def beanie(m, c, r, color=None, h=1.35, ribs=8, cuff=IVORY, bob=IVORY, lean=(0, 0), slouch=.0, bobble="small", low=.64, stitch=None):
     """A knitted bobble hat, as a crown or a roof; color None takes the palette's. Returns where the bobble sits."""
     c = np.array(c, float); L = np.array([lean[0], 0, lean[1]]); at = lambda t: c + (0, h * r * t, 0) + L * t * t; w = lambda a: (np.where(np.round(a * ribs * 2 / TAU).astype(int) % 2 == 0, 1.0, .91), 0); n = ribs * 2
     P = [(1.02, .12, n, w), (1.10 + slouch * .3, .36, n, w), (.98 + slouch * .3, .62, n, w), (.62, .88, n, w), (0, 1.0, 1, None)]
     me = rows_at([(q * r, at(t), k, u, (0, 0), 0) for q, t, k, u in P], 100); f = lambda v: (low + (1 - low) * step(c[1], c[1] + h * r * .8, v[:, 1])); add(m, me, "knit", color or "FFFFFF", f) if color else leaf(m, me, f)
     if cuff: k = lambda a: (np.where(np.round(a * n / TAU).astype(int) % 2 == 0, 1.0, .94), 0); add(m, rows_at([(r * .82, c + (0, .0, 0), ribs, None, (0, 0), 0), (r * 1.13, c + (0, r * .02, 0), n, k, (0, 0), 0), (r * 1.17, c + (0, r * .22, 0), n, k, (0, 0), 0), (r * 1.02, c + (0, r * .36, 0), n, k, (0, 0), 0)], 100), "knit", cuff, lambda v: .72 + .28 * step(c[1] - .1 * r, c[1] + .3 * r, v[:, 1]))
-    if stitch: add(m, merged([ribbon([c + np.array([np.sin(a), 0, np.cos(a)]) * r * (1.13 + slouch * .3) + (0, h * r * y, 0) for a, y in ((q - .10, .44), (q, .36), (q + .10, .44))], (np.sin(q), 0, np.cos(q)), r * .07) for q in (np.arange(ribs) + .5) * TAU / ribs]), "felt", stitch)
+    if stitch: add(m, merged([ribbon([c + np.array([np.sin(a), 0, np.cos(a)]) * r * (1.13 + slouch * .3) + (0, h * r * y, 0) for a, y in ((q - .10, .44), (q, .36), (q + .10, .44))], (np.sin(q), 0, np.cos(q)), r * .07) for q in (np.arange(ribs) + .5) * TAU / ribs]), "wood", stitch)
     p = at(1.0) + (0, r * .16, 0)
     if bob: pompom(m, p, r * .34, bobble, bob)
     return p

@@ -55,11 +55,11 @@
 	},
 	"palettes": {
 		"snowfield": {
-			"grass": "cfe0f2",
-			"lip": "f6faff",
-			"patch": "b9d2ee",
-			"tuft": "e8f2fc",
-			"path": "9dbbe2",
+			"grass": "b2cae3",
+			"lip": "e2e8f6",
+			"patch": "9fbde0",
+			"tuft": "d1e0ef",
+			"path": "92b0d7",
 			"soil": [
 				"8aa8d8",
 				"6f8cc4"
@@ -67,7 +67,7 @@
 			"leaves": [
 				"4a9a9c",
 				"6fb4c8",
-				"9fd8f4",
+				"7cb4d6",
 				"5aa58c"
 			],
 			"flowers": [
@@ -76,20 +76,20 @@
 			]
 		},
 		"glacier": {
-			"grass": "a9d5e8",
-			"lip": "ecf9ff",
-			"patch": "8fc4e0",
-			"tuft": "d2effa",
-			"path": "d9e6f6",
+			"grass": "91c0da",
+			"lip": "d9e8f6",
+			"patch": "7bb0d3",
+			"tuft": "bdddee",
+			"path": "cad8ea",
 			"soil": [
 				"6fa6d2",
 				"5788c0"
 			],
 			"leaves": [
 				"3f8f92",
-				"8fd8f8",
+				"74b2dc",
 				"5fb0c0",
-				"9fd8f4"
+				"7cb4d6"
 			],
 			"flowers": [
 				"ffffff",
@@ -97,20 +97,20 @@
 			]
 		},
 		"lilac": {
-			"grass": "cbc8ea",
-			"lip": "f3f0ff",
-			"patch": "b7b3e0",
-			"tuft": "e4e0fa",
-			"path": "9d9ad4",
+			"grass": "afb4dc",
+			"lip": "e0dff6",
+			"patch": "9da1d3",
+			"tuft": "cdcfee",
+			"path": "9291c9",
 			"soil": [
 				"9a90cc",
 				"7c74b8"
 			],
 			"leaves": [
 				"5a8fae",
-				"b9a8f0",
+				"9488d2",
 				"4a9a9c",
-				"b9a8f0"
+				"9488d2"
 			],
 			"flowers": [
 				"ffffff",
@@ -118,18 +118,18 @@
 			]
 		},
 		"mint": {
-			"grass": "bfe2dc",
-			"lip": "effcf8",
-			"patch": "a4d2d0",
-			"tuft": "daf4ee",
-			"path": "93bcc8",
+			"grass": "a4cbcf",
+			"lip": "dceaef",
+			"patch": "8dbdc4",
+			"tuft": "c4e2e2",
+			"path": "89b1be",
 			"soil": [
 				"7cb0bc",
 				"6090ac"
 			],
 			"leaves": [
 				"3f9a88",
-				"9fe0f0",
+				"74b8cc",
 				"62b49c",
 				"4a9a9c"
 			],
@@ -139,11 +139,11 @@
 			]
 		},
 		"hearth": {
-			"grass": "ead6d4",
-			"lip": "fff4ec",
-			"patch": "dcc2c6",
-			"tuft": "f6e6e2",
-			"path": "c9a08e",
+			"grass": "c9c1c7",
+			"lip": "ebe3e4",
+			"patch": "bdafba",
+			"tuft": "ddd5d7",
+			"path": "bb9687",
 			"soil": [
 				"b08aa4",
 				"8c6e98"
@@ -159,18 +159,18 @@
 			]
 		},
 		"ballroom": {
-			"grass": "6f9ed6",
-			"lip": "eaf6ff",
-			"patch": "5f8cca",
-			"tuft": "b8dcf6",
-			"path": "d3e9fa",
+			"grass": "5f8ec9",
+			"lip": "d7e5f6",
+			"patch": "527ebe",
+			"tuft": "a6ccea",
+			"path": "c4dbee",
 			"soil": [
 				"6f9cd4",
 				"557cbc"
 			],
 			"leaves": [
 				"4a9a9c",
-				"8fd8f8",
+				"74b2dc",
 				"6fb4c8"
 			],
 			"flowers": [
@@ -237,6 +237,7 @@
 	},
 	"scripts": {
 		"dressing": "res://scripts/frozen_dressing.gd",
+		"craft": "res://scripts/craft_frozen.gd",
 		"sky": "res://scripts/frozen_sky.gd",
 		"twist": "res://scripts/frozen_twist.gd"
 	},

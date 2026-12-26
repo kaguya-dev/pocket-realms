@@ -1,6 +1,6 @@
 extends Node
 ## Development only: pictures of Frozen Music Box: its enemies, its boss, its twist and the clock.
-##   tools/peek res://dev/frozen_peek.tscn -- --autopilot=none --port=N --world=frozen --out=/abs/dir --what=close|play|boss|twist|clock|globe [--moves=baton,pipes,slide,notes,stage,chorus,snooze,die] [--kinds=i_dancer]
+##   tools/peek res://dev/frozen_peek.tscn -- --autopilot=none --port=N --world=frozen --out=/abs/dir --what=close|marks|play|boss|twist|clock|globe [--moves=baton,pipes,slide,notes,stage,chorus,snooze,die] [--kinds=i_dancer]
 ## What a guest sees: --what=host headless and --what=guest in a window, both on the same --port.
 var out := ""
 var what := "close"
@@ -41,7 +41,7 @@ func _ready() -> void:
 	world.sheets[1].safe_until = INF
 	var plan: LevelPlan = world.realm.plan
 	if kinds.is_empty():
-		kinds = plan.world.kinds.values() + ([plan.world.boss] if what == "close" else [])
+		kinds = plan.world.kinds.values() + ([plan.world.boss, "i_yeti", "i_mouse", "i_globe"] if what == "close" else [])
 	home = plan.boss_spot if what in ["boss", "host"] else plan.islands[1].center
 	_go(home + Vector3(0, 0, 5))
 	await call("_" + what)
@@ -84,6 +84,22 @@ func _close() -> void:
 		foe.gone = true
 		world._remove_enemy(foe.id)
 		await wait(0.2)
+
+## The six landmarks one after another on the same spot, with a toy in front, through the game's camera.
+func _marks() -> void:
+	var realm: Realm = world.realm
+	home = realm.plan.islands[1].center
+	world.hud.visible = false
+	var dresser = LevelDressing.of(realm.plan.world).new(realm, 1)
+	for mark: String in realm.plan.world.landmarks:
+		var before := realm.get_child_count()
+		dresser.call("_mark_" + mark, home)
+		world.local_player().global_position = home + Vector3(0.4, 0.1, 4.4).rotated(Vector3.UP, GameCamera.YAW)
+		world.camera.snap()
+		await wait(0.8)
+		await shot("mark_" + mark)
+		for i in range(before, realm.get_child_count()):      # hidden, not freed: some of them turn
+			if realm.get_child(i) is Node3D: realm.get_child(i).hide()
 
 ## Each kind doing its thing, through the game's camera.
 func _play() -> void:
