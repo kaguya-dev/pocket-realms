@@ -20,6 +20,7 @@ const HUNT_EVERY := [0.0, 0.0, 11.0, 8.0, 6.0]          ## seconds between two o
 const SIP := [0.04, 0.025, 0.015, 0.0125, 0.01]         ## of your health a second, at most, from life on hit
 const GIFT := [1.0, 0.9, 0.75, 0.7, 0.65]               ## of what pickups, helpers and your own music used to give
 const FRIEND := [1.0, 1.0, 0.9, 0.85, 0.8]              ## the same, when a friend heals you
+const MUSIC := 0.75                                     ## and of that, when it comes from a friend's Music Box: it plays for everybody at once
 const REST := [0.6, 0.8, 1.0, 1.0, 1.0]                 ## of the pause a thing from the belt needs
 const OIL := 0.3                                        ## of your health, from one Oil Can
 
