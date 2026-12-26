@@ -223,10 +223,17 @@ func _refresh_ult() -> void:
 		child.queue_free()
 	var id: String = Profile.build().ult
 	var line := LobbyKit.row(8)
-	line.add_child(LobbyKit.centered(IconView.new("ultimate", id, 34)))
-	line.add_child(LobbyKit.trimmed(LobbyKit.title(GameData.ultimate(id).name if GameData.ult_class(id) != "" else "", 18)))
+	line.add_child(LobbyKit.centered(IconView.new("ultimate", id, 30)))
+	var called := LobbyKit.title(GameData.ultimate(id).name if GameData.ult_class(id) != "" else "", 18)
+	if LobbyKit.tap() > 60.0:      # a tall button has room for two lines
+		called.add_theme_font_size_override("font_size", 17)
+		called.add_theme_constant_override("line_spacing", -4)
+		called.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		line.add_child(LobbyKit.wrapped(called))
+	else:
+		line.add_child(LobbyKit.trimmed(called))
 	line.add_child(LobbyKit.centered(HudKeycap.new("ultimate", UiKit.SMALL)))
-	LobbyKit.fill(_ult, line, Vector4(8, 2, 10, 8))
+	LobbyKit.fill(_ult, line, Vector4(6, 2, 7, 8))
 
 func _next_point() -> String: return LobbyKit.t("Next point at level %d") % (Profile.data.level + 1) if Profile.data.level < Stats.MAX_LEVEL else ""
 
