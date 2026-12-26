@@ -61,5 +61,11 @@ Cloth, wood and leather patterns are only a whisper (about half of the first ver
 `image=` works, but all of them are always in memory: 512 x 512 at most, and only where `tint` cannot do it. The colour that covers most of the picture is taken as the cloth and can be dyed; everything that differs from it stays as drawn.
 The faces of toys are painted by the game, so never paint eyes on a toy's head (enemies: ask in your report, or sculpt the eyes).
 
+## What the game does with it to stay light (nothing for you to do)
+- Handmade things are drawn from the front only. `CraftBacks` looks, while packing, for the triangles whose back can be seen from outside (a cape, a leaf, the inside of
+  a sleeve) and gives only those a second side. So a piece may be open; a closed one is cheaper. A hole in a piece in the game = a side that was missed: raise DIRECTIONS there.
+- Points and triangles are sorted for the graphics card, and every piece is pressed for itself (`LookParts.press`); read one with `piece(name)`, never through `models`.
+- The order of drawing is set by `Toy.FIRST`: players, enemies, props, scenery, ground. A new material for something big and near needs a `render_priority`, too.
+
 ## Look at it yourself
 `tools/craft/pack.py --check NAMES` only prints what would happen to your pieces (dyes, sway, place) and changes nothing.

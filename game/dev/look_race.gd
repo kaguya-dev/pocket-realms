@@ -72,12 +72,20 @@ func _start() -> void:
 	var began := Time.get_ticks_msec()
 	Net.start_mission(1, _args.world)
 	while Net.world == null or Net.world.local_player() == null: await get_tree().process_frame
-	print("LOADED in %d ms" % (Time.get_ticks_msec() - began))
+	print("LOADED in %d ms, start of the program to here %d ms" % [Time.get_ticks_msec() - began, Time.get_ticks_msec()])
 	var world := Net.world
 	await _wait(4.0)
+	if _args.has("live"):
+		for sheet: Dictionary in world.sheets.values(): sheet.safe_until = 1e12
+	var status := FileAccess.open("/proc/self/status", FileAccess.READ)
+	while status and not status.eof_reached():
+		var line := status.get_line()
+		if line.begins_with("VmRSS") or line.begins_with("VmHWM") or line.begins_with("RssAnon"): print("RSS ", line)
+	print("RSS own count %.1f MB, video %.1f" % [OS.get_static_memory_usage() / 1048576.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0])
+	_me = world.local_player()
+	if _args.has("live"): return            # --live=1: a real mission, its enemies walk and fight; nobody can be hurt
 	world.mission._running = false
 	world.mission.set_physics_process(false)
-	_me = world.local_player()
 	for foe: Enemy in world.enemies.values(): foe.gone = true
 	for sheet: Dictionary in world.sheets.values(): sheet.safe_until = 1e12
 	for island: Dictionary in world.realm.islands:
@@ -103,7 +111,7 @@ func _enemies(many: int) -> void:
 		var foe: Enemy = world.spawn_enemy(kinds.values()[i % kinds.size()], _me.global_position + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / many) * (4.6 + 1.6 * (i % 3)))
 		foe.max_hp = 1e7
 		foe.hp = 1e7
-		foe.set_physics_process(false)
+		foe.set_physics_process(_args.has("live"))
 	await _wait(1.5)
 	for foe: Enemy in world.enemies.values():
 		if foe.max_hp > 1e6: foe.visual.loop("Walking_D_Skeletons" if foe.visual.anim.has_animation("Walking_D_Skeletons") else foe.visual._loop)
@@ -415,10 +423,10 @@ func _race(laps: PackedStringArray) -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/race.png" % _args.dir)
 
-## What costs: --race=new,new-ink,new-weave-light,... A lap without some of it. #file hides everything painted with that shader,
+## What costs: --race=new,new-ink,new-weave-mirror,... A lap without some of it. #file hides everything painted with that shader,
 ## @Class everything below a node of that class; the words below cut a piece out of the handmade shaders.
 const CUTS := {"weave": ["feel_stuff(c, n, VERTEX);", ""], "picture": ["show_picture(c);", ""], "mirror": ["if (finish.x > 0.5) c = mirror", "if (false) c = mirror"],
-	"face": ["if (face == 1 &&", "if (false &&"], "light": ["void light() {", "void light() { if (true) { DIFFUSE_LIGHT += vec3(clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION) * LIGHT_COLOR / PI; return; }"], "one": ["for (int k = 0; k < 2; k++) {", "for (int k = 0; k < 1; k++) {"], "white": ["void fragment() {", "void fragment() { if (true) { ALBEDO = COLOR.rgb; return; }"],
+	"face": ["if (face == 1 &&", "if (false &&"], "one": ["for (int k = 0; k < 2; k++) {", "for (int k = 0; k < 1; k++) {"], "white": ["void fragment() {", "void fragment() { if (true) { ALBEDO = COLOR.rgb; return; }"],
 	"same": ["void fragment", "void  fragment"], "backs": ["cull_disabled", "cull_back"]}
 var _undo: Array[Callable] = []
 var _cut_shaders := {}

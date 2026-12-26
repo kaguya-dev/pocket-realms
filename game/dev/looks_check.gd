@@ -43,6 +43,7 @@ static func painted(mesh: ArrayMesh) -> Dictionary:
 	var out := {}
 	for i in range(0, a[Mesh.ARRAY_INDEX].size(), 3):
 		var t: PackedInt32Array = a[Mesh.ARRAY_INDEX].slice(i, i + 3)
+		if a[Mesh.ARRAY_CUSTOM1] is PackedByteArray and a[Mesh.ARRAY_CUSTOM1][t[0] * 4 + 3] > 127: continue      # the inside of a sleeve, see CraftBacks
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var slot: String = SLOTS[roundi(a[Mesh.ARRAY_COLOR][t[0]].a * 255.0)]
 		out[slot] = out.get(slot, 0.0) + (v[t[1]] - v[t[0]]).cross(v[t[2]] - v[t[0]]).length() / 2.0
