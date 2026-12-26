@@ -22,7 +22,7 @@ func _init(visual: CharacterVisual) -> void:
 
 ## While it floats around you can look through it; it gets solid when it means business.
 func fade(on: bool) -> void:
-	_sheet.material_override = _thin if on else _solid
+	_sheet.material_override = _thin if on else CraftThings.paint_for(_sheet.mesh, _solid)
 
 func _build() -> Mesh:
 	var kit := HauntedKit.new()

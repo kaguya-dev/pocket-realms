@@ -17,6 +17,9 @@ def mark(m, f, flat, lift, c, mat="clay", n=64, h=.02, box=((-.8, -.8, .0), (.8,
     g = lambda p: np.maximum(np.maximum(np.maximum(f(p) - lift, flat(p)), -side * p[:, 2]), -(f(p) + .035)); lo, hi = np.array(box, float)
     if side < 0: lo, hi = np.array([lo[0], lo[1], -hi[2]]), np.array([hi[0], hi[1], -lo[2]])
     m.add(cut(g, n, h, lo, hi, scan=.03), mat, c, "", tint)
+def layer(m, f, flat, lift, n, c, mat="felt", h=.04, z=.12):
+    """A larger patch: a solid slice of the shape, a little fatter, so it cannot tear as a thin skin does."""
+    soft(m, lambda p: np.maximum(np.maximum(f(p) - lift, flat(p)), z - p[:, 2]), n, c, mat, h)
 def eyes(m, f, x, y, r, tall=1.3, c=NIGHT, mat="clay", glint=True, lift=.012, n=60, top=None, tilt=0.0):
     """Small and far apart, as in eyes.py."""
     for s in (-1, 1):

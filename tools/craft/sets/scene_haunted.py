@@ -3,6 +3,7 @@ and take the palette's colour; the rest keeps its own. Trees are sculpted at 4.2
 from scene_haunted_kit import *
 from shapes import _len
 LEAF = "FFFFFF"
+DYES = {"scene_haunted_tree_c": {"felt": "extra"}, "scene_haunted_tree_d": {"felt": "extra"}}
 def leaf(m, me, shade, mat="felt"): return add(m, me, mat, LEAF, shade if callable(shade) else (lambda v: np.ones(len(v)) * shade))
 def eyes(m, c, r, gap, look=(0, 0, 1), glow="FFD45A"):
     """Two shy eyes in the dark: small ovals, never staring."""
@@ -75,11 +76,11 @@ def star_flower(m):
     v = np.array([(-.03, 0, 0), (.03, 0, 0), (0, .28, 0), (0, 0, -.03), (0, 0, .03)], float); m.add((v, np.tile((0, 1.0, 0), (5, 1)), np.array([(0, 1, 2), (3, 4, 2)])), "wood", "4F9C8C"); w = lambda a: (np.where(np.round(a * 12 / TAU).astype(int) % 2 == 0, .55, 1.0), np.where(np.round(a * 12 / TAU).astype(int) % 2 == 0, .0, .05))
     leaf(m, skin([loop(.0, .27, 1), loop(.23, .33, 12, w)], 100), lambda v: .72 + .28 * step(.02, .15, np.hypot(v[:, 0], v[:, 2]))); add(m, rev([(.055, .30), (.05, .34), (0, .36)], 6, 90), "glow", "FFC94F")
 @piece("scene_haunted_tuft", 20)
-def tuft(m):                                                          # longer blades that curl over at the tip
+def tuft(m):                                                          # five broad blades that lean out; hundreds stand about, so 7 triangles
     v, t, c = [], [], []
     for i in range(5):
-        a = i * 1.9 + .3; w = np.array([np.cos(a), 0, np.sin(a)]); s = np.array([-w[2], 0, w[0]]); h = .27 + .05 * i; b = len(v); v += [w * .05 - s * .055, w * .05 + s * .055, w * .10 - s * .045 + (0, h * .7, 0), w * .10 + s * .045 + (0, h * .7, 0), w * .30 + (0, h, 0)]; c += [.72, .72, .92, .92, 1.0]
-        t += [(b, b + 1, b + 3), (b, b + 3, b + 2), (b + 2, b + 3, b + 4)]
+        a = i * 1.9 + .3; w = np.array([np.cos(a), 0, np.sin(a)]); s = np.array([-w[2], 0, w[0]]); h = .27 + .05 * i; b = len(v); v += [w * .04 - s * .065, w * .04 + s * .065, w * .24 + (0, h, 0)]; c += [.72, .72, 1.0]; t += [(b, b + 1, b + 2)]
+        if i > 2: v += [w * .36 + (0, h * .86, 0)]; c += [1.0]; t += [(b + 1, b + 3, b + 2)]
     v = np.array(v, float); add(m, (v, np.tile((0, 1.0, 0), (len(v), 1)), np.array(t)), "felt", LEAF, lambda _: np.array(c))
 def cap(m, h, w, color, under, spots, at=(0, 0, 0), lean=(0, 0, 0), sides=10, glow=True):
     """A bell-shaped night mushroom: its underside is lit."""
@@ -108,12 +109,12 @@ def grave_d(m): slate(m, .74, .62, .24, (0, 0, -.06), (-5, 0, -3), "ABA2D0", Fal
 
 # --- Things people made --------------------------------------------------------------------------------------------------------------------
 def cookie(m, color, mark, f):
-    add(m, rev([(.45, -.06), (.45, .015), (.39, .045), (0, .045)], 14, 60), "clay", color, lambda v: np.where(np.hypot(v[:, 0], v[:, 2]) > .42, .80, 1.0)); add(m, f, "clay", mark)
+    add(m, rev([(.45, -.04), (.44, .03), (0, .045)], 13, 60), "clay", color, lambda v: np.where(np.hypot(v[:, 0], v[:, 2]) > .42, .84, 1.0)); add(m, f, "clay", mark)
 @piece("scene_haunted_stone_a", 100)
 def stone_a(m):
-    o, i = crescent(.27, 9, .5); n = len(o); v = np.r_[np.c_[o[:, 0], np.full(n, .056), -o[:, 1]], np.c_[i[:, 0], np.full(n, .056), -i[:, 1]]]; k = np.arange(n - 1); cookie(m, "9C90C8", "D8CFF2", (v, np.tile((0, 1.0, 0), (2 * n, 1)), np.r_[np.c_[k, k + 1, k + n + 1], np.c_[k, k + n + 1, k + n]]))
+    o, i = crescent(.27, 7, .5); n = len(o); v = np.r_[np.c_[o[:, 0], np.full(n, .060), -o[:, 1]], np.c_[i[:, 0], np.full(n, .060), -i[:, 1]]]; k = np.arange(n - 1); cookie(m, "9C90C8", "D8CFF2", (v, np.tile((0, 1.0, 0), (2 * n, 1)), np.r_[np.c_[k, k + 1, k + n + 1], np.c_[k, k + n + 1, k + n]]))
 @piece("scene_haunted_stone_b", 100)
-def stone_b(m): o = outline("star", .27, 5, .5); cookie(m, "B09AC4", "E8D8EC", fan(np.c_[o[:, 0], np.full(10, .056), -o[:, 1]], (0, .06, 0), (0, 1, 0)))
+def stone_b(m): o = outline("star", .27, 5, .5); cookie(m, "B09AC4", "E8D8EC", fan(np.c_[o[:, 0], np.full(10, .060), -o[:, 1]], (0, .062, 0), (0, 1, 0)))
 @piece("scene_haunted_fence_post", 100)
 def fence_post(m):                                                     # a cotton reel's core with a bobble on top
     add(m, rev([(.17, 0), (.12, .10), (.10, .18), (.10, 1.0), (.18, 1.05), (.18, 1.13), (.07, 1.17)], 6, 40), "wood", IRON, grade(0, 1, .72)); add(m, placed(rev([(0, -.14), (.12, -.07), (.13, .05), (0, .15)], 6, 100), (0, 1.27, 0)), "wood", LILAC)

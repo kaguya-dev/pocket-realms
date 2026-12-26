@@ -11,8 +11,8 @@ def torso(r=1.0): return join(turned([(0, -.62), (.25, -.62), (.33, -.45), (.34,
 @piece("toy_count_body", 1500)
 def count_body(m):
     f = torso(); soft(m, f, 560, SUIT, "felt", .055, box=COUNTS, wear=.2)
-    v = lambda p: np.maximum(np.abs(p[:, 0]) - (.075 + .30 * step(-.55, .25, p[:, 1])), np.maximum(p[:, 1] - .27, -.50 - p[:, 1] + np.abs(p[:, 0]) * .8)); mark(m, f, v, .016, LINING, "felt", 170, .035)
-    s = lambda p: np.maximum(np.abs(p[:, 0]) - (.02 + .24 * step(-.22, .27, p[:, 1])), -.20 - p[:, 1]); mark(m, f, s, .030, "E9DCCB", "felt", 110, .032)
+    v = lambda p: np.maximum(np.abs(p[:, 0]) - (.075 + .30 * step(-.55, .25, p[:, 1])), np.maximum(p[:, 1] - .27, -.50 - p[:, 1] + np.abs(p[:, 0]) * .8)); layer(m, f, v, .018, 190, LINING)
+    s = lambda p: np.maximum(np.abs(p[:, 0]) - (.02 + .24 * step(-.22, .27, p[:, 1])), -.20 - p[:, 1]); layer(m, f, s, .034, 150, "E9DCCB", h=.035, z=.2)
     for x in (-1, 1): L = [lay(f, (x * a, y, 1.2)) for a, y in ((.10, -.42), (.24, -.12), (.33, .12), (.20, .30))]; put(m, K.both_sides(K.ribbon(np.array([q + n * .035 for q, n in L]), np.array([n for q, n in L]), [.05, .15, .19, .08])), "felt", "38296E")
     for k, y in enumerate((-.02, -.27, -.39)): q, n = lay(f, (0, y, 1.2)); put(m, disc(q + n * .035, n, .042, .018, 9), "brass", GOLD)
     q, n = lay(f, (.27, .00, 1.2)); R = lambda e: facing(e, q + n * .055, n); put(m, R(merged([K.ribbon([(-.05, .15, 0), (-.03, .02, .01)], (0, 0, 1), .07), K.ribbon([(.05, .15, 0), (.03, .02, .01)], (0, 0, 1), .07)])), "felt", LINING); put(m, R(placed(disc((0, -.04, .01), (0, 0, 1), .092, .02, 12))), "brass", GOLD); put(m, R(K.ribbon([(-.03, -.01, .038), (.005, .02, .038), (.005, -.10, .038)], (0, 0, 1), .024)), "wood", "6A3A1C")      # a medal for counting to one
@@ -24,14 +24,14 @@ def count_cape(m):
     out, _ = sheet(lambda u, v: cape_at(u, v), 40, 7); put(m, out, "felt", CAPE, low=(-.5, -1.2), wear=.22); inn, _ = sheet(lambda u, v: cape_at(1 - u, v, .045), 30, 4); put(m, inn, "felt", LINING, low=(-.3, -1.2)); e = np.linspace(0, 1, 81)
     P = cape_at(e, np.ones(81), .02); put(m, tube(P[::2], [.030], 4, crease=120), "felt", "A88AE6"); c1, _ = sheet(lambda u, v: collar_at(u, v), 22, 3); put(m, c1, "felt", CAPE, wear=.2); c2, _ = sheet(lambda u, v: collar_at(1 - u, v, .045), 22, 3); put(m, c2, "felt", LINING); e = np.linspace(0, 1, 27); put(m, tube(collar_at(e, 0 * e, .02), [.028], 4, crease=120), "felt", "A88AE6")
     def at(u, v): h = 2e-3; p = cape_at(u, v); n = np.cross(cape_at(u, v + h) - p, cape_at(u + h, v) - p); n /= _len(n)[:, None]; return p, np.where(((n * p * (1, 0, 1)).sum(1) < 0)[:, None], -n, n)
-    m.add(web(at, np.linspace(.23, .77, 7), (.30, .52, .76), .022, .016, .16), "felt", "CDBDF2")
+    m.add(web(at, np.linspace(.28, .72, 7), (.30, .52, .76), .022, .016, .16), "felt", "CDBDF2")
     for x in (-1, 1): put(m, disc((x * .37, -.02, .27), (x * .5, .1, 1), .085, .03, 10), "brass", GOLD)
     put(m, tube([(-.37, -.05, .30), (0, -.13, .47), (.37, -.05, .30)], [.020], 4, 7), "brass", GOLD)
 FACE = join(ball((0, .46, 0), (.445, .44, .42)), ball((0, .17, .07), (.27, .20, .27)), k=.12)
 @piece("toy_count_head", 2600)
 def count_head(m):
     nose = pill((0, .40, .40), (0, .285, .60), .062, .050); ears = twin(join(pill((.40, .42, -.02), (.62, .60, -.05), .105, .045), pill((.62, .60, -.05), (.70, .70, -.06), .045, .018), k=.02)); f = join(FACE, nose, ears, k=.05); soft(m, f, 900, PALE, "clay", .052, low=(.2, -.05), wear=.16)
-    line_ = lambda p: np.where(p[:, 2] > -.05, .60 + .24 * step(.0, .27, np.abs(p[:, 0])) - .32 * step(.30, .43, np.abs(p[:, 0])), .60 - .42 * step(-.05, -.25, p[:, 2])); hair = both(grow(FACE, .055), lambda p: line_(p) - p[:, 1], k=.02); hair = join(hair, ball((0, .80, -.12), (.34, .17, .30)), k=.06); soft(m, hair, 520, HAIR, "hair", .055, high=.14)
+    line_ = lambda p: np.where(p[:, 2] > -.05, .60 + .24 * step(.0, .27, np.abs(p[:, 0])) - .32 * step(.30, .43, np.abs(p[:, 0])), .60 - .42 * step(-.05, -.25, p[:, 2])); hair = both(grow(FACE, .055), lambda p: line_(p) - p[:, 1], k=.02); hair = carve(join(hair, ball((0, .80, -.12), (.34, .17, .30)), k=.06), grow(ears, .012), k=.01); soft(m, hair, 520, HAIR, "hair", .055, high=.14)
     for s in (-1, 1): mark(m, f, lambda p, s=s: seg(p * [1, 1, 0], (s * .52, .50, 0), (s * .64, .61, 0)) - .030, .008, "9C7CC4", "clay", 26, .024)
     S = lambda p: np.hypot((np.abs(p[:, 0]) - .185) / 1.2, p[:, 1] - .455) - .100; mark(m, FACE, S, .008, "8B68B4", "clay", 90, .026)                 # tired, from counting
     for s in (-1, 1):
@@ -45,8 +45,8 @@ def count_eyes(m):
     for s in (-1, 1): mark(m, FACE, top(s), .020, "F2C230", "glow", 60, .024); mark(m, FACE, oval(s * .180, .440, .020, .036), .029, NIGHT, "clay", 24, .014)
 @piece("toy_count_bow", 260)
 def count_bow(m):
-    for s in (-1, 1): put(m, K.placed(fluted([(0, 0), (.05, .01), (.13, .19), (.125, .225), (0, .205)], 9, lambda a, y, r: .015 * np.cos(a * 4), 70), (0, 0, 0), (0, 0, -s * 90), (1, 1, .55)), "felt", "D23C55")
-    put(m, knob((0, 0, .02), (.062, .07, .055), 8, 5), "felt", "A82840")
+    for s in (-1, 1): put(m, K.placed(fluted([(0, 0), (.05, .01), (.13, .19), (.125, .225), (0, .205)], 9, lambda a, y, r: .015 * np.cos(a * 4), 70), (0, 0, .085), (0, 0, -s * 90), (1, 1, .55)), "felt", "D23C55")
+    put(m, knob((0, 0, .105), (.062, .07, .055), 8, 5), "felt", "A82840")
 @piece("toy_count_knot", 900)
 def count_knot(m):
     for k, (y, a, b) in enumerate(((0, 14, 11), (-.14, -17, -14), (-.30, 11, -20), (-.20, -6, 25))): put(m, hoop(.62, .036, 22, 5, (0, y, .04), (a, 0, b), wob=lambda A, B, k=k: .25 * np.sin(A * 5 + k)), "knit", "E4D9C2")
@@ -76,7 +76,7 @@ FLUFF, WING, EDGE, GOWN, MFACE = "EBDCC0", "DC9A52", "7E4570", "2F8A7C", "C4AEDC
 def moth_body(m):
     w = lambda n, d: lambda a, y, r: d * np.sin(a * n) * step(.35, .85, r); put(m, along([(.22, 0), (.27, .3), (.32, .75), (.24, 1)], (0, -.26, 0), (0, .26, 0), 14), "felt", GOWN, wear=.2)
     for r, y0, y1, n, d, c in ((.90, -.20, -.98, 9, .055, GOWN), (.73, -.17, -.70, 8, .050, "49A894"), (.52, -.14, -.44, 7, .040, "6FC2AA")):
-        P = [(r * .93, y1 + .045), (r, y1 - .005), (r * 1.01, y1 + .03), (r * .92, y1 + .10), (r * .72, (y0 + y1) / 2 + .02), (.30 + (r - .52) * .2, y0 - .02), (.25, y0 + .03)]; put(m, fluted(P, n * 4, w(n, d), 100), "felt", c, low=(y0, y1), wear=.18)
+        P = [(r * .93, y1 + .045), (r, y1 - .005), (r * 1.01, y1 + .03), (r * .92, y1 + .10), (r * .58, (y0 + y1) / 2 + .02), (.30 + (r - .52) * .2, y0 - .02), (.25, y0 + .03)]; put(m, fluted(P, n * 4, w(n, d), 100), "felt", c, low=(y0, y1), wear=.18)
         a = np.linspace(0, TAU, n * 4 + 1); R = r * 1.015 + d * np.sin(a * n); put(m, tube(np.c_[np.sin(a) * R, np.full(len(a), y1 + .015), np.cos(a) * R], [.022], 4, crease=120), "felt", "E3AE45")
     put(m, placed(lathe([(.27, -.05), (.295, -.03), (.295, .03), (.27, .05)], 14, 60), (0, -.17, 0)), "felt", "E3AE45"); put(m, facing(placed(slab(outline("heart", .075, steps=8), .02, .008)), (0, -.17, .31), (0, 0, 1)), "brass", GOLD)
     f = join(*[ball((np.sin(a) * .29, .20 + .035 * (k % 2), np.cos(a) * .28), (.155, .135, .155)) for k, a in enumerate(np.arange(9) * TAU / 9)], k=.03); soft(m, f, 560, FLUFF, "plush", .055, wear=.25)
@@ -178,10 +178,10 @@ def straw_shoe(m): shoe(m, FELT, 1.08, joint="C99A5C", leg="4F5F96", trim="E3B44
 
 # --- Doctor Patchwork ---------------------------------------------------------------------------------------------------------------------------------
 GREEN, ROSE, LAB, TWINE, COPPER, SPARK = "7FB262", "D9829E", "D9D3C6", "50345A", "C9743A", "7FE6F0"
-@piece("toy_patch_body", 2550)
+@piece("toy_patch_body", 2650)
 def patch_body(m):
-    f = join(turned([(0, -.52), (.42, -.52), (.45, -.35), (.46, -.05), (.48, .14), (.38, .28), (.18, .35), (0, .35)], round=.04), k=0); soft(m, f, 460, LAB, "felt", .062, box=COUNTS, wear=.28, low=(-.1, -.6)); mark(m, f, lambda p: np.maximum(np.abs(p[:, 0]) - (.03 + .19 * step(-.45, .28, p[:, 1])), -.46 - p[:, 1]), .012, ROSE, "felt", 90, .04)
-    mark(m, f, lambda p: np.maximum(np.abs(p[:, 0]) - (.035 + .045 * step(.20, -.22, p[:, 1])) + 9 * (p[:, 1] > .24), -.30 - p[:, 1] + np.abs(p[:, 0])), .034, TWINE, "felt", 60, .03)
+    f = join(turned([(0, -.52), (.42, -.52), (.45, -.35), (.46, -.05), (.48, .14), (.38, .28), (.18, .35), (0, .35)], round=.04), k=0); soft(m, f, 460, LAB, "felt", .062, box=COUNTS, wear=.28, low=(-.1, -.6)); layer(m, f, lambda p: np.maximum(np.abs(p[:, 0]) - (.03 + .19 * step(-.45, .28, p[:, 1])), -.46 - p[:, 1]), .016, 130, ROSE, z=.2)
+    layer(m, f, lambda p: np.maximum(np.maximum(np.abs(p[:, 0]) - (.035 + .045 * step(.20, -.22, p[:, 1])), p[:, 1] - .24), -.30 - p[:, 1] + np.abs(p[:, 0])), .040, 90, TWINE, h=.028, z=.3)
     for s in (-1, 1):
         L = [lay(f, (s * a, y, 1.2)) for a, y in ((.05, -.40), (.18, -.10), (.27, .12), (.20, .28))]; put(m, K.both_sides(K.ribbon(np.array([q + n * .03 for q, n in L]), np.array([n for q, n in L]), [.05, .14, .18, .09])), "felt", "B9B2A6")
         q, n = lay(f, (s * .285, -.30, 1.2)); put(m, facing(pad(.20, .18, .04, .012), q + n * .015, n), "felt", ("8FB3CF", "D9B45A")[s > 0])
