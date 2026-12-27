@@ -154,6 +154,7 @@ func _rules() -> void:
 		Net.mission.modifier = rule
 		s.hp = s.stats.max_hp
 		s.safe_until = 0.0
+		s.own = 0.0
 		w.host_hurt_player(1, 10.0)
 		lost.append(s.stats.max_hp - s.hp)
 	ok(is_equal_approx(lost[1], lost[0] * 2.0), "glass toys take double damage: %.1f, %.1f" % lost)
@@ -285,7 +286,10 @@ func _healer() -> void:
 	m._make_helper("patch", me().global_position + Vector3(1, 0.1, 0))
 	w.sheets[1].hp = w.sheets[1].stats.max_hp * 0.5
 	var hp: float = w.sheets[1].hp
-	await until("the healer heals", func(): return w.sheets[1].hp > hp, 8.0)
+	w.sheets[1].merge({"own": 0.0, "own_at": INF}, true)      # nothing comes back by itself
+	await until("the healer gives a shield", func(): return w.sheets[1].own > 0.0, 8.0)
+	ok(w.sheets[1].hp == hp, "and no health")
+	w.sheets[1].own_at = -99.0
 
 func _hands() -> void:
 	var c := Vector3(10, 0, 5)

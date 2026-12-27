@@ -133,10 +133,10 @@ func _scenes() -> void:
 	ok(m.state.boss == -1 and not me().controls_enabled, "he waits, and so do you")
 	var s: Dictionary = w.sheets[1]
 	s.safe_until = 0.0
-	var before: float = s.hp
+	var before: float = s.hp + s.own
 	w.host_hurt_player(1, 20.0)
 	w.host_fell(1)
-	ok(s.hp == before, "nobody can be hurt meanwhile")
+	ok(s.hp + s.own == before, "nobody can be hurt meanwhile")
 	await wait(StoryScenes.HOLD + 0.6)
 	skip()
 	await until("skipped: the boss comes", func(): return m.state.boss != -1 and m.scenes.on == "", 6.0)

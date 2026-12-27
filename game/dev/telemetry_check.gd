@@ -411,6 +411,8 @@ func _alpha() -> void:
 	await wait(4.5)
 	s.safe_until = 0.0
 	s.hp = s.stats.max_hp * 0.55
+	s.own = 0.0
+	s.shield = 0.0
 	world.host_hurt_player(1, s.stats.max_hp * 0.4, me.global_position + Vector3.RIGHT)
 	s.safe_until = INF      # with so little left the three minions could end it here
 	await wait(6.0)
@@ -429,6 +431,8 @@ func _alpha() -> void:
 	await wait(1.0)
 	s.safe_until = 0.0
 	var armor: float = s.stats.armor
+	s.own = 0.0
+	s.shield = 0.0
 	world.host_hurt_player(1, 9999.0, me.global_position + Vector3.RIGHT)
 	await wait(0.5)
 	var tally: float = world.tally.of(1, "damage")

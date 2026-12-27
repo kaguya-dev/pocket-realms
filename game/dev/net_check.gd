@@ -350,6 +350,7 @@ func _one_mission(id: String) -> void:
 	var slot: int = Net.players[other()].slot
 	await until("the guest's face shows effort here", func(): return felt.get(slot, {}).has("effort"), 3.0)
 	w.sheets[other()].safe_until = 0.0
+	w.sheets[other()].own = 0.0
 	w.host_hurt_player(other(), w.sheets[other()].hp * 0.93 / (1.0 - w.sheets[other()].stats.armor))
 	await until("hurt shows on both PCs", func(): return felt[slot].has("hurt") and view.felt.get(slot, {}).has("hurt"), 3.0)
 	await until("then worry, on both PCs", func(): return felt[slot].has("worried") and view.felt.get(slot, {}).has("worried"), 3.0)

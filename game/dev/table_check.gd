@@ -86,6 +86,7 @@ func _die() -> void:
 		sheet().safe_until = INF
 		me().global_position = fight.island.center + Vector3(0, 0.1, 6)
 		sheet().hp = sheet().stats.max_hp * 0.5
+		sheet().merge({"own": 0.0, "own_at": INF, "shield": 0.0}, true)
 		var foes: Array = fight.foes
 		var before: Array = foes.map(func(e): return e.hp)
 		twist._due = 0.0
@@ -93,7 +94,7 @@ func _die() -> void:
 		await wait(0.15)
 		var hurt: bool = foes[0].hp < before[0] and foes[1].hp < before[1]
 		var still: bool = foes.all(func(e): return e.state == Enemy.State.STAGGER)
-		var healed: bool = sheet().hp > sheet().stats.max_hp * 0.55
+		var healed: bool = sheet().own + sheet().shield > sheet().stats.max_hp * 0.05 and sheet().hp == sheet().stats.max_hp * 0.5
 		var squares: int = twist._squares.size()
 		var right: bool = {1: squares >= 1 and not hurt, 2: squares >= 3 and not hurt, 3: squares == 0 and not still and not healed, 4: still and not hurt, 5: healed and not still, 6: still and hurt}[number]
 		check(right, "a %d: %d squares, foes hurt %s, still %s, healed %s" % [number, squares, hurt, still, healed])

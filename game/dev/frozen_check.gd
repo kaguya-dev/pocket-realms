@@ -119,6 +119,7 @@ func _melody() -> void:
 		var foe: Enemy = world.spawn_enemy("i_cracker", home + Vector3(3, 0.1, 0))
 		foe._choose_target()
 		sheet.hp = 1.0
+		sheet.merge({"own": 0.0, "own_at": INF, "shield": 0.0}, true)
 		check(twist.host_play(), "a melody begins")
 		var spots: Array = twist._spots.duplicate()
 		var off := 0.0
@@ -130,7 +131,7 @@ func _melody() -> void:
 				check(false, "note %d rings" % (i + 1))
 		check(off < 0.1, "its notes ring on the beat (%.3f s off)" % off)
 		if catch_all:
-			check(sheet.hp > 30.0, "caught notes heal (%d)" % sheet.hp)
+			check(sheet.hp == 1.0 and sheet.own > 30.0, "caught notes give a shield (%d)" % (sheet.own + sheet.shield))
 			check(foe.tied_until > world.now() + 1.0, "all five freeze the enemies")
 			await until(func(): return foe.state == Enemy.State.STAGGER, 0.5)
 			check(foe.state == Enemy.State.STAGGER and foe._plan.is_empty(), "a frozen enemy drops what it was doing")

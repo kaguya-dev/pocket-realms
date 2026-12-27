@@ -100,10 +100,12 @@ func _fight() -> void:
 	s.specs = []
 	ok(is_equal_approx(late.dealt(1, foe, false, false), 0.12), "full health hits harder")
 	s.hp = s.stats.max_hp * 0.25
+	s.own = 0.0
+	s.shield = 0.0
 	late.hurt(1)
-	var after: float = s.hp
+	var after: float = s.own + s.shield
 	late.hurt(1)
-	ok(is_equal_approx(after, s.stats.max_hp * 0.37) or after > s.stats.max_hp * 0.36 and s.hp == after, "second wind once (%.2f)" % (after / s.stats.max_hp))
+	ok(is_equal_approx(after, s.stats.max_hp * 0.12) and s.own + s.shield == after and s.hp == s.stats.max_hp * 0.25, "second wind once, and it is a shield (%.2f)" % (after / s.stats.max_hp))
 	late.used_ult(1)
 	ok(is_equal_approx(late.taken(1), 0.8) and is_equal_approx(late.dealt(1, foe, false, false), 0.25), "afterglow")
 	s.perk.glow = 0.0

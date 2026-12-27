@@ -191,9 +191,9 @@ func _one(by: int, id: String) -> void:
 	await wait(1.9)
 	match id:
 		"guard": ok(w.ults.taken(s.pos) < 1.0 and s.shield > 0.0, "guard protects")
-		"maker": ok(s.hp > 45.0, "maker heals")
+		"maker": ok(s.hp <= 40.0 and s.shield > 0.0, "maker shields")
 		"maker_march": ok(s.perk.march > w.now() and w.players[by].buffs & Player.MARCH, "maker_march drives on")
-		"maker_lullaby": ok(foe.asleep_until > w.now() and s.hp > 40.0, "maker_lullaby puts to sleep")
+		"maker_lullaby": ok(foe.asleep_until > w.now() and s.hp <= 40.0 and s.shield > 0.0, "maker_lullaby puts to sleep")
 		"puppet_strings": ok(foe.tied_until > w.now() and foe.hp < 90000.0, "puppet_strings ties up")
 		_: ok(foe.hp < 90000.0 or other.hp < 90000.0, "%s hurts" % id)
 	var end := 0.0
@@ -336,7 +336,7 @@ func _parts() -> void:
 	await wait(0.4 + FinisherFx.slam_time(3))
 	ok(w.sheets[3].shield >= 50.0, "a Guard in it shields the party")
 	ok(foe.tied_until > 0.0, "a Puppet ties everybody up")
-	ok(not w.sheets[2].down and w.sheets[3].hp > 30.0, "a Music Maker heals and gets the fallen up")
+	ok(not w.sheets[2].down and w.sheets[3].hp <= 30.0, "a Music Maker mends nobody who stands and gets the fallen up")
 	ok(PartyFinisher.in_order([[1, "maker"], [2, "someone"], [3, "puppet"], [4, "guard"]]).map(func(one): return one[1]) == ["puppet", "someone", "guard", "maker"], "always the same order, with room for new classes")
 	_clear()
 
