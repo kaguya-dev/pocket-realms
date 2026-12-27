@@ -306,7 +306,7 @@ func _guest() -> void:
 		await wait(0.2)
 	ok(s.oil == 0.0 and view.cans == 8, "a guest who cheats gets nothing")
 	ok(absf(view.belt.oil_can[0] - (s.item_ready.oil_can - w.now())) < 0.4, "both know the same pause (%.1f, %.1f)" % [view.belt.oil_can[0], s.item_ready.oil_can - w.now()])
-	ok(s.cans == 2 and view.left == 2, "two more on this mission, and the guest knows")
+	ok(s.cans == 2 and view.cans_left == 2, "two more on this mission, and the guest knows")
 	var ready: float = s.item_ready.oil_can
 	crash(_pids[-1])
 	await until("the guest is gone", func(): return w.sheets.size() == 1, 45.0)
