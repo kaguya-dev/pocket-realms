@@ -31,7 +31,7 @@ var state := {"text": "", "say": [], "goal": null, "boss": -1, "stage": 0, "stag
 	"goals": [], "spots": [], "awards": {}, "weather": "", "rival": Rival.blank(), "star": -1, "film": {},
 	"eggs": {"done": [], "awake": [], "at": {}, "steps": {}}}
 
-var waves := MissionWaves.new()      ## host only: the toys of a fight
+var waves := MissionWaves.new(self)      ## host only: the toys of a fight
 var goals := Goals.new()
 var spots := CoinSpots.new()
 var surprises := Surprises.new()
@@ -65,8 +65,6 @@ var _last_acts := {}          ## player id -> when they last swung or used a gad
 func setup(the_world: Node) -> void:
 	world = the_world
 	plan = world.realm.plan
-	waves.mission = self
-	waves.world = world
 	films.finish = func():      # the defeat makes way for the story, and that for the results
 		_send()
 		_in(0.4, func(): scenes.after(world.host_finish.bind(true)))

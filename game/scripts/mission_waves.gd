@@ -8,13 +8,16 @@ const TOUGHER := [0.0, 0.0, 0.15, 0.25, 0.35]
 const CHAMPIONS := [0.0, 0.0, 0.6, 1.0, 1.6]
 
 var mission: Mission
-var world: Node
+var world: Node:
+	get: return mission.world
 var foes := {}                ## id -> true: this fight's enemies
 var guards := {}              ## the same for the treasure island
 var queue: Array = []         ## still to appear in this wave: [kind, mark (see Champion)]
 var _spawn_wait := 0.0
 var _between := 0.0           ## pause before the next wave
 var _still := {}              ## id -> [position, health, seconds without change]
+
+func _init(of: Mission) -> void: mission = of
 
 ## Every tick of the mission, before anything looks at who is left.
 func forget_lost() -> void:
