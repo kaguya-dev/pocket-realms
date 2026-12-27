@@ -3,8 +3,10 @@
   tools/sim/ladder --quick                    every boss once, alone, lean: first answer
   tools/sim/ladder                            10 seeds, party 1 and 3, lean
   tools/sim/ladder --worlds=forest,desert --seeds=4 --party=1 [--difficulty=1] [--normal] [--report]
-Columns: middle fight time, middle health lost (of the health bar, shields not counted; a mean over the party), wins,
-effort = middle of (fight seconds x share of health lost). A lost fight counts with what had been lost and the time
+Columns: middle fight time, middle health lost (of the health bar, shields not counted; a mean over the party),
+taken (health lost and what the shields took, of the health bar), wins, effort = middle of (fight seconds x share of
+health lost), as the plan says; "with shield" the same with what was taken. Where the shield soaks a whole fight,
+effort is 0 and says nothing: read the other one. Flags go by the plan's effort. A lost fight counts with what had been lost and the time
 until then, so read it together with the wins. Flags say where the ladder breaks the owner's rule.
 Finished runs are never played again; the same game and arguments continue where they stopped."""
 import os, sys
@@ -37,11 +39,12 @@ for name, size, extra in jobs:
         m = got[name]
         lost = sum(p["hurt"] / p["max"] for p in m["players"]) / len(m["players"])
         boss = name.split("_%s_" % args.who)[0]
-        rows.setdefault(boss, []).append((m["fought"], lost, m["won"]))
+        taken = lost + sum(p["soaked"] / p["max"] for p in m["players"]) / len(m["players"])
+        rows.setdefault(boss, []).append((m["fought"], lost, m["won"], taken))
 print("\n%s, %s %s, gear %d, %s; %d seeds each; levels %s" % (DIFFICULTIES[args.difficulty], args.who, args.cls, args.gear, "normal" if args.normal else "lean", seeds,
       "as the game sets them" if in_force else "set with --foes (the road is not in force here)"))
 for size in sizes:
-    print("\nparty of %d\n%-8s %4s %-13s %3s %3s %7s %6s %6s %7s %13s  %s" % (size, "world", "rung", "boss", "lvl", "n", "fight s", "lost", "wins", "effort", "effort range", "breaks the rule"))
+    print("\nparty of %d\n%-8s %4s %-13s %3s %3s %7s %6s %6s %6s %7s %13s %11s  %s" % (size, "world", "rung", "boss", "lvl", "n", "fight s", "lost", "taken", "wins", "effort", "effort range", "with shield", "breaks the rule"))
     before, last_super = None, None      # (world, rung, effort) and the effort of the last great boss
     third = None
     for s, world, rung, boss, level in steps:
@@ -51,7 +54,7 @@ for size in sizes:
         if not r:
             before = None
             continue
-        each = [t * l for t, l, _ in r]
+        each = [x[0] * x[1] for x in r]
         effort = median(each)
         flags = []
         if before and before[0] == world and before[1] == rung - 1 and effort < before[2] * 1.03:
@@ -65,6 +68,6 @@ for size in sizes:
             last_super = (world, effort)
         if rung == 2: third = (world, effort)
         before = (world, rung, effort)
-        print("%-8s %4d %-13s %3d %3d %7.0f %5.0f%% %5d%% %7.1f %6.1f-%-6.1f  %s" % (world, rung + 1, boss, level, len(r), median([x[0] for x in r]), 100 * median([x[1] for x in r]),
-              round(100 * sum(x[2] for x in r) / len(r)), effort, min(each), max(each), "; ".join(flags)))
+        print("%-8s %4d %-13s %3d %3d %7.0f %5.0f%% %5.0f%% %5d%% %7.1f %6.1f-%-6.1f %11.1f  %s" % (world, rung + 1, boss, level, len(r), median([x[0] for x in r]), 100 * median([x[1] for x in r]), 100 * median([x[3] for x in r]),
+              round(100 * sum(x[2] for x in r) / len(r)), effort, min(each), max(each), median([x[0] * x[3] for x in r]), "; ".join(flags)))
 if seeds < 10: print("\nOnly %d seeds: a difference under some 30 %% between two bosses says nothing." % seeds)
