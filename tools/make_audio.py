@@ -1033,8 +1033,114 @@ def music_library_boss():
     return m, -33.5
 
 
+# --- Layers --------------------------------------------------------------------------
+# A layer is a second recording of the same length and the same chords as its tune. The game plays both in
+# step and turns the layer up when a fight begins, see LAYERS in sound.gd. Alone it may sound unfinished.
+
+def horn(f, hold):
+    """A small paper horn: warm, a little proud."""
+    return held(f, hold * 0.88, (1, 0.34, 0.14, 0.04), 0.045, 0.14, 0.002)
+
+
+def drums(m, at, beats, level, busy=1.0):
+    """One bar on a hand drum: beats is a string of eighths. O deep, o softer, x a tap on the rim."""
+    for i, c in enumerate(beats):
+        if c == "O":
+            m.add(at + i / 2, felt(104, 0.065), level, 0, 0.12)
+        elif c == "o":
+            m.add(at + i / 2, felt(156, 0.045), level * 0.6, 0.12, 0.12)
+        elif c == "x":
+            m.add(at + i / 2, tap(620, 0.018), level * 0.34 * busy, -0.3, 0.2)
+
+
+FOREST = "G C G D G C D G  G C Am D Em Am D G  Em Em C G Am Am D D  G C G D Em C D G".split()
+
+
+def layer_forest_fight():
+    """The walk becomes a run: hand drum, a trotting bass, marimbas in eighths and a horn that calls."""
+    m = Tune(104, 4, 32, swing=0.1)
+    call = "r:4 | r:4 | r:2 G4:.5 B4:.5 D5:1 | D5:1.5 C5:.5 A4:1 r:1 | r:4 | r:4 | r:2 E4:.5 F#4:.5 G4:1 | B4:2 r:2"
+    wide = "E4:3 G4:1 | B4:3 r:1 | C5:2 G4:2 | D5:3 r:1 | C5:3 A4:1 | A4:2 E4:2 | F#4:2 A4:2 | D5:3 r:1"
+    m.line(0, call, horn, 0.16, -0.2)
+    m.line(8, call.replace("D5:1.5 C5:.5 A4:1", "D5:1.5 C5:.5 F#4:1").replace("E4:.5 F#4:.5 G4:1", "F#4:.5 A4:.5 C5:1"), horn, 0.17, -0.2)
+    m.line(16, wide, horn, 0.13, -0.2)
+    m.line(24, call, horn, 0.17, -0.2)
+    for bar, name in enumerate(FOREST):
+        at = bar * 4
+        root = root_of(name, 40)
+        tones = voicing(name, 55)
+        last = bar % 8 == 7
+        drums(m, at, "Ox.xOxoo" if last else "OxxoOxxx" if bar % 2 else "OxxxOxox", 0.5)
+        for step, up in ((0, 0), (0.5, 0), (1.5, 7), (2, 0), (3, 7), (3.5, 12)):
+            m.note(at + step, bass, root + up - (12 if root + up > 57 else 0), 0.3 if step in (0, 2) else 0.2, 0, 0.45, 0.05)
+        for i, k in enumerate((0, 2, 1, 2, 0, 2, 1, 2)):
+            m.note(at + i / 2, marimba, tones[k] + 12 * (bar >= 24 and k == 2), 0.17 if i % 2 == 0 else 0.11, 0.35, 0.5)
+    return m, -34.5
+
+
+FOREST_BOSS = "Em Em C B  Em Em C B Em G Am B  Em Em C B Em G B Em  G C G D Em C Am B  Em Em C B".split()
+
+
+def music_forest_boss():
+    """The Forest's bosses, 61 s in E minor: a spring being wound, a proud tune that leans forward, and in the
+    middle the walking song of the Forest itself, now in earnest."""
+    m = Tune(126, 4, 32)
+    winding = "E4:.5 r:.5 E4:.5 G4:1 F#4:.5 E4:1 | E4:.5 r:.5 E4:.5 B4:1 A4:.5 G4:1 | C5:.5 r:.5 C5:.5 B4:1 G4:.5 E4:1 | F#4:1 A4:1 B4:2"
+    theme = """E5:1.5 B4:1.5 G4:1 | A4:1 G4:.5 F#4:.5 E4:2 | G4:1.5 C5:1.5 E5:1 | D#5:2 B4:1 r:1 |
+        E5:1.5 B4:1.5 G4:1 | D5:1 B4:.5 A4:.5 G4:2 | A4:1 C5:1 E5:1 C5:1 | B4:3 r:1"""
+    again = """E5:1.5 B4:1.5 G4:1 | A4:1 G4:.5 F#4:.5 E4:2 | G4:1.5 C5:1.5 E5:1 | D#5:2 B4:1 r:1 |
+        E5:1.5 B4:1.5 G4:1 | D5:1 E5:.5 D5:.5 B4:2 | A4:1 B4:1 F#4:2 | E4:3 r:1"""
+    song = """G4:1 B4:1 D5:2 | E5:2 D5:1 C5:1 | B4:1 A4:1 G4:2 | A4:2 F#4:2 |
+        G4:1 B4:1 E5:2 | E5:1 D5:1 C5:2 | A4:1 B4:1 C5:1 E5:1 | D#5:2 B4:2"""
+    m.line(0, winding, kalimba, 0.36, 0, lead=True)
+    m.line(4, theme, kalimba, 0.45, 0.1, lead=True)
+    m.line(12, again, kalimba, 0.45, 0.1, lead=True)
+    m.line(12, again, whistle, 0.08, -0.25)
+    m.line(20, song, whistle, 0.25, 0, lead=True)
+    m.line(28, winding, kalimba, 0.38, 0, lead=True)
+    for bar, name in enumerate(FOREST_BOSS):
+        at = bar * 4
+        root = root_of(name, 40)
+        tones = voicing(name, 55)
+        # Three, three, two: the bass leans the same way as the tune.
+        for step, up, level in ((0, 0, 0.36), (1.5, 0, 0.28), (3, 7, 0.26), (3.5, 0, 0.18)):
+            m.note(at + step, bass, root + up, level, 0, 0.9 if step < 3 else 0.4, 0.05)
+        drums(m, at, "O..o..O." if bar < 4 else "O..O..Oo" if bar % 4 == 3 else "O..O..O.", 0.34)
+        if bar >= 4:
+            for beat in (1, 2.5):
+                for p in tones[1:]:
+                    m.note(at + beat, marimba, p, 0.12, 0.3)
+        if 12 <= bar < 28:
+            for p in tones:
+                m.note(at, pad, p, 0.04, -0.2, 3.8, 0.3)
+    return m, -32.5
+
+
+def layer_forest_boss_fury():
+    """Added as the boss loses health: a full drum, marimbas that never stop, and horns under the tune."""
+    m = Tune(126, 4, 32)
+    under = "E4:3 r:1 | E4:3 G4:1 | G4:3 E4:1 | F#4:3 r:1 | G4:3 r:1 | G4:1.5 A4:1.5 B4:1 | C5:2 A4:2 | B4:1 A4:1 F#4:1 r:1"
+    home = "E4:3 r:1 | E4:3 G4:1 | G4:3 E4:1 | F#4:3 r:1 | G4:3 r:1 | B4:1.5 A4:1.5 G4:1 | F#4:2 B4:2 | E4:3 r:1"
+    song = "D5:3 B4:1 | C5:3 G4:1 | D5:3 B4:1 | A4:3 r:1 | B4:3 G4:1 | G4:3 E4:1 | E4:2 A4:2 | F#4:2 B4:2"
+    m.line(4, under, horn, 0.17, -0.25)
+    m.line(12, home, horn, 0.17, -0.25)
+    m.line(20, song, horn, 0.17, -0.25)
+    for bar, name in enumerate(FOREST_BOSS):
+        at = bar * 4
+        root = root_of(name, 40)
+        tones = voicing(name, 55)
+        drums(m, at, "OxoOxoOo" if bar % 4 == 3 else "OxxOxxOx", 0.52)
+        for i in range(8):
+            m.note(at + i / 2, bass, root + (12 if i in (3, 6) else 0), 0.24 if i in (0, 3, 6) else 0.14, 0, 0.42, 0.04)
+        for i, k in enumerate((0, 1, 2, 0, 1, 2, 1, 2)):
+            m.note(at + i / 2, marimba, tones[k] + 12, 0.16 if i in (0, 3, 6) else 0.10, 0.35, 0.5)
+    return m, -33
+
+
 MUSIC = {"menu": music_menu, "forest": music_forest, "haunted": music_haunted, "future": music_future, "desert": music_desert, "boss": music_boss,
-         "frozen": music_frozen, "frozen_boss": music_frozen_boss, "table": music_table, "table_boss": music_table_boss, "orla": music_orla, "library": music_library, "library_boss": music_library_boss}
+         "frozen": music_frozen, "frozen_boss": music_frozen_boss, "table": music_table, "table_boss": music_table_boss, "orla": music_orla, "library": music_library, "library_boss": music_library_boss,
+         "forest_boss": music_forest_boss}
+LAYERS = {"forest_fight": ("forest", layer_forest_fight), "forest_boss_fury": ("forest_boss", layer_forest_boss_fury)}      # name: the tune below it, and how it is made
 
 
 # --- Levels and files ----------------------------------------------------------------
@@ -1114,7 +1220,7 @@ def make(wanted):
             # Short sounds stay wav: instant to start, and vorbis smears hard attacks.
             kind = "wav" if len(s) < 0.3 * SR else "ogg"
             write(OUT / (f"{name}_{k + 1}.{kind}" if takes > 1 else f"{name}.{kind}"), s, 4)
-    for name, build in MUSIC.items():
+    for name, build in {**MUSIC, **{name: build for name, (_, build) in LAYERS.items()}}.items():
         if not wanted or "music_" + name in wanted:
             rng = np.random.default_rng(zlib.crc32(name.encode()))
             m, loudness = build()
@@ -1176,7 +1282,7 @@ def check():
             if abs(loud - target) > 1.0: fail("loudness off target")
     size = sum(p.stat().st_size for p in OUT.iterdir() if p.suffix in (".wav", ".ogg"))
     print(f"total {size / 1e6:.2f} MB")
-    if size > 7.5e6: bad.append("folder over 7.5 MB")
+    if size > 9e6: bad.append("folder over 9 MB")
     print("\n".join(bad) or "all good")
     return 1 if bad else 0
 
@@ -1184,7 +1290,11 @@ def check():
 def check_music(name, x, fail):
     global rng
     rng = np.random.default_rng(zlib.crc32(name.encode()))
-    m, _ = MUSIC[name]()
+    m, _ = (MUSIC[name] if name in MUSIC else LAYERS[name][1])()
+    if name in LAYERS:
+        below = read(OUT / f"music_{LAYERS[name][0]}.ogg", 2)
+        if below.shape != x.shape: fail("not as long as the tune below it")
+        if np.max(np.abs(below + x)) > 10 ** (-9 / 20): fail("too loud together with its tune")
     if x.shape[1] != m.size: fail(f"length {x.shape[1]} is not {m.size}")
     # Loop seam: the jump and the fizz across it must look like any other moment of the tune.
     jumps = np.abs(np.diff(x, axis=1))
@@ -1199,8 +1309,8 @@ def check_music(name, x, fail):
     # Every lead note should be found at its pitch in the finished file.
     s = np.concatenate([x.mean(0), x.mean(0)[:SR]])
     off = [abs(strongest(s[int((at + 0.02) * SR):int((at + 0.24) * SR)], hz(p))) for at, p in m.melody if at >= 0]
-    print(f"    {len(off)} lead notes, median {np.median(off):.1f} cents off, {np.mean(np.array(off) < 15) * 100:.0f} % within 15 cents")
-    if np.mean(np.array(off) < 15) < 0.9: fail("melody out of tune")
+    if off: print(f"    {len(off)} lead notes, median {np.median(off):.1f} cents off, {np.mean(np.array(off) < 15) * 100:.0f} % within 15 cents")
+    if off and np.mean(np.array(off) < 15) < 0.9: fail("melody out of tune")
     # Energy per pitch class, from the bass up to the top of the melody's fundamentals.
     spec = np.abs(np.fft.rfft(x.mean(0))) ** 2
     freqs = np.fft.rfftfreq(x.shape[1], 1 / SR)
@@ -1208,7 +1318,8 @@ def check_music(name, x, fail):
     pitch = 69 + 12 * np.log2(freqs[use] / 440)
     share = np.bincount(np.round(pitch).astype(int) % 12, spec[use], 12)
     scale = {"menu": "CDEFGAB", "forest": "GABCDE", "haunted": "ABCDEFG", "future": "DEGAB", "desert": "DEFGABC", "boss": "EGABCD",
-             "frozen": "EGABCD", "frozen_boss": "EGABCD", "table": "CDEFGAB", "table_boss": "ABCDEFG", "orla": "CDEFGAB", "library": "DEFGABC", "library_boss": "DEFGABC"}[name]
+             "frozen": "EGABCD", "frozen_boss": "EGABCD", "table": "CDEFGAB", "table_boss": "ABCDEFG", "orla": "CDEFGAB", "library": "DEFGABC", "library_boss": "DEFGABC",
+             "forest_boss": "EGABCD", "forest_fight": "GABCDE", "forest_boss_fury": "EGABCD"}[name]
     # The others have F#, and the desert has both.
     inside = [NAMES[n] for n in scale] + ([] if name in ("menu", "haunted", "table", "orla", "library", "library_boss") else [8] if name == "table_boss" else [6])
     print(f"    {share[inside].sum() / share.sum() * 100:.1f} % of the energy is in key")

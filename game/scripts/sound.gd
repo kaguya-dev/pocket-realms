@@ -3,10 +3,15 @@ extends Node
 ##   Sound.play("hit", position)   somewhere in the world, louder near the local player
 ##   Sound.play("coin")            in the interface
 ##   Sound.music("forest")         crossfades; "" fades out
+##   Sound.heat(1.0)               turns up the layer of the tune that is playing, if it has one; 0 = calm
 ## Every button clicks by itself. Give it the meta "sfx" to use another sound, or "" for silence.
 
 const FOLDER := "res://assets/audio/"
-const TRACKS := ["menu", "forest", "haunted", "future", "desert", "boss", "frozen", "frozen_boss", "table", "table_boss", "orla", "library", "library_boss"]
+const TRACKS := ["menu", "forest", "haunted", "future", "desert", "boss", "frozen", "frozen_boss", "table", "table_boss", "orla", "library", "library_boss", "forest_boss"]
+## tune: a second recording of the same length and chords. Both always run in step; a fight turns this one up.
+const LAYERS := {"forest": "forest_fight", "forest_boss": "forest_boss_fury"}
+const HEAT_UP := 1.2          ## seconds from calm to full: a fight is there at once
+const HEAT_DOWN := 5.0        ## and lets go slowly
 ## name: [seconds before it may start again, how many may overlap, random pitch, versions]
 const SOUNDS := {
 	"hit": [0.09, 2, 0.05, 4], "hit_heavy": [0.12, 1, 0.04, 2], "crit": [0.15, 1, 0.0, 1], "foe_die": [0.12, 2, 0.05, 3],
@@ -61,6 +66,9 @@ var _track := ""
 var _decks: Array[AudioStreamPlayer] = []      ## two music players, so one can fade out under the other
 var _deck_tweens: Array[Tween] = [null, null]
 var _deck := 0
+var _layered := {}          ## tune -> both recordings in one stream
+var _heat := 0.0            ## how loud the layer is right now, 0 to 1
+var _heat_wanted := 0.0
 var _duck := 0.0            ## dB taken off the music right now
 var _duck_tween: Tween
 var _coins := 0
@@ -230,6 +238,8 @@ func _place_ear() -> void:
 
 func _process(delta: float) -> void:
 	_busy = maxf(0.0, _busy - BUSY_CALM_PER_SECOND * delta)
+	if _heat != _heat_wanted:
+		_show_heat(move_toward(_heat, _heat_wanted, delta / Engine.time_scale / (HEAT_UP if _heat < _heat_wanted else HEAT_DOWN)))
 	if Net.world:
 		_place_ear()
 		if not _ear.is_current():
@@ -248,7 +258,9 @@ func music(track: String) -> void:
 	if track == "":
 		return
 	_deck = 1 - _deck
-	_decks[_deck].stream = Toy.kept(FOLDER + "music_" + track + ".ogg")
+	_heat_wanted = 0.0
+	_decks[_deck].stream = _tune_stream(track)
+	_show_heat(0.0)
 	_decks[_deck].volume_db = -36.0
 	_decks[_deck].play()
 	_fade(_deck, 0.0, 2.0)
@@ -256,7 +268,30 @@ func music(track: String) -> void:
 ## Reads a tune while the level loads, so that it can start in the middle of a fight.
 func prepare_music(track: String) -> void:
 	if track in TRACKS:
-		Toy.kept(FOLDER + "music_" + track + ".ogg")
+		_tune_stream(track)
+
+func _tune_stream(track: String) -> AudioStream:
+	var tune_: AudioStream = Toy.kept(FOLDER + "music_" + track + ".ogg")
+	if not LAYERS.has(track):
+		return tune_
+	if not _layered.has(track):
+		var both := AudioStreamSynchronized.new()
+		both.stream_count = 2
+		both.set_sync_stream(0, tune_)
+		both.set_sync_stream(1, Toy.kept(FOLDER + "music_" + LAYERS[track] + ".ogg"))
+		_layered[track] = both
+	return _layered[track]
+
+## How wild it is around the player, 0 to 1. Starts at 0 with every new tune.
+func heat(wanted: float) -> void:
+	_heat_wanted = clampf(wanted, 0.0, 1.0)
+
+func heat_now() -> float: return _heat
+
+func _show_heat(value: float) -> void:
+	_heat = value
+	if _layered.has(_track):
+		_layered[_track].set_sync_stream_volume(1, linear_to_db(maxf(value, 0.001)))
 
 ## Which tune plays, and how far into it we are (-1 = none). Frozen Music Box keeps time with it.
 func tune() -> String: return _track
