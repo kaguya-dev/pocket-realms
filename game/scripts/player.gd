@@ -74,7 +74,10 @@ var _leap_time := 0.0
 var _leap := Vector3.ZERO
 var _shove := Vector3.ZERO
 var grip := 1.0             ## below 1 on ice: how much hold the feet have (see frozen_twist.gd)
+const SOAP := preload("res://shaders/soap_bubble.gdshader")
 var _bubble: MeshInstance3D
+var _film := ShaderMaterial.new()
+var _film_size := 1.4
 var _step_sound := 0.0
 
 func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
@@ -148,10 +151,15 @@ func _bring_pet(loadout: Dictionary) -> void:
 	elif pet:
 		pet.free()
 
+## The film of a shield, as large as this toy with its hat. It stands behind it, see soap_bubble.gdshader.
 func _build_bubble() -> void:
 	_bubble = MeshInstance3D.new()
-	_bubble.mesh = Fx.ball(1.25, Toy.flat(Color("9fe8e0", 0.28)))
-	_bubble.position.y = 1.0
+	_bubble.mesh = QuadMesh.new()
+	_bubble.extra_cull_margin = 4.0
+	_film.shader = SOAP
+	_bubble.material_override = _film
+	_film_size = clampf(visual.top() * 0.5 + 0.3, 1.25, 1.9)
+	_bubble.position.y = _film_size - 0.15
 	_bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_bubble.visible = false
 	add_child(_bubble)
@@ -167,7 +175,9 @@ func push_state(pos: Vector3, yaw: float, new_state: int, new_hp: float, new_max
 	revive = new_revive
 	_bubble.visible = shield > 0.5
 	visual.key_speed = 4.0 if buffs & OVERWIND else 0.0 if buffs & SLACK else 1.0
-	_bubble.scale = Vector3.ONE * (1.0 + 0.05 * sin(Time.get_ticks_msec() * 0.012) if again.max() > 0.0 else 1.0)
+	if _bubble.visible:
+		_film.set_shader_parameter(&"size", _film_size * (1.0 + 0.05 * sin(Time.get_ticks_msec() * 0.012) if again.max() > 0.0 else 1.0))
+		_film.set_shader_parameter(&"shown", clampf(shield / 12.0, 0.3, 1.0))
 	visual.life.worried = hp < max_hp * 0.3
 	if not moves_here():
 		_interp.push(pos, yaw)

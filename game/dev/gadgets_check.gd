@@ -415,6 +415,8 @@ func _bubble() -> void:
 	use()
 	await wait(6.5)
 	ok(s.shield > 20.0 and me.again[0] <= 0.0, "whoever doesn't pop it keeps the shield")
+	await wait(4.0)
+	ok(s.shield <= 0.0 and not me._bubble.visible, "but not for good: after %d s it goes" % Gadgets.SHIELD_STAYS)
 	await give("bubble", 0)
 	use()
 	await wait(0.2)

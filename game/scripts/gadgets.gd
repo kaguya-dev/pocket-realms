@@ -324,12 +324,30 @@ func beaten(id: int) -> void:
 
 func is_slack(s: Dictionary) -> bool: return world.now() < s.perk.get("slack", 0.0)
 
+# --- Host: shields. None stays for good ---
+
+const SHIELD_STAYS := 8.0            ## seconds after it was last given
+const SHIELD_GOES := 30.0            ## and then this much of it a second
+var _shields := {}                   ## toy -> [how much it had, until when it stays]
+
+## Somebody was given a shield again, even if it did not grow.
+func renew(id: int) -> void: _shields[id] = [world.sheets[id].shield, world.now() + SHIELD_STAYS]
+
+func _tick_shield(id: int, delta: float) -> void:
+	var s: Dictionary = world.sheets[id]
+	if not _shields.has(id) or s.shield > _shields[id][0] + 0.01:
+		renew(id)
+	elif s.shield > 0.0 and world.now() > _shields[id][1]:
+		s.shield = maxf(s.shield - SHIELD_GOES * delta, 0.0)
+	_shields[id][0] = s.shield
+
 # --- Host: Soap Bubble ---
 
 func _blow(id: int, slot: int, n: Dictionary, might: float) -> void:
 	for other in world.sheets:
 		if world.sheets[other].pos.distance_to(world.sheets[id].pos) < n.near:
 			world.sheets[other].shield = maxf(world.sheets[other].shield, n.shield * might)
+			renew(other)
 	_open(id, slot, "bubble", n.again)
 
 func _pop(id: int, slot: int, n: Dictionary, might: float) -> void:
@@ -362,13 +380,14 @@ func _tick_puddles() -> void:
 				puddle.met[enemy.id] = true
 				stun(enemy, puddle.slip)
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not Net.is_host() or world.over:
 		return
 	_tick_traps()
 	_tick_puddles()
 	for id in world.sheets:
 		_tick_wound(id)
+		_tick_shield(id, delta)
 		var open: Dictionary = world.sheets[id].perk.get("open", {})
 		if not open.is_empty() and (world.sheets[id].down or world.now() > open.until + GRACE or open.gadget == "bubble" and world.sheets[id].shield < 0.5):
 			_shut(id)

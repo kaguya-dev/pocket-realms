@@ -51,6 +51,7 @@ func _host_mix(recipe: String, a: int, b: int, pos: Vector3) -> void:
 		for id in world.sheets:
 			if world.sheets[id].pos.distance_to(pos) < kind.radius:
 				world.sheets[id].shield = maxf(world.sheets[id].shield, float(kind.shield))
+				world.gadgets.renew(id)
 	match kind.does:
 		"march":
 			for id in world.sheets:

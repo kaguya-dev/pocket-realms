@@ -52,7 +52,7 @@
  "Well Oiled": "Bem Lubrificado",
  "You never go slack, and end with a shield of {soft}.": "Você nunca fica sem corda e termina com um escudo de {soft}.",
  "Shield of {shield} for all near you. Press again to pop it: {pop}.": "Escudo de {shield} para a turma. De novo: estouro de {pop}.",
- "A shield of {shield} for you and friends near you. Press again within {again} s to pop yours: {pop} damage and a big push.": "Um escudo de {shield} para você e os amigos por perto. Aperte de novo em até {again} s para estourar o seu: {pop} de dano e um empurrão.",
+ "A shield of {shield} for you and friends near you. It lasts 8 s. Press again within {again} s to pop yours: {pop} damage and a big push.": "Um escudo de {shield} para você e os amigos por perto. Dura 8 s. Aperte de novo em até {again} s para estourar o seu: {pop} de dano e um empurrão.",
  "Soapy Floor": "Chão Ensaboado",
  "Popping leaves a puddle for {puddle} s. Small enemies slip on it.": "Estourar deixa uma poça por {puddle} s. Inimigos pequenos escorregam nela.",
  "Fresh Soap": "Sabão Novo",

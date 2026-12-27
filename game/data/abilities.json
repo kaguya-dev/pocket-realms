@@ -46,7 +46,7 @@
        {"name": "Well Oiled", "instead": {"short": "Much faster for {seconds} s, then a shield of {soft}.", "text": "{seconds} s of {haste}% faster blows and {speed}% faster feet, then a shield of {soft}."}, "text": "You never go slack, and end with a shield of {soft}.", "gives": {"soft": 30, "slack": 0}}]]},
   "bubble": {"name": "Soap Bubble", "cooldown": 16.0, "level": 6, "color": "9fe8e0",
     "short": "Shield of {shield} for all near you. Press again to pop it: {pop}.",
-    "text": "A shield of {shield} for you and friends near you. Press again within {again} s to pop yours: {pop} damage and a big push.",
+    "text": "A shield of {shield} for you and friends near you. It lasts 8 s. Press again within {again} s to pop yours: {pop} damage and a big push.",
     "numbers": {"shield": 38, "near": 6.0, "again": 6, "pop": 26, "radius": 4.5, "push": 20, "puddle": 0, "slip": 1.0, "back": 0, "friends": 0, "stays": 0},
     "steps": [
       {"name": "Soapy Floor", "text": "Popping leaves a puddle for {puddle} s. Small enemies slip on it.", "gives": {"puddle": 4}},
