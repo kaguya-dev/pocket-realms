@@ -16,7 +16,7 @@ func _ready() -> void:
 	Net.host()
 	await wait(1.0)
 	for i in 3:      # friends who only stand there
-		Net.players[100 + i] = {"name": "Friend", "slot": i + 1, "ready": false, "loadout": Loadout.clean({"class": GameData.classes().keys()[i + 1]})}
+		Net.players[20 + i] = {"name": "Friend", "slot": i + 1, "ready": false, "loadout": Loadout.clean({"class": GameData.classes().keys()[i + 1]})}
 	Net.start_mission(0)
 	while Net.world == null or not Net.world.local_player():
 		await get_tree().process_frame
@@ -24,9 +24,9 @@ func _ready() -> void:
 	var w := Net.world
 	w.mission.set_physics_process(false)
 	var me: Player = w.local_player()
-	var friend: Player = w.players[100]
+	var friend: Player = w.players[20]
 	for i in 3:
-		w.sheets[100 + i].pos = me.global_position + Vector3(2.0 + i, 0, -1.5 + i)
+		w.sheets[20 + i].pos = me.global_position + Vector3(2.0 + i, 0, -1.5 + i)
 	await wait(1.0)
 	var life := me.visual.life
 	ok(life.seen() and friend.visual.life.seen(), "heroes in view are alive")
