@@ -30,26 +30,32 @@
 	"landmarks": {
 		"dollhouse": {
 			"name": "Crooked Dollhouse",
+			"again": "The Doll's Dollhouse",
 			"size": 2.8
 		},
 		"jack": {
 			"name": "Grinning Jack",
+			"again": "Jack's Cousin",
 			"size": 2.7
 		},
 		"graveyard": {
 			"name": "Sleepy Graveyard",
+			"again": "Wide-Awake Graveyard",
 			"size": 2.9
 		},
 		"cauldron": {
 			"name": "Bubbling Cauldron",
+			"again": "Soup of Yesterday",
 			"size": 2.4
 		},
 		"clock": {
 			"name": "Thirteen O'Clock",
+			"again": "Fourteen O'Clock",
 			"size": 1.9
 		},
 		"carousel": {
 			"name": "Ghost Carousel",
+			"again": "Carousel, Second Ride",
 			"size": 3.0
 		}
 	},

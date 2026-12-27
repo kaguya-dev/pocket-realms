@@ -43,7 +43,7 @@ func _ready() -> void:
 				add_child(realm)
 				began = Time.get_ticks_msec()
 				if realm.get_method_list().any(func(m): return m.name == "build" and m.args.size() > 3):
-					realm.callv("build", [the_seed, false, w, int(Net.mission.fights), int(hard)])
+					realm.callv("build", [the_seed, false, w, int(Net.mission.fights), Balance.WIDE[int(hard)]])
 				else:
 					realm.build(the_seed, false, w)
 				built.append(Time.get_ticks_msec() - began)

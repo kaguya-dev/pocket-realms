@@ -30,26 +30,32 @@
 	"landmarks": {
 		"rocket": {
 			"name": "Rocket Launchpad",
+			"again": "Launchpad B",
 			"size": 2.4
 		},
 		"globe": {
 			"name": "Hologram Globe",
+			"again": "Globe 2.0",
 			"size": 2.1
 		},
 		"claw": {
 			"name": "Giant Claw Machine",
+			"again": "One More Try Claw",
 			"size": 2.4
 		},
 		"dish": {
 			"name": "Star Listener Dish",
+			"again": "The Backup Dish",
 			"size": 2.3
 		},
 		"charger": {
 			"name": "Charging Tower",
+			"again": "Slow Charging Tower",
 			"size": 2.0
 		},
 		"arcade": {
 			"name": "Arcade Corner",
+			"again": "Arcade, Continue?",
 			"size": 2.4
 		}
 	},

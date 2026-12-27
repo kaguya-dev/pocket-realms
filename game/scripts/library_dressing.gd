@@ -241,7 +241,7 @@ static func _tent(kit: LevelKit, size: float, pos: Vector3, color: Color) -> voi
 
 ## Paper grass near the edge, and small things that fell out of books. The middle stays clean.
 func _grass(island: Dictionary, colors: Dictionary) -> void:
-	var r: float = island.radius
+	var r: float = island.fill     # not its whole width: a wider island has hardly more on it
 	var tuft := _tuft_mesh(Color(colors.tuft))
 	for i in int(r * 2.0):
 		var heart := LevelPlan.rim(island, rng.randf() * TAU, rng.randf_range(0.84, 0.97))

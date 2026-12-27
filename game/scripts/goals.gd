@@ -48,7 +48,7 @@ func host_pick() -> void:
 func _possible(id: String) -> bool:
 	match id:
 		"secret": return mission.plan.side != -1
-		"chests": return _plain_chests() >= 3
+		"chests": return _plain_chests() >= _need(id, 1)
 	return true
 
 func _plain_chests() -> int: return mission.plan.chests.filter(func(c): return not c.grand).size()
@@ -56,9 +56,11 @@ func _plain_chests() -> int: return mission.plan.chests.filter(func(c): return n
 func _need(id: String, party: int) -> int:
 	var kind: Dictionary = GameData.goals()[id]
 	var need := roundi(kind.need + kind.each * (party - 1))
+	var long := mission.plan.fights / 4.0
 	match id:
+		"chests", "stand": return roundi(need * long)
 		"crates": return mini(need, roundi(mission.plan.crates.size() * 0.6))
-		"coins": return roundi(snappedf(need * (1.0 + 0.2 * (world.level - 1)) * Modifiers.value("gold"), 10.0))
+		"coins": return roundi(snappedf(need * long * (1.0 + 0.2 * (world.level - 1)) * Modifiers.value("gold"), 10.0))
 		"heavy", "burst": return maxi(roundi(need * Modifiers.value("crowd")), 3)      # giants come in small groups
 	return need
 

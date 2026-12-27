@@ -70,9 +70,9 @@ func _places() -> void:
 		var hidden := 0
 		var total := 0
 		for i in SEEDS:
-			var plan := LevelPlan.new(i * 977 + 5, false, list_from)
+			var plan := LevelPlan.new(i * 977 + 5, false, list_from, 3 + i % 5, 1.0 + 0.1 * (i % 5))
 			var out := Eggs.lay(plan, world_id, i * 977 + 5, true)
-			var again := Eggs.lay(LevelPlan.new(i * 977 + 5, false, list_from), world_id, i * 977 + 5, true)
+			var again := Eggs.lay(LevelPlan.new(i * 977 + 5, false, list_from, 3 + i % 5, 1.0 + 0.1 * (i % 5)), world_id, i * 977 + 5, true)
 			missing += 0 if out.size() == GameData.eggs().worlds[world_id].size() + 1 else 1
 			bad += 0 if out.map(func(e): return [e.id, e.pos]) == again.map(func(e): return [e.id, e.pos]) else 1
 			for egg in out:

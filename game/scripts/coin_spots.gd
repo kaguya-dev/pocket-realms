@@ -26,12 +26,12 @@ func host_place() -> void:
 	var wish: Dictionary = Mission.wanted
 	if wish.get("helper", randf() < HELPER_CHANCE):
 		var who: String = wish.get("who", GameData.helpers().keys().pick_random())
-		_place("helper", [0, 1, 2, 3].pick_random() if not wish.has("helper") else 0, 60.0, {"who": who})
+		_place("helper", randi_range(0, mission.plan.fights - 1) if not wish.has("helper") else 0, 60.0, {"who": who})
 	if wish.get("lock", randf() < LOCK_CHANCE):
 		if wish.get("lock", "") == "pad" or not wish.has("lock") and randf() < PAD_PART:
-			_place("pad", [1, 2].pick_random() if not wish.has("lock") else 1, 75.0)
+			_place("pad", randi_range(1, mission.plan.fights - 2) if not wish.has("lock") else 1, 75.0)
 		else:
-			_place("chest", [1, 2, 3, mission.plan.rest].pick_random() if not wish.has("lock") else 1, 45.0)
+			_place("chest", (range(1, mission.plan.fights) + [mission.plan.rest]).pick_random() if not wish.has("lock") else 1, 45.0)
 
 func _place(kind: String, island: int, price: float, more := {}) -> void:
 	var info: Dictionary = mission.plan.islands[island]

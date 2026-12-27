@@ -66,7 +66,7 @@ func _places() -> void:
 	var ponds := []
 	var bad := 0
 	for i in SEEDS:
-		var plan := LevelPlan.new(i * 4177 + 5, false, "frozen")
+		var plan := LevelPlan.new(i * 4177 + 5, false, "frozen", 3 + i % 5, 1.0 + 0.1 * (i % 5))
 		var clock := FrozenClock.place(plan, i * 4177 + 5)
 		if clock.pos != Vector3.INF:
 			var island: Dictionary = plan.islands[clock.island]
@@ -111,7 +111,7 @@ func _melody() -> void:
 				_stand(island.center + LevelPlan.toward(i) * 4.0)
 				await get_tree().physics_frame
 				rooms += int(twist._pick_path().size() == 5)
-	check(rooms >= LevelPlan.FIGHTS * 6 - 2, "there is room for a melody nearly everywhere (%d of %d)" % [rooms, LevelPlan.FIGHTS * 6])
+	check(rooms >= world.realm.plan.fights * 6 - 2, "there is room for a melody nearly everywhere (%d of %d)" % [rooms, world.realm.plan.fights * 6])
 	_stand(home)
 	var sheet: Dictionary = world.sheets[1]
 	sheet.safe_until = INF

@@ -131,7 +131,7 @@ func _bush_mesh(leaves: Color) -> Mesh:
 		return kit.mesh(LevelKit.tinted(true, 0.25)))
 
 func _grass(island: Dictionary, colors: Dictionary) -> void:
-	var r: float = island.radius
+	var r: float = island.fill     # not its whole width: a wider island has hardly more on it
 	var tuft := _tuft_mesh(Color(colors.tuft))
 	var noise := FastNoiseLite.new()
 	noise.seed = rng.randi()
@@ -139,7 +139,7 @@ func _grass(island: Dictionary, colors: Dictionary) -> void:
 	for i in int(r * r * 3.4):
 		var p := LevelPlan.rim(island, rng.randf() * TAU, sqrt(rng.randf()) * 0.97)
 		# Grass grows in clumps and thickens toward the rim; the middle stays open to read fights.
-		var out := p.length() / r
+		var out: float = p.length() / island.radius
 		if noise.get_noise_2d(p.x, p.z) + out * 0.75 > 0.42 and LevelPlan.path_distance(island, p) > 1.5:
 			_batch(tuft, _stand(p, rng.randf() * TAU, rng.randf_range(0.7, 1.35)))
 	for kind in 2:

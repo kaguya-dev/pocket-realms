@@ -59,7 +59,7 @@ func _light_haze(island: Dictionary) -> void:
 		_batch(haze(Color("ff9a3d"), 0.6), _stand(lamp + Vector3.UP * 0.05, 0.0, 3.6))
 		_batch(haze(Color("ff9a3d"), 0.5, true, 0.0, 0.08), _stand(lamp + _lantern_spot(), 0.0, 1.0))
 	# Mist creeps along the rim and stays out of the middle, where the fighting is.
-	var count := int(island.radius * 1.5)
+	var count := int(island.fill * 1.5)
 	for i in count:
 		var angle := TAU * i / count + rng.randf_range(-0.2, 0.2)
 		var pos := LevelPlan.rim(island, angle, rng.randf_range(0.93, 1.12)) + Vector3.UP * rng.randf_range(-0.7, 0.5)

@@ -15,18 +15,18 @@ func wait(seconds: float) -> void: await until(func(): return false, seconds)
 
 ## Every mission hides exactly one clock, and nothing stands on top of it.
 func _clock_everywhere() -> void:
-	var found := 0
-	var islands := {}
-	for the_seed in 60:
-		var plan := LevelPlan.new(the_seed * 311 + 7, false, "desert")
-		for island in plan.islands:
-			if DesertClock.is_here(plan, island):
-				var spot := DesertClock.place(island)
-				if spot != Vector3.INF and LevelPlan.depth(island, spot) > 0.5:
-					found += 1
-					islands[island.index] = true
-	check(found == 60, "a stopped clock in %d of 60 missions" % found)
-	check(islands.size() == LevelPlan.FIGHTS, "on any of the fight islands")
+	for fights in range(LevelPlan.FEWEST, LevelPlan.MOST + 1):
+		var found := 0
+		var islands := {}
+		for the_seed in 60:
+			var plan := LevelPlan.new(the_seed * 311 + 7, false, "desert", fights, 1.0 + 0.1 * (fights - 3))
+			for island in plan.islands:
+				if DesertClock.is_here(plan, island):
+					var spot := DesertClock.place(island)
+					if spot != Vector3.INF and LevelPlan.depth(island, spot) > 0.5:
+						found += 1
+						islands[island.index] = true
+		check(found == 60 and islands.size() == fights, "a stopped clock in %d of 60 missions of %d fights, on any fight island" % [found, fights])
 
 func _geysers() -> void:
 	await _reset()

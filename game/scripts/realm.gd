@@ -15,9 +15,9 @@ var _spinners: Array = []               # [node, axis, speed]
 var _bobbers: Array = []                # [node, height, how far, phase]
 var _time := 0.0
 
-func build(realm_seed: int, only_main := false, the_world := "forest") -> void:
+func build(realm_seed: int, only_main := false, the_world := "forest", fights := 4, wide := 1.0) -> void:
 	world_id = the_world
-	plan = LevelPlan.new(realm_seed, only_main, world_id)
+	plan = LevelPlan.new(realm_seed, only_main, world_id, fights, wide)
 	# Painting the ground is slow arithmetic, so every island gets its own worker thread.
 	var grounds := islands.map(func(island): return LevelGround.new(island, realm_seed))
 	var job := WorkerThreadPool.add_group_task(func(i: int): grounds[i].compute(), grounds.size(), -1, true)

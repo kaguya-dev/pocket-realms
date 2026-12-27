@@ -23,6 +23,11 @@ const PAST_MOST := 10
 # --- Friends below a world's levels, lifted for one mission (see Progress.lift_to) ---
 const LIFTED_AHEAD := 1                                 ## foes teach and pay them like ones this far above their own level
 
+# --- Fights (how many a mission has is in data/progress.json) ---
+const WIDE := [1.0, 1.05, 1.15, 1.3, 1.4]               ## how much wider the islands are
+const CORNERS := [1, 2, 3, 3, 4]                        ## a wave comes from up to so many sides, at least three foes from each
+const NEXT_WAVE := [2, 2, 3, 4, 5]                      ## the next wave comes when only so many are left
+
 # --- Enemies that go for the player at the back (see Hunt); only in a party ---
 const HUNTERS := [0, 0, 1, 1, 2]                        ## how many at once, never two at the same player
 const HUNT_EVERY := [0.0, 0.0, 11.0, 8.0, 6.0]          ## seconds between two of them

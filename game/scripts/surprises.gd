@@ -19,7 +19,7 @@ var _piggy: Enemy
 func host_pick() -> void:
 	if Mission.wanted.get("surprise", "") != "" or randf() < CHANCE:
 		kind = Mission.wanted.get("surprise", ["piggy", "golden", "rain"].pick_random())
-		island = Mission.wanted.get("surprise_at", [2, 3, 4].pick_random() if kind == "golden" else [1, 2, 3].pick_random())
+		island = Mission.wanted.get("surprise_at", randi_range(2, mission.plan.fights) if kind == "golden" else randi_range(1, mission.plan.fights - 1))
 
 ## Which of these new enemies is the golden one: its place in the list, or -1.
 func host_golden(kinds: Array) -> int:

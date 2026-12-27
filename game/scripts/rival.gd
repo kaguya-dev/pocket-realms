@@ -44,7 +44,7 @@ func host_pick() -> void:
 	if trick == "" and Story.is_told():
 		trick = "duel" if Story.duel_due() else ["chest", "bridge", "taunt"].pick_random() if randf() < CHANCE else ""
 	# Not on the island where something else already happens.
-	var free := [1, 2, 3].filter(func(i): return mission.surprises.kind == "" or i != mission.surprises.island)
+	var free := range(1, mission.plan.fights).filter(func(i): return mission.surprises.kind == "" or i != mission.surprises.island)
 	island = Mission.wanted.get("rival_at", free.pick_random())
 
 func host_island_cleared(done: int) -> void:
@@ -201,7 +201,7 @@ func _physics_process(delta: float) -> void:
 func host_wants_duel(at: int) -> bool:
 	if busy:
 		return true
-	if trick != "duel" or at != LevelPlan.FIGHTS:
+	if trick != "duel" or at != mission.plan.fights:
 		return false
 	trick = ""
 	busy = true

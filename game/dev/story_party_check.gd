@@ -133,11 +133,11 @@ func _story() -> void:
 	print("--- the duel, seen from the other side")
 	await _begin({"rival": "duel"})
 	m = Net.world.mission
-	m.state.next = LevelPlan.FIGHTS
+	m.state.next = m.plan.fights
 	m.state.closed = []
 	m._send()
-	gather(m._goal(LevelPlan.FIGHTS))
-	await until("the last fight", func(): return m.state.fight == LevelPlan.FIGHTS, 12.0)
+	gather(m._goal(m.plan.fights))
+	await until("the last fight", func(): return m.state.fight == m.plan.fights, 12.0)
 	while film() == null:
 		for foe: Enemy in Net.world.enemies.values():
 			if not foe.is_dead():
