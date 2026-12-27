@@ -34,11 +34,21 @@ func _build() -> void:
 	col.add_child(_resume)
 	var settings := LobbyKit.SignedButton.new("cog", "Settings")
 	settings.pressed.connect(_open_settings)
-	col.add_child(settings)
+	var noting: bool = Telemetry.alpha != null and Telemetry.is_on()
+	var pair: Control = LobbyKit.row(10) if noting else col      # one more line would not fit on a phone
+	if noting:
+		col.add_child(pair)
+	pair.add_child(settings)
 	if PhotoMode.allowed(Net.world):
 		var photo := LobbyKit.SignedButton.new("camera", "Photo mode")
 		photo.pressed.connect(_take_photo)
-		col.add_child(photo)
+		pair.add_child(photo)
+	if noting:
+		for b in pair.get_children(): b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# F8 for fingers and gamepads, private test versions only
+		var odd := LobbyKit.SignedButton.new("pencil", "Something odd here")
+		odd.pressed.connect(_note_it)
+		col.add_child(odd)
 	if Net.is_host():
 		var back := LobbyKit.SignedButton.new("back", "Back to the lobby")
 		back.pressed.connect(_ask_lobby)
@@ -96,6 +106,12 @@ func _take_photo() -> void:
 	hud.visible = false
 	photo.closed.connect(func(): hud.visible = true)
 	Net.world.add_child(photo)
+
+## The note and its picture are about the game, so the menu goes first.
+func _note_it() -> void:
+	closed.emit()
+	await get_tree().create_timer(0.3, true, false, true).timeout
+	Telemetry.note()
 
 func _open_settings() -> void:
 	var before := [TranslationServer.get_locale(), LobbyKit.large()]
