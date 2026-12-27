@@ -1,9 +1,33 @@
 {
+	"0.7.0": {
+		"music": "menu",
+		"shots": [
+			{"show": "title", "time": 3.4, "short": true, "card": ["Pocket Realms %s", "Here is what's new"]},
+			{"show": "world", "world": "haunted", "time": 4.2, "short": true, "card": ["Made by hand", "All seven worlds have a new look"]},
+			{"show": "foes", "world": "forest", "far": 1.22, "time": 4.0, "card": ["Old troublemakers, new faces", "Every hero and every enemy, sculpted anew"]},
+			{"show": "boss", "world": "forest", "boss": "b_pirate", "far": 1.08, "time": 3.8, "card": ["Captain Bubblebeard", "He and 27 other bosses were made anew, too"]},
+			{"show": "boss", "world": "frozen", "boss": "i_mouse", "far": 1.15, "time": 3.8, "card": ["The Mouse King", "The camera now makes room for all three of his faces"]},
+			{"show": "ride", "world": "desert", "rides": ["wagon", "batcoach", "paperdragon"], "far": 0.62, "time": 4.6, "short": true, "card": ["All aboard", "Cross the map together, in one of eight vehicles"]},
+			{"show": "looks", "world": "future", "time": 4.4, "short": true, "card": ["Bots that help", "For the days when your friends can't come"],
+				"toys": [
+					{"class": "guard", "emote": "flex", "look": {"hair": "none", "beard": "moustache", "eyes": "round", "mood": "calm", "top": "knight", "legs": "knight", "neck": "scarf", "key": "cog", "shape": "chunky", "skin": "tin", "top_color": "ocean", "neck_color": "honey"}},
+					{"class": "maker", "emote": "dance", "look": {"hair": "puffs", "eyes": "round", "mood": "happy", "top": "mage", "legs": "mage", "neck": "bow_tie", "key": "heart", "skin": "cocoa", "hair_color": "pink", "top_color": "rose"}},
+					{"class": "archer", "emote": "wave", "look": {"hair": "ponytail", "eyes": "dots", "mood": "cheeky", "top": "rogue", "legs": "knight", "back": "quiver", "key": "clover", "skin": "mint", "hair_color": "auburn", "top_color": "forest"}},
+					{"class": "brawler", "emote": "clap", "look": {"hair": "mohawk", "eyes": "sharp", "mood": "cheeky", "top": "barbarian", "legs": "barbarian", "key": "bolt", "height": "short", "shape": "chunky", "skin": "honey", "hair_color": "teal", "top_color": "moss"}}]},
+			{"show": "gadget", "world": "table", "time": 4.8, "card": ["Gadgets with tricks", "Every one has three steps, and the last is your choice"]},
+			{"show": "looks", "world": "library", "time": 4.4, "card": ["Little or large", "Your toy's size now changes a little of what it can do"],
+				"toys": [
+					{"class": "puppet", "emote": "wave", "look": {"hair": "bob", "eyes": "sleepy", "mood": "calm", "top": "rogue", "legs": "rogue", "cape": "rogue", "face": "mask", "key": "moon", "shape": "slim", "skin": "lilac", "hair_color": "white", "cape_color": "navy", "height": "short", "head_size": "big"}},
+					{"class": "brawler", "emote": "flex", "look": {"hair": "mohawk", "eyes": "sharp", "mood": "cheeky", "top": "barbarian", "legs": "barbarian", "key": "bolt", "height": "tall", "shape": "chunky", "skin": "honey", "hair_color": "teal", "top_color": "moss", "head_size": "small"}},
+					{"class": "tinker", "emote": "laugh", "look": {"hair": "curly", "eyes": "sparkle", "mood": "surprised", "top": "mage", "legs": "rogue", "face": "round_glasses", "horns": "antenna", "key": "bolt", "height": "short", "skin": "sky", "hair_color": "ginger", "top_color": "grape", "shape": "chunky"}},
+					{"class": "archer", "emote": "cheer", "look": {"hair": "ponytail", "eyes": "dots", "mood": "cheeky", "top": "rogue", "legs": "knight", "back": "quiver", "key": "clover", "skin": "mint", "hair_color": "auburn", "top_color": "forest", "height": "tall", "shape": "slim", "head_size": "big"}}]}
+		]
+	},
 	"0.6.1": {
 		"music": "menu",
 		"shots": [
 			{"show": "title", "time": 3.0, "short": true, "card": ["Pocket Realms %s", "Here is what's new"]},
-			{"show": "roll", "world": "forest", "time": 4.6, "short": true, "card": ["Close calls", "Roll away in the last moment and hit 20% harder"]}
+			{"show": "roll", "world": "forest", "far": 1.2, "time": 4.6, "short": true, "card": ["Close calls", "Roll away in the last moment and hit 20% harder"]}
 		]
 	},
 	"0.6.0": {
@@ -12,9 +36,9 @@
 			{"show": "title", "time": 3.6, "short": true, "card": ["Pocket Realms %s", "Here is what's new"]},
 			{"show": "world", "world": "table", "time": 4.4, "short": true, "card": ["Dicey Heights", "A new world, built from board games"]},
 			{"show": "foes", "world": "table", "time": 4.0, "card": ["New troublemakers", "Pawns, cards and dice cups that cheat"]},
-			{"show": "boss", "world": "table", "boss": "t_baron", "time": 4.0, "card": ["Baron Boardom", "He hates losing"]},
+			{"show": "boss", "world": "table", "boss": "t_baron", "far": 1.12, "time": 4.0, "card": ["Baron Boardom", "He hates losing"]},
 			{"show": "world", "world": "library", "time": 4.4, "card": ["The Whispering Stacks", "A library in a snow globe. Somebody keeps saying shhh"]},
-			{"show": "boss", "world": "library", "boss": "l_keeper", "time": 4.0, "card": ["Keeper Shushworth", "Quiet, please"]},
+			{"show": "boss", "world": "library", "boss": "l_keeper", "far": 1.15, "time": 4.0, "card": ["Keeper Shushworth", "Quiet, please"]},
 			{"show": "class", "class": "archer", "weapon": "rubber_bow", "time": 4.4, "short": true, "card": ["Elastic Archer", "A new class with a bow and very good timing"]},
 			{"show": "looks", "world": "haunted", "time": 4.6, "card": ["Dressed to be wound", "New emotes, things to wear, and pets"],
 				"toys": [
