@@ -55,8 +55,7 @@ func _build_visual() -> void:
 	visual.position.y = -BURIED
 	visual.loop("Idle_Combat")
 	_heap = HauntedKit.put(self, DesertKit.mound(), DesertKit.clay(0.05))
-	_bubble = HauntedKit.put(self, HauntedKit.once("d_knight_bubble", func(): return HauntedKit.new().ball(3.6, Color.WHITE).mesh()), Toy.flat(Color("ffe6a8", 0.2)), Vector3.UP * 2.4, false)
-	_bubble.visible = false
+	_bubble = Fx.film(self, 3.7, 3.6, Color("ffe6a8"), 1.6)
 	world.camera.watch_boss(self, 5.6, 6.6)
 	_sink_to(0.0, 0.35, 1.25, Tween.TRANS_BACK, Tween.EASE_OUT)
 
@@ -77,7 +76,7 @@ func _show_state(new_state: int) -> void:
 
 ## Paler than other enemies' flash: four friends hit it all the time.
 func show_hit() -> void:
-	visual.flash(Color(1, 1, 1, 0.4), 0.12)
+	visual.blink()
 	visual.squash(0.12)
 
 func _sink_to(depth: float, seconds: float, wait := 0.0, how := Tween.TRANS_QUAD, ease := Tween.EASE_IN) -> void:
@@ -150,7 +149,7 @@ func _show_phase(number: int) -> void:
 	_shown_phase = number
 	_parts.set_phase(number)
 	visual.once("Taunt_Longer", 2.0)
-	visual.flash(Color("fff0d2"), 1.0)
+	visual.flash(Color("ffd98a", 0.3), 0.45)
 	Fx.star(world, world.bent(global_position) + Vector3.UP * 3.0, 11.0, DesertKit.SUN)
 	Fx.ring(world, global_position, 11.0, DesertKit.SUN)
 	world.camera.shake(0.4)
@@ -166,7 +165,7 @@ func _show_death() -> void:
 	for i in 4:
 		Fx.dust(world, global_position + Vector3.UP * (3.0 - i * 0.6), grit, 14, 0.7)
 		Fx.star(world, world.bent(global_position) + Vector3(randf_range(-1.5, 1.5), randf_range(2.0, 4.5), randf_range(-1.5, 1.5)), 3.0 + i, DesertKit.SUN)
-		visual.flash(Color("fff0d2"), 0.3)
+		visual.flash(Color("fff0d2", 0.45), 0.25)
 		visual.squash(0.9)
 		visual.rotation.z = [0.12, -0.16, 0.1, 0.0][i]
 		_sink_to(0.35 * (i + 1), 0.2)

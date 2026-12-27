@@ -38,12 +38,7 @@ func _build_visual() -> void:
 	super()
 	visual.scale = Vector3.ONE
 	visual.rotation.y = GameCamera.YAW
-	_bubble = MeshInstance3D.new()
-	_bubble.mesh = Fx.ball(4.0, Toy.flat(Color("8ff7ff", 0.2)))
-	_bubble.position.y = 2.8
-	_bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_bubble.visible = false
-	add_child(_bubble)
+	_bubble = Fx.film(self, 3.9, 3.8, Color("8ff7ff"), 1.6)
 	_drop_in()
 
 ## The HUD shows its health, so no bar floats over its head.
@@ -57,7 +52,7 @@ func apply(pos: Vector3, yaw: float, new_state: int, new_hp: float) -> void:
 
 ## Paler than other enemies' flash: four friends hit it all the time.
 func show_hit() -> void:
-	visual.flash(Color(1, 1, 1, 0.4), 0.12)
+	visual.blink()
 	visual.squash(0.1)
 
 # --- Everyone: its big moments -------------------------------------------------------
@@ -90,7 +85,7 @@ func on_show(what: String, d: Array) -> void:
 		"phase":
 			toy.pose("cool", 0.0)
 			toy.set_phase(d[0])
-			visual.flash(FutureToy.CREAM, 1.0)
+			visual.flash(Color(toy.phases[d[0]], 0.3), 0.45)
 			visual.squash(1.8)
 			Fx.star(world, world.bent(global_position) + Vector3.UP * 3.0, 11.0, toy.phases[d[0]])
 			Fx.ring(world, global_position, 11.0, toy.phases[d[0]])
@@ -112,7 +107,7 @@ func _show_death() -> void:
 	Sound.play("boss_die", global_position)
 	for i in 4:
 		Fx.star(world, world.bent(global_position) + Vector3(randf_range(-1.5, 1.5), randf_range(1.5, 5.0), randf_range(-1.5, 1.5)), 3.0 + i, FutureToy.CYAN)
-		visual.flash(Color("fff0d2"), 0.3)
+		visual.flash(Color("fff0d2", 0.45), 0.25)
 		visual.squash(0.8)
 		world.camera.shake(0.1 + i * 0.05)
 		await get_tree().create_timer(0.36).timeout

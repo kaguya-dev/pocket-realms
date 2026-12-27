@@ -106,7 +106,7 @@ func show_open(id: int, tag: String, pos: Vector3, stays: bool, seconds: float) 
 			ring.follow(friend)
 		var sign := GadgetFx.Sign.new(recipes()[recipe].name, "ultimate" if i == 2 else "ability_%d" % (i + 1), spot, 1.6 if stays else 3.3)
 		sign.until = func(): return offered(i) == recipe and _offers[i] == offer
-		sign.tree_exiting.connect(func(): if is_instance_valid(ring) and ring.is_inside_tree(): ring.finish())
+		sign.tree_exiting.connect(FriendMark.finish_it.bind(ring.get_instance_id()))
 		world.add_child(sign)
 		return      # one sign is enough
 

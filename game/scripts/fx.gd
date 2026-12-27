@@ -84,6 +84,25 @@ static func dust(parent: Node, pos: Vector3, color := Color("fff0d2"), amount :=
 	p.emitting = true
 	p.finished.connect(p.queue_free)
 
+const FILM := preload("res://shaders/soap_bubble.gdshader")
+
+## The soap bubble around somebody who can't be hurt. It stands behind them, so they keep their own colours; hidden until it is needed.
+static func film(on: Node3D, size: float, up: float, color: Color, behind: float) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = _once(["film"], func(): return QuadMesh.new())
+	var mat := ShaderMaterial.new()
+	mat.shader = FILM
+	mat.set_shader_parameter("size", size)
+	mat.set_shader_parameter("behind", behind)
+	mat.set_shader_parameter("film", color)
+	node.material_override = mat
+	node.extra_cull_margin = size + behind
+	node.position.y = up
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visible = false
+	on.add_child(node)
+	return node
+
 static func ball(radius: float, material: Material) -> SphereMesh:
 	var m := SphereMesh.new()
 	m.radius = radius

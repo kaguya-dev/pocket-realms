@@ -88,6 +88,7 @@ static func _visitors(stage: Node3D) -> void:
 static func _effects(stage: Node3D) -> void:
 	GadgetFx.warm(stage)
 	var at := stage.global_position
+	Fx.film(stage, 1.0, 0.0, Color.WHITE, 0.0).visible = true
 	Fx.dust(stage, at)
 	Fx.star(stage, at, 1.0, Color.WHITE)
 	Fx.burst(stage, at, 1.0, Color.WHITE)

@@ -49,12 +49,7 @@ func _build_visual() -> void:
 	_parts = Toy.kept(data.dress).new(visual)
 	visual.rotation.y = GameCamera.YAW
 	visual.loop("2H_Melee_Idle")
-	_bubble = MeshInstance3D.new()
-	_bubble.mesh = Fx.ball(4.1, Toy.flat(Color("ffd98a", 0.2)))
-	_bubble.position.y = 3.0
-	_bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_bubble.visible = false
-	add_child(_bubble)
+	_bubble = Fx.film(self, 3.9, 3.9, Color("ffd98a"), 1.6)
 	_drop_in()
 
 ## The HUD shows his health, so no bar floats over his head.
@@ -70,7 +65,7 @@ func _show_state(new_state: int) -> void:
 
 ## Paler than other enemies' flash: four friends hit it all the time.
 func show_hit() -> void:
-	visual.flash(Color(1, 1, 1, 0.4), 0.12)
+	visual.blink()
 	visual.squash(0.12)
 
 # --- Everyone: his big moments -------------------------------------------------------
@@ -129,7 +124,7 @@ func on_show(what: String, d: Array) -> void:
 			visual.key_speed = 1.0
 			visual._busy = false
 			visual.once("Taunt_Longer", 2.0)
-			visual.flash(Color("ffd23f"), 1.2)
+			visual.flash(Color("ffd23f", 0.3), 0.45)
 			visual.squash(1.8)
 			Fx.star(world, world.bent(global_position) + Vector3.UP * 3.0, 11.0, Color("ffc53d"))
 			Fx.ring(world, global_position, 11.0, Color("ffc53d"))
@@ -167,7 +162,7 @@ func _show_death() -> void:
 	visual.key_speed = 14.0
 	for i in 4:
 		Fx.star(world, world.bent(global_position) + Vector3(randf_range(-1.5, 1.5), randf_range(1.5, 5.0), randf_range(-1.5, 1.5)), 3.0 + i, Color("ff7a45"))
-		visual.flash(Color("fff0d2"), 0.3)
+		visual.flash(Color("fff0d2", 0.45), 0.25)
 		visual.squash(0.9)
 		_loose_gear(4.0)
 		world.camera.shake(0.12 + i * 0.05)

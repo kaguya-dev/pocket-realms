@@ -383,6 +383,15 @@ func _end_one_shot() -> void:
 		_busy = false
 		_play_loop()
 
+const BLINK_EVERY := 350       ## milliseconds
+var _blinked := 0
+
+## For bosses, whom four friends hit all the time: a faint blink now and then, so they keep their own colours.
+func blink() -> void:
+	if Time.get_ticks_msec() - _blinked > BLINK_EVERY:
+		_blinked = Time.get_ticks_msec()
+		flash(Color(1, 0.94, 0.82, 0.16), 0.1)
+
 func flash(color := Color.WHITE, time := 0.16) -> void:
 	if color.r > 0.9 and color.g < 0.45:
 		feel("hurt", 0.55)

@@ -6,6 +6,7 @@ extends Node
 ## what is covered; may_hide() only spares the graphics card the work while nothing big stands between the toy and the camera.
 
 const SHADER := preload("res://shaders/hidden_line.gdshader")
+const SHADER_INK := preload("res://shaders/hidden_line_ink.gdshader")      ## for meshes with an ink line, which keep its normals as tangents
 const INK := Color("1d1030")
 ## Whose -> [how far it reaches in 720ths of the picture's height, its strength], for the toy itself, the line and its dark edge.
 ## The first reaches a little out of the toy too: that fills small notches, so the line runs smoothly past frills and fingers.
@@ -124,7 +125,7 @@ func _paint(make: int) -> Array:
 		var three := []
 		for i in 3:
 			var paint := ShaderMaterial.new()
-			paint.shader = SHADER
+			paint.shader = SHADER_INK if make == 1 else SHADER
 			paint.set_shader_parameter("make", make)
 			if i == 0:
 				paint.set_shader_parameter("gap", BODY_GAP)
@@ -146,8 +147,9 @@ func _mix() -> void:
 
 ## One of each, drawn once while the iris is shut, for the graphics driver. See Warmup.
 static func warm(stage: Node3D) -> void:
-	var ball := MeshInstance3D.new()
-	ball.mesh = Fx.ball(0.2, Toy.solid(Color.WHITE))
-	ball.material_overlay = ShaderMaterial.new()
-	ball.material_overlay.shader = SHADER
-	stage.add_child(ball)
+	for shader: Shader in [SHADER, SHADER_INK]:
+		var ball := MeshInstance3D.new()
+		ball.mesh = Fx.ball(0.2, Toy.solid(Color.WHITE))
+		ball.material_overlay = ShaderMaterial.new()
+		ball.material_overlay.shader = shader
+		stage.add_child(ball)

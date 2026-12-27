@@ -58,12 +58,7 @@ func _ready() -> void:
 			_put("blades", _blades, _spin)
 		BUBBLE:
 			_put("wand", _wand)
-			_ball = MeshInstance3D.new()
-			_ball.mesh = Fx.ball(1.0, Toy.shared_flat(Color(color(BUBBLE), 0.36)))
-			_ball.scale = Vector3.ONE * 1.25 * size
-			_ball.position.y = 1.05 * size
-			_ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(_ball)
+			_ball = Fx.film(self, 1.3 * size, 1.15 * size, color(BUBBLE), 0.8 * size)
 			_strength = foe.max_hp * 0.35
 		POPPER: _put("bomb", _bomb)
 		MENDER: _put("heart", _heart)

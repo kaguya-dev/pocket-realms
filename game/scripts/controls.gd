@@ -28,7 +28,10 @@ func input_mode_changed() -> void:
 ## nobody would know where they are.
 func _light_up(control: Control) -> void:
 	if InputMode.is_pad() and control and not control.has_focus(true):
-		(func(): if is_instance_valid(control) and control.has_focus(): control.grab_focus()).call_deferred()
+		var number := control.get_instance_id()      # the screen may be gone by then
+		(func():
+			var still := instance_from_id(number) as Control
+			if still and still.has_focus(): still.grab_focus()).call_deferred()
 
 ## Android's back gesture does what Esc does.
 func _notification(what: int) -> void:

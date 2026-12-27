@@ -7,11 +7,13 @@ extends Control
 const STAY := 4.2
 
 var _may: Callable
+var _room := Callable()      ## in the lobby: how wide the bench is. There it lies low on the right of it, clear of every name
 var _slip: Control
 var _wait := 1.0
 
-func _init(may: Callable) -> void:
+func _init(may: Callable, room := Callable()) -> void:
 	_may = may
+	_room = room
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	z_index = 4
@@ -47,6 +49,8 @@ func _show(id: String) -> void:
 	_slip.reset_size()
 	# Low in the middle: over the feet of your toy, clear of thumbs, belt and hearts.
 	var home := Vector2((size.x - _slip.size.x) / 2.0, size.y * 0.75 - _slip.size.y)
+	if _room.is_valid():
+		home = Vector2(maxf(_room.call() - _slip.size.x - 8.0, 8.0), size.y - _slip.size.y - 38.0)
 	_slip.position = home + Vector2(0, 26)
 	_slip.modulate.a = 0.0
 	Sound.play("ui_equip")

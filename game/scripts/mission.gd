@@ -693,7 +693,8 @@ func _win() -> void:
 	var wait := 0.5
 	for foe: Enemy in world.enemies.values():
 		if not foe.is_dead() and foe.id != state.boss:
-			_in(wait, func(): if is_instance_valid(foe) and not foe.is_dead(): foe._host_die())
+			var id := foe.id           # may be gone by then
+			_in(wait, func(): if world.enemies.has(id) and not world.enemies[id].is_dead(): world.enemies[id]._host_die())
 			wait += 0.12
 	var lines: Array = plan.world.get("last_words", [])
 	if lines:
