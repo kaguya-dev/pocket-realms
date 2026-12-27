@@ -137,7 +137,6 @@ func _lay_out(attempt: int) -> bool:
 		var island: Dictionary
 		if i < fights:
 			island = _add_island("fight", Vector3.ZERO, rng.randf_range(12.8, 15.2), shapes[i % shapes.size()], colors[i % colors.size()])
-			island.fill = island.radius * minf(wide, 1.1)
 			island.radius *= wide
 			island.landmark = marks[i % marks.size()]
 			# A long mission may see one landmark twice. The second has a name of its own.
@@ -439,6 +438,8 @@ func _add_rock(island: Dictionary, p: Vector3) -> void:
 
 func _place_small_things(island: Dictionary) -> void:
 	for i in int(island.fill * 1.3):
+		if island.bushes.size() >= island.fill * 0.8:
+			break
 		var p := rim(island, rng.randf() * TAU, rng.randf_range(0.72, 0.95))
 		if is_clear(island, p, 0.5, true):
 			island.bushes.append({"pos": p, "size": rng.randf_range(0.7, 1.25), "yaw": rng.randf() * TAU})

@@ -9,6 +9,7 @@ const SNAPSHOT_RATE := 1.0 / 30.0
 const PLAYER_ROW := 12
 const ENEMY_ROW := 10
 const HELPER_SLOT := 50      ## a player row that belongs to the found helper
+const AT_ONCE := 4           ## islands that stand finished when the mission opens; the others follow in the first seconds
 const QUICK_LIMIT := 1.2     ## no dodge or leap, or one after the other, lasts longer
 
 var players := {}          ## peer id -> Player
@@ -51,7 +52,7 @@ func _ready() -> void:
 	_pace = Modifiers.pace()
 	Engine.time_scale *= _pace
 	add_child(realm)
-	realm.build(int(Net.mission.seed), false, Net.mission.world, int(Net.mission.get("fights", 4)), Balance.by(Balance.WIDE))
+	realm.build(int(Net.mission.seed), false, Net.mission.world, int(Net.mission.get("fights", 4)), Balance.by(Balance.WIDE), AT_ONCE)
 	realm.plan.world = realm.plan.world.merged({"boss": GameData.known_boss(Net.mission.world, Net.mission.get("boss"))}, true)
 	realm.add_atmosphere()
 	add_child(camera)
@@ -82,7 +83,7 @@ func _ready() -> void:
 		twist = load(realm.plan.world.scripts.twist).new()
 		twist.set("world", self)
 		add_child(twist)
-	GlobeIris.open_on(self, Warmup.mission.bind(self), realm.plan.world.name)
+	GlobeIris.open_on(self, _warm_up, realm.plan.world.name)
 	Net.players_changed.connect(_match_players)
 	Net.notice.connect(func(words: String): hud.toast(words, 0.0, HudNews.Rank.TIP))
 	Net.mission_over.connect(_on_mission_over)
@@ -95,6 +96,10 @@ func _ready() -> void:
 		_send_first_state.call_deferred()
 	else:
 		Net.world_ready.rpc_id(1)
+
+func _warm_up() -> void:
+	await Warmup.mission(self)
+	realm.go_on()
 
 func _send_first_state() -> void:
 	Net.mission_state.rpc(mission.state)

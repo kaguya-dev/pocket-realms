@@ -30,6 +30,7 @@ func _ready() -> void:
 				# The arrows point across the middle, where there is room to run.
 				_add_pad(island.center + spot, atan2(-spot.x, -spot.z))
 	_mow()
+	world.realm.dressed.connect(_mow)
 	FutureBlock.prepare()
 
 ## See Warmup: one of everything that fights with light or falls out of the sky.
@@ -43,8 +44,8 @@ func warm(stage: Node3D) -> void:
 			part.visible = true
 
 ## No grass or flowers grow through a pad. Solid things are never this close.
-func _mow() -> void:
-	for plants: MultiMeshInstance3D in world.realm.find_children("*", "MultiMeshInstance3D", true, false):
+func _mow(from := 0) -> void:
+	for plants: MultiMeshInstance3D in world.realm.grown_since(from):
 		var many := plants.multimesh
 		if many.transform_format != MultiMesh.TRANSFORM_3D:
 			continue
