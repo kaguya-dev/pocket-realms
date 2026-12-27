@@ -428,7 +428,8 @@ func _alpha() -> void:
 	world.host_attack(1, Charge.SKILL, s.pos, 0.0)
 	await wait(1.0)
 	s.safe_until = 0.0
-	var armor: float = s.stats.armor
+	var armor: float = s.stats.armor      # and foes a few levels above hit harder
+	var bite := Balance.bite(world.level, s.level)
 	world.host_hurt_player(1, 9999.0, me.global_position + Vector3.RIGHT)
 	await wait(0.5)
 	var tally: float = world.tally.of(1, "damage")
@@ -468,7 +469,7 @@ func _alpha() -> void:
 	var given: float = run.given.values().reduce(func(sum, one): return sum + one.hp, 0.0)
 	ok(absf(given - tally) < 1.0, "damage given is what they really lost: %.1f, the game's tally says %.1f" % [given, tally])
 	var fatal: Dictionary = run.deaths[-1]
-	ok(run.taken.values().all(func(one): return one.hp < 1000.0) and fatal.code.begins_with("telemetry_check/") and absf(fatal.hit - 9999.0 * (1.0 - armor)) < 2.0, "damage taken too, and the fall names its code: %s" % fatal)
+	ok(run.taken.values().all(func(one): return one.hp < 1000.0) and fatal.code.begins_with("telemetry_check/") and absf(fatal.hit - 9999.0 * bite * (1.0 - armor)) < 2.0, "damage taken too, and the fall names its code: %s" % fatal)
 	ok(run.taken.has("enemy/_hurt_fan") and _words_in(back.chunks).has("minion"), "a blow of an enemy: %s" % run.taken)
 	ok(run.did.get("big move", 0) == 1 and run.given.keys().all(func(k): return k != "shot/dart" or run.given[k].n <= 2), "the big move is counted, and its darts have a name: %s" % [run.given.keys()])
 	var kinds := {}

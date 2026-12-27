@@ -276,7 +276,7 @@ func _check_party(the_seed: int) -> void:
 	var me: Player = w.local_player()
 	_add_friend(2)
 	_add_friend(3)
-	expect(w.sheets.size() == 3 and m.state.closed.size() == 6, "party: three players, every way onward shut (%s)" % [m.state.closed])
+	expect(w.sheets.size() == 3 and m.state.closed.size() == plan.fights + 2, "party: three players, every way onward shut (%s)" % [m.state.closed])
 	_expect_map(m, "start", {0: "here", 1: "open", 2: "unknown", plan.rest: "unknown", plan.arena: "unknown", plan.side: "unknown"})
 	expect(m.map().chests.is_empty(), "party: no chests on the map yet")
 	# One waits, for a long time.
@@ -448,7 +448,7 @@ func _play(the_seed: int) -> void:
 		await get_tree().create_timer(0.1).timeout
 		seconds += 0.1
 		most = maxi(most, w.living_enemies())
-		w.sheets[1].hp = 100.0
+		w.sheets[1].safe_until = INF
 		if m.state.fight == -1:
 			if m.plan.side != -1 and not m.state.guarded and m.state.at > 2 and not m.state.closed.any(func(i): return m.plan.gates[i].to == m.plan.side):
 				_put(me, m.plan.islands[m.plan.side].center)

@@ -34,7 +34,17 @@ func _ready() -> void:
 					var fights: Array = plan.islands.filter(func(i): return i.kind == "fight")
 					var mean := func(what: Array): return snappedf(fights.reduce(func(sum, i): return sum + what.reduce(func(s, k): return s + i[k].size(), 0), 0.0) / fights.size(), 0.1)
 					print("STANDS %s %s: %d islands, a fight island has %s trees, %s bushes, %s other things; %d nodes in the realm" % [w, hard, plan.islands.size(), mean.call(["trees"]), mean.call(["bushes"]), mean.call(["rocks", "fences", "lamps", "pinwheels"]), world.realm.find_children("*", "Node", true, false).size()])
-				await get_tree().create_timer(1.5).timeout
+				var worst := []      # frames while the last islands are dressed
+				world.realm.dressed.connect(func(_from): worst.append(roundi(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)))
+				var dress := []
+				var until := Time.get_ticks_msec() + 5000
+				var last := Time.get_ticks_usec()
+				while Time.get_ticks_msec() < until:
+					await get_tree().process_frame
+					dress.append((Time.get_ticks_usec() - last) / 1000)
+					last = Time.get_ticks_usec()
+				dress.sort()
+				print("AFTER %s %s: %d islands followed, slowest frames %s ms, middle %d ms" % [w, hard, worst.size(), dress.slice(-6), dress[dress.size() / 2]])
 				Net.phase = "lobby"
 				Net._enter_phase()
 				while Net.world != null: await get_tree().process_frame
