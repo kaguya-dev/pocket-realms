@@ -100,6 +100,9 @@ func _ready() -> void:
 func _warm_up() -> void:
 	await Warmup.mission(self)
 	realm.go_on()
+	var me := local_player()
+	if me and me.stats.has("lifted"):
+		hud.toast(tr("You play as level %d in this world, for this mission only.") % me.stats.lifted, 0.0, HudNews.Rank.TIP)
 
 func _send_first_state() -> void:
 	Net.mission_state.rpc(mission.state)

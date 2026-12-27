@@ -326,19 +326,25 @@ func _place_signs(island: Dictionary) -> void:
 			island.keep.append(Vector3(front.x, front.z, 2.0))
 
 func _place_landmark(island: Dictionary) -> void:
-	# Tall things belong at the back, in the widest gap between the paths.
-	var best := UP
-	var best_gap := -1.0
-	for i in 24:
-		var angle := UP + rng.randf_range(-1.4, 1.4)
+	# Tall things belong at the back, in the widest gap between the paths, and never on one: on a narrow island with
+	# three bridges that takes a second look, all around.
+	var size: float = world.landmarks[island.landmark].size
+	var p := Vector3.ZERO
+	var best := -INF
+	for i in 72:
+		if i >= 24 and best > 0.0:
+			break
+		var angle := UP + rng.randf_range(-1.4, 1.4) * (1.0 if i < 24 else 2.2)
+		var spot := rim(island, angle) - toward(angle) * (size + 2.4)
 		var gap := PI
 		for exit in island.exits:
 			gap = minf(gap, absf(angle_difference(exit.angle, angle)))
-		if gap > best_gap:
-			best_gap = gap
-			best = angle
-	var size: float = world.landmarks[island.landmark].size
-	var p := rim(island, best) - toward(best) * (size + 2.4)
+		var off := path_distance(island, spot) - size - 0.6
+		if off < 0.0:
+			gap = off - 10.0
+		if gap > best:
+			best = gap
+			p = spot
 	island.mark = p
 	island.solids.append(Vector3(p.x, p.z, size))
 
