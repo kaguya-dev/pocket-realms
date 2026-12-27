@@ -23,6 +23,7 @@ var combos := Combos.new()       ## two friends' moves together
 var finisher := PartyFinisher.new()      ## everybody's ultimates as one
 var close_calls := CloseCall.new()      ## rolling away in the last moment
 var hunt := Hunt.new()                  ## host only: enemies that go for the player at the back
+var life := Life.new()                  ## host only: hurt, down, helped up and healed
 var healing := Healing.new()            ## host only: what gives life back, and the pauses of the belt
 var perks := Perks.new()         ## class perks that change the rules
 var skills := SkillMoves.new()   ## what a blow is, and the big moves
@@ -64,6 +65,7 @@ func _ready() -> void:
 	add_child(finisher)
 	perks.world = self
 	close_calls.world = self
+	life.world = self
 	healing.world = self
 	hunt.world = self
 	add_child(numbers)
@@ -206,44 +208,16 @@ func host_nearest_target(from: Vector3, among := host_targets()) -> Dictionary:
 			best = t
 	return best
 
-## Hurts one player. Dodging, bubbles and protection against this type count. `push` throws them away from `from`.
-func host_hurt_player(id: int, amount: float, from := Vector3.INF, push := 0.0, type := "phys") -> void:
-	if mission.scenes.on != "" or mission.films.holding():
-		return
-	if id < 0 and not over:
-		mission.hurt_helper(amount, from)
-	if not sheets.has(id) or over or mission.films.holding():
-		return
-	var s: Dictionary = sheets[id]
-	if s.state == Player.State.DODGE and not s.down and now() - s.get("rolled_at", -9.0) > 0.4:
-		s.rolled_at = now()
-		tally.add(id, "dodged")
-	if s.state == Player.State.DODGE and not s.down and now() >= s.safe_until:
-		close_calls.met(id, from)
-	else:
-		close_calls.touched(id, from)
-	if s.down or s.state == Player.State.DODGE or s.state == Player.State.LEAP or now() < s.safe_until:
-		return
-	amount *= Balance.bite(level, s.level) * Modifiers.value("taken") * (1.0 - (s.stats.ward if type == "magic" else s.stats.armor)) * perks.taken(id) * ults.taken(s.pos)
-	var soaked := minf(s.shield, amount)
-	s.shield -= soaked
-	amount -= soaked
-	s.safe_until = now() + 0.35
-	s.hit_at = now()
-	perks.hurt_by(id, from, amount)
-	if push > 0.0 and from.is_finite() and not perks.has(id, "rooted") and not perks.path(id, "unstoppable") and not (s.shield > 0.0 and perks.path(id, "living_fortress")):
-		var dir: Vector3 = (s.pos - from) * Vector3(1, 0, 1)
-		Net.world_event.rpc("push", [id, dir.normalized() * push])
-	if amount < 0.5:
-		Net.world_event.rpc("soak", [id])
-		return
-	Telemetry.host_hurts(id, from, minf(amount, s.hp))
-	_host_lose_hp(id, amount)
+# What happens to players' health is in life.gd. These are its short calls.
 
-func host_hurt_area(pos: Vector3, radius: float, amount: float, push := 6.0, type := "phys") -> void:
-	for t in foe_targets():
-		if ((t.pos - pos) * Vector3(1, 0, 1)).length() <= radius and absf(t.pos.y - pos.y) < 2.5:
-			host_hurt_player(t.id, amount, pos, push, type)
+func host_hurt_player(id: int, amount: float, from := Vector3.INF, push := 0.0, type := "phys") -> void: life.host_hurt_player(id, amount, from, push, type)
+func host_hurt_area(pos: Vector3, radius: float, amount: float, push := 6.0, type := "phys") -> void: life.host_hurt_area(pos, radius, amount, push, type)
+func host_heal(id: int, amount: float, show := true, healer := 0, from := "other") -> void: life.host_heal(id, amount, show, healer, from)
+func host_fell(id: int) -> void: life.host_fell(id)
+func host_help_up(id: int, part: float) -> void: life.host_help_up(id, part)
+func is_out(id: int) -> bool: return life.is_out(id)
+func _host_lose_hp(id: int, amount: float) -> void: life._host_lose_hp(id, amount)
+func _host_revive(id: int, part: float) -> void: life._host_revive(id, part)
 
 ## Fires something. opts: from, dir, speed, life, radius, damage, team ("foe"/"player"),
 ## look ("spark", "spark_big", "thorn", "acorn", "bomb"), and optionally owner, splash, push, lob.
@@ -435,109 +409,12 @@ func host_consumable(id: int, item: String, pos: Vector3, aim: Vector3) -> void:
 		"firecracker": _throw_bomb(id, pos, (aim * Vector3(1, 0, 1)).limit_length(9.0), 45.0 + 8.0 * level, 4.2)
 		"spare_key": _host_revive(id, 0.6)
 
-## `healer` is who gets the credit; their healing bonus counts.
-func host_heal(id: int, amount: float, show := true, healer := 0, from := "other") -> void:
-	var s: Dictionary = sheets[id]
-	amount *= healing.part(id, healer, from)
-	if sheets.has(healer):
-		amount *= 1.0 + sheets[healer].stats.healing
-		tally.add(healer, "healed", minf(amount, s.stats.max_hp - s.hp) * (1.0 if id != healer else 0.3))
-		ults.charge(healer, minf(amount, s.stats.max_hp - s.hp) * 1.5)
-		perks.late.healed(healer, id, amount)
-		if perks.has(healer, "soft_landing"):
-			s.shield = maxf(s.shield, minf(s.shield + s.hp + amount - s.stats.max_hp, 25.0))
-	Telemetry.host_heals(id, minf(amount, s.stats.max_hp - s.hp), "", healer)
-	healing.note(id, from + ("" if healer in [0, id] else " (friend)"), minf(amount, s.stats.max_hp - s.hp))
-	s.hp = minf(s.hp + amount, s.stats.max_hp)
-	if show:
-		Net.world_event.rpc("heal", [id, roundi(amount)])
-
-func host_fell(id: int) -> void:
-	if sheets.has(id) and not sheets[id].down and not over and mission.scenes.on == "" and not mission.films.holding():
-		tally.add(id, "cliff")
-		Telemetry.host_hurts(id, Vector3.INF, minf(GameData.combat().fall_damage, sheets[id].hp))
-		_host_lose_hp(id, GameData.combat().fall_damage)
-
-func _host_lose_hp(id: int, amount: float) -> void:
-	var s: Dictionary = sheets[id]
-	s.hp -= amount
-	tally.add(id, "hurt", amount)
-	ults.charge(id, amount * 1.5)
-	if s.hp <= 0.0 and perks.last_stand(id):
-		s.hp = 1.0
-	Net.world_event.rpc("hurt", [id, roundi(amount)])
-	perks.late.hurt(id)
-	if s.hp <= 0.0:
-		s.hp = 0.0
-		s.down = true
-		s.revive = 0.0
-		s.bleed = 0.0
-		tally.add(id, "downs")
-		Net.world_event.rpc("down", [id])
-
-func _host_revive(id: int, part: float) -> void:
-	var s: Dictionary = sheets[id]
-	s.down = false
-	s.hp = s.stats.max_hp * part
-	Telemetry.host_heals(id, s.hp)
-	s.safe_until = now() + 2.0
-	Net.world_event.rpc("revive", [id])
-
-## Nobody can help this one up any more; the checkpoint can.
-func is_out(id: int) -> bool:
-	return sheets[id].down and sheets.size() > 1 and (sheets[id].revived >= int(GameData.combat().revives) or Net.mission.get("modifier", "") == "no_revive")
-
-## A friend, a concert or a found bot gets somebody up. Counts toward the limit.
-func host_help_up(id: int, part: float) -> void:
-	if sheets.has(id) and sheets[id].down and not is_out(id):
-		sheets[id].revived += 1
-		_host_revive(id, part)
-
-## Standing next to a fallen friend winds them back up, faster with more helpers. Nobody helps while
-## being hit. If everyone is down, it's over.
-func _host_downed(delta: float) -> void:
-	var anyone_up := false
-	var times: Array = GameData.combat().revive_seconds
-	for id in sheets:
-		var s: Dictionary = sheets[id]
-		if not s.down:
-			anyone_up = anyone_up or not Bots.is_id(id)
-			continue
-		s.bleed += delta
-		if is_out(id):
-			s.revive = -1.0
-			continue
-		var helpers := mission.helper_near(s.pos) if mission.helper_may_wind(id) else 0
-		var who := []
-		var part: float = GameData.combat().revive_health
-		for other in sheets:
-			var o: Dictionary = sheets[other]
-			if not o.down and o.pos.distance_to(s.pos) < 2.2 and now() - o.hit_at > 1.0:
-				who.append(other)
-				helpers += 2 if perks.has(other, "quick_tune") else 1
-				if perks.path(other, "guardian_angel"):
-					part = 0.5
-		var speed: float = 1.0 / times[mini(helpers, times.size()) - 1] if helpers > 0 else -0.12
-		s.revive = clampf(s.revive + delta * speed, 0.0, 1.0)
-		if s.revive >= 1.0:
-			host_help_up(id, part)
-			for other in who:
-				tally.add(other, "helped")
-	# Alone, a few seconds of grace, so a spare key can still save the day, or a helper who is on its way.
-	var grace := 1.5
-	if people().size() == 1:
-		grace = 9.0 if mission.helper_target() and mission.helper_may_wind(people()[0]) else 4.0
-	if not anyone_up and crew.may_rescue():
-		anyone_up = true
-	if not anyone_up and not sheets.is_empty() and people().all(func(id): return sheets[id].bleed > grace):
-		host_finish(false)
-
 func _physics_process(delta: float) -> void:
 	_clock += delta
 	if not Net.is_host():
 		return
 	if not over:
-		_host_downed(delta)
+		life.tick(delta)
 		close_calls.tick()
 		healing.tick(delta)
 		hunt.tick()

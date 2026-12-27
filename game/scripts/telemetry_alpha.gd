@@ -36,7 +36,7 @@ const HEALERS := {"world/host_consumable": "item", "healing/tick": "item", "gadg
 	"mission": "checkpoint", "haunted_twist": "event", "table_twist": "event", "frozen_twist": "event", "desert_twist": "event", "library_twist": "event", "future_twist": "event"}
 ## Which gadget a piece of gadgets.gd or gadget_bomb.gd belongs to; `_blast` there only passes it on.
 const GADGETS := {"gadgets/_whirl": "whirl", "gadgets/_leap": "leap", "gadgets/_tick_traps": "leap", "gadget_bomb/_host_bang": "bomb", "gadgets/_play": "music_box", "gadgets/_tick_wound": "overwind", "gadgets/_pop": "bubble"}
-const RULES := ["host_strike", "host_blast", "host_hurt_player", "host_hurt_area", "_host_lose_hp", "host_heal", "_host_revive"]      ## of world.gd: they only pass it on
+const RULES := ["host_strike", "host_blast", "host_hurt_player", "host_hurt_area", "_host_lose_hp", "host_heal", "_host_revive"]      ## of world.gd and life.gd: they only pass it on
 
 var flying := ""                 ## the look or the source of the shot that hits right now, set by Shot
 var flying_id := 0
@@ -394,6 +394,8 @@ func _source() -> String:
 		for i in list.get_frame_count():
 			var file := list.get_frame_file(i).get_file().get_basename()
 			var does := list.get_frame_function(i)
+			if file == "life":
+				file = "world"      # its rules were there once, and recordings know them by that name
 			if file in ["telemetry", "telemetry_alpha"] or file == "world" and does in RULES or file == "gadgets" and does == "_blast":
 				continue
 			return "shot/" + flying if file == "shot" else file + "/" + (does if not "lambda" in does else "lambda")
