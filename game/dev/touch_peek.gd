@@ -416,7 +416,7 @@ func _bag(lobby: Node) -> void:
 
 ## Nothing lies on a button, and the signs along the top don't touch each other.
 func _overlaps(hud: Hud, when: String) -> void:
-	var parts := {"compass": hud.mini.get_global_rect(), "hearts": hud._own._hearts.get_global_rect(), "goal": hud._goal._sign.get_global_rect()}
+	var parts := {"compass": hud.mini.get_global_rect(), "hearts": hud._own._life.get_global_rect(), "goal": hud._goal._sign.get_global_rect()}
 	if hud.news.is_speaking():
 		parts.erase("goal")
 		parts.news = hud.news.sign_now().get_global_rect()

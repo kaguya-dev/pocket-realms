@@ -1,14 +1,14 @@
 class_name HudFriend
 extends HBoxContainer
-## A friend's corner portrait, name and hearts. Turns into a call for help when they fall. While nothing
+## A friend's corner portrait, name and life. Turns into a call for help when they fall. While nothing
 ## is wrong with them the portrait is enough.
 
-const FINE := 0.95           ## this much health needs no hearts
-const LINGER := 2.0          ## seconds the hearts stay once all is well again
+const FINE := 0.95           ## this much health needs no bar
+const LINGER := 2.0          ## seconds the bar stays once all is well again
 
 var id := 0
 var _portrait: Portrait
-var _hearts := HeartRow.new(18.0, 150.0)
+var _life: LifeBar
 var _help: Label
 var _emblem: IconView
 var _glow := Control.new()      # behind the emblem while their ultimate is ready
@@ -34,6 +34,8 @@ func _init(peer_id: int, info: Dictionary) -> void:
 	_emblem.position = Vector2(27, 26)
 	_emblem.size = Vector2.ONE * 30
 	_portrait.add_child(_emblem)
+	_life = LifeBar.new(color, 104.0, 11.0)
+	_life.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var col := VBoxContainer.new()
 	_words = col
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -41,7 +43,7 @@ func _init(peer_id: int, info: Dictionary) -> void:
 	col.add_theme_constant_override("separation", 0)
 	_name = HudArt.name_sign(info.name, 17, color.lightened(0.5))
 	col.add_child(_name)
-	col.add_child(_hearts)
+	col.add_child(_life)
 	_help = UiKit.sign_text("Wind me up!", 18, UiKit.GOLD)
 	_help.visible = false
 	col.add_child(_help)
@@ -61,15 +63,15 @@ func show_player(player: Player) -> void:
 		_glow.visible = charged
 		HudArt.bounce(_emblem, 1.5)
 	if charged: _glow.rotation += get_process_delta_time() * 0.5
-	_hearts.max_value = player.max_hp
-	_hearts.value = player.hp
-	_hearts.shield = player.shield
-	_hearts.own_max = player.own_max
-	_hearts.own = player.own
-	_hearts.coming = player.buffs & Player.COMING != 0
+	_life.max_value = player.max_hp
+	_life.value = player.hp
+	_life.shield = player.shield
+	_life.own_max = player.own_max
+	_life.own = player.own
+	_life.coming = player.buffs & Player.COMING != 0
 	if player.is_down() != _portrait.down:
 		_portrait.down = player.is_down()
-		_hearts.visible = not player.is_down()
+		_life.visible = not player.is_down()
 		_help.visible = player.is_down()
 		HudArt.bounce(_portrait, 1.4)
 	_portrait.ring = maxf(player.revive, 0.0) if player.is_down() else 1.0

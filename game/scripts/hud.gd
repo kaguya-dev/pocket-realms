@@ -8,7 +8,7 @@ const REST := {"calm": 0.35, "normal": 0.65, "all": 1.0}
 const OPENING := 3.2         ## seconds the name of the world is on the screen
 const PURSE_STAYS := 4.0     ## seconds after the last coin
 const ON_PHONE := 0.85       ## the size of the map between a phone's buttons
-static var tray_place := "middle"      ## "hearts" is the other try: right beside them. See dev/hud_busy
+static var tray_place := "middle"      ## "life" is the other try: right beside them. See dev/hud_busy
 var world: Node
 var root := Control.new()
 var pause_menu := HudPause.new()
@@ -39,7 +39,7 @@ var _results: HudResults
 var stage := ResultsStage.new()        # hidden until the mission ends
 var _frame := Control.new()            # the part of the screen no notch covers
 var _right := VBoxContainer.new()      # gold and extra goals
-var _narrow := false                   # no room for the goal sign between the hearts and the compass
+var _narrow := false                   # no room for the goal sign between the life bar and the compass
 var _touch: TouchControls              # only while fingers are used
 var ultimate: HudUltimate
 var together: HudFinisher
@@ -164,7 +164,7 @@ func _build_tray(abilities: Array, ult: String) -> void:
 	_tray.add_child(ultimate)
 	_tray.take(belt, gadgets, ultimate, together)
 
-## Hearts to the left, the map to the right, and the shelf in the middle between them.
+## Your life to the left, the map to the right, and the shelf in the middle between them.
 func _place_desk() -> void:
 	if _touch or InputMode.is_touch() or belt.is_empty():
 		return
@@ -176,7 +176,7 @@ func _place_desk() -> void:
 	var wide := _tray.size.x
 	_tray.scale = Vector2.ONE * minf(1.0, (to - from) / maxf(wide, 1.0))
 	wide *= _tray.scale.x
-	_tray.position = Vector2(from + 8.0 if tray_place == "hearts" else clampf((area.x - wide) / 2.0, from, maxf(to - wide, from)), area.y - _tray.size.y * _tray.scale.y - 10.0)
+	_tray.position = Vector2(from + 8.0 if tray_place == "life" else clampf((area.x - wide) / 2.0, from, maxf(to - wide, from)), area.y - _tray.size.y * _tray.scale.y - 10.0)
 	_tray.position.x = minf(_tray.position.x, maxf(to - wide, from))
 	for part: Control in [_spot, _down, together]: part.floor_at = _tray.position.y
 	_shift_signs(0.0)
@@ -236,7 +236,7 @@ func place_touch_map() -> void:
 	mini.home = ON_PHONE
 	mini.position = Vector2(_frame.size.x - 102.0 - mini.size.x * ON_PHONE, 8.0)
 
-## Fits the signs along the top between the hearts and the map.
+## Fits the signs along the top between the life bar and the map.
 func fit_touch() -> void:
 	# The boss bar hangs there with its key, 50 wide.
 	var left := -4.0 + (_own.right() if _own else 380.0) * 0.85 + 14.0
@@ -323,7 +323,6 @@ func refresh_party() -> void:
 		if id == Net.my_id():
 			_own = HudOwn.new(Net.players[id])
 			_own_spot.add_child(_own)
-			_own.grown.connect(_place_desk)
 			if belt.is_empty():
 				_build_tray(Net.players[id].loadout.abilities, Net.players[id].loadout.get("ult", Net.players[id].loadout["class"]))
 				input_mode_changed()

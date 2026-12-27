@@ -43,11 +43,13 @@ func _build_visual() -> void:
 	visual.loop("Idle_Combat")
 	visual.once("Cheer", 1.1)
 	_safe = 1.5
-	add_child(NameTag.new(self, data.name, UiKit.CREAM, 2.85))
+	var tag := NameTag.new(self, data.name, UiKit.CREAM, 2.85)
+	add_child(tag)
+	FriendSign.attach(self, visual, UiKit.CREAM, 2.85).over = tag
 
 func apply(pos: Vector3, yaw: float, new_state: int, new_hp: float) -> void:
 	super(pos, yaw, new_state, new_hp)
-	_bar.visible = hp > 0.0 and hp < max_hp
+	_bar.visible = false      # a friend has a friend's bar, see FriendSign
 
 func _show_death() -> void:
 	super()

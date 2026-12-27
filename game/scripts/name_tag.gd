@@ -8,6 +8,7 @@ const CROWD := 3.2             ## metres
 const FIGHT := 9.0             ## a foe this near means there is better to look at
 const BOSS := 14.0
 
+var lift := 0.0                ## room for a bar below it, see FriendSign
 var _of: Node3D
 var _tall := 2.3               ## where the hat ends
 var _wait := 0.0
@@ -33,7 +34,7 @@ func _init(of: Node3D, words: String, color: Color, top: float) -> void:
 func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d() as GameCamera
 	if cam:
-		position.y = _tall + 0.12 - Toy.drop(_of.global_position, cam._focus)
+		position.y = _tall + 0.12 + lift - Toy.drop(_of.global_position, cam._focus)
 	_wait -= delta
 	if _wait <= 0.0:
 		_wait = EVERY

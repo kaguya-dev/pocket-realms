@@ -32,8 +32,7 @@ var _interp := Interp.new()
 var _stun := 0.0
 var _dead_time := 0.0
 var _dead_for := 1.6        ## how long the broken toy stays around
-var _bar: MeshInstance3D
-var _bar_mat: ShaderMaterial
+var _bar: HeadBar
 var _shape: CollisionShape3D
 var _belly: AnimatableBody3D
 
@@ -116,16 +115,8 @@ func _build_visual() -> void:
 	visual.once("Spawn_Ground_Skeletons", 0.8)
 
 func _build_bar() -> void:
-	_bar = MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = Vector2(1.4, 0.3)
-	_bar.mesh = quad
-	_bar_mat = ShaderMaterial.new()
-	_bar_mat.shader = preload("res://shaders/health_bar.gdshader")
-	_bar.material_override = _bar_mat
+	_bar = HeadBar.new()
 	_bar.position.y = 2.35 * float(look.size) + 0.4
-	_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_bar.visible = false
 	add_child(_bar)
 
 func is_dead() -> bool:
@@ -134,7 +125,7 @@ func is_dead() -> bool:
 func apply(pos: Vector3, yaw: float, new_state: int, new_hp: float) -> void:
 	hp = new_hp
 	_bar.visible = hp < max_hp and hp > 0
-	_bar_mat.set_shader_parameter("fill", hp / max_hp)
+	if _bar.visible: _bar.show_parts(hp / max_hp)
 	_show_state(new_state)
 	if not Net.is_host():
 		_interp.push(pos, yaw)
