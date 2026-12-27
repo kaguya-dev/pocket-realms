@@ -389,6 +389,9 @@ func _play(the_seed: int) -> void:
 	var frozen: Enemy = null
 	var frozen_at := Vector3.ZERO
 	var visited := [0]
+	var told := []      # what a shop or a saved way would hear
+	m.room_cleared.connect(func(i): told.append(i))
+	m.rest_reached.connect(func(i): told.append("rest %d" % i))
 	var seen_foes := 0
 	var known := {}
 	while results.is_empty() and seconds < 240.0:
@@ -435,6 +438,7 @@ func _play(the_seed: int) -> void:
 	expect(results == [true], tag + "ends in victory (state: %s)" % m.state)
 	expect(m.state.stage == m.state.stages and m.state.rested, tag + "went through every stage")
 	expect(visited.size() == LevelPlan.FIGHTS + 2, tag + "fought on every island")
+	expect(told == range(1, LevelPlan.FIGHTS + 1) + ["rest %d" % m.plan.rest], tag + "every cleared room and the rest island are told once (%s)" % [told])
 	expect(m.state.locked.is_empty() and m.state.opened.size() == m.plan.chests.size(), tag + "every chest opened")
 	expect(most <= 18, tag + "never too crowded")
 	expect(frozen != null, tag + "tried a stuck enemy")
