@@ -55,7 +55,7 @@ def titles(frame, t):
     words(frame, "Bots when friends can't come", t - 38.1, 2.85, W / 2, 800, 100, (LOGO[3],), step=.010)
     words(frame, "Tougher fights", t - 41.05, 1.9, W / 2, 925, 138, (LOGO[1],), step=.010)
     logo(frame, t - 43.0, 9, W / 2, 205, 190)
-    if t > 43.5: sign(frame, "Update 0.7.0  ·  Coming soon", NEW, W / 2, 470, back_out((t - 43.5) / .25), 60)
+    if t > 43.5: sign(frame, "Update 0.7.0  ·  Out now", NEW, W / 2, 470, back_out((t - 43.5) / .25), 60)
     plain(frame, "github.com/kaguya-dev/pocket-realms", t - 43.85, 9, W / 2, 590, 60, GOLD, 700)
     plain(frame, "Windows  ·  Linux  ·  Android     Everyone on the same network", t - 44.05, 9, W / 2, 672, 40)
     plain(frame, "Before and after: both shot in the real game, 0.6.1 and 0.7.0.", t - 44.25, 9, W / 2, 1032, 42, CREAM, 600)
