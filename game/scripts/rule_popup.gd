@@ -33,7 +33,7 @@ func _card(id: String, on: bool) -> Button:
 	words.add_child(LobbyKit.wrapped(UiKit.label(rule.get("text", "The mission as it is."), UiKit.SMALL)))
 	if rule:
 		words.add_child(LobbyKit.wrapped(UiKit.label(rule.reward, UiKit.SMALL, LobbyKit.GOOD if id != "easy" else LobbyKit.BAD)))
-	LobbyKit.fill(b, line, Vector4(14, 5, 12, 11))
+	LobbyKit.hold(b, line, Vector4(14, 7, 12, 13))
 	return b
 
 ## The round sign of a rule.

@@ -92,6 +92,15 @@ static func fill(b: Control, content: Control, margins := Vector4(12, 8, 12, 13)
 	content.offset_right = -margins.z
 	content.offset_bottom = -margins.w
 
+## fill() for a button with sentences in it: it grows with them, so no language can ever run out of it.
+static func hold(b: Control, content: Control, margins := Vector4(12, 8, 12, 13)) -> void:
+	fill(b, content, margins)
+	var least := b.custom_minimum_size.y
+	var fit := func(): b.custom_minimum_size.y = maxf(least, ceilf(content.get_combined_minimum_size().y + margins.y + margins.w))
+	content.minimum_size_changed.connect(fit)
+	content.resized.connect(fit)
+	fit.call()
+
 static func ignore_mouse(node: Node) -> void:
 	if node is Control:
 		node.mouse_filter = Control.MOUSE_FILTER_IGNORE

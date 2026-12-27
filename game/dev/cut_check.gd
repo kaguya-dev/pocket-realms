@@ -6,7 +6,7 @@ extends Node
 ##   [--sizes=1280x720,phone] [--ui=normal,large] [--locale=en,pt_BR] [--only=menu,look,gear,...] [--dir=/abs/dir]
 
 const SIZES := {"1024x640": Vector2i(1024, 640), "1280x720": Vector2i(1280, 720), "1366x768": Vector2i(1366, 768), "1920x1080": Vector2i(1920, 1080), "2560x1080": Vector2i(2560, 1080), "phone": Vector2i(2400, 1080)}
-const PARTS := ["menu", "play", "gear", "build", "look", "toy", "shop", "signs", "create"]
+const PARTS := ["menu", "play", "gear", "build", "look", "toy", "shop", "signs", "windows", "texts", "map", "pause", "create"]
 
 var dir := ""
 var only: Array = PARTS
@@ -82,9 +82,10 @@ func look_over(size: String, ui: String, locale: String) -> void:
 	Net.host()
 	await wait(1.2)
 	var lobby: Node = get_tree().current_scene
-	for part in ["play", "gear", "build", "look", "toy", "shop", "signs"]:
+	for part in ["play", "gear", "build", "look", "toy", "shop", "signs", "windows", "texts", "map", "pause"]:
 		if part in only:
 			await call("_" + part, lobby)
+			lobby = get_tree().current_scene
 	if "create" in only:
 		await _create()
 
@@ -295,6 +296,170 @@ func _signs(lobby: Node) -> void:
 		await see("book_" + page)
 	lobby._popup.close()
 	await wait(0.2)
+
+## Every other window. A new one belongs in this list: what is never opened here is never looked at.
+func _windows(lobby: Node) -> void:
+	lobby.open_page("play")
+	await _show(lobby, RulePopup.new("", func(_id): pass), "rules")
+	await _show(lobby, RulePopup.new("turbo", func(_id): pass), "rules_turbo")
+	await _show(lobby, RidePopup.new(), "rides")
+	var bots := BotPicker.new()
+	await _show(lobby, bots, "bots")
+	await _show(lobby, KeyAsk.usual("Q"), "key")
+	await _show(lobby, LobbyBuild.Rename.new(), "rename")
+	await _show(lobby, LobbyUltPicker.new(func(_id): pass), "ults")
+	await _show(lobby, TelemetryPopup.new(true), "play_data_first")
+	await _show(lobby, TelemetryPopup.new(), "play_data")
+	await _show(lobby, LobbyShop.Haul.new({"items": Profile.data.bag.slice(0, 10), "gold": 1200, "sold": 3}, func(): pass), "haul")
+	for id in GameData.WORLDS:
+		if GameData.world(id).get("unlock", "") != "":
+			lobby._pages.play.tell_locked(id)
+			await _shown(lobby, "locked_" + id)
+	lobby.open_page("build")
+	var build: LobbyBuild = lobby._pages.build
+	for id in GameData.abilities():
+		await _show(lobby, LobbyGadgetSteps.new(build.gadgets, id), "steps_" + id)
+	for cls in GameData.classes():
+		BuildPeek.dress(cls, 50)
+		Profile.changed.emit()
+		for at in GameData.classes()[cls].get("specs", {}):
+			for id in GameData.classes()[cls].specs[at]:
+				await _show(lobby, LobbyPaths.Ceremony.new(build.paths, int(at), id, 0), "path_" + id)
+		await _show(lobby, LobbyUltPicker.new(func(_id): pass), "ults_" + cls)
+		await _show(lobby, LobbyMastery.new(), "mastery_" + cls)
+	_fill()
+	Profile.changed.emit()
+	lobby.open_page("build")
+	Profile.data.gold = 999999
+	for branch in ["body", "tricks"]:
+		build.tree.ask_open(branch)
+		await _shown(lobby, "branch_" + branch)
+	build._ask_reset()
+	await _shown(lobby, "reset")
+	var desk := TradeDesk.new(lobby)
+	await _show(lobby, desk._ask("Wilhelminnaaaa"), "swap_ask")
+	await _show(lobby, desk._wait("Wilhelminnaaaa"), "swap_wait")
+	desk.free()
+	for heading in [["Back to the lobby?", "End the mission"], ["Leave the game?", "Leave"], ["Leave the party?", "Leave"]]:
+		await _show(lobby, HudPause._question(heading[0], LobbyKit.t("This is your party, so it closes for %s, too.") % "Wilhelminnaaaa, Maximilianoooo, Bia, Leo e Rui Pedro", heading[1], func(): pass), "pause_" + heading[1])
+
+func _show(lobby: Node, box: LobbyPopup, what: String) -> void:
+	lobby.popup(box)
+	await _shown(lobby, what)
+
+func _shown(lobby: Node, what: String) -> void:
+	await see("window_" + what)
+	if is_instance_valid(lobby._popup): lobby._popup.close()
+	await wait(0.15)
+
+## Every text there is, in the place where it is read: each perk, thing, creature and prize.
+func _texts(lobby: Node) -> void:
+	for cls in GameData.classes():      # a lobby is built for one class
+		lobby = await _again_as(cls)
+		lobby.open_page("build")
+		var build: LobbyBuild = lobby._pages.build
+		await wait(0.7)
+		for id in build.tree.nodes.keys():
+			build.tree.explain(id)
+			await see_fast("perk_%s_%s" % [cls, id])
+		build.show_tab("paths")
+		for far in [false, true]:
+			build.paths._show_half(far)
+			await wait(0.4)
+			await see_fast("paths_%s_%s" % [cls, far])
+		build.show_tab("gadgets")
+		await wait(0.4)
+		await see_fast("gadgets_" + cls)
+	lobby = await _again_as("maker")
+	_fill()
+	lobby.open_page("gear")
+	var gear: LobbyGear = lobby._pages.gear
+	await wait(0.7)
+	for id in GameData.items():
+		Profile.data.bag = [Loot.make(id, 3, 40)]
+		Profile.changed.emit()
+		gear.pick(Profile.data.bag[0].uid)
+		await see_fast("thing_" + id)
+	_fill()
+	Profile.changed.emit()
+	lobby.open_page("shop")
+	var shop: LobbyShop = lobby._pages.shop
+	await wait(0.7)
+	for key in shop._spots:
+		shop.pick(key)
+		await see_fast("goods_" + key)
+	for id in GameData.WORLDS:
+		Profile.saw_scene("map_" + id)
+	for id in GameData.enemies(): Profile.account.met[id] = 60
+	var book := LobbyBook.new()
+	lobby.popup(book)
+	await wait(0.8)
+	for page in GameData.WORLDS + ["others", "things"]:
+		book.show_page(page)
+		await see_fast("page_" + page)
+		for id in LobbyBook.on_page(page):
+			book._show(id, page == "things")
+			await see_fast("page_%s_%s" % [page, id])
+	lobby._popup.close()
+	await wait(0.2)
+	lobby.open_page("play")
+	await wait(0.7)
+	for id in GameData.WORLDS:
+		lobby.choose_world(id)
+		for hard in GameData.DIFFICULTIES.size():
+			lobby.choose_difficulty(hard)
+			await see_fast("mission_%s_%d" % [id, hard])
+	for id in Modifiers.all():
+		lobby.choose_modifier(id)
+		await see_fast("rule_" + id)
+	lobby.choose_modifier("")
+
+func _again_as(cls: String) -> Node:
+	Net.leave()
+	await wait(0.5)
+	BuildPeek.dress(cls, 50)
+	Net.host()
+	await wait(1.2)
+	return get_tree().current_scene
+
+## The same as see(), for many texts one after the other.
+func see_fast(what: String) -> void:
+	for i in 3: await get_tree().process_frame
+	seen += 1
+	var found := {}
+	MenuAudit._walk(get_tree().root, get_tree().root.get_visible_rect(), found)
+	for problem in found:
+		note(problem, "%s %s" % [where, what])
+	if dir and found:
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(dir.path_join("%s_%s.png" % [where.replace(" ", "_"), what]))
+
+func _map(lobby: Node) -> void:
+	lobby.open_page("play")
+	lobby.open_map()
+	for i in 60:
+		if lobby.map and lobby.map.is_open: break
+		await wait(0.1)
+	await see("map")
+	for world in GameData.WORLDS:
+		lobby.map.press(world)
+		await wait(1.2)
+		await see("map_" + world)
+	lobby._pages.play.fold(true)
+	await see("map_folded")
+	lobby.map.close()
+	await wait(0.8)
+
+## The break menu needs a mission.
+func _pause(_lobby: Node) -> void:
+	Net.start_mission(1)
+	while Net.world == null or Net.world.local_player() == null: await get_tree().process_frame
+	await wait(3.0)
+	var hud: Hud = Net.world.hud
+	hud.toggle_pause()
+	await see("pause")
+	Net.leave()
+	await wait(0.6)
 
 func _create() -> void:
 	Net.leave()
