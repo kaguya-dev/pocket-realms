@@ -261,6 +261,12 @@ def main():
             sheet.save(OUT / f"sheet_{page // 40}.jpg", quality=88)
         return
     with ProcessPoolExecutor(6) as pool: list(pool.map(segment, todo))
+    join()
+
+
+def join():
+    """All parts and the music into one film, and a small one."""
+    todo = range(len(CUT) - 1)
     (OUT / "parts.txt").write_text("".join(f"file 'part_{i:02d}.mkv'\n" for i in todo))
     final = OUT / f"PocketRealms-{VERSION}-trailer.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-i", OUT / "parts.txt", "-i", OUT / MUSIC, "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "slow", "-crf", "19", "-maxrate", "16M", "-bufsize", "32M",
