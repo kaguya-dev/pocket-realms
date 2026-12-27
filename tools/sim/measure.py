@@ -1,7 +1,7 @@
 """What tools/sim/ladder and tools/sim/goals share: runs test players on this PC and, through tools/far, on the other
 one, keeps each run's words in a file and never plays a finished run again. The folder is named after the game's own
 files (scripts, data, scenes, dev), so runs of a game that has changed since are never mixed in."""
-import argparse, hashlib, json, math, os, subprocess, sys, threading, time
+import argparse, hashlib, json, math, os, random, subprocess, sys, threading, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 GAME = os.path.join(ROOT, "game")
@@ -65,7 +65,7 @@ def play(args, out, jobs):
         if args.far and subprocess.call(["tools/far", "true"], cwd=ROOT) != 0:
             sys.exit("The other PC can't be reached: --far=0 runs everything here.")
         print("%d of %d runs to play, logs in %s" % (len(todo), len(jobs), out), flush=True)
-        ready, running, done, began, port = threading.Condition(), [0], [0], time.time(), [0]
+        ready, running, done, began, port = threading.Condition(), [0], [0], time.time(), [random.randrange(1000)]
 
         def where(size):
             for host in ("far", "here"):
@@ -77,6 +77,7 @@ def play(args, out, jobs):
 
         def one(job, host, need, number):
             name, size, extra = job
+            old = str(number)
             log = os.path.join(out, name + ".log")
             env = dict(os.environ, LIMIT="900")
             if size > 1:
@@ -86,8 +87,14 @@ def play(args, out, jobs):
                 command = ["tools/run", "--headless"] + rate + ["res://dev/sim_player_check.tscn", "--", "--autopilot=", "--port=%d" % number] + ([] if args.normal else ["--hz=30"]) + extra
             if host == "far":
                 command, env = ["tools/far"] + command, dict(env, SYNCED="1")
-            with open(log, "w") as f:
-                subprocess.call(command, cwd=ROOT, env=env, stdout=f, stderr=subprocess.STDOUT)
+            for again in range(4):
+                with open(log, "w") as f:
+                    subprocess.call(command, cwd=ROOT, env=env, stdout=f, stderr=subprocess.STDOUT)
+                with open(log, errors="replace") as f:
+                    if "Couldn't create an ENet host" not in f.read(): break
+                number = 53000 + (number - 53000 + 137) % 1000      # somebody else's test sits on that port
+                command = [str(number) if c == old else c.replace("--port=" + old, "--port=%d" % number) for c in command]
+                old = str(number)
             with ready:
                 free[host] += need; running[0] -= 1; done[0] += 1
                 print("  %d/%d %s %s on %s%s" % (done[0], len(todo), time.strftime("%H:%M:%S"), name, host, "" if heal(log) else "  NO END, see the log"), flush=True)
@@ -100,7 +107,7 @@ def play(args, out, jobs):
                     if not running[0]: sys.exit("A party of %d fits nowhere: raise --far or --here." % job[1])
                     ready.wait()
                 host, need = spot
-                free[host] -= need; running[0] += 1; port[0] = (port[0] + 1) % 900
+                free[host] -= need; running[0] += 1; port[0] = (port[0] + 1) % 1000
                 t = threading.Thread(target=one, args=(job, host, need, 53000 + port[0]), daemon=True)
                 t.start(); threads.append(t)
         for t in threads: t.join()
