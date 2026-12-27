@@ -239,7 +239,7 @@ func _play(id: int, n: Dictionary, might: float, pos: Vector3) -> void:
 			break
 		for other in world.sheets:
 			if not world.sheets[other].down and world.sheets[other].pos.distance_to(pos) < n.radius:
-				world.host_heal(other, n.heal * might, false, id, "music_box")
+				world.host_shield(other, n.heal * might, false, id, "music_box")
 		if n.trips > 0.0:
 			for enemy: Enemy in _near(pos, n.radius):
 				if enemy._plan.is_empty():      # one who already swings finishes the blow its warning shows

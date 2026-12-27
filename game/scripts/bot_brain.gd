@@ -44,6 +44,7 @@ var _helps := false            ## busy winding somebody up
 var _snacked := false          ## has already handed out its drop of oil in this room
 var _was_down := false
 var _hp := 0.0
+var _hides := false            ## its shield broke: it keeps back until that is whole again
 var _side := 1.0
 var _look_at := 0.0
 
@@ -120,6 +121,10 @@ func think(delta: float) -> void:
 	if s.hp < _hp - 1.0 and s.hp < me.max_hp * 0.35:
 		crew.say(me.id, "hurt")
 	_hp = s.hp
+	if s.own >= s.own_max * 0.9:
+		_hides = false
+	elif s.own < s.own_max * 0.05 and not _hides:
+		_hides = randf() < delta * 4.0 * level.sees
 	if world.now() < _idle_until and _flat(_where(leader) - at).length() < 6.0:
 		hands.way = Vector3.ZERO
 		hands.hold = false
@@ -160,13 +165,12 @@ func _guard(at: Vector3) -> void:
 	me.aim_override = Vector3.ZERO
 	_stay_near(at, leader, 0.0)
 
-## Its own drop of oil, one a room, and only when it really needs it.
+## A bit of polish for itself, which is a shield: one a room, and only when it really needs it.
 func _oil(s: Dictionary) -> void:
 	if _oiled or s.hp > s.stats.max_hp * WEAK or world.mission.state.fight == -1:
 		return
 	_oiled = true
-	Net.world_event.rpc("used", [me.id, "oil_can"])
-	world.host_heal(me.id, s.stats.max_hp * float(Bots.data().snack.own), true, 0, "snack")
+	world.host_shield(me.id, s.stats.max_hp * float(Bots.data().snack.own), true, 0, "snack")
 
 # --- Staying with the others ------------------------------------------------------------------------
 
@@ -329,17 +333,17 @@ func _wind_up(id: int, at: Vector3) -> void:
 		hands.way = Vector3.ZERO
 	_gadget("bubble", to.length() < 4.0)
 
-## Shields, music and a drop of oil for people who need it, and have been doing something themselves.
+## Shields, music and a bit of polish for people who need it, and have been doing something themselves.
 func _support(delta: float, at: Vector3) -> void:
 	var asked := order == "heal"
 	if not asked and (world.mission.state.fight == -1 or randf() > delta * level.support * mood.support * 2.0):
 		return
 	var worst := 0
-	var part := 0.97 if asked else 0.72
+	var part := 0.97 if asked else 0.5      # of their own shield
 	for id in world.people():
 		var s: Dictionary = world.sheets[id]
-		if not s.down and _flat(s.pos - at).length() < 9.0 and s.hp / s.stats.max_hp < part and (asked or crew.is_fighting(id)):
-			part = s.hp / s.stats.max_hp
+		if not s.down and _flat(s.pos - at).length() < 9.0 and (s.own + s.shield) / s.own_max < part and (asked or crew.is_fighting(id)):
+			part = (s.own + s.shield) / s.own_max
 			worst = id
 	if worst == 0:
 		return
@@ -356,8 +360,7 @@ func _support(delta: float, at: Vector3) -> void:
 	if not _snacked and (asked or part < float(snack.below)):
 		_snacked = true
 		order = "" if asked else order
-		Net.world_event.rpc("used", [me.id, "oil_can"])
-		world.host_heal(worst, world.sheets[worst].stats.max_hp * float(snack.heal), true, 0, "snack")
+		world.host_shield(worst, world.sheets[worst].stats.max_hp * float(snack.shield), true, 0, "snack")
 		crew.say(me.id, "snack")
 
 ## Uses the gadget if it has it and it is ready.
@@ -418,7 +421,7 @@ func _fight(delta: float, at: Vector3) -> void:
 		_turn_over = world.now() + (randf_range(level.press[0], level.press[1] + 0.4) * float(mood.press) if _pressing else randf_range(0.8, 1.8) / float(mood.press))
 	var shoots: bool = me.moves[0].has("bolt")
 	var keeps: float = level.keeps * float(mood.keeps) if shoots else 1.3 + foe.body_radius
-	var weak: bool = _hp < me.max_hp * WEAK
+	var weak: bool = _hp < me.max_hp * WEAK or _hides
 	var goes := _pressing and not holds_back and not weak
 	if not shoots and not goes:
 		keeps += 4.0 if weak else 1.6      # near enough to be a bother, too far to be hit by accident

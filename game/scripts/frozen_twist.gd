@@ -142,7 +142,7 @@ func _ring_plates() -> void:
 		var on: Array = world.people_targets().filter(func(t): return ((t.pos - _spots[i]) * Vector3(1, 0, 1)).length() < TOUCH)
 		_spots[i] = null
 		for t in on:
-			world.host_heal(t.id, HEAL, true, 0, "pickup")
+			world.host_shield(t.id, HEAL, true, 0, "pickup")
 		_caught += int(not on.is_empty())
 		Net.world_event.rpc("twist_note", [i, not on.is_empty()])
 	if _spots.all(func(spot): return spot == null):

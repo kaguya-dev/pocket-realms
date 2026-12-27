@@ -1,7 +1,7 @@
 {
  "counts": {"health": 0.25, "boss": 0.25, "crowd": 0.15, "damage": 0.2},
  "limits": {"one": 0.18, "all": 0.36, "free": 1.2, "boss_tail": 0.1, "ult": 0.5, "weak": 0.3},
- "snack": {"heal": 0.12, "below": 0.45, "own": 0.25},
+ "snack": {"shield": 0.12, "below": 0.45, "own": 0.25},
  "deserted": {"after": 30.0, "loses": 0.04},
  "door_waits": 2.5,
  "rescue_wait": 14.0,
@@ -39,7 +39,7 @@
   "wait": ["I'll stay here."],
   "clear": ["Nicely done!", "All tidy!", "What a team!"],
   "yours": ["This one is yours!", "Finish it!"],
-  "snack": ["Here, a drop of oil.", "Take this!"],
+  "snack": ["Here, a bit of polish.", "Take this!"],
   "lost": ["Oops, wrong way.", "Wait for me!"],
   "tired": ["My spring runs down without you...", "Are you still there?"],
   "hurt": ["I need a breather."]}

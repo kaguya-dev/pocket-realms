@@ -10,7 +10,7 @@ const SHARED := {
 	"quick_roll": {"name": "Quick Roll", "max": 5, "text": "Dodge recharges 6% faster per point.", "gives": {"dodge": 0.06}},
 	"warm_up": {"name": "Warm-up", "max": 5, "text": "Your ultimate charges 6% faster per point.", "gives": {"ult": 0.06}},
 	"handy": {"name": "Handy", "max": 5, "text": "+4% gadget power and +1% gadget recharge per point.", "gives": {"focus": 0.04, "cooldown": 0.01}},
-	"mending": {"name": "Mending", "max": 5, "text": "+0.5% life on hit per point.", "gives": {"lifesteal": 0.005}},
+	"mending": {"name": "Mending", "max": 5, "text": "+0.5% shield on hit per point.", "gives": {"lifesteal": 0.005}},
 	"treasure_nose": {"name": "Treasure Nose", "max": 5, "text": "+8% gold found per point.", "gives": {"gold_find": 0.08}},
 	"lucky_star": {"name": "Lucky Star", "max": 5, "text": "Better finds, more often made for your class. +6% luck per point, and friends get half of it.", "gives": {"luck": 0.06}},
 }

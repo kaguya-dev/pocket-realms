@@ -64,6 +64,9 @@ func show_player(player: Player) -> void:
 	_hearts.max_value = player.max_hp
 	_hearts.value = player.hp
 	_hearts.shield = player.shield
+	_hearts.own_max = player.own_max
+	_hearts.own = player.own
+	_hearts.coming = player.buffs & Player.COMING != 0
 	if player.is_down() != _portrait.down:
 		_portrait.down = player.is_down()
 		_hearts.visible = not player.is_down()
@@ -76,7 +79,7 @@ func show_player(player: Player) -> void:
 
 ## `rest`: how much of a healthy friend's plate stays. The space stays too, so nothing jumps.
 func step_back(player: Player, rest: float, delta: float) -> void:
-	var worry := player.is_down() or player.hp < player.max_hp * FINE or player.shield > 0.0
+	var worry := player.is_down() or player.hp < player.max_hp * FINE or player.shield > 0.0 or player.own < player.own_max - 0.5
 	_well = 0.0 if worry else _well + delta
 	var well := _well > LINGER and rest < 1.0
 	modulate.a = Hud.toward(modulate.a, maxf(rest, 0.55) if well else 1.0, delta)

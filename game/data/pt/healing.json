@@ -1,5 +1,5 @@
 {
- "Everybody is faster, and enemies hardly rest. Your hits heal half as much.": "Todo mundo é mais rápido, e os inimigos quase não descansam. Seus golpes curam metade.",
+ "Everybody is faster, and enemies hardly rest. Your hits give half as much shield.": "Todo mundo é mais rápido, e os inimigos quase não descansam. Seus golpes dão metade do escudo.",
  "You there!": "Ei, você!",
  "Watch out!": "Cuidado!",
  "Hey!": "Ei!",
@@ -7,5 +7,9 @@
  "Ready again after %d seconds, sooner on Cosy and Lively.": "Pronto de novo depois de %d segundos, antes disso no Tranquilo e no Animado.",
  "Your Spare Key still needs a rest. So soon after the last time, it can't help.": "Sua Chave Reserva ainda precisa descansar. Tão perto da última vez, ela não ajuda.",
  "Things from your belt need a rest after you use them. The seconds are on the slot, so pick your moment.": "As coisas do cinto precisam descansar depois do uso. Os segundos aparecem no lugar delas, então escolha bem a hora.",
- "Life on hit comes in small sips. Many enemies at once don't make it more, and harder missions make it less.": "A vida por golpe vem em golinhos. Muitos inimigos de uma vez não dão mais, e missões mais difíceis dão menos."
+ "Shield on hit comes in small sips. Many enemies at once don't make it more, and harder missions make it less.": "O escudo por golpe vem em golinhos. Muitos inimigos de uma vez não dão mais, e missões mais difíceis dão menos.",
+ "Your shield comes back by itself after a few seconds without a scratch. Stepping back in time is a skill.": "Seu escudo volta sozinho depois de alguns segundos sem levar nada. Recuar na hora certa é uma habilidade.",
+ "Only Oil Cans, the rest stop and a friend's hands bring back health. Three cans work on each mission.": "Só latas de óleo, o descanso e as mãos de um amigo devolvem vida. Três latas funcionam em cada missão.",
+ "No more Oil Cans on this mission": "Chega de latas de óleo nesta missão",
+ "Restores 30% of your health over 3 seconds. Three work on each mission.": "Recupera 30% da sua vida em 3 segundos. Três funcionam em cada missão."
 }

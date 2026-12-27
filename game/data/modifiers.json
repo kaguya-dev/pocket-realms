@@ -3,7 +3,7 @@
 		"gold": 1.4, "xp": 1.4, "items": 1.3, "luck": 0.35, "chest_luck": 0.2},
 	"giant": {"name": "Giant toys", "text": "Fewer enemies, huge and tough.", "reward": "Many more items", "glyph": "up", "color": "b98ae0",
 		"crowd": 0.5, "size": 1.45, "hp": 2.4, "damage": 1.35, "boss_hp": 1.25, "gold": 1.9, "xp": 2.0, "items": 3.6},
-	"turbo": {"name": "Turbo", "text": "Everybody is faster, and enemies hardly rest. Your hits heal half as much.", "reward": "Much more XP", "glyph": "bolt", "color": "ffc53d",
+	"turbo": {"name": "Turbo", "text": "Everybody is faster, and enemies hardly rest. Your hits give half as much shield.", "reward": "Much more XP", "glyph": "bolt", "color": "ffc53d",
 		"pace": 1.25, "eager": 1.6, "sips": 0.5, "xp": 1.6},
 	"glass": {"name": "Glass toys", "text": "Double damage, for everyone.", "reward": "Many more coins", "glyph": "heart", "color": "8fdcf0",
 		"dealt": 2.0, "taken": 2.0, "gold": 1.7},

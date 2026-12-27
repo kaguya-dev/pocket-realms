@@ -25,7 +25,7 @@
     {"id": "untouched", "text": "Win on Tricky or harder after taking less than 60 damage", "how": "win", "difficulty": 2, "under": ["hurt", 60], "goal": 1}
   ],
   "maker": [
-    {"id": "nurse", "text": "Heal friends for 8000 health", "how": "total", "key": "healed", "goal": 8000},
+    {"id": "nurse", "text": "Give friends 8000 shield", "how": "total", "key": "healed", "goal": 8000},
     {"id": "encore", "text": "Use 80 ultimates", "how": "total", "key": "ults", "goal": 80},
     {"id": "band", "text": "Make 30 team combos", "how": "total", "key": "combos", "goal": 30}
   ],

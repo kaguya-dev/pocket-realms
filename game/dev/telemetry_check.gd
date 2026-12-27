@@ -461,7 +461,7 @@ func _alpha() -> void:
 	ok(range(1, at.size()).all(func(i): return at[i] - at[i - 1] >= 3.9), "never two within four seconds")
 	var image := Image.new()
 	ok(image.load_webp_from_buffer(back.pictures[0].webp) == OK and image.get_width() == 640 and back.pictures.all(func(p): return p.webp.size() < 60_000), "each 640 wide, %d KB" % (back.pictures[0].webp.size() / 1024))
-	ok(run.heals.has("item") and run.heals.has("life on hit") and not run.heals.has("?"), "healing says where it came from: %s" % run.heals)
+	ok(run.heals.has("item") and not run.heals.has("life on hit") and not run.heals.has("?"), "healing says where it came from: %s" % run.heals)
 	ok(run.arrows.n == 4 and run.arrows.perfect == 2 and run.arrows.hit >= 1 and run.arrows.hit < 4, "every shot of the bow: %s" % run.arrows)
 	ok(run.given.has("shot/dart_gold") and run.taken.size() > 0 and run.taken.keys().any(func(k): return k.begins_with("telemetry_check/")), "blows by the code that dealt them: %s / %s" % [run.given.keys(), run.taken.keys()])
 	ok(run.answers.hard == "right" and run.answers.annoyed == "camera" and run.bots[0].damage == 812.5 and not run.bots[0].has("odd"), "answers and bots")

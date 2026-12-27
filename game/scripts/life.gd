@@ -1,7 +1,7 @@
 class_name Life
 extends RefCounted
-## Host only: what happens to the health of players. Being hurt, falling, going down, getting up again and being
-## healed all pass by here; how much a source of healing may give is up to Healing. World keeps a short call for
+## Host only: what happens to the health of players. Being hurt, falling, going down, getting up again, being
+## mended and being given a shield all pass by here; how much a source may give is up to Healing. World keeps a short call for
 ## each of them, under the same name, so the rest of the game needs to know only the world.
 
 var world: Node
@@ -25,9 +25,7 @@ func host_hurt_player(id: int, amount: float, from := Vector3.INF, push := 0.0, 
 	if s.down or s.state == Player.State.DODGE or s.state == Player.State.LEAP or world.now() < s.safe_until:
 		return
 	amount *= Balance.bite(world.level, s.level) * Modifiers.value("taken") * (1.0 - (s.stats.ward if type == "magic" else s.stats.armor)) * world.perks.taken(id) * world.ults.taken(s.pos)
-	var soaked := minf(s.shield, amount)
-	s.shield -= soaked
-	amount -= soaked
+	amount = world.guard.soak(id, amount)
 	s.safe_until = world.now() + 0.35
 	s.hit_at = world.now()
 	world.perks.hurt_by(id, from, amount)
@@ -54,6 +52,7 @@ func host_fell(id: int) -> void:
 func _host_lose_hp(id: int, amount: float) -> void:
 	var s: Dictionary = world.sheets[id]
 	s.hp -= amount
+	s.own_at = world.now()
 	world.tally.add(id, "hurt", amount)
 	world.ults.charge(id, amount * 1.5)
 	if s.hp <= 0.0 and world.perks.last_stand(id):
@@ -65,25 +64,41 @@ func _host_lose_hp(id: int, amount: float) -> void:
 		s.down = true
 		s.revive = 0.0
 		s.bleed = 0.0
+		s.own = 0.0
 		world.tally.add(id, "downs")
 		Net.world_event.rpc("down", [id])
 
-## `healer` is who gets the credit; their healing bonus counts.
-func host_heal(id: int, amount: float, show := true, healer := 0, from := "other") -> void:
+## Health comes back from Healing.MENDS and by being helped up, and from nothing else.
+func host_heal(id: int, amount: float, show := true, from := "") -> void:
 	var s: Dictionary = world.sheets[id]
-	amount *= world.healing.part(id, healer, from)
-	if world.sheets.has(healer):
-		amount *= 1.0 + world.sheets[healer].stats.healing
-		world.tally.add(healer, "healed", minf(amount, s.stats.max_hp - s.hp) * (1.0 if id != healer else 0.3))
-		world.ults.charge(healer, minf(amount, s.stats.max_hp - s.hp) * 1.5)
-		world.perks.late.healed(healer, id, amount)
-		if world.perks.has(healer, "soft_landing"):
-			s.shield = maxf(s.shield, minf(s.shield + s.hp + amount - s.stats.max_hp, 25.0))
-	Telemetry.host_heals(id, minf(amount, s.stats.max_hp - s.hp), "", healer)
-	world.healing.note(id, from + ("" if healer in [0, id] else " (friend)"), minf(amount, s.stats.max_hp - s.hp))
-	s.hp = minf(s.hp + amount, s.stats.max_hp)
+	if s.down or from not in Healing.MENDS:
+		if from not in Healing.MENDS:
+			push_error("%s may not mend, only give a shield" % from)
+		return
+	var gets := minf(amount, s.stats.max_hp - s.hp)
+	Telemetry.host_heals(id, gets)
+	world.healing.note(id, from, gets)
+	s.hp += gets
 	if show:
 		Net.world_event.rpc("heal", [id, roundi(amount)])
+
+## Everything else that is good for a toy: a shield. `giver` is who gets the credit; their "healing" counts.
+func host_shield(id: int, amount: float, show := true, giver := 0, from := "other") -> void:
+	var s: Dictionary = world.sheets[id]
+	if s.down:
+		return
+	amount *= world.healing.part(id, giver, from)
+	var known: bool = world.sheets.has(giver)
+	if known:
+		amount *= 1.0 + world.sheets[giver].stats.healing
+	var gets: float = world.guard.give(id, amount, true, 25.0 if known and world.perks.has(giver, "soft_landing") else 0.0)
+	if known:
+		world.tally.add(giver, "healed", gets * (1.0 if id != giver else 0.3))
+		world.ults.charge(giver, gets * 1.5)
+		world.perks.late.shielded(giver, id, gets)
+	world.healing.note(id, "shield: " + from + ("" if giver in [0, id] else " (friend)"), gets)
+	if show and gets >= 1.0:
+		Net.world_event.rpc("shielded", [id, roundi(gets)])
 
 # --- Down, and up again ---
 
@@ -91,6 +106,8 @@ func _host_revive(id: int, part: float) -> void:
 	var s: Dictionary = world.sheets[id]
 	s.down = false
 	s.hp = s.stats.max_hp * part
+	s.own = s.own_max if part >= 1.0 else 0.0
+	s.own_at = world.now()
 	Telemetry.host_heals(id, s.hp)
 	s.safe_until = world.now() + 2.0
 	Net.world_event.rpc("revive", [id])

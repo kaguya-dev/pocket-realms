@@ -201,7 +201,7 @@ func _lullaby(id: int, pos: Vector3) -> void:
 			Net.world_event.rpc("ult_asleep", [enemy.id, 5.0 if enemy.data.knockback > 0.0 else 3.0])
 	for other in world.sheets:
 		if not world.sheets[other].down and world.sheets[other].pos.distance_to(pos) < CONCERT:
-			world.host_heal(other, world.sheets[other].stats.max_hp * 0.2, true, id, "ultimate")
+			world.host_shield(other, world.sheets[other].stats.max_hp * 0.2, true, id, "ultimate")
 
 func _unsprung(id: int, amount: float) -> void:
 	var last: Enemy = null
@@ -254,7 +254,7 @@ func _concert(id: int) -> void:
 			var s: Dictionary = world.sheets[other]
 			if not s.down and s.pos.distance_to(world.sheets[id].pos) < CONCERT:
 				s.concert_until = world.now() + 0.8
-				world.host_heal(other, s.stats.max_hp * 0.035, i % 4 == 0, id, "ultimate")
+				world.host_shield(other, s.stats.max_hp * 0.035, i % 4 == 0, id, "ultimate")
 		await get_tree().create_timer(0.5, false).timeout
 
 ## Shadow copies repeat what the puppet player lands.

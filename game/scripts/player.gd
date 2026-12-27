@@ -23,6 +23,7 @@ const CONCERT := 16
 const MARCH := 32
 const RHYTHM := 64          ## three bits: how many perfect shots in a row
 const RHYTHM_ALL := RHYTHM * 7
+const COMING := 1024         ## the own shield is growing back
 const SLACK := 512           ## the spring ran out after Overwind
 
 var id := 0
@@ -31,7 +32,10 @@ var is_local := false
 var hands: BotHands          ## host: a bot moves this toy the way a person does, see BotCrew
 var hp := 100.0
 var max_hp := 100.0
-var shield := 0.0
+var shield := 0.0            ## from tricks, on top of the own one
+var own := 0.0               ## the own shield, see OwnShield. COMING in buffs: it is growing back
+var own_max := 0.0
+var cans_left := 0           ## Oil Cans that still work in this mission
 var buffs := 0
 var ult := 0.0               ## 0..1, the ultimate is ready at 1
 var cls := ""
@@ -384,6 +388,9 @@ func _use_consumable(item: String, action: String) -> void:
 	if Profile.count(item) > 0 and is_down() == (item == "spare_key") and (item != "spare_key" or HudDown.key_works()):
 		if belt_left(item) > 0.0:
 			get_parent().hud.belt_not_yet(item)
+			return
+		if item == "oil_can" and cans_left < 1:
+			get_parent().hud.no_more_cans()
 			return
 		Net.submit_consumable.rpc_id(1, item, global_position, _aim_offset(action))
 

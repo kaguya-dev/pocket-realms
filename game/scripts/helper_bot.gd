@@ -1,6 +1,6 @@
 class_name HelperBot
 extends Enemy
-## The helper you found and wound up. It follows the party and fights or heals, a good deal weaker than
+## The helper you found and wound up. It follows the party and fights or gives shields, a good deal weaker than
 ## a player. It has one life. It borrows its legs from Enemy but is on your side: it is not in
 ## world.enemies, and its place travels as an extra player row (World.HELPER_SLOT).
 
@@ -18,6 +18,9 @@ var _act := 1.0
 var _safe := 0.0
 var _hit_at := -9.0
 var _away := 0.0
+var own := 0.0                 ## its own shield, like everybody's, see OwnShield
+var own_max := 0.0
+var _own_at := -99.0
 
 func _info() -> Dictionary: return GameData.helpers()[kind]
 
@@ -28,6 +31,8 @@ func setup(_id: int, who: String, spawn: Vector3) -> void:
 	collision_mask = 1
 	max_hp = data.hp * (1.0 + 0.11 * (world.level - 1))
 	hp = max_hp
+	own_max = OwnShield.most(max_hp)
+	own = own_max
 	damage = data.damage * (1.0 + 0.16 * (world.level - 1))
 	_dead_for = 2.2
 
@@ -60,7 +65,13 @@ func hurt(amount: float, from: Vector3) -> void:
 		return
 	_safe = 0.35
 	_hit_at = world.now()
+	_own_at = _hit_at
+	var soaked := minf(own, amount)
+	own -= soaked
+	amount -= soaked
 	var away := (global_position - from) * Vector3(1, 0, 1) if from.is_finite() else Vector3.ZERO
+	if amount < 0.5:
+		return
 	_tell("hurt", [roundi(amount)])
 	host_damage(amount, away.normalized() * 6.0)
 
@@ -77,6 +88,8 @@ func can_wind(pos: Vector3) -> bool:
 func _physics_process(delta: float) -> void:
 	_safe = maxf(_safe - delta, 0.0)
 	_act -= delta
+	if Net.is_host() and not is_dead():
+		own = OwnShield.grown(own, own_max, world.now() - _own_at, delta)
 	if Net.is_host() and not is_dead():
 		var friend: Dictionary = world.host_nearest_target(global_position)
 		_away = _away + delta if friend and global_position.distance_to(friend.pos) > LOST else 0.0
@@ -101,7 +114,7 @@ func _host_think(delta: float) -> Vector3:
 	if kind == "pop":
 		_shoot()
 	else:
-		_heal()
+		_mend()
 	var friend: Dictionary = world.host_nearest_target(global_position)
 	if friend.is_empty():
 		return _stay()
@@ -136,21 +149,21 @@ func _shoot() -> void:
 	world.spawn_shot({"from": global_position + Vector3.UP * 1.0 + to.normalized() * 0.6, "dir": to.normalized(), "speed": 14.0, "life": REACH / 14.0 + 0.1,
 		"radius": 0.55, "damage": damage, "team": "player", "owner": ID, "push": 2.0, "look": "acorn", "type": "phys"})
 
-func _heal() -> void:
+func _mend() -> void:
 	if _act > 0.0:
 		return
 	var worst := 0
-	var part := 0.97
+	var part := 0.97      # of their own shield
 	for t in world.host_targets():
 		var s: Dictionary = world.sheets[t.id]
-		if s.hp / s.stats.max_hp < part and global_position.distance_to(t.pos) < HEAL_REACH:
-			part = s.hp / s.stats.max_hp
+		if (s.own + s.shield) / s.own_max < part and global_position.distance_to(t.pos) < HEAL_REACH:
+			part = (s.own + s.shield) / s.own_max
 			worst = t.id
 	if worst == 0:
 		return
 	_act = HEAL_EVERY
 	_tell("act", ["Cheer", 0.7])
-	world.host_heal(worst, world.sheets[worst].stats.max_hp * 0.05, true, 0, "helper")
+	world.host_shield(worst, world.sheets[worst].stats.max_hp * 0.05, true, 0, "helper")
 
 # --- Everyone ---
 

@@ -441,8 +441,13 @@ func _show_me(me: Player) -> void:
 		gadgets[i].show_wait(me.ability_wait[i], kind.cooldown * (1.0 - me.stats.cooldown))
 		gadgets[i].show_again(me.again[i])
 	for i in belt.size():
-		belt[i].show_count(Profile.count(GameData.BELT[i]), me.is_down())
+		belt[i].show_count(Profile.count(GameData.BELT[i]), me.is_down(), me.cans_left if GameData.BELT[i] == "oil_can" else 99)
 		belt[i].show_wait(me.belt_wait.get(GameData.BELT[i], [0.0, 1.0]))
+
+## All the Oil Cans this mission allows are used up.
+func no_more_cans() -> void:
+	belt_not_yet("oil_can")
+	toast("No more Oil Cans on this mission", 0.0, HudNews.Rank.TIP)
 
 ## Pressed before it is ready again.
 func belt_not_yet(id: String) -> void:

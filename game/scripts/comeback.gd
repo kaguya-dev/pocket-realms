@@ -3,7 +3,7 @@ extends RefCounted
 ## Host only: who may re-enter a running mission, and how they were doing when they left. A player is
 ## known by the token of their save. Tokens stay in here; nothing ever sends them to anybody.
 
-const KEPT := ["hp", "down", "revived", "bleed", "shield", "ult", "ult_rest", "ready_at", "next_item", "item_ready", "oil", "overwind_until", "candy_until", "perk"]
+const KEPT := ["hp", "down", "revived", "bleed", "shield", "own", "cans", "ult", "ult_rest", "ready_at", "next_item", "item_ready", "oil", "overwind_until", "candy_until", "perk"]
 
 const LOADS := 10000       ## ms
 
@@ -97,8 +97,9 @@ func restore(id: int, world: Node) -> void:
 	for key in KEPT:
 		s[key] = one[key]
 	if world.mission.state.rested and not one.rested:
-		s.merge({"hp": s.stats.max_hp, "down": false, "revived": 0, "bleed": 0.0}, true)
+		s.merge({"hp": s.stats.max_hp, "down": false, "revived": 0, "bleed": 0.0, "own": s.own_max}, true)
 	s.hp = minf(s.hp, s.stats.max_hp)
+	s.own_at = world.now()
 	s.safe_until = world.now() + 2.0
 	world.tally.put(id, one.counts)
 

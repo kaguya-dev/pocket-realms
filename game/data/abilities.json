@@ -27,8 +27,8 @@
       [{"name": "Confetti", "text": "Breaks into {pieces} little bombs of {piece} damage.", "gives": {"pieces": 3, "piece": 17}},
        {"name": "Big Bang", "text": "{damage} damage in a circle of {radius} m.", "gives": {"damage": 66, "radius": 4.6}}]]},
   "music_box": {"name": "Music Box", "cooldown": 18.0, "level": 3, "color": "ff7eb0",
-    "short": "{beats} beats that heal a little. Strike on the beat: +{bonus}%.",
-    "text": "Plays {beats} beats, one a second. Each heals a little, and blows on the beat hit {bonus}% harder.",
+    "short": "{beats} beats that give a little shield. Strike on the beat: +{bonus}%.",
+    "text": "Plays {beats} beats, one a second. Each gives a little shield, and blows on the beat hit {bonus}% harder.",
     "numbers": {"radius": 4.5, "beats": 6, "every": 1.0, "heal": 8, "bonus": 35, "before": 0.12, "after": 0.28, "trips": 0, "winds": 0, "chord": 0, "stun": 0},
     "steps": [
       {"name": "Trip-Up", "text": "Every beat makes small enemies in the circle stumble.", "gives": {"trips": 0.45}},

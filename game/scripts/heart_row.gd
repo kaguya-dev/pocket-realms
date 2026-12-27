@@ -1,7 +1,8 @@
 class_name HeartRow
 extends Control
 ## Health as hearts. Each is worth 20 and drains from right to left. Many hearts shrink a
-## little, then wrap onto more rows. A shield shows as soap bubbles around the hearts.
+## little, then wrap onto more rows. The own shield is the strip below them, shields from tricks are soap
+## bubbles around the hearts.
 
 const PER_HEART := 20.0
 const SPACING := 1.12
@@ -15,6 +16,21 @@ var shield := 0.0:
 	set(v):
 		if v != shield:
 			shield = v
+			queue_redraw()
+var own := 0.0:               ## the own shield
+	set(v):
+		if absf(v - own) > 0.2 or v != own and (v <= 0.0 or v >= own_max):
+			own = v
+			queue_redraw()
+var own_max := 0.0:
+	set(v):
+		if v != own_max:
+			own_max = v
+			_layout()
+var coming := false:          ## it is growing back
+	set(v):
+		if v != coming:
+			coming = v
 			queue_redraw()
 var heart := 34.0
 var max_width := 0.0
@@ -40,7 +56,7 @@ func _layout() -> void:
 		_size = minf(heart if rows == 1 else heart * 0.82, max_width / (_columns * SPACING))
 		if _size >= heart * 0.7 or rows == 4:
 			break
-	custom_minimum_size = Vector2(_columns * SPACING, rows * 1.08 + 0.1) * _size
+	custom_minimum_size = Vector2(_columns * SPACING, rows * 1.08 + 0.1) * _size + Vector2(0, _strip() if own_max > 0.0 else 0.0)
 	queue_redraw()
 
 func _process(delta: float) -> void:
@@ -51,6 +67,8 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	_pulse = move_toward(_pulse, 0.0, delta * 2.5)
 	_shown = move_toward(_shown, value, delta * maxf(60.0, max_value * 0.6))
+
+func _strip() -> float: return heart * 0.34
 
 func _is_low() -> bool: return _shown <= max_value * 0.3 and _shown > 0.0
 
@@ -78,7 +96,22 @@ func _draw() -> void:
 			HudArt.disc(ci, center + Vector2(-0.22, -0.17) * s, s * 0.09, Color("ffd3d0"))
 		if shield > i * PER_HEART + 1.0:
 			_bubble(ci, center, s * 0.62)
+	if own_max > 0.0:
+		_draw_own(ci)
 	HudArt.end()
+
+## A strip as long as the hearts: empty when it broke, with a bright rim while it grows back.
+func _draw_own(ci: RID) -> void:
+	var high := _strip() * 0.72
+	var box := Rect2(_size * 0.06, custom_minimum_size.y - high - 1.0, custom_minimum_size.x - _size * 0.12, high)
+	HudArt.fill(ci, HudArt.rounded(box.grow(high * 0.2), high * 0.7), Color("eafcff") if coming else UiKit.INK)
+	HudArt.fill(ci, HudArt.rounded(box, high * 0.5), Color("3f4a78"))
+	var part := clampf(own / own_max, 0.0, 1.0)
+	if part > 0.01:
+		box.size.x = maxf(box.size.x * part, high)
+		HudArt.fill(ci, HudArt.rounded(box, high * 0.5), Color("5cc8f2"))
+		box = Rect2(box.position + Vector2(high * 0.4, high * 0.18), Vector2(maxf(box.size.x - high * 0.8, 1.0), high * 0.22))
+		HudArt.fill(ci, HudArt.rounded(box, high * 0.1), Color("d6f6ff"))
 
 func _bubble(ci: RID, at: Vector2, r: float) -> void:
 	HudArt.disc(ci, at, r, Color("9fe8e0", 0.42))

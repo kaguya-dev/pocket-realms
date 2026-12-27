@@ -11,7 +11,7 @@ func mine() -> Dictionary: return w.sheets[1]
 
 func fresh(id := 1) -> Dictionary:
 	var s: Dictionary = w.sheets[id]
-	s.merge({"hp": 1.0, "down": false, "oil": 0.0, "item_ready": {}, "next_item": 0.0, "shield": 0.0, "perk": {}}, true)
+	s.merge({"hp": 1.0, "down": false, "oil": 0.0, "item_ready": {}, "next_item": 0.0, "shield": 0.0, "perk": {}, "own": 0.0, "own_at": w.now(), "cans": 99}, true)
 	w.healing._sips.clear()
 	return s
 
@@ -32,6 +32,9 @@ func _heal() -> void:
 	_levels()
 	await _hits()
 	await _gifts()
+	await _sources()
+	await _own()
+	await _cans()
 	await _belt()
 	Net.return_to_lobby()
 	await until("back in the lobby", func(): return scene() == "Lobby" and Net.world == null)
@@ -42,10 +45,10 @@ func _texts() -> void:
 	print("--- the numbers in the texts")
 	ok("%d%%" % roundi(Balance.OIL * 100) in GameData.consumables().oil_can.text and "%d seconds" % roundi(Healing.OIL_STEPS * Healing.OIL_STEP) in GameData.consumables().oil_can.text, "the Oil Can says what it does")
 	ok("%.1f%%" % (Stats.SHARED.mending.gives.lifesteal * 100) in Stats.SHARED.mending.text, "Mending, too")
-	ok("%d%% life on hit" % roundi(GameData.classes().brawler.specs["10"].berserker.gives.lifesteal * 100) in GameData.classes().brawler.specs["10"].berserker.text, "and Berserker")
+	ok("%d%% shield on hit" % roundi(GameData.classes().brawler.specs["10"].berserker.gives.lifesteal * 100) in GameData.classes().brawler.specs["10"].berserker.text, "and Berserker")
 	for id in GameData.BELT:
 		ok(GameData.consumables()[id].rest > 0, "%s has a pause" % id)
-	ok(Stats.percent("lifesteal", 0.025) == "+2.5%" and Stats.percent("lifesteal", 0.02) == "+2%" and Stats.percent("crit", 0.025) == "+3%", "life on hit is shown with its half")
+	ok(Stats.percent("lifesteal", 0.025) == "+2.5%" and Stats.percent("lifesteal", 0.02) == "+2%" and Stats.percent("crit", 0.025) == "+3%", "shield on hit is shown with its half")
 	var gear := Loot.make("ruby_gear", 0, 1)
 	gear.affixes = [{"stat": "lifesteal", "value": 0.03}]
 	ok(is_equal_approx(Stats.of_item(gear).lifesteal, 0.02 + 0.015), "a thing from an old save gives half as well")
@@ -66,12 +69,13 @@ func _levels() -> void:
 
 ## The most that comes back in any second, over a few seconds of blows.
 func _hits() -> void:
-	print("--- life on hit")
+	print("--- shield on hit")
 	for d in 5:
 		Net.mission.difficulty = d
 		var s := fresh()
 		s.stats.lifesteal = Stats.CAPS.lifesteal
 		s.stats.max_hp = 1000.0
+		s.own_max = 1000.0
 		var foes := range(8).map(func(i): return dummy(s.pos + Vector3(i - 4, 0, 2), 1e7))
 		w.healing.got = {}
 		var from: float = w.now()
@@ -80,38 +84,154 @@ func _hits() -> void:
 		while w.now() - from < 3.0:
 			for foe in foes:
 				w.host_strike(foe, 500.0, 1, Vector3.ZERO, false, false, true)
-			seen.append([w.now(), w.healing.got.get(1, {}).get("hits", 0.0)])
+			seen.append([w.now(), w.healing.got.get(1, {}).get("shield: hits", 0.0)])
 			for one in seen:
 				if seen.back()[0] - one[0] < 0.98:
 					worst = maxf(worst, seen.back()[1] - one[1])
 			await get_tree().physics_frame
 		var most: float = 1000.0 * Balance.SIP[d]
 		ok(worst <= most + 0.1 and seen.back()[1] > most * 2.0, "%s: eight enemies at once give at most %.1f%% a second (%.1f%%)" % [GameData.DIFFICULTIES[d], most / 10.0, worst / 10.0])
+		ok(s.hp == 1.0 and s.shield == 0.0, "and it is all your own shield")
 		for foe in foes:
 			w._remove_enemy(foe.id)
 	Net.mission.difficulty = 2
 	var s := fresh()
 	w.healing.got = {}
 	w.host_strike(dummy(s.pos + Vector3(0, 0, 2), 50.0), 5000.0, 1, Vector3.ZERO, false, false, true)
-	ok(w.healing.got.get(1, {}).get("hits", 0.0) <= 50.0 * s.stats.lifesteal + 0.01, "a blow far too big gives no more than the enemy had (%.1f)" % w.healing.got.get(1, {}).get("hits", 0.0))
+	ok(w.healing.got.get(1, {}).get("shield: hits", 0.0) <= 50.0 * s.stats.lifesteal + 0.01, "a blow far too big gives no more than the enemy had (%.1f)" % w.healing.got.get(1, {}).get("shield: hits", 0.0))
 
 func _gifts() -> void:
 	print("--- other gifts")
 	for d in 5:
 		Net.mission.difficulty = d
 		var s := fresh()
-		w.host_heal(1, 100.0, false, 0, "pickup")
-		ok(is_equal_approx(s.hp, 1.0 + 100.0 * Balance.GIFT[d]), "%s: a pickup of 100 gives %d" % [GameData.DIFFICULTIES[d], s.hp - 1.0])
+		s.own_max = 60.0
+		s.stats.max_hp = 1000.0
+		w.host_shield(1, 100.0, false, 0, "pickup")
+		ok(s.hp == 1.0 and s.own == 60.0 and is_equal_approx(s.shield, 100.0 * Balance.GIFT[d] - 60.0) or 100.0 * Balance.GIFT[d] <= 60.01 and s.shield < 0.1, "%s: a pickup of 100 gives a shield of %d, first your own, then on top" % [GameData.DIFFICULTIES[d], s.own + s.shield])
 		ok(Balance.FRIEND[d] >= Balance.GIFT[d], "friends are worth at least as much")
 	Net.mission.difficulty = 4
 	var s := fresh()
 	s.level = 5
 	s.hp = s.stats.max_hp * 0.2
 	w.perks.late.hurt(1)
-	ok(is_equal_approx(s.hp, s.stats.max_hp * 0.32), "Second Wind gives 12%% on every difficulty (%.2f)" % (s.hp / s.stats.max_hp))
-	w.host_heal(1, 9999.0, false, 0, "checkpoint")
+	ok(is_equal_approx(s.own + s.shield, s.stats.max_hp * 0.12) and is_equal_approx(s.hp, s.stats.max_hp * 0.2), "Second Wind gives a shield of 12%% on every difficulty (%.2f)" % ((s.own + s.shield) / s.stats.max_hp))
+	w.host_heal(1, 9999.0, false, "checkpoint")
 	ok(s.hp == s.stats.max_hp, "the checkpoint still fills you up")
 	Net.mission.difficulty = 2
+
+const UPS := ["life.gd", "comeback.gd", "world.gd", "bot_crew.gd"]      ## may touch a toy's health at all
+
+## Nothing but Oil Can, rest stop and being helped up may raise health: read from the scripts, and tried out.
+func _sources() -> void:
+	print("--- what gives health")
+	var bad := []
+	for file in DirAccess.get_files_at("res://scripts"):
+		if not file.ends_with(".gd"):
+			continue
+		var text := FileAccess.get_file_as_string("res://scripts/" + file)
+		if "world.host_heal(" in text and file not in ["healing.gd", "mission.gd"]:
+			bad.append(file)
+		if file not in UPS and RegEx.create_from_string("(sheets\\[\\w+\\]|\\bs)\\.hp \\+?= ").search(text):
+			bad.append(file + " hp")
+	ok(bad == [] and Healing.MENDS == ["oil_can", "checkpoint"], "only the belt and the rest stop call host_heal: %s" % [bad])
+	var me: Player = w.local_player()
+	var foe := dummy(mine().pos + Vector3(0, 0, 2), 1e7)
+	var tries := {
+		"High Note": func(s): s.talents = {"high_note": 3}; w.perks.landed(1, foe, 10.0, false, false, true),
+		"Encore": func(s): s.talents = {"encore": 1}; w.perks.used_gadget(1),
+		"Soft Landing": func(s): s.talents = {"soft_landing": 1}; w.host_shield(1, 500.0, false, 1, "perk"),
+		"Big Appetite": func(s): s.specs = [{"rule": "big_appetite"}]; w.perks.late.beat(1, foe, false, false),
+		"Last Act": func(s): s.specs = [{"rule": "last_act"}]; w.perks.late.beat(1, foe, false, false),
+		"Crescendo": func(s): s.specs = [{"rule": "crescendo"}]; s.perk.beats = 7; w.perks.late.landed(1, foe, false),
+		"Harmony": func(s): s.specs = [{"rule": "harmony"}]; w.host_shield(1, 10.0, false, 1, "perk"),
+		"Lullaby": func(s): w.ults._lullaby(1, s.pos),
+		"Concert": func(_s): w.ults._concert(1),
+		"Encore finisher": func(s): w.finisher._host_part("maker", 1, s.pos, 1.0),
+		"a Bubble": func(_s): Net.submit_ability(0, me.global_position, 0.0, Vector3.FORWARD) if me.abilities[0] == "bubble" else w.gadgets._blow(1, 0, Gadgets.of_player(1, "bubble"), 1.0),
+		"a Music Box": func(s): w.gadgets._play(1, Gadgets.of_player(1, "music_box"), 1.0, s.pos)}
+	for one in tries:
+		var s := fresh()
+		s.talents = {}
+		s.specs = []
+		s.level = 1
+		s.safe_until = INF
+		tries[one].call(s)
+		await wait(1.2)
+		ok(s.hp == 1.0 and s.own + s.shield > 0.5, "%s: no health, a shield of %.1f" % [one, s.own + s.shield])
+	w._remove_enemy(foe.id)
+	await wait(9.0)      # the last tunes end
+
+## Hurt until the shield is gone, left alone, whole again: the wait, then the filling.
+func _whole_again(id: int, seen: Callable) -> void:
+	var rules := OwnShield.rules()
+	var s: Dictionary = w.sheets[id]
+	s.merge({"hp": s.stats.max_hp, "own": s.own_max, "shield": 0.0, "safe_until": 0.0, "down": false}, true)
+	s.perk.wind_again = INF
+	var bite: float = Balance.bite(w.level, s.level) * (1.0 - s.stats.armor)
+	w.host_hurt_player(id, s.own_max * 0.5 / bite)
+	ok(s.hp == s.stats.max_hp and absf(s.own / s.own_max - 0.5) < 0.05, "the shield takes the blow, health stays")
+	s.safe_until = 0.0
+	w.host_hurt_player(id, s.own_max / bite)
+	ok(s.own == 0.0 and s.hp < s.stats.max_hp, "what is too much goes to health")
+	var hp: float = s.hp
+	s.safe_until = INF
+	await wait(float(rules.wait) - 0.4)
+	ok(s.own == 0.0 and seen.call()[0] == 0.0, "nothing for almost %d seconds" % rules.wait)
+	await wait(1.4)
+	ok(s.own > s.own_max * 0.15 and s.own < s.own_max * 0.6 and seen.call()[2], "then it grows, and one can see that")
+	await wait(float(rules.fill) - 0.5)
+	ok(s.own == s.own_max and absf(seen.call()[0] - s.own_max) < 0.6 and absf(seen.call()[1] - s.own_max) < 0.1 and not seen.call()[2], "whole %.1f seconds after the blow: %s" % [float(rules.wait) + float(rules.fill) + 0.5, seen.call()])
+	ok(s.hp == hp, "health stayed where it was")
+
+func _own() -> void:
+	print("--- the own shield")
+	var me: Player = w.local_player()
+	var s := mine()
+	s.merge(OwnShield.fresh(s.stats.max_hp), true)
+	ok(is_equal_approx(s.own_max, roundf(s.stats.max_hp * float(OwnShield.rules().part))), "%d of %d health" % [s.own_max, s.stats.max_hp])
+	await _whole_again(1, func(): return [me.own, me.own_max, me.buffs & Player.COMING != 0])
+	s.merge({"shield": 20.0, "own": 10.0, "safe_until": 0.0}, true)
+	ok(w.guard.soak(1, 25.0) == 0.0 and s.shield == 0.0 and s.own == 5.0, "tricks lie on top and go first")
+	s.own = 0.0
+	Net.submit_levelled()
+	ok(s.own == s.own_max, "a new level fills it")
+	s.own = 0.0
+	Net.submit_levelled()
+	ok(s.own == 0.0, "but not again and again")
+	w._host_lose_hp(1, 99999.0)
+	ok(s.down and s.own == 0.0, "who falls has none")
+	w._host_revive(1, 0.25)
+	ok(s.own == 0.0 and is_equal_approx(s.hp, s.stats.max_hp * 0.25), "who is helped up has to wait for it")
+
+func _cans() -> void:
+	print("--- three cans")
+	var me: Player = w.local_player()
+	Profile.data.consumables = {"oil_can": 9}
+	var s := fresh()
+	s.cans = Healing.cans()
+	s.safe_until = INF
+	for i in 5:
+		s.item_ready = {}
+		me.belt_wait.clear()
+		s.next_item = 0.0
+		await wait(0.1)
+		me._use_consumable("oil_can", "belt_1")
+		await wait(0.2)
+	ok(Healing.cans() == 3 and s.cans == 0 and Profile.count("oil_can") == 6 and me.cans_left == 0, "three work, no more are used up (%d left at home)" % Profile.count("oil_can"))
+	var slot: HudBeltSlot = w.hud.belt[0]
+	ok(slot._spent, "and the slot says so")
+	s.item_ready = {}
+	Net.submit_consumable("oil_can", me.global_position, Vector3.ZERO)
+	ok(Profile.count("oil_can") == 6, "asking the host does not help")
+	w.healing.host_more_cans(1, 1)
+	await wait(0.1)
+	me.belt_wait.clear()
+	ok(me.cans_left == 1 and not slot._spent, "whoever may sell more can raise it")
+	me._use_consumable("oil_can", "belt_1")
+	await wait(0.2)
+	ok(Profile.count("oil_can") == 5, "and that one works")
+	await wait(3.2)
 
 func _belt() -> void:
 	print("--- the belt, on the host")
@@ -142,6 +262,7 @@ func _belt() -> void:
 	await wait(0.2)
 	ok(Profile.count("firecracker") == 7, "and works at the first press")
 	s.next_item = 0.0
+	s.perk.stand_again = INF
 	w._host_lose_hp(1, 99999.0)
 	await wait(0.3)
 	me._use_consumable("spare_key", "belt_4")
@@ -167,7 +288,9 @@ func _guest() -> void:
 	w = Net.world
 	await wait(1.0)
 	w.sheets[1].safe_until = INF
+	await _whole_again(other(), func(): return view.shield)
 	var s := fresh(other())
+	s.cans = 3
 	s.safe_until = INF
 	tell("stock")
 	tell("use", ["oil_can"])
@@ -179,6 +302,7 @@ func _guest() -> void:
 		await wait(0.2)
 	ok(s.oil == 0.0 and view.cans == 8, "a guest who cheats gets nothing")
 	ok(absf(view.belt.oil_can[0] - (s.item_ready.oil_can - w.now())) < 0.4, "both know the same pause (%.1f, %.1f)" % [view.belt.oil_can[0], s.item_ready.oil_can - w.now()])
+	ok(s.cans == 2 and view.left == 2, "two more on this mission, and the guest knows")
 	var ready: float = s.item_ready.oil_can
 	crash(_pids[-1])
 	await until("the guest is gone", func(): return w.sheets.size() == 1, 45.0)
@@ -192,6 +316,7 @@ func _guest() -> void:
 	s = w.sheets[other()]
 	s.safe_until = INF
 	ok(is_equal_approx(s.item_ready.oil_can, ready), "coming back makes nothing ready")
+	ok(s.cans == 2, "nor does it bring new cans")
 	ok(view.belt.has("oil_can") and absf(view.belt.oil_can[0] - (ready - w.now())) < 1.0, "and the slot shows it (%s, %.1f)" % [view.belt, ready - w.now()])
 	tell("stock")
 	await until("the pause is over", func(): return view.belt.oil_can[0] == 0.0, 26.0)

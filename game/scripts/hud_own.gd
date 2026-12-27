@@ -54,11 +54,15 @@ func _init(info: Dictionary) -> void:
 	col.add_child(_tape)
 
 func show_player(me: Player) -> void:
-	if _hearts.max_value != me.max_hp:
+	if _hearts.max_value != me.max_hp or _hearts.own_max != me.own_max:
 		_hearts.max_value = me.max_hp
+		_hearts.own_max = me.own_max
 		grown.emit()
 	_hearts.value = me.hp
 	_hearts.shield = me.shield
+	_hearts.own_max = me.own_max
+	_hearts.own = me.own
+	_hearts.coming = me.buffs & Player.COMING != 0
 	if _portrait.down != me.is_down():
 		_portrait.down = me.is_down()
 	_portrait.ring = me.revive if me.is_down() else 1.0 - me.dodge_cooldown / Player.DODGE_COOLDOWN
@@ -84,7 +88,7 @@ func show_player(me: Player) -> void:
 
 ## Hurt, down, shielded or fighting: everything is there. Otherwise it may fade to `rest`.
 func step_back(me: Player, busy: bool, rest: float, delta: float) -> void:
-	_peace = 0.0 if busy or me.is_down() or me.shield > 0.0 or me.hp < me.max_hp - 0.5 else _peace + delta
+	_peace = 0.0 if busy or me.is_down() or me.shield > 0.0 or me.own < me.own_max - 0.5 or me.hp < me.max_hp - 0.5 else _peace + delta
 	modulate.a = Hud.toward(modulate.a, rest if _peace > REST_AFTER else 1.0, delta)
 	# How far the next level is can wait until after the fight.
 	_news -= delta

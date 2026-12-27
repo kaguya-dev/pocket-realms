@@ -500,9 +500,11 @@ func _arrive(island: int) -> void:
 					_pull_in(id)
 					world._host_revive(id, 1.0)
 				else:
-					world.host_heal(id, 9999.0, false, 0, "checkpoint")
+					world.host_heal(id, 9999.0, false, "checkpoint")
+					world.guard.fill(id)
 			if is_instance_valid(helper) and not helper.is_dead():
 				helper.hp = helper.max_hp
+				helper.own = helper.own_max
 			Net.world_event.rpc("mission_rest", [])
 			rest_reached.emit(island)
 		"arena":
@@ -637,7 +639,7 @@ func helper_row() -> Array:
 	if not is_instance_valid(helper):
 		return []
 	var p := helper.global_position
-	return [world.HELPER_SLOT, p.x, p.y, p.z, helper.visual.rotation.y, helper.state, helper.hp, helper.max_hp, 0, 0, 0, 0]
+	return [world.HELPER_SLOT, p.x, p.y, p.z, helper.visual.rotation.y, helper.state, helper.hp, helper.max_hp, 0, 0, 0, 0, helper.own, helper.own_max, 0]
 
 func show_helper(row: PackedFloat32Array) -> void:
 	var pos := Vector3(row[1], row[2], row[3])
@@ -647,6 +649,8 @@ func show_helper(row: PackedFloat32Array) -> void:
 			return
 		_make_helper(who[0].who, pos)
 	helper.max_hp = row[7]
+	helper.own = row[12]
+	helper.own_max = row[13]
 	helper.apply(pos, row[4], int(row[5]), row[6])
 
 # --- Host: the spring that skips an island -------------------------------------------------------------------

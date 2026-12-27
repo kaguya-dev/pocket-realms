@@ -6,7 +6,7 @@ extends Node3D
 ## How hard everything hits, by difficulty, on top of its higher level. A first real evening on the hardest one
 ## ended without a single fall, so the top got more of it and the first got less.
 const SNAPSHOT_RATE := 1.0 / 30.0
-const PLAYER_ROW := 12
+const PLAYER_ROW := 15
 const ENEMY_ROW := 10
 const HELPER_SLOT := 50      ## a player row that belongs to the found helper
 const QUICK_LIMIT := 1.2     ## no dodge or leap, or one after the other, lasts longer
@@ -25,6 +25,7 @@ var close_calls := CloseCall.new()      ## rolling away in the last moment
 var hunt := Hunt.new()                  ## host only: enemies that go for the player at the back
 var life := Life.new()                  ## host only: hurt, down, helped up and healed
 var healing := Healing.new()            ## host only: what gives life back, and the pauses of the belt
+var guard := OwnShield.new()            ## host only: the shield everybody has
 var perks := Perks.new()         ## class perks that change the rules
 var skills := SkillMoves.new()   ## what a blow is, and the big moves
 var archers := ArcherRules.new()
@@ -67,6 +68,7 @@ func _ready() -> void:
 	close_calls.world = self
 	life.world = self
 	healing.world = self
+	guard.world = self
 	hunt.world = self
 	add_child(numbers)
 	skills.world = self
@@ -86,7 +88,7 @@ func _ready() -> void:
 	Net.players_changed.connect(_match_players)
 	Net.notice.connect(func(words: String): hud.toast(words, 0.0, HudNews.Rank.TIP))
 	Net.mission_over.connect(_on_mission_over)
-	Profile.levelled_up.connect(func(_l): Sound.play("level_up"); hud.toast("Level up!", 0.0, HudNews.Rank.FIND))
+	Profile.levelled_up.connect(func(_l): Net.submit_levelled.rpc_id(1); Sound.play("level_up"); hud.toast("Level up!", 0.0, HudNews.Rank.FIND))
 	_match_players()
 	Net.world = self
 	Sound.music(realm.plan.world.music)
@@ -141,7 +143,7 @@ func _new_sheet(player: Player) -> Dictionary:
 		"hp": player.stats.max_hp, "down": false, "revive": 0.0, "bleed": 0.0, "shield": 0.0, "safe_until": 0.0,
 		"quick_since": INF, "next_attack": 0.0, "charge_since": INF, "ready_at": [0.0, 0.0], "overwind_until": 0.0, "candy_until": 0.0, "next_item": 0.0, "item_ready": {}, "oil": 0.0,
 		"class": Net.players[player.id].loadout["class"], "talents": Net.players[player.id].loadout.talents, "specs": Stats.specs(Net.players[player.id].loadout),
-		"ult_id": Net.players[player.id].loadout.ult, "revived": 0, "hit_at": -9.0, "ult": 0.5 if Net.players[player.id].loadout.level >= 15 else 0.0, "ult_rest": 0.0, "concert_until": 0.0, "puppets_until": 0.0, "perk": {}}
+		"ult_id": Net.players[player.id].loadout.ult, "revived": 0, "hit_at": -9.0, "ult": 0.5 if Net.players[player.id].loadout.level >= 15 else 0.0, "ult_rest": 0.0, "concert_until": 0.0, "puppets_until": 0.0, "perk": {}, "cans": Healing.cans()}.merged(OwnShield.fresh(player.stats.max_hp))
 
 ## Ids of those with a person behind them. Bots help, but goals, chests and secrets are for people.
 func people() -> Array: return sheets.keys().filter(func(id): return not Bots.is_id(id))
@@ -212,7 +214,8 @@ func host_nearest_target(from: Vector3, among := host_targets()) -> Dictionary:
 
 func host_hurt_player(id: int, amount: float, from := Vector3.INF, push := 0.0, type := "phys") -> void: life.host_hurt_player(id, amount, from, push, type)
 func host_hurt_area(pos: Vector3, radius: float, amount: float, push := 6.0, type := "phys") -> void: life.host_hurt_area(pos, radius, amount, push, type)
-func host_heal(id: int, amount: float, show := true, healer := 0, from := "other") -> void: life.host_heal(id, amount, show, healer, from)
+func host_heal(id: int, amount: float, show := true, from := "") -> void: life.host_heal(id, amount, show, from)
+func host_shield(id: int, amount: float, show := true, giver := 0, from := "other") -> void: life.host_shield(id, amount, show, giver, from)
 func host_fell(id: int) -> void: life.host_fell(id)
 func host_help_up(id: int, part: float) -> void: life.host_help_up(id, part)
 func is_out(id: int) -> bool: return life.is_out(id)
@@ -331,7 +334,7 @@ func _taken(enemy: Enemy, type: String) -> float:
 func own_type(id: int) -> String:
 	return sheets[id].stats.own[0] if sheets.has(id) else "phys"
 
-## Damage from a player to an enemy, with critical hits and life on hit. `type` is "phys", "magic",
+## Damage from a player to an enemy, with critical hits and shield on hit. `type` is "phys", "magic",
 ## or "" for whatever the owner's class deals.
 func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heavy := false, spark := false, echo := false, type := "") -> void:
 	if enemy.is_dead() or over or mission.films.holding():
@@ -417,6 +420,7 @@ func _physics_process(delta: float) -> void:
 		life.tick(delta)
 		close_calls.tick()
 		healing.tick(delta)
+		guard.tick(delta)
 		hunt.tick()
 	for enemy: Enemy in enemies.values():
 		if enemy.gone:
@@ -432,8 +436,8 @@ func _send_snapshot() -> void:
 		var s: Dictionary = sheets[id]
 		var buffs := (1 if now() < s.overwind_until else 0) + (2 if now() < s.candy_until else 0) + (4 if perks.momentum(id) > 0 else 0) \
 			+ (8 if now() < s.puppets_until else 0) + (16 if now() < s.concert_until else 0) + (32 if now() < s.perk.get("march", 0.0) else 0) + Player.RHYTHM * archers.rhythm(s) \
-			+ (Player.SLACK if gadgets.is_slack(s) else 0)
-		player_rows.append_array([players[id].slot, s.pos.x, s.pos.y, s.pos.z, s.yaw, Player.State.DOWN if s.down else s.state, s.hp, s.stats.max_hp, s.shield, buffs, s.revive, s.ult])
+			+ (Player.SLACK if gadgets.is_slack(s) else 0) + (Player.COMING if guard.is_coming(s) else 0)
+		player_rows.append_array([players[id].slot, s.pos.x, s.pos.y, s.pos.z, s.yaw, Player.State.DOWN if s.down else s.state, s.hp, s.stats.max_hp, s.shield, buffs, s.revive, s.ult, s.own, s.own_max, s.cans])
 	player_rows.append_array(mission.helper_row())
 	var enemy_rows := PackedFloat32Array()
 	for e: Enemy in enemies.values():
@@ -479,6 +483,9 @@ func apply_snapshot(player_rows: PackedFloat32Array, enemy_rows: PackedFloat32Ar
 		var player := _in_slot(int(r[0]))
 		if player:
 			player.push_state(Vector3(r[1], r[2], r[3]), r[4], int(r[5]), r[6], r[7], r[8], int(r[9]), r[10], r[11])
+			player.own = r[12]
+			player.own_max = r[13]
+			player.cans_left = int(r[14])
 	var seen := {}
 	for i in range(0, enemy_rows.size(), ENEMY_ROW):
 		var r := enemy_rows.slice(i, i + ENEMY_ROW)
@@ -572,6 +579,10 @@ func _player_event(kind: String, player: Player, d: Array) -> void:
 			if HitNumbers.wanted(player.id):
 				Fx.pop_text(self, at, "+%d" % d[1], Color("8be36a"), 64)
 			Fx.sparkle(self, player.global_position, Color("8be36a"))
+		"shielded":
+			if HitNumbers.wanted(player.id):
+				Fx.pop_text(self, at, "+%d" % d[1], Color("8fdcf0"), 64)
+			Fx.sparkle(self, player.global_position, Color("8fdcf0"))
 		"soak":
 			Fx.star(self, at + Vector3.UP, 1.8, Color("9fe8e0"))
 			Sound.play("bubble", player.global_position)

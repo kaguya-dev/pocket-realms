@@ -7,6 +7,7 @@ const SIZE := 52.0
 var id: String
 var _icon: IconView
 var _count := -1
+var _spent := false        # there are some, but not for this mission
 var _calling := false      # "press me now"
 var _drawn := -1
 var _badge := Control.new()
@@ -33,15 +34,21 @@ func _init(the_id: String, action: String) -> void:
 	_badge.draw.connect(func():
 		if _count > 0:
 			HudArt.begin(_badge.get_canvas_item())
-			HudArt.enamel(_badge.get_canvas_item(), HudArt.ellipse(Vector2(SIZE - 6, 7), 9, 9), UiKit.CORAL, 2.5, 1.5)
-			HudArt.text(_badge, str(_count), Vector2(SIZE - 6, 7), 15)
+			HudArt.enamel(_badge.get_canvas_item(), HudArt.ellipse(Vector2(SIZE - 6, 7), 9, 9), UiKit.MUTED if _spent else UiKit.CORAL, 2.5, 1.5)
+			HudArt.text(_badge, "0" if _spent else str(_count), Vector2(SIZE - 6, 7), 15)
 			HudArt.end())
 	add_child(_badge)
 	_key = HudKeycap.new(action, 14)
 	_key.position = Vector2(SIZE / 2.0 - _key.size.x / 2.0, SIZE - 11)
 	add_child(_key)
 
-func show_count(count: int, down: bool) -> void:
+## `most`: how many may still be used in this mission. That is what the number shows, down to a grey 0.
+func show_count(count: int, down: bool, most := 99) -> void:
+	var spent := count > 0 and most < 1
+	count = 1 if spent else mini(count, most)
+	if spent != _spent:
+		_spent = spent
+		_badge.queue_redraw()
 	if count != _count:
 		if count > _count and _count >= 0:
 			HudArt.bounce(_icon, 1.4)
@@ -51,7 +58,7 @@ func show_count(count: int, down: bool) -> void:
 		_badge.queue_redraw()
 	# The key only works when you're down, everything else only when you're up.
 	var usable := count > 0 and (id == "spare_key") == down
-	_icon.modulate = Color.WHITE if usable or (count > 0 and not down) else Color(0.62, 0.55, 0.7, 0.6)
+	_icon.modulate = Color(0.62, 0.55, 0.7, 0.6) if spent else Color.WHITE if usable or (count > 0 and not down) else Color(0.62, 0.55, 0.7, 0.6)
 	var calls := down and usable and _left <= 0.0
 	if calls or _calling or count != _drawn:
 		_drawn = count

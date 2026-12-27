@@ -162,7 +162,7 @@ func _count(spot: Vector3) -> void:
 		4: _hold(foes, 2.6)
 		5:
 			for t in world.host_targets():
-				world.host_heal(t.id, world.sheets[t.id].stats.max_hp * SNACK, true, 0, "pickup")
+				world.host_shield(t.id, world.sheets[t.id].stats.max_hp * SNACK, true, 0, "pickup")
 		6:
 			_pay(spot, 1.6)
 			for foe: Enemy in foes:

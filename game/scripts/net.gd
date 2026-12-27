@@ -555,6 +555,13 @@ func submit_consumable(item: String, pos: Vector3, aim: Vector3) -> void:
 	if _accepts(id) and _is_spot(pos) and aim.is_finite() and GameData.consumables().has(item):
 		world.host_consumable(id, item, pos, aim)
 
+## This toy has just reached a new level: its shield is full again.
+@rpc("any_peer", "call_local", "reliable")
+func submit_levelled() -> void:
+	var id := _sender()
+	if _accepts(id) and world.sheets.has(id):
+		world.guard.levelled(id)
+
 ## A guest tells which scenes it knows, so the host plays those that are new to somebody.
 @rpc("any_peer", "call_remote", "reliable")
 func story_seen(pages: Array) -> void:
