@@ -150,7 +150,7 @@ func _rules() -> void:
 	ok(foe._bar.material_override == sign.bar.material_override, "all bars over heads share one material")
 	ok(world.players[1].find_children("*", "FriendSign", true, false).is_empty(), "your own toy has none")
 	var own: LifeBar = hud._own._life
-	own._process(0.0)
+	await wait(1.0)
 	var drawn := [0]
 	own.draw.connect(func(): drawn[0] += 1)
 	await wait(1.0)
