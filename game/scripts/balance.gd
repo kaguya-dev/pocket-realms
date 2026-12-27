@@ -24,15 +24,15 @@ const BIG_BITE := 0.06                                  ## and all of them, boss
 
 # --- Healing (see Healing) ---
 const SIP := [0.04, 0.025, 0.015, 0.0125, 0.01]         ## of your health a second, at most, from life on hit
-const GIFT := [1.0, 0.9, 0.75, 0.7, 0.65]               ## of what pickups, helpers and your own music used to give
+const GIFT := [1.0, 0.9, 0.75, 0.65, 0.6]               ## of what pickups, helpers and your own music used to give
 const FRIEND := [1.0, 1.0, 0.9, 0.85, 0.8]              ## the same, when a friend heals you
 const MUSIC := 0.75                                     ## and of that, when it comes from a friend's Music Box: it plays for everybody at once
 const REST := [0.6, 0.8, 1.0, 1.0, 1.0]                 ## of the pause a thing from the belt needs
 const OIL := 0.3                                        ## of your health, from one Oil Can
 
 # --- Levels ---
-const LEARN := [1.0, 0.4, 0.2]                          ## what experience is worth after none, one, more levels gained in one mission
-const LEARN_FROM := 8                                   ## younger toys always learn in full
+const LEARN := [1.0, 0.25, 0.1]                         ## what experience is worth after none, one, more levels gained in one mission
+const LEARN_FROM := 6                                   ## younger toys always learn in full
 
 ## On Fierce 2.5 for a party of four, 3 for five, 3.5 for six; 0 for smaller ones. Bots don't count.
 static func big(people: int) -> float: return by(BIG) * (people + 1) / 2.0 if people >= 4 else 0.0

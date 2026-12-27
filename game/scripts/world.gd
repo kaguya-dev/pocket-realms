@@ -432,7 +432,7 @@ func host_consumable(id: int, item: String, pos: Vector3, aim: Vector3) -> void:
 	match item:
 		"oil_can": healing.host_oil(id)
 		"candy": s.candy_until = now() + 12.0
-		"firecracker": _throw_bomb(id, pos, (aim * Vector3(1, 0, 1)).limit_length(9.0), 70.0 + 8.0 * level, 4.2)
+		"firecracker": _throw_bomb(id, pos, (aim * Vector3(1, 0, 1)).limit_length(9.0), 45.0 + 8.0 * level, 4.2)
 		"spare_key": _host_revive(id, 0.6)
 
 ## `healer` is who gets the credit; their healing bonus counts.
