@@ -17,6 +17,9 @@ var down := false:            ## wound down: grey, and the ring shows the rescue
 var _face := TextureRect.new()
 var _color: Color
 var _view := SubViewport.new()
+var _toy := CharacterVisual.new()
+var _camera := Camera3D.new()
+var settled := false          ## the photo is taken
 
 func _init(loadout: Dictionary, color: Color, size_px: float) -> void:
 	_color = color
@@ -28,7 +31,7 @@ func _init(loadout: Dictionary, color: Color, size_px: float) -> void:
 	_view.msaa_3d = Viewport.MSAA_4X
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(_view)
-	var visual := CharacterVisual.new()
+	var visual := _toy
 	_view.add_child(visual)
 	visual.setup_hero(loadout, 0.0)
 	visual.loop("Idle")
@@ -37,7 +40,7 @@ func _init(loadout: Dictionary, color: Color, size_px: float) -> void:
 	sun.rotation_degrees = Vector3(-30, 35, 0)
 	sun.light_color = Color("fff0d0")
 	_view.add_child(sun)
-	var cam := Camera3D.new()
+	var cam := _camera
 	cam.fov = 28
 	cam.position = Vector3(0, 1.72, 3.9)
 	var env := Environment.new()
@@ -64,6 +67,7 @@ func _settle(visual: CharacterVisual) -> void:
 		await get_tree().process_frame
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	visual.process_mode = Node.PROCESS_MODE_DISABLED
+	settled = true
 
 func _draw() -> void:
 	var c := size / 2

@@ -136,7 +136,9 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 	add_child(ring)
 
 	if not is_local:
-		add_child(NameTag.new(self, info.name, color, visual.top()))
+		var tag := NameTag.new(self, info.name, color, visual.top())
+		add_child(tag)
+		FriendSign.attach(self, visual, color, visual.top()).over = tag
 
 ## Whether this PC decides where the toy goes.
 func moves_here() -> bool: return is_local or hands != null

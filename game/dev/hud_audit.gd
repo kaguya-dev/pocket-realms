@@ -16,7 +16,7 @@ static func parts(world: Node) -> Dictionary:
 		add.call("friend %d" % i, hud._friends.get_child(i))
 	if hud._own:
 		add.call("own face", hud._own._portrait)
-		add.call("own hearts", hud._own._hearts, Rect2(Vector2.ZERO, hud._own._hearts.custom_minimum_size))
+		add.call("own life", hud._own._life, Rect2(Vector2.ZERO, hud._own._life.custom_minimum_size))
 	add.call("map", hud.mini)
 	if hud.big.unrolled and not hud._touch: add.call("big map", hud.big)
 	add.call("purse", hud._purse.get_parent().get_parent())

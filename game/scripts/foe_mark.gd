@@ -70,6 +70,7 @@ static func filling(color: Color) -> ShaderMaterial:
 
 static func show_patterns(on: bool) -> void:
 	_striped = on
+	HeadBar.show_patterns(on)
 	if _paint:
 		_paint.set_shader_parameter("stripes", float(on))
 

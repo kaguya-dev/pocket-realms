@@ -129,9 +129,9 @@ func _rules() -> void:
 	ok(not friend._words.visible, "a healthy friend is only a face")
 	world.sheets[friend.id].hp = 20.0
 	await wait(0.6)
-	ok(friend._words.visible and friend._words.modulate.a > 0.9, "a hurt one shows the hearts at once")
+	ok(friend._words.visible and friend._words.modulate.a > 0.9, "a hurt one shows the bar at once")
 	world.sheets[friend.id].hp = world.sheets[friend.id].stats.max_hp
-	ok(hud._tray.modulate.a < 0.9 and hud._own.modulate.a < 0.9, "full gadgets and full hearts step back")
+	ok(hud._tray.modulate.a < 0.9 and hud._own.modulate.a < 0.9, "full gadgets and full health step back")
 	busy.me.ability_wait[0] = 5.0
 	world.sheets[1].hp = 60.0
 	await wait(0.6)
