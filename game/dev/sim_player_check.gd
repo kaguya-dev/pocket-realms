@@ -33,7 +33,7 @@ const WHO := {
 	## about 30 rolls and 7 gadgets a minute of fighting, 3.4 presses of attack a second, 1.5 m from the foe, 0.25 s
 	## until they move, the ultimate a minute after it is ready, two Oil Cans a mission. The shield numbers are a
 	## guess: 0.7.1 had none.
-	"owner-like": {"react": [0.17, 0.05], "sees": 0.95, "rolls": 0.55, "habit": 0.09, "weave": 0.85, "tap": [0.10, 0.20], "gadget": 0.24, "ult": 45.0, "heals": 0.4, "keeps": 5.0, "idle": 0.04, "bold": 1.0, "sorts": 1.0, "back": 0.6, "space": 4.5, "again": 0.4, "patience": 7.0},
+	"owner-like": {"react": [0.14, 0.05], "sees": 0.95, "rolls": 0.48, "habit": 0.06, "weave": 0.85, "tap": [0.10, 0.20], "gadget": 0.21, "ult": 60.0, "heals": 0.4, "keeps": 5.0, "idle": 0.04, "bold": 1.0, "sorts": 1.0, "back": 0.6, "space": 4.5, "again": 0.4, "patience": 7.0},
 	"greedy": {"react": [0.50, 0.15], "sees": 0.55, "rolls": 0.30, "tap": [0.10, 0.22], "gadget": 0.25, "ult": 1.0, "heals": 0.12, "keeps": 5.0, "idle": 0.01, "bold": 1.0, "sorts": 0.9, "back": 0.25, "space": 4.0, "again": 0.25, "patience": 5.0}}
 
 var _p: Dictionary = WHO.average
