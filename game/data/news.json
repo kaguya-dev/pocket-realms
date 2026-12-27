@@ -1,4 +1,6 @@
 {
+	"0.7.1": {"music": "menu", "shots": [
+			{"show": "title", "time": 3.6, "short": true, "card": ["Pocket Realms %s", "Every word stays on its card"]}]},
 	"0.7.0": {
 		"music": "menu",
 		"shots": [

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.1: every word on its card
+
+**Fixed**
+- **House rules:** the words of the Turbo card ran out of it in Portuguese. Cards with sentences now grow with their words.
+- **Vehicles:** the names have room, and no sail or tower is cut off in the pictures.
+- We opened every window of the menus and read every text, in Portuguese and English and on small screens and phones, to find others like these.
+
+**Good to know**
+- 0.7.1 and 0.7.0 can play together.
+
 ## 0.7.0: a new look, bots and rides
 
 **New**
