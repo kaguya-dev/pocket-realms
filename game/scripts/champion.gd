@@ -58,7 +58,7 @@ func _ready() -> void:
 			_put("blades", _blades, _spin)
 		BUBBLE:
 			_put("wand", _wand)
-			_ball = Fx.film(self, 1.3 * size, 1.15 * size, color(BUBBLE), 0.8 * size)
+			_ball = Fx.film(self, 1.5 * size, 1.35 * size, color(BUBBLE), 0.8 * size)
 			_strength = foe.max_hp * 0.35
 		POPPER: _put("bomb", _bomb)
 		MENDER: _put("heart", _heart)
