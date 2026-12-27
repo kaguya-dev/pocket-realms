@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Whole missions on every difficulty, at a level inside the world's band, against the goals of the 0.8.0 plan.
+  tools/sim/goals --quick                  forest, alone, 3 missions a difficulty: first answer
+  tools/sim/goals                          forest, haunted, table; party 1 and 3; 10 missions each; lean
+  tools/sim/goals --worlds=desert --difficulties=1,2 --seeds=20 --party=1 [--level-off=-3] [--hard] [--normal] [--report]
+wins: with the 95 % interval. minutes: of a mission, won or lost. falls: a player and mission. shield: part of what
+blows took that the shields took. health back: from Oil Cans and checkpoints, of the health bar. lows: middle of the
+lowest health of anybody, per fight room in the order met, then the boss.
+The goals are for the average person at the band with common gear. Finished runs are never played again."""
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from measure import *
+
+args = arguments(__doc__, difficulties=dict(default="0,1,2,3,4"), **{"level-off": dict(type=int, default=0, help="levels above (or below) the middle of the band")})
+data, in_force = road()
+sizes = [int(x) for x in (args.party or ("1" if args.quick else "1,3")).split(",")]
+seeds = args.seeds or (3 if args.quick else 10)
+names = (args.worlds or ("forest" if args.quick else "forest,haunted,table")).split(",")
+worlds = [w for w in data["worlds"] if w["id"] in names]
+diffs = [int(x) for x in args.difficulties.split(",")]
+jobs, cells = [], []
+for size in sizes:
+    for difficulty in diffs:
+        for world in worlds:
+            level = max(1, world["levels"][0] + 2 + args.level_off)
+            own = []
+            for seed in range(1, seeds + 1):
+                extra = ["--who=" + args.who, "--class=" + args.cls, "--missions=1", "--seed=%d" % seed, "--level=%d" % level, "--gear=%d" % args.gear,
+                         "--world=" + world["id"], "--difficulty=%d" % difficulty]
+                extra += [] if in_force else ["--foes=%d" % (world["levels"][0] + 2)]
+                extra += (["--fit"] if args.fit else []) + (["--hard"] if args.hard else [])
+                name = "p%d_d%d_%s_l%d_%s_%s_g%d%s%s_s%d" % (size, difficulty, world["id"], level, args.who, args.cls, args.gear, "_fit" if args.fit else "", "_hard" if args.hard else "", seed)
+                jobs.append((name, size, extra))
+                own.append(name)
+            cells.append((size, difficulty, world["id"], own))
+got = play(args, folder(args, "goals"), jobs)
+
+GOALS = [("95+", "6-8", "<0.5"), ("85-90", "8-10", "~1"), ("65-75", "10-13", "~2"), ("45-55", "13-16", "~3"), ("20-30", "16-20", "~4")]
+
+def line(label, runs):
+    if not runs: return print("%-22s no finished run" % label)
+    won = sum(m["won"] for m in runs)
+    low, high = wilson(won, len(runs))
+    minutes = mean_margin([m["secs"] / 60 for m in runs])
+    falls = mean_margin([sum(p["downs"] for p in m["players"]) / len(m["players"]) for m in runs])
+    soaked = sum(p["soaked"] for m in runs for p in m["players"])
+    taken = soaked + sum(p["hurt"] for m in runs for p in m["players"])
+    back = mean_margin([sum(p["got"].get("oil_can", 0) + p["got"].get("checkpoint", 0) for p in m["players"]) / sum(p["max"] for p in m["players"]) * 100 for m in runs])
+    cans = sum(p["cans"] for m in runs for p in m["players"]) / sum(len(m["players"]) for m in runs)
+    fights = {}
+    boss = []
+    for m in runs:
+        nth = 0
+        for room in m["rooms"]:
+            if room["kind"] == "fight": fights.setdefault(nth, []).append(room["low"]); nth += 1
+            elif room["kind"] == "arena": boss.append(room["low"])
+    lows = " ".join("%.0f" % (100 * median(fights[k])) for k in sorted(fights)) + " | " + ("%.0f" % (100 * median(boss)) if boss else "-")
+    print("%-22s %3d  %3.0f%% (%2.0f-%3.0f)  %5.1f ±%-4.1f %4.1f ±%-4.1f %5.0f%%  %4.0f%% ±%-3.0f %4.1f %4.1f  %s" % (label, len(runs), 100 * won / len(runs), low, high, *minutes, *falls,
+          100 * soaked / max(taken, 1), *back, cans, sum(m["backs"] for m in runs) / len(runs), lows))
+
+print("\n%s %s, gear %d, %s%s, level %+d from the middle of the band%s" % (args.who, args.cls, args.gear, "normal" if args.normal else "lean", ", Hardcore" if args.hard else "", args.level_off,
+      "" if in_force else " (the road is not in force: foes set with --foes)"))
+for size in sizes:
+    print("\nparty of %d\n%-22s %3s  %-14s %-11s %-10s %6s  %-10s %4s %4s  %s" % (size, "", "n", "wins (95 %)", "minutes", "falls", "shield", "health back", "cans", "backs", "lows per fight | boss (%)"))
+    for difficulty in diffs:
+        everything = []
+        for s, d, world, own in cells:
+            if s == size and d == difficulty:
+                runs = [got[n] for n in own if n in got]
+                everything += runs
+                if len(worlds) > 1: line("  %s" % world, runs)
+        line(DIFFICULTIES[difficulty], everything)
+        print("%-22s      %-14s %-11s %-10s %s" % ("  goal", GOALS[difficulty][0] + "%", GOALS[difficulty][1], GOALS[difficulty][2], "35-50%" if difficulty == 1 else ""))

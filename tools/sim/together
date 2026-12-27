@@ -1,0 +1,12 @@
+#!/bin/bash
+# One party of test players, each a program of its own, as one turn of the queue. The host's words go to stdout.
+#   tools/sim/together PEOPLE PORT arguments of sim_player_check...
+# It runs by the clock, three times as fast (--pace=3), so LIMIT (seconds) is time on the wall.
+cd "$(dirname "$(readlink -f "$0")")/../.." || exit 1
+[ "$POCKET_TICKET" ] || exec tools/queue -w 3 -t "${LIMIT:-900}" "$PWD/tools/sim/together" "$@"
+N=$1; PORT=$2; shift 2; OTHERS=(maker archer brawler tinker guard); GUESTS=()
+play() { stdbuf -oL tools/run --headless res://dev/sim_player_check.tscn -- --autopilot= --port=$PORT --pace=3 "$@"; }
+play "$@" --party=$N & HOST=$!
+for j in $(seq 2 "$N"); do sleep 0.4; play "$@" --join=$j --class=${OTHERS[$((j-2))]} > /dev/null 2>&1 & GUESTS+=($!); done
+wait $HOST; CODE=$?
+kill "${GUESTS[@]}" 2>/dev/null; wait; exit $CODE
