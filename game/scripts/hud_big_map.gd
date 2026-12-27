@@ -15,6 +15,7 @@ var map := {}:
 var world: Node
 var _pawns := Control.new()          # redrawn every frame, the paper only when it changes
 var _put := Transform2D.IDENTITY
+var _words: Array = []               # every line of a room name and where it stands
 var _names: Array[Rect2] = []        # room names, so player names keep off them
 var _move: Tween
 var unrolled := false                ## false already while it rolls itself up
@@ -79,7 +80,13 @@ func _layout() -> void:
 			box = box.expand(p)
 	var area := Rect2(24, 24, size.x - LEGEND - 40, size.y - 48)
 	var zoom := minf(area.size.x / maxf(box.size.x, 1.0), area.size.y / maxf(box.size.y, 1.0))
-	_put = Transform2D(0.0, Vector2.ONE * zoom, 0.0, area.get_center() - box.get_center() * zoom)
+	# A little smaller if a name finds no place.
+	for smaller: float in [1.0, 0.94, 0.88, 0.82, 0.76, 0.7, 0.64]:
+		_put = Transform2D(0.0, Vector2.ONE * zoom * smaller, 0.0, area.get_center() - box.get_center() * zoom * smaller)
+		_words.clear()
+		_names.clear()
+		if map.rooms.map(_place_name).all(func(fits): return fits):
+			break
 
 func _draw() -> void:
 	var ci := get_canvas_item()
@@ -95,9 +102,8 @@ func _draw() -> void:
 			HudArt.end()
 	if map.goal != null:
 		HudMap.flag(ci, _put * map.goal, _signs() * 0.85)
-	_names.clear()
-	for room in map.rooms:
-		_draw_name(room)
+	for one in _words:
+		_write(self, one[0], one[1], 16, UiKit.INK)
 	_draw_legend(ci)
 
 ## Smaller ones on the map of a long mission, or they would hide its small islands.
@@ -141,15 +147,16 @@ func _draw_sea() -> void:
 
 ## Room names stand beside their island, wherever no other island or name is in the way: on one line if that fits,
 ## or a long mission has more lines than its map has room for.
-func _draw_name(room: Dictionary) -> void:
+func _place_name(room: Dictionary) -> bool:
 	if room.status == "unknown" or room.name == "":
-		return
+		return true
 	var box := _box_of(room).grow(4.0)
 	var taken: Array = map.rooms.filter(func(r): return r != room).map(func(r): return _box_of(r).grow(4.0)) + _names
 	var paper := Rect2(16, 16, size.x - LEGEND - 28, size.y - 32)
 	var words: Array[String] = []
 	var wide := 0.0
 	var at := Vector2.INF
+	var fits := false
 	for most: float in [260.0, 150.0, 90.0]:
 		words = _wrap(tr(room.name), most, 16)
 		wide = words.reduce(func(w, line): return maxf(w, _width(line, 16)), 0.0)
@@ -157,14 +164,16 @@ func _draw_name(room: Dictionary) -> void:
 		var spots := _beside(box, area)
 		var free := spots.filter(func(p): return paper.encloses(Rect2(p, area)) and not taken.any(func(r): return r.intersects(Rect2(p, area))))
 		at = free[0] if free else spots[0]
-		if free:
+		fits = not free.is_empty()
+		if fits:
 			break
 	for i in words.size():
 		var w := _width(words[i], 16)
 		# Lines lean against their island.
 		var indent := wide - w if at.x < box.position.x - wide else 0.0
-		_write(self, words[i], Rect2(at + Vector2(indent, i * 18.0), Vector2(w, 18)), 16, UiKit.INK)
+		_words.append([words[i], Rect2(at + Vector2(indent, i * 18.0), Vector2(w, 18))])
 	_names.append(Rect2(at, Vector2(wide, words.size() * 18.0)).grow_individual(4, 1, 4, 1))
+	return fits
 
 ## Where a name of this size may stand, the best place first: on the outer side of the path, or a little higher or lower.
 func _beside(box: Rect2, area: Vector2) -> Array:
