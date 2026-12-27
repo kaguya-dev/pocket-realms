@@ -28,6 +28,8 @@
 **Fixed**
 - Some clicks in the menus did nothing, because a hint under the pointer swallowed them.
 - Bosses stay whole in their films, on wide and narrow screens.
+- Bosses no longer turn white and see-through when they are hit or change.
+- The bag shows an item's new level as soon as gold has raised it.
 - Long names and words are no longer cut off on buttons and cards.
 
 **Good to know**
