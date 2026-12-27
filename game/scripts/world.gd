@@ -710,7 +710,8 @@ func _player_event(kind: String, player: Player, d: Array) -> void:
 		"down":
 			Sound.play("down", player.global_position)
 			if Net.players.size() > 1 and not player.is_local:
-				hud.toast(tr("%s needs winding up!") % Net.players[player.id].name, 0.0, HudNews.Rank.DANGER, func(): return is_instance_valid(player) and player.is_down())
+				var who := player.id
+				hud.toast(tr("%s needs winding up!") % Net.players[player.id].name, 0.0, HudNews.Rank.DANGER, func(): return players.has(who) and players[who].is_down())
 		"revive":
 			Sound.play("revive", player.global_position)
 			Fx.sparkle(self, player.global_position, Color("ffc53d"))

@@ -59,14 +59,10 @@ func _build_visual() -> void:
 	_parts.hang(self)
 	visual.rotation.y = GameCamera.YAW
 	visual.loop("Jump_Idle")
-	_bubble = HauntedKit.put(self, HauntedKit.once("count_bubble", bubble), Toy.flat(Color("c9a8ff", 0.2)), Vector3.UP * 3.2, false)
-	_bubble.visible = false
+	_bubble = Fx.film(self, 4.0, 4.0, Color("c9a8ff"), 1.6)
 	world.camera.watch_boss(self, 6.0, 7.0)
 	_lift = 24.0
 	_move_to(HANG, 0.55, 1.0, Tween.TRANS_QUAD, Tween.EASE_IN)
-
-static func bubble() -> Mesh:
-	return HauntedKit.new().ball(4.0, Color.WHITE).mesh()
 
 # --- Everyone: hanging on strings ------------------------------------------------------------
 
@@ -83,7 +79,7 @@ func _show_state(new_state: int) -> void:
 
 ## Paler than other enemies' flash: four friends hit it all the time.
 func show_hit() -> void:
-	visual.flash(Color(1, 1, 1, 0.4), 0.12)
+	visual.blink()
 	visual.squash(0.12)
 	_lean += Vector3(randf_range(-0.12, 0.12), 0, randf_range(-0.12, 0.12))
 
@@ -184,7 +180,7 @@ func _show_phase(number: int) -> void:
 	_go_limp(false)
 	_parts.glow(0.8 + number * 0.6)
 	visual.once("Taunt_Longer", 2.0)
-	visual.flash(Color("ff5f7e"), 1.2)
+	visual.flash(Color("ff5f7e", 0.3), 0.45)
 	Fx.star(world, world.bent(global_position) + Vector3.UP * 3.0, 11.0, Color("b18cff"))
 	Fx.ring(world, global_position, 11.0, Color("b18cff"))
 	world.camera.shake(0.4)
@@ -219,7 +215,7 @@ func _show_death() -> void:
 	for i in 4:
 		_parts.cut(i)
 		Fx.star(world, world.bent(global_position) + Vector3(randf_range(-1.5, 1.5), randf_range(3.5, 6.0), randf_range(-1.5, 1.5)), 3.0 + i, Color("c9a8ff"))
-		visual.flash(Color("fff0d2"), 0.3)
+		visual.flash(Color("fff0d2", 0.45), 0.25)
 		visual.squash(0.9)
 		visual.rotation.z = [0.25, -0.3, 0.2, 0.0][i]
 		world.camera.shake(0.1 + i * 0.04)

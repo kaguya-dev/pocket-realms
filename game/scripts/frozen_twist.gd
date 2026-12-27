@@ -51,7 +51,6 @@ func warm(stage: Node3D) -> void:
 		_build_plate(i).reparent(stage)
 	stage.get_children().slice(-NOTES).map(func(plate): plate.position = Vector3.ZERO)
 	HauntedKit.put(stage, HauntedKit.once("frozen_block", _block), Toy.shared_flat(Color("bfeaff", 0.5)))
-	HauntedKit.put(stage, HauntedKit.once("maestro_shell", FrozenMaestroLook.shell), Toy.flat(Color("bfeaff", 0.34)))
 	var ball := MeshInstance3D.new()
 	stage.add_child(ball)
 	Toy.kept("res://scripts/frozen_snowman.gd")._wrap(ball)

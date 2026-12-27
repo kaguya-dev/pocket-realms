@@ -59,7 +59,7 @@ func apply(pos: Vector3, yaw: float, new_state: int, new_hp: float) -> void:
 	_bar.visible = false
 
 func show_hit() -> void:
-	visual.flash(Color(1, 1, 1, 0.5), 0.12)
+	visual.blink()
 	visual.squash(0.5)
 
 func _show_state(new_state: int) -> void:

@@ -89,6 +89,12 @@ func follow(node: Node3D) -> FriendMark:
 	return self
 
 ## Pulls the thread out again.
+## The same by its number: whoever calls this later may find it gone already.
+static func finish_it(number: int) -> void:
+	var mark := instance_from_id(number) as FriendMark
+	if mark and mark.is_inside_tree():
+		mark.finish()
+
 func finish() -> void:
 	if _ending:
 		return

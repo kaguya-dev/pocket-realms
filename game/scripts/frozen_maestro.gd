@@ -53,8 +53,7 @@ func _build_visual() -> void:
 	visual.scale = Vector3.ONE * float(look.size)
 	parts = load(data.dress).new(visual)
 	visual.rotation.y = GameCamera.YAW
-	_shell = HauntedKit.put(self, HauntedKit.once("maestro_shell", FrozenMaestroLook.shell), Toy.flat(Color("bfeaff", 0.34)), Vector3.ZERO, false)
-	_shell.visible = false
+	_shell = Fx.film(self, 3.7, 3.6, Color("bfeaff"), 1.6)
 	world.camera.watch_boss(self, 5.6, 7.0)
 	# He comes up through the floor like the figure in a music box when the lid opens.
 	_depth = 6.5
@@ -77,7 +76,7 @@ func _show_state(new_state: int) -> void:
 
 ## Paler than other enemies' flash: four friends hit it all the time.
 func show_hit() -> void:
-	visual.flash(Color(1, 1, 1, 0.4), 0.12)
+	visual.blink()
 	visual.squash(0.12)
 
 func _process(delta: float) -> void:
@@ -140,7 +139,7 @@ func _show_phase(number: int) -> void:
 	parts.strike("up")
 	parts.tempo = 1.0 + number * 0.8
 	parts.glow(0.3 + number * 0.6)
-	visual.flash(Color("8fd8f8"), 1.2)
+	visual.flash(Color("8fd8f8", 0.3), 0.45)
 	Fx.star(world, world.bent(global_position) + Vector3.UP * 3.0, 11.0, Color("8fd8f8"))
 	Fx.ring(world, global_position, 11.0, Color("bfeaff"))
 	world.camera.shake(0.4)

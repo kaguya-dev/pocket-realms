@@ -24,6 +24,7 @@ var _pages := {}
 var _trays := Control.new()    # where the pages stand, behind the beam
 var _tags := {}
 var _plates: Array = []
+var _plates_wide := false      ## how many stands there were when they were written
 var _popup: LobbyPopup
 var _notes := LobbyKit.column(4)
 var _gold: Label
@@ -728,19 +729,16 @@ func _refresh_plates() -> void:
 	# Six plates side by side only have room for a short name and a level.
 	var small := _is_narrow() or stage.is_wide()
 	var tiny := _is_narrow() and stage.is_wide()
+	_plates_wide = stage.is_wide()
 	for slot in Net.MAX_PLAYERS:
 		var p: Dictionary = _plates[slot]
 		p.plate.custom_minimum_size.x = (_root_width() - PAGES.play[0] - 24.0) / 6.0 - 8.0 if stage.is_wide() else 138.0 if _is_narrow() else 176.0
 		for label: Label in [p.name, p.word]:
 			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if small else TextServer.OVERRUN_NO_TRIMMING
 			label.clip_text = small
-		p.name.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY if tiny else TextServer.AUTOWRAP_OFF      # a long name in two lines
-		p.name.max_lines_visible = 2 if tiny else -1
 		p.name.add_theme_constant_override("line_spacing", -5)
 		p.word.size_flags_horizontal = Control.SIZE_EXPAND_FILL if small else Control.SIZE_FILL
-		p.name.add_theme_font_size_override("font_size", UiKit.SMALL if tiny else 18 if small else 21)
 		p.word.add_theme_font_size_override("font_size", UiKit.SMALL if small else 17)
-		p.plate.reset_size()
 		var style := UiKit.block(LobbyKit.PAPER if by_slot.has(slot) else Color("d9c19a"), 12, 8, 7)
 		if by_slot.has(slot):
 			var id: int = by_slot[slot]
@@ -768,6 +766,31 @@ func _refresh_plates() -> void:
 			p.needed = not invited      # one sign tells how to join; the other empty places keep quiet
 			invited = true
 		p.plate.add_theme_stylebox_override("panel", style)
+		_fit_name(p.name, UiKit.SMALL if tiny else 18 if small else 21, p.plate.custom_minimum_size.x - style.get_minimum_size().x if small else INF)
+		p.plate.reset_size()
+
+## A long name gets smaller letters, and two lines if that isn't enough: nobody's name is cut off.
+func _fit_name(label: Label, size: int, room: float) -> void:
+	var font := label.get_theme_font("font")
+	while size > UiKit.SMALL and font.get_string_size(tr(label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+		size -= 1
+	var two := font.get_string_size(tr(label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room
+	label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY if two else TextServer.AUTOWRAP_OFF
+	label.max_lines_visible = 2 if two else -1
+	label.add_theme_font_size_override("font_size", size)
+
+## Plates never lie on each other: each keeps clear of the one before it, and the last of the page beside them.
+func _keep_apart(open: float) -> void:
+	var shown: Array = _plates.map(func(p): return p.plate).filter(func(plate): return plate.visible)
+	shown.sort_custom(func(a, b): return a.position.x < b.position.x)
+	var left := 0.0
+	for plate: Control in shown:
+		plate.position.x = maxf(plate.position.x, left)
+		left = plate.position.x + plate.size.x + 4.0
+	var right := maxf(open + 8.0 - _main.position.x, 0.0)
+	for i in range(shown.size() - 1, -1, -1):
+		shown[i].position.x = minf(shown[i].position.x, right - shown[i].size.x)
+		right = shown[i].position.x - 4.0
 
 func _address() -> String:
 	var ips := Net.lan_addresses()
@@ -790,6 +813,8 @@ func _place_plates() -> void:
 			_emote.position = Vector2(20, _root.size.y - _emote.size.y - 20.0) - _main.position
 		return
 	var floor: float = _root.size.y - (12.0 if LobbyKit.touch() else 48.0)      # the keys stand below
+	if _plates_wide != stage.is_wide():      # the fourth friend can come after the plates were written
+		_refresh_plates()
 	for slot in _plates.size():
 		var plate: Control = _plates[slot].plate
 		var at := stage.plate_point(slot)
@@ -800,6 +825,12 @@ func _place_plates() -> void:
 			# Close up you know who you are. The plate only says when you're trying something on.
 			var fits := at.x + plate.size.x / 2 < open + 20
 			plate.visible = page == "play" or fits and stage.is_trying()
+	if page == "play":
+		_keep_apart(open)
+	for slot in _plates.size():
+		var plate: Control = _plates[slot].plate
+		var at := stage.plate_point(slot)
+		if slot == int(mine().get("slot", 0)):
 			_switch.visible = page == "play" or _pages[page].shows_helpers() and at.x + _switch.size.x / 2 < open and not stage.is_trying()
 			_switch.position.x = maxf(8.0, plate.position.x + (plate.size.x - _switch.size.x) / 2)
 			_switch.position.y = plate.position.y + plate.size.y + 8 if page == "play" else minf(at.y, floor - _switch.size.y) - _main.position.y

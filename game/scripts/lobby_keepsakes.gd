@@ -30,7 +30,7 @@ func _ready() -> void:
 	_cat.looks = _may_look
 	_press_on(_cat, "The workshop cat", _cat.pet)
 	_press_on(_duck, "The rubber duck", func(): _duck.talk(self))
-	add_child(StickerNote.new(_may_look))
+	add_child(StickerNote.new(_may_look, func(): return get_viewport_rect().size.x - _lobby._pages[_lobby.page].covers() - 24.0))
 	Profile.changed.connect(_refresh)
 	_refresh()
 

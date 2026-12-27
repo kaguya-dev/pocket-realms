@@ -78,7 +78,7 @@ static func _again(world: Node, player: Player, slot: int, seconds: float) -> vo
 	world.add_child(sign)
 	if gadget == "bubble":
 		var ring := FriendMark.ring(world, player.global_position, Gadgets.of_player(player.id, "bubble").radius, player.cls, seconds, 0.7).follow(player)
-		sign.tree_exiting.connect(func(): if is_instance_valid(ring) and ring.is_inside_tree(): ring.finish())
+		sign.tree_exiting.connect(FriendMark.finish_it.bind(ring.get_instance_id()))
 
 ## What pulls the crowd in: a seam as wide as it reaches that closes around you.
 static func gather(world: Node, player: Player, n: Dictionary) -> void:
