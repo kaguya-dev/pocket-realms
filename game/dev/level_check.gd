@@ -399,7 +399,7 @@ func _play(the_seed: int) -> void:
 		if m.state.fight == -1:
 			if m.plan.side != -1 and not m.state.guarded and m.state.at > 2 and not m.state.closed.any(func(i): return m.plan.gates[i].to == m.plan.side):
 				_put(me, m.plan.islands[m.plan.side].center)
-			elif not m._guards.is_empty():
+			elif not m.waves.guards.is_empty():
 				pass
 			elif m.state.goal != null:
 				var chest := _closed_chest(m)

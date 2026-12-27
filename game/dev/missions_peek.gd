@@ -137,7 +137,7 @@ func _mission() -> void:
 			await _champs()
 			await _champs(true)
 		if _wants("piggy"):
-			m._spawn(["piggy", 0], 1)
+			m.waves.spawn(["piggy", 0], 1)
 			var pig: Enemy = w.enemies.values()[-1]
 			pig.set_physics_process(false)
 			pig.visual.rotation.y = -0.5

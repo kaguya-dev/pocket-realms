@@ -39,7 +39,7 @@ func _begin(what: String, at: int) -> void:
 	if world.over or mission.state.fight != -1:
 		return
 	if what == "piggy":
-		_piggy = mission._spawn(["piggy", 0], at)
+		_piggy = mission.waves.spawn(["piggy", 0], at)
 		Net.world_event.rpc("mission_piggy", [])
 		return
 	var info: Dictionary = mission.plan.islands[at]

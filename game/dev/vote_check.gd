@@ -352,8 +352,8 @@ func _ends() -> void:
 	for foe: Enemy in Net.world.enemies.values():
 		foe.queue_free()
 	Net.world.enemies.clear()
-	m._foes.clear()
-	m._queue.clear()
+	m.waves.foes.clear()
+	m.waves.queue.clear()
 	m.state.fight = -1
 	m.state.next = m.plan.arena
 	m.state.at = m.plan.arena

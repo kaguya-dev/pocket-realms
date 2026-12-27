@@ -7,11 +7,13 @@ extends Node3D
 const TICK := 0.2
 const ARRIVE := 3.6          ## how far onto an island you walk to count as being in the room
 const LEAVE := 2.2           ## and how close to the rim before you don't any more
-## By difficulty: the chance that a small foe becomes a cleverer one, and champions per wave.
-const TOUGHER := [0.0, 0.0, 0.15, 0.25, 0.35]
-const CHAMPIONS := [0.0, 0.0, 0.6, 1.0, 1.6]
 const SHRINE := {"foot": "8a5a86", "step": "fff0d2", "top": "ff7eb0", "key": "ffc53d"}
 const CONFETTI := [Color("ff7eb0"), Color("ffc53d"), Color("2bb8ae"), Color("fff0d2")]
+
+## Host only, for whatever wants to do something at these moments (a shop, saving the way so far). What they
+## change in `state` goes out with it: the news is sent right after. A skipped island was not cleared.
+signal room_cleared(island: int)
+signal rest_reached(island: int)
 
 ## Dev scenes may ask for what is otherwise left to chance: {goals, helper, who, lock, surprise, surprise_at, champion}.
 static var wanted := {}
@@ -29,6 +31,7 @@ var state := {"text": "", "say": [], "goal": null, "boss": -1, "stage": 0, "stag
 	"goals": [], "spots": [], "awards": {}, "weather": "", "rival": Rival.blank(), "star": -1, "film": {},
 	"eggs": {"done": [], "awake": [], "at": {}, "steps": {}}}
 
+var waves := MissionWaves.new()      ## host only: the toys of a fight
 var goals := Goals.new()
 var spots := CoinSpots.new()
 var surprises := Surprises.new()
@@ -53,12 +56,6 @@ var _here := 0                ## the last room the local player stood in
 # Host only.
 var _running := false
 var _tick := 0.0
-var _queue: Array = []        ## still to appear in this wave: [kind, mark (see Champion)]
-var _spawn_wait := 0.0
-var _between := 0.0           ## pause before the next wave
-var _foes := {}               ## id -> true: this fight's enemies
-var _guards := {}             ## the same for the treasure island
-var _still := {}              ## id -> [position, health, seconds without change]
 var _astray := {}             ## player id -> seconds spent outside a running fight
 var _in_room := {}            ## player id -> true: standing in the room that is next
 var _beyond := {}             ## player id -> seconds spent somewhere still locked
@@ -68,6 +65,8 @@ var _last_acts := {}          ## player id -> when they last swung or used a gad
 func setup(the_world: Node) -> void:
 	world = the_world
 	plan = world.realm.plan
+	waves.mission = self
+	waves.world = world
 	films.finish = func():      # the defeat makes way for the story, and that for the results
 		_send()
 		_in(0.4, func(): scenes.after(world.host_finish.bind(true)))
@@ -165,8 +164,8 @@ func host_start() -> void:
 	_show_state(true)
 
 func host_enemy_died(enemy: Enemy) -> void:
-	_foes.erase(enemy.id)
-	_guards.erase(enemy.id)
+	waves.foes.erase(enemy.id)
+	waves.guards.erase(enemy.id)
 	surprises.host_enemy_died(enemy)
 	rival.host_enemy_died(enemy)
 	eggs.host_enemy_died(enemy)
@@ -342,7 +341,7 @@ func _physics_process(delta: float) -> void:
 			act.call()
 	films.host_tick(delta)
 	_watch_swings()
-	_release_foes(delta)
+	waves.release(delta)
 	_tick += delta
 	if _tick >= TICK:
 		_tick -= TICK
@@ -377,8 +376,7 @@ func _goal(island: int) -> Vector3:
 	return spot
 
 func _host_tick() -> void:
-	_forget_lost(_foes)
-	_forget_lost(_guards)
+	waves.forget_lost()
 	_touch_chests()
 	_note_visits()
 	if state.fight == -1:
@@ -386,9 +384,9 @@ func _host_tick() -> void:
 		_watch_room()
 	else:
 		_bring_back_strays()
-		_run_waves()
-	_watch_guards()
-	_unstick(_foes, state.fight)
+		waves.run()
+	waves.watch_guards()
+	waves.unstick()
 
 func _anyone_on(island: int, margin: float) -> bool:
 	return world.people_targets().any(func(t): return t.pos.y > -1.0 and plan.inside(island, t.pos, margin))
@@ -491,7 +489,7 @@ func _arrive(island: int) -> void:
 			state.goal = null
 			rival.host_stop()
 			_shut_room()
-			_next_wave(1.2)
+			waves.next_wave(1.2)
 		"rest":
 			state.next = plan.arena
 			state.rested = true
@@ -508,6 +506,7 @@ func _arrive(island: int) -> void:
 			if is_instance_valid(helper) and not helper.is_dead():
 				helper.hp = helper.max_hp
 			Net.world_event.rpc("mission_rest", [])
+			rest_reached.emit(island)
 		"arena":
 			goals.host_boss_began()
 			surprises.host_stop()
@@ -548,102 +547,7 @@ func _pull_in(id: int) -> void:
 	world.sheets[id].pos = pos
 	Net.world_event.rpc("mission_pull", [id, pos])
 
-# --- Host: waves -------------------------------------------------------------------------------------
-
-func _next_wave(pause: float) -> void:
-	state.wave += 1
-	_between = pause
-	_queue = _wave_kinds(plan.islands[state.fight].waves[state.wave - 1])
-	var gold := surprises.host_golden(_queue)
-	if gold >= 0:
-		_queue[gold][1] = Champion.GOLDEN
-	_say("Beat the toys! Wave %d of %d", [state.wave, state.waves])
-	Net.world_event.rpc("mission_wave", [state.wave, state.waves])
-
-## Bigger parties face more small foes. From the third difficulty on some of them turn into tougher
-## ones, and champions lead them. Returns [kind, mark] for each.
-func _wave_kinds(letters: String) -> Array:
-	var kinds := []
-	for c in letters:
-		kinds.append(plan.world.kinds[c])
-	var big := Balance.big(world.party().x)
-	var extra := roundi(kinds.size() * (GameData.for_party("crowd", world.party().x, world.party().y) - 1.0 + Balance.BIG_CROWD * big))
-	for i in extra:
-		kinds.append(plan.world.kinds.r if i % 3 == 2 else plan.world.kinds.m)
-	kinds = Modifiers.thin(kinds)
-	var hard := int(Net.mission.difficulty)
-	for i in kinds.size():
-		if kinds[i] == plan.world.kinds.m and randf() < TOUGHER[hard] + Balance.BIG_TOUGHER * big:
-			kinds[i] = plan.world.kinds.d if i % 2 else plan.world.kinds.r
-	_mix_in(kinds)
-	var out := kinds.map(func(kind): return [kind, Champion.NONE])
-	var champions: int = floori(CHAMPIONS[hard]) + (1 if randf() < fmod(CHAMPIONS[hard], 1.0) else 0)
-	for i in mini(champions, out.size()):
-		out[i * 2 % out.size()][1] = wanted.get("champion", randi_range(Champion.QUICK, Champion.MENDER))
-	return out
-
-## A world may have a fifth kind ("t"). It comes in place of every other thrower and every fourth runner.
-func _mix_in(kinds: Array) -> void:
-	if not plan.world.kinds.has("t"):
-		return
-	var seen := {plan.world.kinds.d: 1, plan.world.kinds.r: 1}
-	for i in kinds.size():
-		if seen.has(kinds[i]):
-			var kind: String = kinds[i]
-			seen[kind] += 1
-			if seen[kind] % (2 if kind == plan.world.kinds.d else 4) == 1:
-				kinds[i] = plan.world.kinds.t
-
-func _release_foes(delta: float) -> void:
-	if _queue.is_empty() or state.fight == -1:
-		return
-	_between -= delta
-	_spawn_wait -= delta
-	var cap := mini(10 + 2 * world.party().x + ceili(world.party().y / 2.0), 18)
-	if _between <= 0.0 and _spawn_wait <= 0.0 and _foes.size() < cap:
-		_spawn_wait = 0.16
-		_foes[_spawn(_queue.pop_front(), state.fight).id] = true
-
-func _spawn(entry: Array, island: int) -> Enemy:
-	var pos := _foe_spot(island)
-	Net.world_event.rpc("mission_foe", [pos])
-	if entry[1] != Champion.NONE:
-		Net.world_event.rpc("mission_foe_special", [entry[1], pos])
-	return world.spawn_enemy(entry[0], pos + Vector3.UP * 0.1, {"mark": entry[1]})
-
-## A random spot on solid ground, away from players, the rim, gates and props.
-func _foe_spot(island: int) -> Vector3:
-	var info: Dictionary = plan.islands[island]
-	var targets: Array = world.host_targets()
-	var best: Vector3 = info.center
-	var best_room := -INF
-	for i in 40:
-		var p := LevelPlan.rim(info, randf() * TAU, sqrt(randf()))
-		if LevelPlan.depth(info, p) < 2.4 or not LevelPlan.is_clear(info, p, 0.75):
-			continue
-		if info.exits.any(func(e): return p.distance_to(LevelPlan.rim(info, e.angle)) < 3.6):
-			continue
-		var room := INF
-		for t in targets:
-			room = minf(room, t.pos.distance_to(info.center + p))
-		if room > 6.5 and room < 13.0:
-			return info.center + p
-		if minf(room, 13.0) > best_room:
-			best_room = minf(room, 13.0)
-			best = info.center + p
-	return best
-
-func _run_waves() -> void:
-	if plan.islands[state.fight].kind != "fight" or not _queue.is_empty():
-		return
-	if state.wave < state.waves:
-		# The next wave overlaps the last stragglers, so there is always something to hit.
-		if _foes.size() <= 2:
-			_next_wave(1.2 if _foes.is_empty() else 0.6)
-			_send()
-	elif _foes.is_empty() and not rival.host_wants_duel(state.fight):
-		_clear_island()
-
+## The last toy of the fight is beaten, see MissionWaves.
 func _clear_island() -> void:
 	var done: int = state.fight
 	state.fight = -1
@@ -658,36 +562,8 @@ func _clear_island() -> void:
 	surprises.host_island_cleared(done)
 	weather.host_island_cleared(done)
 	rival.host_island_cleared(done)
+	room_cleared.emit(done)
 	_send()
-
-## Enemies that vanished without telling us must not hold up a fight.
-func _forget_lost(group: Dictionary) -> void:
-	for id in group.keys():
-		if not world.enemies.has(id) or world.enemies[id].is_dead():
-			group.erase(id)
-
-## Moves enemies that have been standing far away, stuck or off the island, back into the fight.
-func _unstick(group: Dictionary, island: int) -> void:
-	for id in _still.keys():
-		if not group.has(id):
-			_still.erase(id)
-	for id in group:
-		var foe: Enemy = world.enemies[id]
-		var pos := foe.global_position
-		var was: Array = _still.get(id, [pos, foe.hp, 0.0])
-		if was[0].distance_to(pos) > 0.6 or was[1] != foe.hp:
-			_still[id] = [pos, foe.hp, 0.0]
-			continue
-		was[2] += TICK
-		_still[id] = was
-		var target: Dictionary = world.host_nearest_target(pos)
-		var far: bool = target.is_empty() or pos.distance_to(target.pos) > 5.0
-		var lost: bool = not plan.inside(island, pos, -0.5)
-		if (lost and was[2] > 3.0) or (far and was[2] > (14.0 if foe.kind == plan.world.kinds.d else 7.0)):
-			var spot := _foe_spot(island)
-			Net.world_event.rpc("mission_foe", [spot])
-			foe.global_position = spot + Vector3.UP * 0.1
-			_still.erase(id)
 
 # --- Host: boss -----------------------------------------------------------------------------------------
 
@@ -804,19 +680,6 @@ func _touch_chests() -> void:
 		world.tally.add(_nearest(info.pos), "grand" if info.grand else "chests")
 		for n in 2 if info.grand else 1:
 			_in(0.4 + n * 0.5, func(): world.host_give_loot(info.pos + Vector3.UP * 0.5, func(stats): return Loot.from_chest(world.level, stats, 0.0, info.grand)))
-
-func _watch_guards() -> void:
-	if plan.side == -1 or (state.guarded and state.locked.is_empty()):
-		return
-	if not state.guarded:
-		if state.fight == -1 and _anyone_on(plan.side, 2.6):
-			state.guarded = true
-			Net.world_event.rpc("mission_guards", [])
-			for entry in _wave_kinds(plan.islands[plan.side].waves[0]):
-				_guards[_spawn(entry, plan.side).id] = true
-	elif _guards.is_empty():
-		state.locked = []
-		_send()
 
 func _nearest(pos: Vector3) -> int: return world.host_nearest_target(pos, world.people_targets()).get("id", 0)
 

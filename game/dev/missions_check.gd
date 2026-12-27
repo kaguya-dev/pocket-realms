@@ -103,10 +103,10 @@ func _locks() -> void:
 	lobby.choose_world("frozen")
 	ok(lobby.world_id != "frozen", "the lobby refuses a locked one")
 	Profile.begin_run()
-	for id in Profile.OPENERS:
+	for id in Progress.OPENERS:
 		Profile.won(id, 0)
 	ok(Net.may_enter("frozen") and not Net.may_enter("desert") and Profile.run.opened == ["frozen"], "three bosses open the frozen one, and the results will say so")
-	for id in Profile.OPENERS:
+	for id in Progress.OPENERS:
 		Profile.found_secret(id)
 	ok(Net.may_enter("desert") and Profile.run.opened == ["frozen", "desert"], "three secrets open the desert")
 	ok(not Net.may_enter("table"), "the game table waits for both of them")
@@ -146,7 +146,7 @@ func _rules() -> void:
 	var big: Enemy = w.spawn_enemy("minion", Vector3(4, 0, -4))
 	ok(soft.max_hp < plain.max_hp and soft.damage < plain.damage, "and has weaker enemies")
 	ok(big.max_hp > plain.max_hp * 1.8 and big.visual.scale.x > plain.visual.scale.x * 1.3, "giants are big and tough")
-	ok(m._wave_kinds("mmmmrr").size() == 3, "and come in small groups")
+	ok(m.waves.wave_kinds("mmmmrr").size() == 3, "and come in small groups")
 	Net.mission.modifier = "glass"
 	var s: Dictionary = w.sheets[1]
 	var lost := []
@@ -168,7 +168,7 @@ func _hardness() -> void:
 		var champions := 0
 		var tough := 0
 		for i in 200:
-			for entry in m._wave_kinds("mmmmmm"):
+			for entry in m.waves.wave_kinds("mmmmmm"):
 				champions += 1 if entry[1] else 0
 				tough += 1 if entry[0] != "minion" else 0
 		seen.append([champions, tough])
@@ -252,7 +252,7 @@ func _helper() -> void:
 func _piggy() -> void:
 	await until("a piggy bank ran in after the first fight", func(): return is_instance_valid(m.surprises._piggy) or m.surprises.kind == "", 3.0)
 	m._running = true
-	var pig: Enemy = m._spawn(["piggy", 0], 1)
+	var pig: Enemy = m.waves.spawn(["piggy", 0], 1)
 	var gold: int = Profile.run.gold
 	var at := pig.global_position
 	go(at + Vector3(2, 0, 0))

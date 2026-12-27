@@ -90,7 +90,7 @@ func _steal_chest(next: int) -> bool:
 			_state().kind = "chest"
 			mission._send()
 			mission._show_state(false)
-			foe = mission._spawn(["snatchet", Champion.NONE], next - 1)
+			foe = mission.waves.spawn(["snatchet", Champion.NONE], next - 1)
 			_say("chest")
 			return true
 	return false
