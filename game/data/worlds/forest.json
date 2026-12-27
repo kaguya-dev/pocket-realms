@@ -3,7 +3,7 @@
 	"text": "Find and beat The Grand Winder.",
 	"boss": "boss",
 	"music": "forest",
-	"boss_music": "boss",
+	"boss_music": "forest_boss",
 	"accent": "7fc646",
 	"main": [
 		"meadow",
