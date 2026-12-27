@@ -323,7 +323,7 @@ func _alone() -> void:
 	await wait(1.0)
 	var me: Player = w.local_player()
 	var bot: int = Bots.ids()[0]
-	w.sheets[1].merge({"safe_until": INF, "hp": 10.0}, true)
+	w.sheets[1].merge({"safe_until": INF, "hp": 10.0, "own": 0.0, "own_at": INF}, true)      # the shield does not come back by itself
 	var foe: Enemy = Autopilot.nearest_foe()
 	foe.max_hp = 100000.0
 	foe.hp = 100000.0
@@ -336,10 +336,11 @@ func _alone() -> void:
 	ok(get_tree().paused, "Photo mode stops the game")
 	var hp: float = w.sheets[1].hp
 	var its: float = foe.hp
+	var own: float = w.sheets[1].own
 	await wait(4.0)
-	ok(w.sheets[1].hp == hp and foe.hp == its, "Music Box and Whirl stand still, too (%.1f to %.1f, %.0f to %.0f)" % [hp, w.sheets[1].hp, its, foe.hp])
+	ok(w.sheets[1].hp == hp and w.sheets[1].own == own and foe.hp == its, "Music Box and Whirl stand still, too (%.1f to %.1f, %.0f to %.0f)" % [hp, w.sheets[1].hp, its, foe.hp])
 	photo.close()
-	await until("then the music goes on", func(): return not get_tree().paused and w.sheets[1].hp > hp, 5.0)
+	await until("then the music goes on", func(): return not get_tree().paused and w.sheets[1].own > own, 5.0)
 	for id in [bot, 1]:      # both fall
 		w.sheets[id].safe_until = 0.0
 		w._host_lose_hp(id, 99999.0)
