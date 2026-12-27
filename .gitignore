@@ -1,3 +1,4 @@
 .tools/
 .godot/
 /build/
+__pycache__/

@@ -72,8 +72,8 @@ Look at your pictures with Read, criticise them honestly, fix, repeat. Check wor
 Judge several pieces per picture; pictures cost everybody's time. Finish with one contact sheet per kind: `build/craft/_photos/AREA_final_*.png`.
 
 ## Manners
-- Work only in this folder: /home/enzor/Projects/pocket-realms/.work/look07. Touch only your own set files; the shared ones (kit, piece, make, photo, faces, plush, shapes) are read-only. If they lack something, work around it and say so in your report.
+- Work only in this folder: the worktree you were given. Touch only your own set files; the shared ones (kit, piece, make, photo, faces, plush, shapes) are read-only. If they lack something, work around it and say so in your report.
 - No commits, no pushes, no branch changes, no downloads, no installs. Nothing goes to outside services.
-- The PC belongs to the user, who may be playing. Sculpt and photograph only through `tools/craft/craft` (it queues, caps memory and stays silent). Never open a window, use the graphics card, play sound, or start `tools/peek` on this notebook unless the file `/home/enzor/Projects/pocket-realms/.work/GPU_OK` exists. `tools/craft/craft` now does the work on the user's other PC (enzolab) by itself. The engine agent may also use enzolab's graphics card, only through `tools/far tools/peek ...` (hidden screen, silent). Never stop a program you did not start.
+- The PC belongs to the user, who may be playing. Sculpt and photograph only through `tools/craft/craft` (it queues, caps memory and stays silent). Never open a window, use the graphics card, play sound, or start `tools/peek` on this notebook unless the file `.work/GPU_OK` exists. `tools/craft/craft` now does the work on the user's other PC (the test PC) by itself. The engine agent may also use the test PC's graphics card, only through `tools/far tools/peek ...` (hidden screen, silent). Never stop a program you did not start.
 - Don't start agents of your own.
 - Report in at most 200 words: what is done, what is not, the triangle numbers, what you are unsure about, and the paths of your final sheets. Say plainly when something looks weak.
