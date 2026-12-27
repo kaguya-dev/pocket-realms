@@ -260,7 +260,6 @@ static func stage(parent: Node3D, world_id: String) -> void:
 		kit.tube(13.0, 13.0, 0.5, ground, Vector3(0, -0.25, 0))
 		kit.tube(9.0, 12.6, 1.6, WOOD, Vector3(0, -1.3, 0))
 		kit.ring(13.0, 0.3, BRASS, Vector3(0, -0.2, 0))
-		kit.tube(4.0, 4.0, 0.03, ground.lightened(0.15), Vector3(0, 0.01, 0))
 		for i in 16:
 			kit.ball(0.32, CREAM, Vector3(sin(i * TAU / 16.0), 0.0, cos(i * TAU / 16.0)) * 13.0 + Vector3(0, 0.1, 0)))
 

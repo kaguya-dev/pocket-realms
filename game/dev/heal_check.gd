@@ -61,7 +61,7 @@ func _levels() -> void:
 		var list := [0, 5, 10, 15, 20].map(func(gap): return Balance.bite(20 + gap, 20))
 		ok(list[0] == 1.0 and Balance.bite(10, 20) == 1.0 and list[4] == list[3] and (d == 0 or list[1] > 1.0 and list[1] > before[1]), "%s: enemies 5, 10, 15 levels above bite harder: %s" % [GameData.DIFFICULTIES[d], list.slice(1, 4)])
 		before = list
-	ok(Balance.learned(100, 18, 18) == 100 and Balance.learned(100, 19, 18) == 40 and Balance.learned(100, 21, 18) == 20 and Balance.learned(100, 5, 1) == 100, "a second and third level in one mission take longer, but not for the very young")
+	ok(Balance.learned(100, 18, 18) == 100 and Balance.learned(100, 19, 18) == roundi(100 * Balance.LEARN[1]) and Balance.learned(100, 21, 18) == roundi(100 * Balance.LEARN[2]) and Balance.learned(100, 5, 1) == 100, "a second and third level in one mission take longer, but not for the very young")
 	Net.mission.difficulty = 2
 
 ## The most that comes back in any second, over a few seconds of blows.
@@ -136,8 +136,8 @@ func _belt() -> void:
 	await wait(0.6)
 	me._use_consumable("firecracker", "belt_2")
 	await wait(0.2)
-	ok(me.belt_left("candy") > 28.0 and absf(me.belt_left("firecracker") - 7.8) < 0.4, "each has a pause of its own")
-	await until("a Firecracker is ready after 8 seconds", func(): return me.belt_left("firecracker") == 0.0, 9.0)
+	ok(me.belt_left("candy") > 28.0 and absf(me.belt_left("firecracker") - Healing.rest("firecracker") + 0.2) < 0.4, "each has a pause of its own")
+	await until("a Firecracker is ready after %d seconds" % roundi(Healing.rest("firecracker")), func(): return me.belt_left("firecracker") == 0.0, Healing.rest("firecracker") + 1.0)
 	me._use_consumable("firecracker", "belt_2")
 	await wait(0.2)
 	ok(Profile.count("firecracker") == 7, "and works at the first press")

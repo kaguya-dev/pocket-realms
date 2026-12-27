@@ -3,7 +3,7 @@
 		"music": "menu",
 		"shots": [
 			{"show": "title", "time": 3.4, "short": true, "card": ["Pocket Realms %s", "Here is what's new"]},
-			{"show": "world", "world": "haunted", "time": 4.2, "short": true, "card": ["Made by hand", "All seven worlds have a new look"]},
+			{"show": "world", "world": "haunted", "time": 4.2, "short": true, "card": ["A new look", "All seven worlds, as handmade toys"]},
 			{"show": "foes", "world": "forest", "far": 1.22, "time": 4.0, "card": ["Old troublemakers, new faces", "Every hero and every enemy, sculpted anew"]},
 			{"show": "boss", "world": "forest", "boss": "b_pirate", "far": 1.08, "time": 3.8, "card": ["Captain Bubblebeard", "He and 27 other bosses were made anew, too"]},
 			{"show": "boss", "world": "frozen", "boss": "i_mouse", "far": 1.15, "time": 3.8, "card": ["The Mouse King", "The camera now makes room for all three of his faces"]},
