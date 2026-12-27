@@ -206,6 +206,7 @@ func _squares() -> void:
 		var lost := 0.0
 		for i in 9 if walks else 3:       # standing through all of them would break anybody
 			await _stop(boss)
+			sheet().merge({"own": 0.0, "own_at": INF, "shield": 0.0}, true)
 			boss.phase = i % 3 if walks else 0
 			me().global_position = CENTER + Vector3(0, 0.1, 6).rotated(Vector3.UP, randf() * TAU)
 			_walk = _leave_squares if walks else Callable()
@@ -232,6 +233,7 @@ func _roll() -> void:
 	var lost := 0.0
 	for i in 12:
 		await _stop(boss)
+		sheet().merge({"own": 0.0, "own_at": INF, "shield": 0.0}, true)      # so that every blow counts
 		boss.phase = i % 3
 		me().global_position = CENTER + Vector3(0, 0.1, 6).rotated(Vector3.UP, randf() * TAU)
 		_walk = _leave_marks
