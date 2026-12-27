@@ -30,7 +30,9 @@ func _card(id: String, on: bool) -> Button:
 	LobbyKit.grow(words)
 	line.add_child(words)
 	words.add_child(LobbyKit.title(rule.get("name", "No rule"), 21))
-	words.add_child(LobbyKit.wrapped(UiKit.label(rule.get("text", "The mission as it is."), UiKit.SMALL)))
+	var text := LobbyKit.wrapped(UiKit.label(rule.get("text", "The mission as it is."), UiKit.SMALL))
+	text.add_theme_constant_override("line_spacing", -3)
+	words.add_child(text)
 	if rule:
 		words.add_child(LobbyKit.wrapped(UiKit.label(rule.reward, UiKit.SMALL, LobbyKit.GOOD if id != "easy" else LobbyKit.BAD)))
 	LobbyKit.hold(b, line, Vector4(14, 7, 12, 13))

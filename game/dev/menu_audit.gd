@@ -122,6 +122,8 @@ static func _check_cuts(node: Control, found: Dictionary) -> void:
 		if above is BaseButton and not _is_press(node):
 			_reaches_out(node, here, frame, "its button", found)
 			pressed = true
+		elif (above is Panel or above is PanelContainer) and node is Label and not node.has_meta("over"):
+			_reaches_out(node, here, frame, "its card", found)
 		above = above.get_parent()
 
 static func _reaches_out(node: Control, here: Rect2, frame: Rect2, of: String, found: Dictionary) -> void:

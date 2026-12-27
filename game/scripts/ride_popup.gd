@@ -64,6 +64,7 @@ func _tile(id: String, name_shown: String) -> Button:
 	photo.modulate = Color.WHITE if free else Color(0.42, 0.34, 0.42, 0.75)
 	stack.add_child(photo)
 	var line := LobbyKit.wrapped(LobbyKit.title(name_shown, 17))
+	line.add_theme_constant_override("line_spacing", -4)
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(line)
 	var all := owners(id)
@@ -77,8 +78,9 @@ func _tile(id: String, name_shown: String) -> Button:
 	if note != "":
 		var small := LobbyKit.wrapped(LobbyKit.as_is(UiKit.label(note, UiKit.SMALL, tint)))
 		small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		small.add_theme_constant_override("line_spacing", -4)
 		stack.add_child(small)
-	LobbyKit.fill(tile, stack, Vector4(6, 4, 6, 10))
+	LobbyKit.hold(tile, stack, Vector4(6, 9, 6, 15))
 	tile.pressed.connect(_pick.bind(id))
 	return tile
 
@@ -120,7 +122,7 @@ func _photo(id: String) -> Texture2D:
 	fill.light_energy = 0.55
 	room.add_child(fill)
 	var cam := Camera3D.new()
-	cam.fov = 26.0
+	cam.fov = 31.0      # sails and towers, too
 	cam.position = Vector3(0, 2.75, 5.4)
 	cam.rotation.x = -0.36
 	room.add_child(cam)

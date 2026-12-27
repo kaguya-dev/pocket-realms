@@ -70,7 +70,7 @@ func _card(pick: Dictionary, called: String, loadout: Dictionary) -> void:
 	var name := LobbyKit.trimmed(LobbyKit.as_is(LobbyKit.title(called, 18)))
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(name)
-	LobbyKit.fill(b, stack, Vector4(7, 5, 7, 11))
+	LobbyKit.hold(b, stack, Vector4(7, 5, 7, 11))
 	var key := str(pick)
 	b.set_meta("pick", pick)
 	b.set_meta("cls", loadout["class"])

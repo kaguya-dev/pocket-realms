@@ -24,7 +24,7 @@ func _init(to_the_tree: Callable) -> void:
 			words.add_child(LobbyKit.trimmed(UiKit.label("Learn it at the bottom of your class branch.", UiKit.SMALL, LobbyKit.BAD)))
 		if used or not known:
 			line.add_child(LobbyGlyph.new("check" if used else "lock", 28, LobbyKit.GOOD if used else UiKit.INK))
-		LobbyKit.fill(b, line, Vector4(12, 4, 14, 10))
+		LobbyKit.hold(b, line, Vector4(12, 4, 14, 10))
 		b.pressed.connect(func():
 			close()
 			if known:

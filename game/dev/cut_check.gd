@@ -445,8 +445,12 @@ func _map(lobby: Node) -> void:
 		lobby.map.press(world)
 		await wait(1.2)
 		await see("map_" + world)
-	lobby._pages.play.fold(true)
+	lobby._pages.play.fold(true)      # its panel waits beside the screen
+	await wait(0.6)
+	var panel: Control = lobby._pages.play
+	panel.visible = false
 	await see("map_folded")
+	panel.visible = true
 	lobby.map.close()
 	await wait(0.8)
 
@@ -458,6 +462,32 @@ func _pause(_lobby: Node) -> void:
 	var hud: Hud = Net.world.hud
 	hud.toggle_pause()
 	await see("pause")
+	hud.pause_menu._ask_lobby()
+	await see("pause_lobby")
+	hud.pause_menu._popup.close()
+	hud.toggle_pause()
+	await wait(0.3)
+	hud.visible = false
+	Net.world.add_child(PhotoMode.in_mission(Net.world))
+	await wait(0.8)
+	await see("photo")
+	for photo in Net.world.find_children("*", "", false, false):
+		if photo is PhotoMode: photo.queue_free()
+	hud.visible = true
+	for won in [true, false]:
+		if not won:
+			Net.return_to_lobby()
+			await wait(2.0)
+			Net.start_mission(3, "library")
+			while Net.world == null or Net.world.local_player() == null: await get_tree().process_frame
+			await wait(3.0)
+			hud = Net.world.hud
+		Net.finish_mission(won)
+		for i in 60:
+			if hud._results: break
+			await wait(0.25)
+		await wait(4.0)
+		await see("results_won" if won else "results_lost")
 	Net.leave()
 	await wait(0.6)
 
