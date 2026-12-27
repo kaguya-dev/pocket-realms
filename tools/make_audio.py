@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Synthesises every sound and tune in the game into game/assets/audio. Needs numpy and ffmpeg.
+"""Synthesises the sounds and some tunes of the game into game/assets/audio. Needs numpy and ffmpeg.
+The Forest, Desert, Frozen, Haunted and boss tunes are played by recorded instruments: see tools/music/render.py.
 
     tools/make_audio.py              make everything
     tools/make_audio.py hit coin     make only these
@@ -7,8 +8,8 @@
 
 The style is tiny, dry and light: soft wooden taps, felt and plucks. No noise, no metal, no sub bass,
 no echo, nothing much above 6 kHz, because many of these play every second. Tuned effects only use
-G A B D E: those notes fit all tunes (menu C major, forest G major, haunted A minor, future D major
-without its C#, boss, frozen and frozen_boss E minor).
+G A B D E: those notes fit all synthesised tunes (menu C major, future D major without its C#), and of the
+recorded ones Desert (G with F), Frozen (D, its boss B minor) and Haunted (E minor). Forest (F) and the boss (D minor) have Bb.
 """
 import pathlib
 import subprocess
@@ -649,62 +650,6 @@ def music_menu():
     return m, -34
 
 
-def music_forest():
-    """An easy walk in G, 74 s: theme twice, a whistled middle in E minor, theme with everybody."""
-    m = Tune(104, 4, 32, swing=0.1)
-    chords = "G C G D G C D G  G C Am D Em Am D G  Em Em C G Am Am D D  G C G D Em C D G".split()
-    theme = """G4:1 B4:1 D5:2 | E5:2 D5:2 | B4:1 A4:1 G4:2 | A4:3 r:1 | G4:1 B4:1 D5:2 | E5:1 G5:1 E5:2 | D5:1 B4:1 A4:1 B4:1 | G4:3 r:1 |
-        G4:1 B4:1 D5:2 | E5:2 D5:2 | C5:1 B4:1 A4:2 | F#4:3 r:1 | E4:1 G4:1 B4:2 | C5:1 B4:1 A4:2 | B4:1 A4:1 F#4:1 A4:1 | G4:3 r:1"""
-    middle = "B4:3 A4:1 | G4:3 r:1 | E4:1 G4:1 C5:2 | B4:3 r:1 | A4:3 B4:1 | C5:2 E5:2 | D5:3 C5:1 | A4:3 r:1"
-    last = "G4:1 B4:1 D5:2 | E5:2 D5:2 | B4:1 A4:1 G4:2 | A4:3 r:1 | B4:1 D5:1 G5:2 | E5:2 C5:2 | D5:1 B4:1 A4:2 | G4:4"
-    m.line(0, theme, kalimba, 0.46, 0.1, lead=True)
-    m.line(16, middle, whistle, 0.24, -0.1, lead=True)
-    m.line(24, last, kalimba, 0.44, 0.1, lead=True)
-    m.line(24, last, whistle, 0.07, -0.25)
-    for bar, name in enumerate(chords):
-        at = bar * 4
-        root = root_of(name, 40)
-        tones = voicing(name, 55)
-        m.note(at, bass, root, 0.36, 0, 1.5, 0.08)
-        m.note(at + 2, bass, root + 7 - (12 if root > 45 else 0), 0.26, 0, 1.2, 0.08)
-        if 16 <= bar < 24:
-            for i, k in enumerate((0, 1, 2, 1)):
-                m.note(at + i, kalimba, tones[k], 0.15, 0.3)
-            for p in tones:
-                m.note(at, pad, p, 0.04, -0.2, 3.8, 0.3)
-        else:
-            for beat in (1, 3):
-                for p in tones[1:]:
-                    m.note(at + beat, marimba, p, 0.13, 0.3)
-    return m, -34
-
-
-def music_haunted():
-    """A sleepy music-box waltz in A minor, 65 s: theme twice, a humming ghost, theme with both."""
-    m = Tune(88, 3, 32)
-    chords = "Am Am Dm Em F C Em Em  Am Am Dm Em F Dm Em Am  F F Em Em Dm Dm Em Em  Am Am Dm Em F Dm Em Am".split()
-    theme = """A4:2 C5:1 | E4:3 | F4:2 A4:1 | G4:3 | A4:2 C5:1 | G4:2 E4:1 | D4:1 E4:1 G4:1 | E4:3 |
-        A4:2 C5:1 | E4:3 | F4:2 A4:1 | G4:3 | A4:2 C5:1 | D5:2 C5:1 | B4:2 G4:1 | A4:3"""
-    middle = "A4:3 | C5:2 A4:1 | B4:3 | G4:3 | F4:3 | A4:2 F4:1 | E4:2 G4:1 | E4:3"
-    last = "A4:2 C5:1 | E4:3 | F4:2 A4:1 | G4:3 | A4:2 C5:1 | D5:2 C5:1 | B4:2 G4:1 | A4:3"
-    m.line(0, theme, music_box, 0.44, 0.1, lead=True)
-    m.line(16, middle, ghost, 0.2, -0.1, lead=True)
-    m.line(24, last, music_box, 0.42, 0.1, lead=True)
-    m.line(24, last, ghost, 0.06, -0.25)
-    for bar, name in enumerate(chords):
-        at = bar * 3
-        tones = voicing(name, 55)
-        m.note(at, bass, root_of(name, 40), 0.3, 0, 2.4, 0.1)
-        # Tick, tock: the first time round only every second bar answers.
-        if bar >= 8 or bar % 2:
-            m.note(at + 1, music_box, tones[1], 0.12, 0.3)
-            m.note(at + 2, music_box, tones[2], 0.1, 0.3)
-        if bar >= 16:
-            for p in tones:
-                m.note(at, pad, p, 0.04, -0.2, 2.8, 0.3)
-    return m, -35
-
-
 def music_future():
     """A calm, bouncy toy synth in D, 65 s: theme, a glowing middle, a breather, theme with both."""
     m = Tune(104, 4, 28, swing=0.1)
@@ -736,121 +681,10 @@ def music_future():
 
 # Eight bars that everything in the frozen world is built on. Both of its tunes tick at exactly 90 beats
 # a minute, three to a bar, because the enemies there keep time with them (see frozen_beat.gd).
-FROST = "Em Bm C G Am Em C D".split()
-
-
-def music_frozen():
-    """A round for two music boxes over the same eight bars, 64 s. One box starts alone, the other
-    answers with the phrase it has just heard, a glass joins in, and then the spring runs low."""
-    m = Tune(90, 3, 32)
-    long = "B4:3 | D5:2 B4:1 | C5:3 | B4:2 G4:1 | A4:3 | B4:2 G4:1 | E4:2 G4:1 | F#4:3"
-    falling = """E5:1 B4:1 G4:1 | F#4:1 B4:1 D5:1 | E5:1 C5:1 G4:1 | D5:1 B4:1 G4:1 |
-        C5:1 A4:1 E4:1 | G4:1 B4:1 E5:1 | G5:1 E5:1 C5:1 | D5:2 A4:1"""
-    turning = """G5:1 F#5:.5 E5:.5 B4:1 | F#5:1 D5:1 B4:1 | E5:1 D5:.5 C5:.5 G4:1 | B4:1 D5:.5 G5:.5 D5:1 |
-        E5:1 C5:.5 D5:.5 E5:1 | B4:2 E5:1 | C5:1 E5:.5 D5:.5 C5:1 | A4:1 D5:1 F#4:1"""
-    last = "B4:3 | D5:2 B4:1 | C5:3 | B4:2 G4:1 | A4:3 | B4:2 G4:1 | E4:3 | r:3"
-    m.line(0, long, music_box, 0.44, 0.15, lead=True)
-    m.line(8, falling, music_box, 0.42, 0.15, lead=True)
-    m.line(8, long, music_box, 0.17, -0.45, -12)
-    m.line(16, turning, music_box, 0.4, 0.15, lead=True)
-    m.line(16, falling, music_box, 0.13, -0.45, -12)
-    m.line(16, long, glass, 0.075, 0.0)
-    m.line(24, last, glass, 0.2, 0.0, lead=True)
-    m.line(24, falling.rsplit("|", 2)[0], music_box, 0.1, -0.4)
-    for bar in range(32):
-        at = bar * 3
-        name = FROST[bar % 8]
-        tones = voicing(name, 52)
-        m.note(at, bass, root_of(name, 40), 0.27, 0, 2.5, 0.1)
-        if bar < 4 or bar >= 30:
-            continue        # it starts and ends almost bare
-        if bar < 24:
-            m.note(at + 1, music_box, tones[1], 0.1, 0.35)
-            m.note(at + 2, music_box, tones[2], 0.09, 0.35)
-        elif bar % 2 == 0:
-            m.note(at + 1.5, music_box, tones[2], 0.08, 0.35)
-        if bar >= 12:
-            for p in tones:
-                m.note(at, pad, p, 0.035, -0.2, 2.8, 0.35)
-    return m, -35.5
-
-
-def music_frozen_boss():
-    """The maestro turns the same eight bars into a heavy-footed waltz, 72 s."""
-    m = Tune(90, 3, 36)
-    stomp = """E4:1.5 F#4:.5 G4:1 | F#4:2 B4:1 | G4:1.5 A4:.5 B4:1 | D5:2 B4:1 |
-        C5:1.5 B4:.5 A4:1 | B4:2 E4:1 | G4:1 E4:1 C5:1 | F#4:2 r:1"""
-    whirl = """E5:.5 D5:.5 B4:1 G4:1 | F#4:.5 G4:.5 B4:1 D5:1 | C5:.5 B4:.5 G4:1 E4:1 | D5:.5 B4:.5 G4:1 B4:1 |
-        A4:.5 B4:.5 C5:1 E5:1 | B4:2 G4:1 | C5:.5 B4:.5 A4:1 G4:1 | A4:1 F#4:1 D4:1"""
-    aria = "E5:2 C5:1 | D5:2 A4:1 | B4:3 | G4:2 B4:1 | C5:1 D5:1 E5:1 | F#5:2 D5:1 | E5:3 | r:3"
-    chords = FROST[:4] + FROST + FROST + "C D Em Em C D Em Bm".split() + FROST
-    m.line(4, stomp, kalimba, 0.44, 0.1, lead=True)
-    m.line(12, whirl, kalimba, 0.4, 0.1, lead=True)
-    m.line(12, stomp, music_box, 0.12, -0.4)
-    m.line(20, aria, glass, 0.2, 0.0, lead=True)
-    m.line(28, stomp, kalimba, 0.42, 0.1, lead=True)
-    m.line(28, whirl, music_box, 0.17, -0.4)
-    for bar, name in enumerate(chords):
-        at = bar * 3
-        root = root_of(name, 40)
-        tones = voicing(name, 55)
-        m.note(at, bass, root, 0.38, 0, 1.2, 0.06)
-        m.add(at, felt(110, 0.04), 0.2, 0, 0.05)
-        for beat in (1, 2):
-            if 20 <= bar < 28:
-                m.note(at + beat, music_box, tones[beat], 0.11, 0.3)
-            else:
-                for p in tones[1:]:
-                    m.note(at + beat, marimba, p, 0.13, 0.3)
-        if bar % 2 and bar >= 4:
-            m.note(at + 2.5, bass, root + 7, 0.17, 0, 0.4, 0.05)
-        if bar >= 12:
-            for p in tones:
-                m.note(at, pad, p, 0.038, -0.2, 2.8, 0.3)
-    return m, -33
-
-
 def oud(f, _hold):
     """A soft gut string on a small wooden box: rounder than a guitar, with a short warm body."""
     r = ring(f)
     return modes([(f, 1, 0.42 * r), (2 * f, 0.26, 0.24 * r), (3 * f, 0.09, 0.14 * r), (4 * f, 0.025, 0.07 * r), (f * 0.5, 0.05, 0.08)], 0.011)
-
-
-def music_desert():
-    """A lazy stroll in D, 75 s, plucked: theme, answer, a flute over a low string, theme with both.
-    The F natural and C natural of the middle give it its late-afternoon colour."""
-    m = Tune(96, 4, 30, swing=0.14)
-    chords = "D D G D Bm G Em D  G D Em Bm G D Em D  Dm C Dm C G Dm  D D G D Bm G Em D".split()
-    theme = """D4:1.5 E4:0.5 F#4:1 A4:1 | B4:1.5 A4:0.5 F#4:2 | G4:1 B4:1 A4:1 G4:1 | F#4:3 r:1 |
-        B4:1.5 A4:0.5 F#4:1 D4:1 | E4:1 G4:1 B4:2 | A4:1.5 G4:0.5 E4:1 F#4:1 | D4:3 r:1"""
-    answer = """B4:1 D5:2 B4:1 | A4:1.5 F#4:0.5 A4:2 | G4:1 E4:1 G4:1 B4:1 | F#4:3 r:1 |
-        B4:1 D5:1 E5:1 D5:1 | A4:1.5 B4:0.5 A4:2 | G4:1 F#4:1 E4:1 G4:1 | D4:3 r:1"""
-    middle = "D5:3 C5:1 | G4:3 r:1 | A4:1 C5:1 D5:2 | E5:2 C5:2 | B4:2 A4:1 G4:1 | A4:3 r:1"
-    m.line(0, theme, oud, 0.42, 0.1, lead=True)
-    m.line(8, answer, oud, 0.42, 0.1, lead=True)
-    m.line(16, middle, whistle, 0.22, -0.1, lead=True)
-    m.line(22, theme, oud, 0.4, 0.1, lead=True)
-    m.line(22, theme, whistle, 0.055, -0.25)
-    for bar, name in enumerate(chords):
-        at = bar * 4
-        root = root_of(name, 40)
-        tones = voicing(name, 55)
-        # A camel's walk: long, short, long.
-        m.note(at, bass, root, 0.32, 0, 1.4, 0.08)
-        m.note(at + 2.5, bass, root + 7 - (12 if root > 45 else 0), 0.2, 0, 1.0, 0.08)
-        if 16 <= bar < 22:
-            for i, k in enumerate((0, 1, 2, 1)):
-                m.note(at + i, oud, tones[k], 0.13, 0.3)
-            for p in tones:
-                m.note(at, pad, p, 0.035, -0.2, 3.8, 0.3)
-        else:
-            # An answering strum, one string after the other; sparser the first time round.
-            for beat in ((1.5, 3) if bar >= 8 else (3,)):
-                for i, p in enumerate(tones):
-                    m.note(at + beat + i * 0.06, oud, p, 0.085, 0.3)
-        if bar >= 8 and bar % 2:
-            m.add(at + 3.5, felt(196, 0.03), 0.07, -0.3, 0.1)
-    return m, -35
 
 
 def music_table():
@@ -909,43 +743,6 @@ def music_table_boss():
                 m.note(at, pad, p, 0.04, -0.2, 3.8, 0.3)
         m.add(at, felt(110, 0.04), 0.2, 0, 0.05)
     return m, -33
-
-
-def music_boss():
-    """Purposeful march in E minor, 80 s: engine starts, theme, variation, wide middle, a drop, variation again."""
-    m = Tune(120, 4, 40)
-    varied = "Em D C B Em Am B Em"
-    chords = f"Em Em C B  Em C Am B Em C Am B  {varied}  G D Am Em C G Am B  Em Em C B  {varied}".split()
-    theme = "E4:1 G4:1 B4:2 | C5:2 B4:2 | A4:1 C5:1 E5:2 | D#5:2 B4:2 | E5:2 D5:1 B4:1 | C5:2 G4:2 | A4:1 B4:1 C5:1 A4:1 | B4:3 r:1"
-    again = "E4:1 G4:1 B4:2 | A4:2 F#4:2 | G4:1 C5:1 E5:2 | D#5:3 r:1 | E5:1 G5:1 F#5:1 E5:1 | C5:2 A4:2 | B4:1 A4:1 F#4:2 | E4:3 r:1"
-    middle = "D5:2 B4:1 G4:1 | A4:2 F#4:1 A4:1 | C5:2 A4:1 E4:1 | B4:3 r:1 | E5:2 D5:1 C5:1 | D5:2 B4:1 G4:1 | C5:1 B4:1 A4:1 C5:1 | B4:2 D#5:2"
-    drop = "E4:1 G4:1 B4:2 | r:4 | E4:1 G4:1 C5:2 | B4:3 r:1"
-    m.line(4, theme, kalimba, 0.44, 0.1, lead=True)
-    m.line(12, again, kalimba, 0.44, 0.1, lead=True)
-    m.line(20, middle, whistle, 0.25, 0, lead=True)
-    m.line(28, drop, kalimba, 0.4, 0, lead=True)
-    m.line(32, again, kalimba, 0.42, 0.1, lead=True)
-    m.line(32, again, whistle, 0.09, -0.2)
-    for bar, name in enumerate(chords):
-        at = bar * 4
-        root = root_of(name, 40)
-        tones = voicing(name, 55)
-        drop_part = 28 <= bar < 32
-        # The engine: a soft walking bass, with a little skip into every second bar.
-        for i, step in enumerate((0, 7, 12, 7)):
-            m.note(at + i, bass, root + step, 0.36 if i == 0 else 0.24, 0, 0.8, 0.05)
-        if bar % 2:
-            m.note(at + 3.5, bass, root, 0.18, 0, 0.4, 0.05)
-        if bar >= 12 and not drop_part:
-            for beat, k in ((1.5, 1), (3.5, 2)):
-                m.note(at + beat, marimba, tones[k], 0.15, 0.3)
-        if bar >= 20 and not drop_part:
-            for p in tones:
-                m.note(at, pad, p, 0.04, -0.2, 3.8, 0.3)
-        if not drop_part:
-            for beat in (0, 2):
-                m.add(at + beat, felt(110, 0.04), 0.2, 0, 0.05)
-    return m, -32.5
 
 
 def ooh(f, hold):
@@ -1033,114 +830,7 @@ def music_library_boss():
     return m, -33.5
 
 
-# --- Layers --------------------------------------------------------------------------
-# A layer is a second recording of the same length and the same chords as its tune. The game plays both in
-# step and turns the layer up when a fight begins, see LAYERS in sound.gd. Alone it may sound unfinished.
-
-def horn(f, hold):
-    """A small paper horn: warm, a little proud."""
-    return held(f, hold * 0.88, (1, 0.34, 0.14, 0.04), 0.045, 0.14, 0.002)
-
-
-def drums(m, at, beats, level, busy=1.0):
-    """One bar on a hand drum: beats is a string of eighths. O deep, o softer, x a tap on the rim."""
-    for i, c in enumerate(beats):
-        if c == "O":
-            m.add(at + i / 2, felt(104, 0.065), level, 0, 0.12)
-        elif c == "o":
-            m.add(at + i / 2, felt(156, 0.045), level * 0.6, 0.12, 0.12)
-        elif c == "x":
-            m.add(at + i / 2, tap(620, 0.018), level * 0.34 * busy, -0.3, 0.2)
-
-
-FOREST = "G C G D G C D G  G C Am D Em Am D G  Em Em C G Am Am D D  G C G D Em C D G".split()
-
-
-def layer_forest_fight():
-    """The walk becomes a run: hand drum, a trotting bass, marimbas in eighths and a horn that calls."""
-    m = Tune(104, 4, 32, swing=0.1)
-    call = "r:4 | r:4 | r:2 G4:.5 B4:.5 D5:1 | D5:1.5 C5:.5 A4:1 r:1 | r:4 | r:4 | r:2 E4:.5 F#4:.5 G4:1 | B4:2 r:2"
-    wide = "E4:3 G4:1 | B4:3 r:1 | C5:2 G4:2 | D5:3 r:1 | C5:3 A4:1 | A4:2 E4:2 | F#4:2 A4:2 | D5:3 r:1"
-    m.line(0, call, horn, 0.16, -0.2)
-    m.line(8, call.replace("D5:1.5 C5:.5 A4:1", "D5:1.5 C5:.5 F#4:1").replace("E4:.5 F#4:.5 G4:1", "F#4:.5 A4:.5 C5:1"), horn, 0.17, -0.2)
-    m.line(16, wide, horn, 0.13, -0.2)
-    m.line(24, call, horn, 0.17, -0.2)
-    for bar, name in enumerate(FOREST):
-        at = bar * 4
-        root = root_of(name, 40)
-        tones = voicing(name, 55)
-        last = bar % 8 == 7
-        drums(m, at, "Ox.xOxoo" if last else "OxxoOxxx" if bar % 2 else "OxxxOxox", 0.5)
-        for step, up in ((0, 0), (0.5, 0), (1.5, 7), (2, 0), (3, 7), (3.5, 12)):
-            m.note(at + step, bass, root + up - (12 if root + up > 57 else 0), 0.3 if step in (0, 2) else 0.2, 0, 0.45, 0.05)
-        for i, k in enumerate((0, 2, 1, 2, 0, 2, 1, 2)):
-            m.note(at + i / 2, marimba, tones[k] + 12 * (bar >= 24 and k == 2), 0.17 if i % 2 == 0 else 0.11, 0.35, 0.5)
-    return m, -34.5
-
-
-FOREST_BOSS = "Em Em C B  Em Em C B Em G Am B  Em Em C B Em G B Em  G C G D Em C Am B  Em Em C B".split()
-
-
-def music_forest_boss():
-    """The Forest's bosses, 61 s in E minor: a spring being wound, a proud tune that leans forward, and in the
-    middle the walking song of the Forest itself, now in earnest."""
-    m = Tune(126, 4, 32)
-    winding = "E4:.5 r:.5 E4:.5 G4:1 F#4:.5 E4:1 | E4:.5 r:.5 E4:.5 B4:1 A4:.5 G4:1 | C5:.5 r:.5 C5:.5 B4:1 G4:.5 E4:1 | F#4:1 A4:1 B4:2"
-    theme = """E5:1.5 B4:1.5 G4:1 | A4:1 G4:.5 F#4:.5 E4:2 | G4:1.5 C5:1.5 E5:1 | D#5:2 B4:1 r:1 |
-        E5:1.5 B4:1.5 G4:1 | D5:1 B4:.5 A4:.5 G4:2 | A4:1 C5:1 E5:1 C5:1 | B4:3 r:1"""
-    again = """E5:1.5 B4:1.5 G4:1 | A4:1 G4:.5 F#4:.5 E4:2 | G4:1.5 C5:1.5 E5:1 | D#5:2 B4:1 r:1 |
-        E5:1.5 B4:1.5 G4:1 | D5:1 E5:.5 D5:.5 B4:2 | A4:1 B4:1 F#4:2 | E4:3 r:1"""
-    song = """G4:1 B4:1 D5:2 | E5:2 D5:1 C5:1 | B4:1 A4:1 G4:2 | A4:2 F#4:2 |
-        G4:1 B4:1 E5:2 | E5:1 D5:1 C5:2 | A4:1 B4:1 C5:1 E5:1 | D#5:2 B4:2"""
-    m.line(0, winding, kalimba, 0.36, 0, lead=True)
-    m.line(4, theme, kalimba, 0.45, 0.1, lead=True)
-    m.line(12, again, kalimba, 0.45, 0.1, lead=True)
-    m.line(12, again, whistle, 0.08, -0.25)
-    m.line(20, song, whistle, 0.25, 0, lead=True)
-    m.line(28, winding, kalimba, 0.38, 0, lead=True)
-    for bar, name in enumerate(FOREST_BOSS):
-        at = bar * 4
-        root = root_of(name, 40)
-        tones = voicing(name, 55)
-        # Three, three, two: the bass leans the same way as the tune.
-        for step, up, level in ((0, 0, 0.36), (1.5, 0, 0.28), (3, 7, 0.26), (3.5, 0, 0.18)):
-            m.note(at + step, bass, root + up, level, 0, 0.9 if step < 3 else 0.4, 0.05)
-        drums(m, at, "O..o..O." if bar < 4 else "O..O..Oo" if bar % 4 == 3 else "O..O..O.", 0.34)
-        if bar >= 4:
-            for beat in (1, 2.5):
-                for p in tones[1:]:
-                    m.note(at + beat, marimba, p, 0.12, 0.3)
-        if 12 <= bar < 28:
-            for p in tones:
-                m.note(at, pad, p, 0.04, -0.2, 3.8, 0.3)
-    return m, -32.5
-
-
-def layer_forest_boss_fury():
-    """Added as the boss loses health: a full drum, marimbas that never stop, and horns under the tune."""
-    m = Tune(126, 4, 32)
-    under = "E4:3 r:1 | E4:3 G4:1 | G4:3 E4:1 | F#4:3 r:1 | G4:3 r:1 | G4:1.5 A4:1.5 B4:1 | C5:2 A4:2 | B4:1 A4:1 F#4:1 r:1"
-    home = "E4:3 r:1 | E4:3 G4:1 | G4:3 E4:1 | F#4:3 r:1 | G4:3 r:1 | B4:1.5 A4:1.5 G4:1 | F#4:2 B4:2 | E4:3 r:1"
-    song = "D5:3 B4:1 | C5:3 G4:1 | D5:3 B4:1 | A4:3 r:1 | B4:3 G4:1 | G4:3 E4:1 | E4:2 A4:2 | F#4:2 B4:2"
-    m.line(4, under, horn, 0.17, -0.25)
-    m.line(12, home, horn, 0.17, -0.25)
-    m.line(20, song, horn, 0.17, -0.25)
-    for bar, name in enumerate(FOREST_BOSS):
-        at = bar * 4
-        root = root_of(name, 40)
-        tones = voicing(name, 55)
-        drums(m, at, "OxoOxoOo" if bar % 4 == 3 else "OxxOxxOx", 0.52)
-        for i in range(8):
-            m.note(at + i / 2, bass, root + (12 if i in (3, 6) else 0), 0.24 if i in (0, 3, 6) else 0.14, 0, 0.42, 0.04)
-        for i, k in enumerate((0, 1, 2, 0, 1, 2, 1, 2)):
-            m.note(at + i / 2, marimba, tones[k] + 12, 0.16 if i in (0, 3, 6) else 0.10, 0.35, 0.5)
-    return m, -33
-
-
-MUSIC = {"menu": music_menu, "forest": music_forest, "haunted": music_haunted, "future": music_future, "desert": music_desert, "boss": music_boss,
-         "frozen": music_frozen, "frozen_boss": music_frozen_boss, "table": music_table, "table_boss": music_table_boss, "orla": music_orla, "library": music_library, "library_boss": music_library_boss,
-         "forest_boss": music_forest_boss}
-LAYERS = {"forest_fight": ("forest", layer_forest_fight), "forest_boss_fury": ("forest_boss", layer_forest_boss_fury)}      # name: the tune below it, and how it is made
+MUSIC = {"menu": music_menu, "future": music_future, "table": music_table, "table_boss": music_table_boss, "orla": music_orla, "library": music_library, "library_boss": music_library_boss}
 
 
 # --- Levels and files ----------------------------------------------------------------
@@ -1220,7 +910,7 @@ def make(wanted):
             # Short sounds stay wav: instant to start, and vorbis smears hard attacks.
             kind = "wav" if len(s) < 0.3 * SR else "ogg"
             write(OUT / (f"{name}_{k + 1}.{kind}" if takes > 1 else f"{name}.{kind}"), s, 4)
-    for name, build in {**MUSIC, **{name: build for name, (_, build) in LAYERS.items()}}.items():
+    for name, build in MUSIC.items():
         if not wanted or "music_" + name in wanted:
             rng = np.random.default_rng(zlib.crc32(name.encode()))
             m, loudness = build()
@@ -1262,6 +952,7 @@ def check():
     print(f"{'file':26}{'sec':>7}{'peak dB':>9}{'rms dB':>8}{'loud dB':>9}{'centre Hz':>11}{'>4k %':>8}{'flat':>8}")
     for path in sorted(OUT.glob("*.wav")) + sorted(OUT.glob("*.ogg")):
         is_music = path.name.startswith("music_")
+        if is_music and path.stem[6:] not in MUSIC: continue      # recorded instruments: tools/music measures those
         x = read(path, 2 if is_music else 1)
         s = x.mean(0)
         length, peak, rms, centre, high, flat = measure(x)
@@ -1282,7 +973,7 @@ def check():
             if abs(loud - target) > 1.0: fail("loudness off target")
     size = sum(p.stat().st_size for p in OUT.iterdir() if p.suffix in (".wav", ".ogg"))
     print(f"total {size / 1e6:.2f} MB")
-    if size > 9e6: bad.append("folder over 9 MB")
+    if size > 18e6: bad.append("folder over 18 MB")
     print("\n".join(bad) or "all good")
     return 1 if bad else 0
 
@@ -1290,11 +981,7 @@ def check():
 def check_music(name, x, fail):
     global rng
     rng = np.random.default_rng(zlib.crc32(name.encode()))
-    m, _ = (MUSIC[name] if name in MUSIC else LAYERS[name][1])()
-    if name in LAYERS:
-        below = read(OUT / f"music_{LAYERS[name][0]}.ogg", 2)
-        if below.shape != x.shape: fail("not as long as the tune below it")
-        if np.max(np.abs(below + x)) > 10 ** (-9 / 20): fail("too loud together with its tune")
+    m, _ = MUSIC[name]()
     if x.shape[1] != m.size: fail(f"length {x.shape[1]} is not {m.size}")
     # Loop seam: the jump and the fizz across it must look like any other moment of the tune.
     jumps = np.abs(np.diff(x, axis=1))
@@ -1317,11 +1004,9 @@ def check_music(name, x, fail):
     use = (freqs > 120) & (freqs < 1000)
     pitch = 69 + 12 * np.log2(freqs[use] / 440)
     share = np.bincount(np.round(pitch).astype(int) % 12, spec[use], 12)
-    scale = {"menu": "CDEFGAB", "forest": "GABCDE", "haunted": "ABCDEFG", "future": "DEGAB", "desert": "DEFGABC", "boss": "EGABCD",
-             "frozen": "EGABCD", "frozen_boss": "EGABCD", "table": "CDEFGAB", "table_boss": "ABCDEFG", "orla": "CDEFGAB", "library": "DEFGABC", "library_boss": "DEFGABC",
-             "forest_boss": "EGABCD", "forest_fight": "GABCDE", "forest_boss_fury": "EGABCD"}[name]
-    # The others have F#, and the desert has both.
-    inside = [NAMES[n] for n in scale] + ([] if name in ("menu", "haunted", "table", "orla", "library", "library_boss") else [8] if name == "table_boss" else [6])
+    scale = {"menu": "CDEFGAB", "future": "DEGAB", "table": "CDEFGAB", "table_boss": "ABCDEFG", "orla": "CDEFGAB", "library": "DEFGABC", "library_boss": "DEFGABC"}[name]
+    # The Neon tune has F#.
+    inside = [NAMES[n] for n in scale] + ([] if name in ("menu", "table", "orla", "library", "library_boss") else [8] if name == "table_boss" else [6])
     print(f"    {share[inside].sum() / share.sum() * 100:.1f} % of the energy is in key")
     if share[inside].sum() / share.sum() < 0.9: fail("out of key")
     # Rough check that sections differ and nothing drops out.

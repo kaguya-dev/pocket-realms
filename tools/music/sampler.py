@@ -123,7 +123,9 @@ def resample(x, rate, count):
 class Instrument:
     """A pitched instrument. `kind`: 'mallet' (rings), 'short' (short bow or pluck), 'bow' (held notes, slurs)."""
 
-    def __init__(self, folder, pattern, layers, kind, harmonic=True, only=""):
+    def __init__(self, folder, pattern, layers, kind, harmonic=True, only="", up=0):
+        """`up`: play recordings from that many semitones lower. A mbira an octave up is a music box, a double bass up a lute."""
+        self.up = up
         self.name, self.kind, self.layers = folder.split("/", 2)[-1], kind, len(layers)
         paths, sounds = load_all(folder, only or ".")
         self.zones = {k: [] for k in range(len(layers))}
@@ -183,7 +185,7 @@ class Instrument:
 
     def play(self, note, force, seconds, release, slur=False):
         """(sound, seconds before the beat at which it has to start)."""
-        key, x, rise, file = self.pick(note, force)
+        key, x, rise, file = self.pick(note - self.up, force)
         rate = 2 ** ((note - key) / 12)
         skip = 0
         if slur:                                                  # inside a slur the bow is already moving
@@ -237,6 +239,11 @@ BOOK = {
     "bass": lambda: Instrument(STRINGS + "Solo Contrabass/Pizz", r"Pizz_([A-G]#?\d)_(v\d)", ["v1"], "pluck", only="_v1_"),
     "marimba": lambda: Instrument(IDIO + "Struck Idiophones/Marimba", r"_([A-G]#?\d)_(\w+?)_", ["soft", "med", "loud"], "mallet", harmonic=False),
     "kalimba": lambda: Instrument(IDIO + "Plucked Idiophones/Kalimba, Kenya", r"_([A-G]#?\d)_k\d+_(vl\d)", ["vl3"], "mallet", harmonic=False),
+    # The same recordings in other clothes: see `up`, and SEAT in render.py for how bright they are.
+    "box": lambda: Instrument(IDIO + "Plucked Idiophones/Kalimba, Kenya", r"_([A-G]#?\d)_k\d+_(vl\d)", ["vl3"], "mallet", harmonic=False, only=r"_k(?!9_)", up=14),      # k9 wobbles, and that high one hears it
+    "lute": lambda: Instrument(STRINGS + "Solo Contrabass/Pizz", r"Pizz_([A-G]#?\d)_(v\d)", ["v1"], "pluck", only="_v1_", up=20),
+    "pizz": lambda: Instrument(STRINGS + "Solo Contrabass/Pizz", r"Pizz_([A-G]#?\d)_(v\d)", ["v1"], "pluck", only="_v1_", up=12),
+    "hum": lambda: Instrument(STRINGS + "Violin Section/susVib", r"susVib_([A-G]#?\d)_(v\d)", ["v1", "v2"], "bow"),
     "big_drum": lambda: Drum(SKIN + "Bass Drum 1", "v[23]"),
     "boom": lambda: Drum(SKIN + "Frame Drum", "HDrumL_(Hit_|Hand)"),
     "tap": lambda: Drum(SKIN + "Frame Drum", "HDrumS_(Hit_|Hand)"),

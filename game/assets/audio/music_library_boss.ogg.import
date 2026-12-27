@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/music_library_boss.ogg-cb32c32407965933453b22
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

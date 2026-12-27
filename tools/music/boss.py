@@ -1,8 +1,9 @@
 """Boss theme: D minor, 160 beats a minute, 64 bars (96 s). A wind-up violin that will not stop.
 
 The idea: one galloping step (long, short, two leaps) over a bass that walks down the stairs; every answer trips on the off-beat."""
+import numpy as np
 import score
-from render import Tune, glue, master, save
+from render import IN_GAME_BOSS, WORK, Tune, for_game, glue, journey, master, save
 
 BPM, BARS = 160, 64
 CLOCK = "Dm Dm Bb Bb Gm Gm A7sus A7"
@@ -39,6 +40,7 @@ def build(silent=False):
     lead(m)
     ground(m)
     skins(m)
+    fury(m)
     return m
 
 
@@ -157,5 +159,46 @@ def skins(m):
             for i in range(6 if bar < 63 else 4): m.hit("tap" if i % 3 else "boom", at + 2.5 + i / 4, .5 + .1 * i, .28, 1.05 - .03 * i)
 
 
+def fury(m):
+    """His last third: everything doubles. The tune gets its octave below, the bows go twice as fast, the drums run."""
+    m.stem = "fury"
+    voiced = score.voicings(m.chords, 55, 72)
+    for first, text in ((8, THEME), (16, ANSWER), (48, THEME), (56, LAST)):
+        m.melody("violins", first, text, .95, .7, -12, main=False, sing=True)
+        m.melody("violin", first, text, .5, .8, main=False, sing=True)
+    m.melody("violin", AT["fifths"], FIFTHS_SONG, .5, .8, -12, main=False, sing=True)
+    m.melody("violins", AT["quiet"], LULLABY, .8, .5, main=False, sing=True)
+    for bar, row in enumerate(m.chords):
+        at, part = bar * 4, bar // 8
+        quiet, fill = part == 5, bar % 8 == 7
+        grow = .45 + .07 * (bar % 8) if quiet else .7 + .04 * bar if part == 0 else 1
+        here = lambda beat: row[int(beat / 4 * len(row) + 1e-6)]
+        for i in range(16):                                       # cellos: sixteenths without a gap, an octave under the first ones
+            c = here(i / 4)
+            low, accent = c.bass(36), i in (0, 3, 6, 8, 11, 14)
+            m.note("cellos", at + i / 4, low + 12 if accent and i % 8 else low, .2, .8 if accent else .4, (.95 if accent else .5) * grow, .1, loose=.003)
+        for i in range(8):                                        # bass in eighths
+            m.note("bass", at + i / 2, here(i / 2).bass(31), .42, .75 if i % 2 == 0 else .5, (.8 if i % 2 == 0 else .5) * grow, .08)
+        for i in range(16):                                       # small bows: the clockwork, twice as fast
+            v = voiced[bar][int(i / 16 * len(row) + 1e-6)]
+            k = (2, 1, 0, 2, 1, 0, 2, 1, 0, 2, 1, 0, 2, 1, 2, 1)[i]
+            accent = i in (0, 3, 6, 9, 12, 14)
+            m.note("violins_short", at + i / 4, v[k], .2, .6 if accent else .35, (.55 if accent else .3) * grow, .1, loose=.003)
+            if accent: m.note("marimba", at + i / 4, v[k], .4, .6, .34 * grow, .35)
+        for beat in range(4):                                     # a stroke on every beat, answers on every other half
+            m.hit("big_drum", at + beat, (1.0 if beat % 2 == 0 else .75) * grow, .36, 1.3)
+            m.hit("boom", at + beat, .8 * grow, .3)
+            if not fill: m.hit("tap", at + beat + .5, (1.0 if beat % 2 else .7) * grow, .25)
+        for i in range(16):
+            m.hit("mute", at + i / 4, (.8 if i % 4 == 2 else .45) * grow, .15, 1.0, .003)
+            if i % 2: m.hit("shaker", at + i / 4, .7 * grow, .1, 1.0, .003)
+        if fill:
+            for i in range(8): m.hit("tap" if i % 3 else "boom", at + 2 + i / 4, .6 + .08 * i, .26, 1.08 - .03 * i)
+
+
 def finish(m):
-    save("3-chefe-novo", master(glue(master(m.mixed("all")), -20, 1.6)), "Chefe novo")
+    first = master(glue(master(m.mixed("all")), -20, 1.6))        # heard and approved 2026-12-27 as build/music-try/080
+    last = master(glue(master(m.mixed("all") + m.mixed("fury")), -20, 1.8), -16.5)
+    for name, y in (("boss_first", first), ("boss_last", last)): np.save(WORK / f"{name}.npy", y.astype("f4"))
+    for_game("boss", "boss_fury", first, last, IN_GAME_BOSS)
+    save("4-chefe-ultima-fase", journey(first, last, 30, 80, 70), "Chefe, da primeira para a ultima fase")

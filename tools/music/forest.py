@@ -3,7 +3,7 @@
 The idea: the melody climbs a little hill, looks around (a sigh at the top), and a cuckoo answers from the trees."""
 import numpy as np
 import score
-from render import Tune, master, save, SR, loudness
+from render import IN_GAME, WORK, Tune, for_game, master
 
 BPM, BARS = 100, 32
 CHORDS = """F Dm7 Gm7 C7  F/A Bb F/C,C7 F
@@ -109,19 +109,6 @@ def fight(m):
 
 def finish(m):
     a, b = m.mixed("calm"), m.mixed("fight")
-    k = 10 ** ((-18 - loudness(a)[0]) / 20)
-    print("calm", loudness(a * k), "what the fight adds", loudness(b * k), "together", loudness((a + b) * k))
-    one, two = master(a), master(a + b)
-    save("1-floresta-calma", one, "Floresta, calma")
-    save("2-floresta-luta", two, "Floresta, luta")
-    save("4-floresta-transicao", transition(one, two), "Floresta, da calma para a luta e de volta")
-
-
-def transition(calm_, fight_):
-    """Calm 20 s, fight 30 s, calm again: one clock, only the balance moves (up in 1.2 s, down in 5 s, as sound.gd does)."""
-    n = 70 * SR
-    t = np.arange(n) / SR
-    heat = np.interp(t, (20, 21.2, 50, 55), (0, 1, 1, 0))
-    y = calm_[:, :n] * (1 - heat) + fight_[:, :n] * heat
-    y *= np.interp(t, (0, .01, 67, 70), (0, 1, 1, 0))
-    return y
+    calm_, wild = master(a), master(a + b)                        # heard and approved 2026-12-27 as build/music-try/080
+    for name, y in (("forest_calm", calm_), ("forest_fight", wild)): np.save(WORK / f"{name}.npy", y.astype("f4"))
+    for_game("forest", "forest_fight", calm_, wild, IN_GAME)
