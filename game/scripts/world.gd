@@ -9,7 +9,7 @@ const SNAPSHOT_RATE := 1.0 / 30.0
 const PLAYER_ROW := 12
 const ENEMY_ROW := 10
 const HELPER_SLOT := 50      ## a player row that belongs to the found helper
-const AT_ONCE := 4           ## islands that stand finished when the mission opens; the others follow in the first seconds
+const AT_ONCE := 3           ## islands that stand finished when the mission opens; the others follow in the first seconds
 const QUICK_LIMIT := 1.2     ## no dodge or leap, or one after the other, lasts longer
 
 var players := {}          ## peer id -> Player
