@@ -131,11 +131,30 @@ func _rules() -> void:
 	await wait(0.6)
 	ok(friend._words.visible and friend._words.modulate.a > 0.9, "a hurt one shows the bar at once")
 	world.sheets[friend.id].hp = world.sheets[friend.id].stats.max_hp
+	var sign: FriendSign = world.players[friend.id].find_children("*", "FriendSign", true, false)[0]
+	var line: ShaderMaterial = world.players[friend.id].visual._materials[0].next_pass
+	for foe: Enemy in world.enemies.values(): foe.gone = true
+	await wait(3.6)
+	ok(not sign.bar.visible and line.get_shader_parameter("color").is_equal_approx(Color(0.19, 0.08, 0.13)), "in peace a healthy friend has a dark line and no bar")
 	ok(hud._tray.modulate.a < 0.9 and hud._own.modulate.a < 0.9, "full gadgets and full health step back")
 	busy.me.ability_wait[0] = 5.0
 	world.sheets[1].hp = 60.0
 	await wait(0.6)
 	ok(hud._tray.modulate.a > 0.95 and hud._own.modulate.a > 0.95, "and return the moment they matter")
 	world.sheets[1].hp = world.sheets[1].stats.max_hp
+	busy.foes(3)
+	await wait(0.8)
+	ok(sign.bar.visible and line.get_shader_parameter("color").is_equal_approx(sign.color), "in a fight the friend's own colour is on the line and the bar")
+	ok(sign.over.lift > 0.0, "and the name makes room for the bar")
+	var foe: Enemy = world.enemies.values()[0]
+	ok(foe._bar.material_override == sign.bar.material_override, "all bars over heads share one material")
+	ok(world.players[1].find_children("*", "FriendSign", true, false).is_empty(), "your own toy has none")
+	var own: LifeBar = hud._own._life
+	own._process(0.0)
+	var drawn := [0]
+	own.draw.connect(func(): drawn[0] += 1)
+	await wait(1.0)
+	ok(drawn[0] <= 1, "a bar on which nothing happens is not drawn again (%d times in a second)" % drawn[0])
+	for enemy: Enemy in world.enemies.values(): enemy.gone = true
 
 func wait(seconds: float) -> void: await get_tree().create_timer(seconds).timeout

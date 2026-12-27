@@ -34,7 +34,7 @@ func _ready() -> void:
 				get_tree().call_group("input_mode", "input_mode_changed")
 			world.camera.snap()
 			hold(state)
-			await busy.wait(0.55)
+			await busy.wait(0.55 if state == "fight" else 1.3)
 			for problem: String in HudAudit.problems(world): print("PROBLEM %s %s: %s" % [state, size, problem])
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/%s%s_%s.png" % [args["--dir"], args.get("--name", ""), state, size])

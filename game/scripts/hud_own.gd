@@ -21,7 +21,7 @@ func _init(info: Dictionary) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var color := GameData.SLOT_COLORS[info.slot]
 	_portrait = HudGlobe.new(info.loadout, color, Profile.data.level)
-	_portrait.position = Vector2(4, -136)
+	_portrait.position = Vector2(8, -136)
 	_life = LifeBar.new(color, 214.0, 22.0)
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -29,7 +29,7 @@ func _init(info: Dictionary) -> void:
 	col.alignment = BoxContainer.ALIGNMENT_END
 	add_child(col)
 	_col = col
-	col.position = Vector2(120, -132)
+	col.position = Vector2(129, -132)
 	col.size = Vector2(224, 116)
 	var top := HBoxContainer.new()
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE

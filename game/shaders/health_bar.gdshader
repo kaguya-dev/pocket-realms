@@ -23,7 +23,7 @@ float pill(vec2 p, vec2 half_size, float r) {
 void fragment() {
 	vec2 p = (UV - 0.5) * vec2(1.4, 0.4);       // metres, y down
 	if (kind < 0.5) {
-		float edge = pill(p, vec2(0.69, 0.13), 0.02);
+		float edge = pill(p, vec2(0.69, 0.115), 0.02);
 		if (edge > 0.0) discard;
 		vec3 bar = vec3(0.13, 0.07, 0.13);
 		if (p.x < -0.64 + parts.x * 1.28) {
@@ -45,7 +45,7 @@ void fragment() {
 			if (patterns > 0.5 && tube.x < x && length(vec2((fract(tube.x * 7.0) - 0.5) / 7.0, tube.y)) < 0.036) paint = vec3(1.0);
 		} else if (edge > -0.01 && top < -0.032) {
 			float x = (strip.x + 0.388) / 0.776;
-			paint = x < parts.w ? vec3(0.28, 0.87, 0.62) : x < parts.z ? vec3(0.6, 0.9, 1.0) : vec3(0.07, 0.025, 0.08);
+			paint = x < parts.w ? vec3(0.12, 0.74, 0.35) : x < parts.z ? vec3(0.6, 0.9, 1.0) : vec3(0.07, 0.025, 0.08);
 		}
 		ALBEDO = paint;
 	}
