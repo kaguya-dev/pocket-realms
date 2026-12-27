@@ -286,7 +286,7 @@ class Ceremony extends LobbyPopup:
 		rays.add_child(icon)
 		icon.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 		UiKit.pop_in(icon, 0.1)
-		var after: String = LobbyKit.t("The first choice is free. Changing it later costs %d gold.") % (Profile.PATH_PRICE * at / 10.0) if price == 0 else ""
+		var after: String = LobbyKit.t("The first choice is free. Changing it later costs %d gold.") % (Prices.PATH * at / 10.0) if price == 0 else ""
 		for line in [LobbyKit.title(info.name, 34), LobbyKit.wrapped(UiKit.label(info.text, 20)), LobbyKit.wrapped(UiKit.label(after, UiKit.SMALL, UiKit.MUTED))]:
 			line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			line.visible = line.text != ""

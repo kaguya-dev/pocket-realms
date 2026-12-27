@@ -326,10 +326,10 @@ func _fill_shelves() -> void:
 		var full: bool = Profile.count(id) >= int(kind.stack)
 		_spots[id].tag.show_price(int(kind.price), "Full" if full else "", Profile.data.gold >= kind.price)
 	var pockets: int = Profile.data.pockets
-	var all := pockets >= Profile.POCKET_PRICES.size()
+	var all := pockets >= Prices.POCKETS.size()
 	if not stall._goods.has("pocket"):
 		stall.show_good("pocket", ShopStall.spot_of("high", 4), ShopGoods.make("pocket"))
-	var price: int = 0 if all else Profile.POCKET_PRICES[pockets]
+	var price: int = 0 if all else Prices.POCKETS[pockets]
 	_spots.pocket.tag.show_price(price, "All sewn on" if all else "", Profile.data.gold >= price)
 	_spots.crate.tag.show_price(Profile.mystery_price(), "", Profile.data.gold >= Profile.mystery_price())
 	var offers := Offers.deals()
@@ -418,7 +418,7 @@ func _alone_sign() -> Control:
 
 func _card_pocket() -> void:
 	var have: int = Profile.data.pockets
-	var most := Profile.POCKET_PRICES.size()
+	var most := Prices.POCKETS.size()
 	_heading("Extra pocket", null, LobbyKit.t("Have %d/%d") % [have, most])
 	_say(LobbyKit.t("Room for %d more things in the bag of this toy. For good.") % Profile.POCKETS)
 	var line := LobbyKit.row(8)
@@ -430,7 +430,7 @@ func _card_pocket() -> void:
 		line.add_child(LobbyKit.title(str(Profile.bag_size() + Profile.POCKETS), 24, LobbyKit.GOOD))
 	_about.add_child(line)
 	if have < most:
-		_offer_for(Profile.POCKET_PRICES[have], "")
+		_offer_for(Prices.POCKETS[have], "")
 	else:
 		_buy.visible = false
 

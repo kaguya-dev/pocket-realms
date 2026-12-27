@@ -1,0 +1,12 @@
+{
+ "worlds": [
+  {"id": "forest", "levels": [1, 5], "gears": 0, "bosses": ["b_drum", "b_chef", "b_pirate", "boss"]},
+  {"id": "desert", "levels": [5, 9], "gears": 4, "bosses": ["d_digger", "d_genie", "d_knight", "d_pharaoh"]},
+  {"id": "frozen", "levels": [9, 13], "gears": 9, "bosses": ["i_globe", "i_yeti", "i_mouse", "i_maestro"]},
+  {"id": "haunted", "levels": [13, 17], "gears": 14, "bosses": ["h_patch", "h_straw", "h_moth", "h_count"]},
+  {"id": "future", "levels": [17, 21], "gears": 19, "bosses": ["f_juke", "f_claw", "f_toast", "f_boss"]},
+  {"id": "table", "levels": [21, 25], "gears": 25, "bosses": ["t_domino", "t_shuffle", "t_dragon", "t_baron"]},
+  {"id": "library", "levels": [25, 29], "gears": 31, "bosses": ["l_overdue", "l_blotch", "l_foldington", "l_keeper"]}
+ ],
+ "fights": [3, 4, 5, 6, 7]
+}

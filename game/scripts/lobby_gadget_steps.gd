@@ -55,8 +55,8 @@ func _step(i: int, step: int, pick: int, stats: Dictionary) -> Control:
 		_buy.custom_minimum_size = Vector2(112, LobbyKit.tap(48))
 		_buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_buy.tooltip_text = "Buy this step"
-		LobbyKit.fill(_buy, LobbyKit.price(Profile.GADGET_PRICES[i], 19), Vector4(6, 3, 6, 9))
-		_buy.modulate.a = 1.0 if Profile.data.gold >= Profile.GADGET_PRICES[i] else 0.6
+		LobbyKit.fill(_buy, LobbyKit.price(Prices.GADGETS[i], 19), Vector4(6, 3, 6, 9))
+		_buy.modulate.a = 1.0 if Profile.data.gold >= Prices.GADGETS[i] else 0.6
 		_buy.pressed.connect(_pay)
 		line.add_child(_buy)
 	return sheet

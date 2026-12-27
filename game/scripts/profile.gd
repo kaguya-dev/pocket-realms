@@ -6,16 +6,11 @@ extends Node
 signal changed                    ## anything about the current character
 signal levelled_up(level: int)
 
-const VERSION := 4
+const VERSION := 5
 const CHARACTERS := 5
 const BUILDS := 3
 const BAG_SIZE := 60               ## before any extra pockets, see bag_size()
 const POCKETS := 10                ## room one pocket adds
-const POCKET_PRICES := [250, 600, 1200, 2000]
-const GADGET_PRICES := [150, 400, 900]      ## per step; what each changes is in data/abilities.json
-const FUSE_PRICES := [60, 180, 500]         ## by the rarity of the two items
-const RAISE_PRICES := [14, 26, 45, 80]     ## per level, by rarity; higher levels cost more, see raise_price
-const PATH_PRICE := 300            ## times 1, 2 or 3: choosing another class path later
 const TRADES := 2                  ## per completed mission
 const SLOTS := ["weapon", "hat", "armor", "charm"]
 const BACKUP_EVERY := 60000        ## ms between copies of the save, for when it gets damaged
@@ -27,6 +22,7 @@ var run := {}      ## what you gained in the current mission: {gold, xp, gems, i
                    ## sold: [items a full bag gave up], seen: the results were on screen,
                    ## spent: coins paid along the way, opened: worlds unlocked,
                    ## feats: [[text, whether the hero turned golden], ...]}
+var progress := Progress.new(self)      ## the road through the worlds
 var _path := "user://profile.json"
 var _dirty := 0.0
 var _backed_up := -BACKUP_EVERY
@@ -115,8 +111,8 @@ func _load() -> void:
 			_put_aside()               # broken, or from a newer game: never throw it away
 			saved = _read_spare()
 		_take(saved)
-	elif FileAccess.file_exists(_path + ".new") or FileAccess.file_exists(_path + ".bak"):
-		_take(_read_spare())           # stopped in the moment between two files
+	elif FileAccess.file_exists(_path + ".new") or FileAccess.file_exists(_path + ".bak") or _set_aside() != "":
+		_take(_read_spare())           # stopped in the moment between two files, or an older game was here
 	_whole_account()
 	account.current = clampi(int(account.current), 0, CHARACTERS - 1)
 	account.characters.resize(maxi(account.characters.size(), CHARACTERS))
@@ -135,13 +131,33 @@ func _read(path: String) -> Dictionary:
 	var v: Variant = saved.get("v")
 	return saved if (v is float or v is int) and v >= 1 and v <= VERSION and (v < 2 or saved.get("characters") is Array) else {}
 
-## The save that was just being written, or else the last backup.
+## The save that was just being written, or else the last backup. A save that an older game put aside because it
+## couldn't read it goes first, unless it is the older one of the two; then it takes its old place again.
 func _read_spare() -> Dictionary:
-	var saved := _read(_path + ".new")
+	var spare := _path + ".new"
+	var saved := _read(spare)
 	if saved.is_empty():
-		saved = _read(_path + ".bak")
+		spare = _path + ".bak"
+		saved = _read(spare)
+	var aside := _set_aside()
+	if aside != "" and (saved.is_empty() or FileAccess.get_modified_time(aside) >= FileAccess.get_modified_time(spare)):
+		saved = _read(aside)
+		DirAccess.rename_absolute(aside, _path)
+		Net.last_message = "Your save is back. An older version of the game had put it aside."
+		return saved
 	Net.last_message = "Your save couldn't be read. It was put aside, in case it can be repaired." if saved.is_empty() else "Your save was damaged, so the last backup was loaded."
 	return saved
+
+## The newest save among those put aside that this game can read, or "".
+func _set_aside() -> String:
+	var folder := _path.get_base_dir()
+	var out := ""
+	for file in DirAccess.get_files_at(folder):
+		var path := folder.path_join(file)
+		if file.begins_with(_path.get_file().trim_suffix(".json") + ".unreadable.") and not _read(path).is_empty() \
+				and (out == "" or FileAccess.get_modified_time(path) > FileAccess.get_modified_time(out)):
+			out = path
+	return out
 
 func _take(saved: Dictionary) -> void:
 	if saved.is_empty():
@@ -190,6 +206,8 @@ func _upgrade(old: Dictionary, from: int) -> Dictionary:
 				hero.branches = open.keys()
 			return out
 		3:      # stickers, scenes, the collector's book, trophies and pets start empty
+			return old
+		4:      # 0.8.0. Still empty: whatever the new road changes in a save goes here, and only here, before 0.8.0 is out
 			return old
 	return old
 
@@ -250,14 +268,14 @@ func _complete(hero: Dictionary) -> Dictionary:
 	out.build = clampi(out.build, 0, out.builds.size() - 1)
 	out.feats = Mastery.clean(hero.get("feats"))
 	out.gold_toy = out.gold_toy if out.gold_toy is bool else true
-	out.pockets = clampi(out.pockets, 0, POCKET_PRICES.size())
+	out.pockets = clampi(out.pockets, 0, Prices.POCKETS.size())
 	for i in out.builds.size():
 		out.builds[i] = _whole_build(out.builds[i], builds[i % BUILDS])
 		out.builds[i].talents = Stats.legal_talents(out["class"], out.builds[i].talents, out.level - 1, out.branches)
 		if out.builds[i].ult != out["class"] and not out.builds[i].talents.has(out.builds[i].ult):
 			out.builds[i].ult = out["class"]
 	for id in out.gadgets.keys():
-		out.gadgets[id] = Loadout._int(out.gadgets[id], 0, GADGET_PRICES.size())
+		out.gadgets[id] = Loadout._int(out.gadgets[id], 0, Prices.GADGETS.size())
 	for id in out.picks.keys():
 		out.picks[id] = Loadout._int(out.picks[id], 0, 1)
 	return out
@@ -430,8 +448,7 @@ func choose_ult(id: String) -> void:
 
 ## The class path at one of Stats.SPEC_LEVELS. The first choice is free.
 func path_price(at: int) -> int:
-	@warning_ignore("integer_division")
-	return PATH_PRICE * at / 10 if data.specs.has(str(at)) else 0
+	return Prices.path(at) if data.specs.has(str(at)) else 0
 
 func choose_path(at: int, id: String) -> bool:
 	var choices: Dictionary = GameData.classes().get(data["class"], {}).get("specs", {}).get(str(at), {})
@@ -448,7 +465,7 @@ func paths_waiting() -> Array:
 func gadget_step(id: String) -> int: return int(data.gadgets.get(id, 0))
 
 func upgrade_gadget(id: String) -> bool:
-	if not GameData.abilities().has(id) or GameData.abilities()[id].level > data.level or gadget_step(id) >= GADGET_PRICES.size() or not _pay(GADGET_PRICES[gadget_step(id)]):
+	if not GameData.abilities().has(id) or GameData.abilities()[id].level > data.level or gadget_step(id) >= Prices.GADGETS.size() or not _pay(Prices.GADGETS[gadget_step(id)]):
 		return false
 	data.gadgets[id] = gadget_step(id) + 1
 	save()
@@ -538,10 +555,9 @@ func buy_consumable(id: String) -> bool:
 	save()
 	return true
 
-func mystery_price() -> int: return 40 + 15 * data.level
+func mystery_price() -> int: return Prices.crate(data.level)
 
-## Ten at once cost as much as nine.
-func crates_price(many: int) -> int: return mystery_price() * (many if many < 10 else many - 1)
+func crates_price(many: int) -> int: return Prices.crates(many, data.level)
 
 ## Opens some mystery crates. Finds up to the rarity `sell_to` that aren't better than yours are sold right away.
 ## Returns {items, sold: how many, gold}, or {} without the gold or the room.
@@ -584,7 +600,7 @@ func sell(uid: String) -> bool:
 func bag_size() -> int: return BAG_SIZE + POCKETS * int(data.pockets)
 
 func buy_pocket() -> bool:
-	if data.pockets >= POCKET_PRICES.size() or not _pay(POCKET_PRICES[data.pockets]):
+	if data.pockets >= Prices.POCKETS.size() or not _pay(Prices.POCKETS[data.pockets]):
 		return false
 	data.pockets += 1
 	save()
@@ -599,7 +615,7 @@ func can_fuse(a: Dictionary, b: Dictionary) -> bool:
 func fuse(uid_a: String, uid_b: String) -> Dictionary:
 	var a := find(uid_a)
 	var b := find(uid_b)
-	if not can_fuse(a, b) or not _pay(FUSE_PRICES[a.rarity]):
+	if not can_fuse(a, b) or not _pay(Prices.FUSE[a.rarity]):
 		return {}
 	var made := Loot.make(a.id, a.rarity + 1, maxi(a.level, b.level))
 	made["new"] = true
@@ -615,7 +631,7 @@ func fuse(uid_a: String, uid_b: String) -> Dictionary:
 func raise_price(item: Dictionary) -> int:
 	if item.is_empty() or int(item.level) >= data.level or is_promised(item.uid):
 		return 0
-	return roundi(RAISE_PRICES[item.rarity] * (data.level - int(item.level)) * (1.0 + 0.05 * data.level) / 5.0) * 5
+	return Prices.raise(item, data.level)
 
 func raise(uid: String) -> bool:
 	var item := find(uid)
@@ -735,12 +751,7 @@ func add_gems(many: int) -> void:
 	run.gems += many
 	save()
 
-## What a look costs in gems; 0 for the ones everybody has.
-static func gem_price(part: String, choice: String) -> int:
-	for entry in GameData.looks().parts.get(part, []):
-		if entry[0] == choice and entry.size() > 2:
-			return int(entry[2].gems)
-	return 0
+static func gem_price(part: String, choice: String) -> int: return Prices.look(part, choice)
 
 ## What stands between this profile and a ride of the world map: {owned, world, boss}. A ride is won by beating
 ## the main boss of its world, never bought. `boss` is an id for GameData.enemies(), "" for the wagon everybody has.
@@ -769,41 +780,12 @@ func buy_cosmetic(part: String, choice: String) -> bool:
 	save()
 	return true
 
-const OPENERS := ["forest", "haunted", "future"]      ## the worlds whose bosses or secrets open the others
+# Opening worlds, wins, medals and secrets are in progress.gd. These are its short calls.
 
-## A world may name others that open it ("needs").
-static func openers(world_id: String) -> Array: return GameData.world(world_id).get("needs", OPENERS)
-
-func is_unlocked(world_id: String) -> bool:
-	match GameData.world(world_id).get("unlock", ""):
-		"bosses": return openers(world_id).all(func(w): return int(account.beaten.get(w, 0)) > 0)
-		"secrets": return openers(world_id).all(func(w): return w in account.secrets)
-	return true
-
-## Called on every PC when a mission is won. The first win of each world and difficulty pays gems,
-## and so does the first win against each variant of a boss.
-func won(world_id: String, difficulty: int, boss := "") -> void:
-	var shut := _shut_worlds()
-	data.wins += 1
-	data.best = maxi(data.best, difficulty + 1)
-	account.trades = TRADES
-	var before := int(account.beaten.get(world_id, 0))
-	for step in range(before, difficulty + 1):
-		add_gems(3 + step)
-	account.beaten[world_id] = maxi(before, difficulty + 1)
-	if GameData.variants().has(boss) and not boss in account.bosses:
-		account.bosses.append(boss)
-		add_gems(1)
-	medal(boss if boss != "" else GameData.world(world_id).boss, difficulty)
-	_meet_pet(world_id, difficulty)
-	_note_opened(shut)
-
-## Now and then the pet of a world follows you home. The harder the mission, the likelier.
-func _meet_pet(world_id: String, difficulty: int) -> void:
-	for entry in GameData.looks().parts.pet:
-		if entry.size() > 2 and entry[2].world == world_id and not entry[0] in account.pets and randf() < 0.10 + 0.05 * difficulty:
-			account.pets.append(entry[0])
-			run.pet = entry[0]
+func is_unlocked(world_id: String) -> bool: return progress.is_unlocked(world_id)
+func won(world_id: String, difficulty: int, boss := "") -> void: progress.won(world_id, difficulty, boss)
+func medal(boss: String, difficulty: int) -> void: progress.medal(boss, difficulty)
+func found_secret(world_id: String) -> void: progress.found_secret(world_id)
 
 ## Something hidden was found. True the first time; the sticker album keeps it.
 func find_sticker(id: String) -> bool: return _once("stickers", id)
@@ -821,20 +803,6 @@ func _once(list: String, id: String) -> bool:
 ## The collector's book: enemies, bosses and items, by id. Saved with the mission, not on every hit.
 func met(id: String, many := 1) -> void: account.met[id] = int(account.met.get(id, 0)) + many
 
-## The trophy shelf: the highest difficulty (1 to 5) this boss was beaten on.
-## "bots:" and its name remembers that bots took part, until people do as well without any.
-func medal(boss: String, difficulty: int) -> void:
-	var best := int(account.medals.get(boss, 0))
-	if difficulty + 1 > best and Bots.took_part():
-		account.medals["bots:" + boss] = 1
-	elif difficulty + 1 >= best and not Bots.took_part():
-		account.medals.erase("bots:" + boss)
-	account.medals[boss] = maxi(best, difficulty + 1)
-
-func _shut_worlds() -> Array: return GameData.WORLDS.filter(func(w): return not is_unlocked(w))
-
-func _note_opened(shut: Array) -> void: run.opened += shut.filter(is_unlocked)
-
 ## What you did in a mission counts for your class's feats. Tells about the finished ones.
 signal feat_done(text: String, golden: bool)
 
@@ -847,13 +815,6 @@ func note_feats(counts: Dictionary, victory: bool, world_id: String, difficulty:
 		run.feats.append([feat.text, Mastery.is_golden(data)])
 		feat_done.emit(feat.text, Mastery.is_golden(data))
 	save(true)
-
-func found_secret(world_id: String) -> void:
-	if not world_id in account.secrets:
-		var shut := _shut_worlds()
-		account.secrets.append(world_id)
-		add_gems(2)
-		_note_opened(shut)
 
 # --- Sorting out the bag -------------------------------------------------------------
 # Items may carry two marks of their own, "keep" and "new". Older saves simply don't have them.

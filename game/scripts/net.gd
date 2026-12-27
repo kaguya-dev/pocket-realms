@@ -14,7 +14,7 @@ signal notice(text: String)
 signal mission_over(victory: bool)
 signal emoted(id: int, which: int)       ## somebody shows an emote, in the workshop or on a mission
 
-const PROTOCOL := 7
+const PROTOCOL := 8
 const MAX_PLAYERS := 6
 const FAR_OUT := 5000.0        ## no level reaches this far
 const QUERY := "POCKET_REALMS?"
@@ -30,7 +30,7 @@ var DISCOVERY_PORT := 24566
 
 var players := {}            ## peer id -> {name, slot, ready, loadout}, and for the host also "ride", see choose_ride
 var phase := "lobby"         ## "lobby" or "mission"
-var mission := {"seed": 7, "difficulty": 0, "world": "forest", "level": 1, "modifier": "", "run": 0, "boss": "boss"}   ## level: of the enemies, run: a number that is only this mission's, boss: which of the world's bosses waits
+var mission := {"seed": 7, "difficulty": 0, "world": "forest", "level": 1, "modifier": "", "run": 0, "boss": "boss", "hardcore": false, "rung": 0, "fights": LevelPlan.FIGHTS, "resume": ""}   ## level: of the enemies, run: a number that is only this mission's, boss: which of the world's bosses waits; the last four: see Progress.plan_mission
 var games := {}              ## ip -> {name, players, max, v, seen}
 var world: Node = null       ## the running World, or null (always null in the lobby)
 var active := false
@@ -324,12 +324,19 @@ func _reject(reason: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _set_phase(new_phase: String, new_mission: Dictionary) -> void:
 	phase = new_phase
-	mission = {"seed": int(new_mission.get("seed", 7)), "difficulty": clampi(int(new_mission.get("difficulty", 0)), 0, GameData.DIFFICULTIES.size() - 1),
-		"world": new_mission.world if new_mission.get("world") in GameData.WORLDS else "forest",
-		"level": Loadout._int(new_mission.get("level"), 1, 55), "modifier": _rule(new_mission.get("modifier")), "run": Loadout._int(new_mission.get("run"), 0, 1 << 30)}
-	mission.boss = GameData.known_boss(mission.world, new_mission.get("boss"))
+	mission = clean_mission(new_mission)
 	if active:
 		_enter_phase()
+
+## A mission as it came over the network, with nothing in it that this game can't play.
+static func clean_mission(new_mission: Dictionary) -> Dictionary:
+	var out := {"seed": int(new_mission.get("seed", 7)), "difficulty": clampi(int(new_mission.get("difficulty", 0)), 0, GameData.DIFFICULTIES.size() - 1),
+		"world": new_mission.world if new_mission.get("world") in GameData.WORLDS else "forest",
+		"level": Loadout._int(new_mission.get("level"), 1, 55), "modifier": _rule(new_mission.get("modifier")), "run": Loadout._int(new_mission.get("run"), 0, 1 << 30),
+		"hardcore": new_mission.get("hardcore") is bool and new_mission.hardcore, "rung": Loadout._int(new_mission.get("rung"), 0, 3),
+		"fights": Loadout._int(new_mission.get("fights", LevelPlan.FIGHTS), 1, 7), "resume": new_mission.resume.left(64) if new_mission.get("resume") is String else ""}
+	out.boss = GameData.known_boss(out.world, new_mission.get("boss"))
+	return out
 
 @rpc("authority", "call_local", "reliable")
 func _sync_players(list: Dictionary) -> void:
@@ -426,20 +433,13 @@ func start_mission(difficulty: int, world_id := "forest", modifier := "") -> voi
 	for id in players:
 		players[id].ready = false
 	_sync_players.rpc(players)
-	mission = {"seed": randi() % 100000, "difficulty": clampi(difficulty, 0, GameData.DIFFICULTIES.size() - 1),
-		"world": Autopilot.world_id if Autopilot.world_id != "" else world_id if may_enter(world_id) else "forest", "modifier": _rule(modifier), "run": randi_range(1, 1 << 30)}
-	mission.boss = GameData.pick_boss(mission.world, mission.seed, int(Profile.account.beaten.get(mission.world, 0)) > 0 and not Story.needs_main_boss(mission.world))
-	if Autopilot.boss_id != "":
-		mission.boss = GameData.known_boss(mission.world, Autopilot.boss_id)
-	mission.level = GameData.enemy_level(mission.world, mission.difficulty, party_level())
+	mission = Profile.progress.plan_mission(difficulty, world_id, _rule(modifier), party_level())
 	comeback.began()
 	phase = "mission"
 	_set_phase.rpc(phase, mission)
 	_enter_phase()
 
-## Only the host needs a world unlocked. Test players may go anywhere.
-func may_enter(world_id: String) -> bool:
-	return world_id in GameData.WORLDS and (Profile.is_unlocked(world_id) or Profile._path == "")
+func may_enter(world_id: String) -> bool: return Profile.progress.may_enter(world_id)
 
 static func _rule(id: Variant) -> String: return id if id is String and Modifiers.all().has(id) else ""
 

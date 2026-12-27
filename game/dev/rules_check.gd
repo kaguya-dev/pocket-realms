@@ -29,6 +29,7 @@ func _ready() -> void:
 	w.mission.set_physics_process(false)
 	w.mission.set_process(false)
 	_messages()
+	_road()
 	_party_size()
 	_mastery()
 	_types()
@@ -60,9 +61,23 @@ func _messages() -> void:
 	w.host_player_state(1, s.pos, 0.0, Player.State.LEAP)
 	ok(s.state == Player.State.RUN, "but not forever")
 	w.host_player_state(1, s.pos, 0.0, Player.State.IDLE)
+	var plan: Dictionary = Profile.progress.plan_mission(1, "table", "", 3.0)
+	ok(Net.clean_mission(plan) == plan and not plan.hardcore and plan.rung == 0 and plan.fights == LevelPlan.FIGHTS and plan.resume == "", "a mission arrives as it was planned")
+	plan = Net.clean_mission({"world": "moon", "level": NAN, "hardcore": 1, "rung": 9, "fights": 99, "resume": 5})
+	ok(plan.world == "forest" and plan.level == 1 and not plan.hardcore and plan.rung == 3 and plan.fights == 7 and plan.resume == "", "and nonsense as something harmless")
 	ok(not Net._is_spot(Vector3(0, 1e9, 0)) and not Net._is_spot(Vector3(NAN, 0, 0)) and Net._is_spot(s.pos), "made-up places are refused")
 	var junk := Loadout.clean({"level": INF, "equip": {"weapon": {"id": "tin_sword", "uid": "u".repeat(9999), "level": NAN, "affixes": [{"stat": "power", "value": NAN}]}}})
 	ok(junk.level == 1 and junk.equip.weapon.uid.length() == 40 and junk.equip.weapon.affixes.is_empty(), "numbers that aren't numbers are dropped")
+
+## data/progress.json, which the game doesn't use yet.
+func _road() -> void:
+	var order := Progress.order()
+	ok(order.size() == GameData.WORLDS.size() and order.all(func(w): return w in GameData.WORLDS) and order[0] == "forest", "the road leads through every world once")
+	ok(order.all(func(w): return Progress.rungs(w).size() == 4 and Progress.rungs(w).all(func(b): return b in GameData.bosses(w)) and GameData.bosses(w).all(func(b): return b in Progress.rungs(w))), "with all four bosses of each")
+	for i in order.size():
+		ok(Progress.band(order[i]) == Vector2i(4 * i + 1, 4 * i + 5) and Progress.rung_level(order[i], 0) == 4 * i + 1 and Progress.rung_level(order[i], 3, true) == 4 * i + 5, "%s: levels %d to %d, %d gears" % [order[i], 4 * i + 1, 4 * i + 5, Progress.gears_needed(order[i])])
+	ok(range(1, order.size()).all(func(i): return Progress.gears_needed(order[i]) > Progress.gears_needed(order[i - 1]) and Progress.gears_needed(order[i]) <= 7 * i), "there are enough gears for the next world")
+	ok(range(5).map(Progress.fights_for) == [3, 4, 5, 6, 7], "harder missions have more fights")
 
 func _profile_rules() -> void:
 	ok(Profile._path == "", "tests never touch the real save")
@@ -292,7 +307,7 @@ func _old_save() -> void:
 	ok(d.bag.size() == 1 and Profile.equipped("weapon").id == "squire_blade" and Profile.build().name == "Mine" and Profile.talent("might") == 2, "an old save keeps items and builds")
 	ok(d.look.top == "mage" and d.look.legs == "rogue" and d.look.top_color == "ocean" and d.look.key_color == "mint", "an old look becomes the closest new one")
 	ok(Profile.account.volume.sfx == 0.0 and Profile.account.last_host.name == "Leo", "an old save keeps its settings")
-	ok(Profile.needs_class() and _copies("before-v4") == 1 and Profile.data.branches == ["body"], "it is backed up, and asks for a class once")
+	ok(Profile.needs_class() and _copies("before-v5") == 1 and Profile.data.branches == ["body"], "it is backed up, and asks for a class once")
 	Profile.choose_class("puppet")
 	Profile._load()
 	ok(Profile.data["class"] == "puppet" and not Profile.needs_class() and Profile.data.gold == 635, "the converted save loads again")

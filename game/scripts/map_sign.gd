@@ -95,7 +95,7 @@ static func is_done(id: String) -> bool: return facts(id).all(func(f): return f[
 ## One line: what still has to happen before you can go there.
 static func missing(id: String) -> String:
 	var by: String = GameData.world(id).get("unlock", "")
-	var left := Profile.openers(id).filter(func(w): return not w in Profile.account.secrets if by == "secrets" else int(Profile.account.beaten.get(w, 0)) == 0)
+	var left := Progress.openers(id).filter(func(w): return not w in Profile.account.secrets if by == "secrets" else int(Profile.account.beaten.get(w, 0)) == 0)
 	if left.size() == 1:
 		return LobbyKit.t("One secret left to find: %s" if by == "secrets" else "One boss left to beat: %s") % LobbyKit.t(GameData.world(left[0]).name)
 	return LobbyKit.t("Find the secrets of %d more worlds" if by == "secrets" else "Beat the bosses of %d more worlds") % left.size()

@@ -175,7 +175,7 @@ func _show_bench() -> void:
 	_name.text = LobbyItems.full_name({"id": a.id, "rarity": a.rarity + 1})
 	var extras := int(GameData.rarity(a.rarity + 1).affixes)
 	_what.text = LobbyKit.t("Level %d, with one new surprise bonus" if extras == 1 else "Level %d, with %d new surprise bonuses") % ([level] if extras == 1 else [level, extras])
-	var price: int = Profile.FUSE_PRICES[a.rarity]
+	var price: int = Prices.FUSE[a.rarity]
 	var missing: int = price - int(Profile.data.gold)
 	if missing > 0:
 		_why.text = LobbyKit.t("You need %d more gold.") % missing

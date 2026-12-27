@@ -73,8 +73,8 @@ func upgrade(id: String) -> bool:
 	else:
 		LobbyKit.wiggle(cards[id].up)
 		Sound.play("ui_error")
-		if Profile.gadget_step(id) < Profile.GADGET_PRICES.size():
-			_page.lobby.note(LobbyKit.t("You need %d more gold.") % (Profile.GADGET_PRICES[Profile.gadget_step(id)] - int(Profile.data.gold)))
+		if Profile.gadget_step(id) < Prices.GADGETS.size():
+			_page.lobby.note(LobbyKit.t("You need %d more gold.") % (Prices.GADGETS[Profile.gadget_step(id)] - int(Profile.data.gold)))
 	return false
 
 func first_focus() -> Control: return cards[Profile.build().abilities[0]].keys[0]
@@ -107,7 +107,7 @@ func _fill_upgrade(c: Dictionary, id: String) -> void:
 		child.queue_free()
 	var line := LobbyKit.row(6)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	var done := step >= Profile.GADGET_PRICES.size()
+	var done := step >= Prices.GADGETS.size()
 	c.up.tooltip_text = "What the three steps bring"
 	if done:
 		if LobbyKit.tap() < 60.0:      # big keys leave no room for it
@@ -116,8 +116,8 @@ func _fill_upgrade(c: Dictionary, id: String) -> void:
 	else:
 		if LobbyKit.tap() < 60.0:
 			line.add_child(LobbyGlyph.new("up", 15, LobbyKit.GOOD))
-		line.add_child(LobbyKit.centered(LobbyKit.price(Profile.GADGET_PRICES[step], 17)))
-		line.modulate.a = 1.0 if Profile.data.gold >= Profile.GADGET_PRICES[step] else 0.55
+		line.add_child(LobbyKit.centered(LobbyKit.price(Prices.GADGETS[step], 17)))
+		line.modulate.a = 1.0 if Profile.data.gold >= Prices.GADGETS[step] else 0.55
 	LobbyKit.fill(c.up, line, Vector4(4, 3, 4, 9))
 
 ## Three studs that light up, one for each step.

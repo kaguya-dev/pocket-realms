@@ -25,7 +25,7 @@ static func clean(raw: Dictionary) -> Dictionary:
 	var tuned: Dictionary = raw.gadgets if raw.get("gadgets") is Dictionary else {}
 	var picked: Dictionary = raw.picks if raw.get("picks") is Dictionary else {}
 	for id in GameData.abilities():
-		out.gadgets[id] = _int(tuned.get(id), 0, Profile.GADGET_PRICES.size())
+		out.gadgets[id] = _int(tuned.get(id), 0, Prices.GADGETS.size())
 		out.picks[id] = _int(picked.get(id), 0, 1)
 	out.golden = raw.get("golden") is bool and raw.golden
 	out.rides = GameData.looks().ride_worlds.keys().filter(func(id): return raw.get("rides") is Array and id in raw.rides)

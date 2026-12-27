@@ -23,6 +23,8 @@ func _ready() -> void:
 	_damaged()
 	_strange()
 	_clean()
+	await _set_aside()
+	_clean()
 	Profile._path = ""
 	print("SAVE CHECK %s failures=%d" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures else 0)
@@ -134,6 +136,41 @@ func _damaged() -> void:
 	_write("{ broken")
 	_start_again()
 	ok(not Profile.has_character() and Net.last_message != "", "without any backup you are told, and the file is kept")
+
+## An older game couldn't read our save and put it aside. Its name says when that was, its date when it was written.
+func _set_aside() -> void:
+	var hero := func(gold: int, v := Profile.VERSION) -> String: return JSON.stringify({"v": v, "current": 0, "characters": [{"name": "Ana", "class": "guard", "gold": gold, "level": 7}, null, null, null, null]})
+	var aside := "user://save_check.unreadable.2026-12-27T10-00-0%d.json"
+	_write("{ broken", aside % 9)
+	_start_again()
+	ok(not Profile.has_character() and Net.last_message == "", "a broken file that lies aside is no save")
+	_write(hero.call(11), FILE + ".bak")
+	await get_tree().create_timer(1.1).timeout      # dates are whole seconds
+	_write(hero.call(22), aside % 1)
+	await get_tree().create_timer(1.1).timeout
+	_write(hero.call(33), aside % 2)
+	_start_again()
+	ok(Profile.data.gold == 33 and Net.last_message != "", "without a save, the newest one that was put aside comes back, before an older backup")
+	ok(FileAccess.file_exists(FILE) and _aside() == 2, "in its old place, and only that one")
+	_start_again()
+	ok(Profile.data.gold == 33 and Net.last_message == "", "once")
+	DirAccess.remove_absolute(FILE)
+	await get_tree().create_timer(1.1).timeout
+	_write(hero.call(44), FILE + ".bak")
+	_start_again()
+	ok(Profile.data.gold == 44, "a newer backup goes before it")
+	_write(hero.call(55))
+	_start_again()
+	ok(Profile.data.gold == 55 and Net.last_message == "" and _aside() == 2, "and a save that is there before everything")
+	_write(hero.call(66, 99), FILE)
+	DirAccess.remove_absolute(FILE + ".bak")
+	_start_again()
+	ok(Profile.data.gold == 22, "a save from a newer game makes room for the one we can read")
+	_clean()
+	_write(hero.call(77, 4), aside % 3)
+	_start_again()
+	Profile.flush()
+	ok(Profile.data.gold == 77 and Profile.account.v == Profile.VERSION and Array(DirAccess.get_files_at("user://")).any(func(f): return f.begins_with("save_check.before-v5")), "an old one is copied and turned into a new one")
 
 ## Files that can be read but are wrong inside, or come from a game that knows more.
 func _strange() -> void:
