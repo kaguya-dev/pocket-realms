@@ -50,7 +50,7 @@ static func rest(item: String) -> float: return float(GameData.consumables()[ite
 func host_take(id: int, item: String) -> bool:
 	var ready: Dictionary = world.sheets[id].item_ready
 	var left: float = ready.get(item, 0.0) - world.now()
-	if left > 0.0:
+	if left > 0.1:      # the slot on somebody's screen may be a moment ahead of this clock
 		_tell(id, item, left, true)
 		return false
 	ready[item] = world.now() + rest(item)
