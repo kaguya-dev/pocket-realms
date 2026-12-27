@@ -42,8 +42,13 @@ func _ready() -> void:
 	var old_one := Loot.make("squire_blade", 2, 20)
 	d.bag.append(old_one)
 	var affix: float = old_one.affixes[0].value
+	var cell := LobbyItems.Cell.new(Profile.find(old_one.uid), 70.0)
+	var stood: String = cell._level.text
 	var asked: int = Profile.raise_price(old_one)
 	ok(asked > 0 and Profile.raise(old_one.uid) and old_one.level == 30 and d.gold == 100000 - asked and old_one.affixes[0].value >= affix, "gold winds old gear up to your level (%d)" % asked)
+	cell.mark(false, false)
+	ok(stood != "30" and cell._level.text == "30", "and the bag shows it at once (%s, then %s)" % [stood, cell._level.text])
+	cell.free()
 	ok(Profile.raise_price(old_one) == 0 and not Profile.raise(old_one.uid), "but no further")
 	d.level = 49
 	d.xp = Profile.xp_needed() - 1

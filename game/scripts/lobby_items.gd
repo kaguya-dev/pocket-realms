@@ -85,6 +85,7 @@ class Cell extends Button:
 	var better := false
 	var fresh := false
 	var picture: IconView
+	var _level := UiKit.sign_text("", 16)
 	var _corner := Panel.new()
 	var _sign := LobbyGlyph.new("check", 16, Color.WHITE)
 	var _lock := Panel.new()
@@ -94,18 +95,15 @@ class Cell extends Button:
 	func _init(the_item: Dictionary, side: float) -> void:
 		item = the_item
 		custom_minimum_size = Vector2.ONE * side
-		tooltip_text = LobbyItems.full_name(item)
 		for state in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:
 			add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		add_theme_stylebox_override("focus", LobbyKit.focus_ring(10))
 		picture = IconView.new("item", item.id, side - 8, int(item.rarity))
 		LobbyKit.fill(self, picture, Vector4(4, 4, 4, 4))
-		var level := UiKit.sign_text(str(int(item.level)), 16)
-		if int(item.level) > Profile.data.level:
-			level.add_theme_color_override("font_color", Color("ff9a86"))
-		level.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		level.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		LobbyKit.fill(self, level, Vector4(0, 0, 7, 3))
+		_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_level.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		_write_level()
+		LobbyKit.fill(self, _level, Vector4(0, 0, 7, 3))
 		_put(_corner, Vector2(-4, -4), 28, LobbyKit.GOOD)
 		LobbyKit.fill(_corner, _sign, Vector4(5, 4, 5, 6))
 		_put(_lock, Vector2(-4, side - 24), 28, UiKit.GOLD)
@@ -114,6 +112,13 @@ class Cell extends Button:
 		LobbyKit.fill(_swapped, LobbyGlyph.new("swap", 14, Color.WHITE), Vector4(5, 4, 5, 6))
 		_put(_dot, Vector2(0, side - 18), 18, UiKit.CORAL)
 		UiKit.juice(self)
+
+	## Gold can raise an item while it lies here, and its owner grows, too.
+	func _write_level() -> void:
+		if _level.text != str(int(item.level)) or tooltip_text == "":
+			_level.text = str(int(item.level))
+			tooltip_text = LobbyItems.full_name(item)
+		_level.add_theme_color_override("font_color", Color("ff9a86") if int(item.level) > Profile.data.level else UiKit.CREAM)
 
 	func _put(badge: Panel, at: Vector2, wide: float, color: Color) -> void:
 		badge.add_theme_stylebox_override("panel", UiKit.block(color, int(wide / 2.0), 0, 5))
@@ -124,6 +129,7 @@ class Cell extends Button:
 		add_child(badge)
 
 	func mark(worn: bool, stronger_one: bool) -> void:
+		_write_level()
 		better = stronger_one and not worn
 		_corner.visible = worn or better
 		_sign.kind = "check" if worn else "up"
