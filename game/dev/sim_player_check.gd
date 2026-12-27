@@ -8,23 +8,33 @@ extends "res://dev/balance_check.gd"
 ##   [--fit --charm=ruby_gear --cans=9]      sturdy things and perks, as somebody who knows the game wears them; a charm; Oil Cans
 ##   --fixed-fps 30 with --hz=30: lean runs, a little coarser, for long lists (tools/sim/batch)
 ##   --boss=b_chef --world=forest --level=15     only that boss's fight, everybody at full health in its room
+##   --hard                          Hardcore: one life each
 ##   --party=3 on one, --join=2 and --join=3 on two others with the same --port: a party, each a program of its own.
 ##   These need the clock on the wall, so no --fixed-fps; --pace=2 runs everything twice as fast.
-## The host prints one HEAL line per mission: where everybody's life came from.
+## The host prints one HEAL line per mission: where everybody's life came from, what the shields took, how every
+## fight room went (see tools/sim/ladder and tools/sim/goals).
 ## Every number of a person is a guess until real diaries say better: change them in WHO only.
 
 ## react: seconds until a warning is understood (middle, spread). sees: share of the warnings noticed at all.
 ## rolls: share of quick things rolled through. tap: seconds between two blows. gadget: chance a second.
 ## ult: seconds until a ready ultimate is thought of. heals: part of the health below which an Oil Can is
 ## opened. keeps: how far a shooter stays away. idle: share of the time spent looking around.
+## The own shield: back: chance to step away when it breaks with foes close. space: metres they want between
+## them and the foes meanwhile. weave: part of the time spent circling a foe within reach instead of standing. again: part of the shield they wait for before going in again. patience: seconds
+## after which they go in again whatever the shield says.
 const WHO := {
-	"newcomer": {"react": [0.75, 0.25], "sees": 0.60, "rolls": 0.15, "tap": [0.22, 0.60], "gadget": 0.05, "ult": 9.0, "heals": 0.25, "keeps": 4.0, "idle": 0.15, "bold": 0.0, "sorts": 0.5},
-	"average": {"react": [0.50, 0.15], "sees": 0.80, "rolls": 0.35, "tap": [0.12, 0.28], "gadget": 0.14, "ult": 4.0, "heals": 0.35, "keeps": 6.0, "idle": 0.06, "bold": 0.5, "sorts": 0.9},
-	"expert": {"react": [0.33, 0.07], "sees": 0.95, "rolls": 0.70, "tap": [0.10, 0.20], "gadget": 0.30, "ult": 1.5, "heals": 0.45, "keeps": 7.5, "idle": 0.01, "bold": 1.0, "sorts": 1.0},
+	"newcomer": {"react": [0.75, 0.25], "sees": 0.60, "rolls": 0.15, "tap": [0.22, 0.60], "gadget": 0.05, "ult": 9.0, "heals": 0.25, "keeps": 4.0, "idle": 0.15, "bold": 0.0, "sorts": 0.5, "back": 0.35, "space": 4.0, "again": 0.3, "patience": 6.0},
+	"average": {"react": [0.50, 0.15], "sees": 0.80, "rolls": 0.35, "tap": [0.12, 0.28], "gadget": 0.14, "ult": 4.0, "heals": 0.35, "keeps": 6.0, "idle": 0.06, "bold": 0.5, "sorts": 0.9, "back": 0.65, "space": 5.0, "again": 0.5, "patience": 8.0},
+	"expert": {"react": [0.33, 0.07], "sees": 0.95, "rolls": 0.70, "tap": [0.10, 0.20], "gadget": 0.30, "ult": 1.5, "heals": 0.45, "keeps": 7.5, "idle": 0.01, "bold": 1.0, "sorts": 1.0, "back": 0.85, "space": 5.5, "again": 0.6, "patience": 8.0},
 	## The first real person in a diary (24 December 2026, a Guard, four missions): rolls all the time, danger or
 	## not, stays close, and keeps the ultimate for almost a minute.
-	"roller": {"react": [0.30, 0.08], "sees": 0.95, "rolls": 0.75, "habit": 0.45, "tap": [0.10, 0.24], "gadget": 0.12, "ult": 50.0, "heals": 0.5, "keeps": 5.0, "idle": 0.02, "bold": 1.0, "sorts": 1.0},
-	"greedy": {"react": [0.50, 0.15], "sees": 0.55, "rolls": 0.30, "tap": [0.10, 0.22], "gadget": 0.25, "ult": 1.0, "heals": 0.12, "keeps": 5.0, "idle": 0.01, "bold": 1.0, "sorts": 0.9}}
+	"roller": {"react": [0.30, 0.08], "sees": 0.95, "rolls": 0.75, "habit": 0.45, "tap": [0.10, 0.24], "gadget": 0.12, "ult": 50.0, "heals": 0.5, "keeps": 5.0, "idle": 0.02, "bold": 1.0, "sorts": 1.0, "back": 0.5, "space": 4.5, "again": 0.4, "patience": 6.0},
+	## The owner of the game, fitted to their play data of 27 December 2026 (0.7.1, Tin Guard alone, nine missions):
+	## about 30 rolls and 7 gadgets a minute of fighting, 3.4 presses of attack a second, 1.5 m from the foe, 0.25 s
+	## until they move, the ultimate a minute after it is ready, two Oil Cans a mission. The shield numbers are a
+	## guess: 0.7.1 had none.
+	"owner-like": {"react": [0.21, 0.05], "sees": 0.95, "rolls": 0.55, "habit": 0.15, "weave": 0.7, "tap": [0.10, 0.20], "gadget": 0.24, "ult": 55.0, "heals": 0.4, "keeps": 5.0, "idle": 0.04, "bold": 1.0, "sorts": 1.0, "back": 0.6, "space": 4.5, "again": 0.4, "patience": 7.0},
+	"greedy": {"react": [0.50, 0.15], "sees": 0.55, "rolls": 0.30, "tap": [0.10, 0.22], "gadget": 0.25, "ult": 1.0, "heals": 0.12, "keeps": 5.0, "idle": 0.01, "bold": 1.0, "sorts": 0.9, "back": 0.25, "space": 4.0, "again": 0.25, "patience": 5.0}}
 
 var _p: Dictionary = WHO.average
 var _who := "average"
@@ -44,6 +54,15 @@ var _foes := 0                ## --foes: their level, whatever the world and the
 var _rule := ""
 var _boss := ""              ## --boss: straight to this boss
 var _seen_hp := {}            ## player id -> {half, up, low}: seconds below half health and seconds standing, in fights
+var _hardcore := false
+var _fights := {}             ## island number -> {low, lost, secs}: the lowest health of anybody, health this player lost
+var _shield := 0.0            ## own shield a moment ago
+var _back_at := INF           ## when stepping back begins, after a moment to notice
+var _back_till := -1.0
+var _turn := 1.0              ## which way round an edge
+var _backs := 0
+var _oil_till := 0.0
+var _back_secs := 0.0
 
 func _ready() -> void:
 	var cls := "guard"
@@ -72,6 +91,7 @@ func _ready() -> void:
 		elif arg.begins_with("--foes="): _foes = int(value)
 		elif arg.begins_with("--rule="): _rule = value
 		elif arg.begins_with("--boss="): _boss = value
+		elif arg == "--hard": _hardcore = true
 		elif arg.begins_with("--party="): _party = int(value)
 		elif arg.begins_with("--join="): _join = int(value)
 		elif arg.begins_with("--pace="):
@@ -127,10 +147,13 @@ func _one_mission() -> void:
 	await Autopilot.wait(1.0 if _party > 1 else 0.0)
 	var where := _choose()
 	var loading := Lean.busy()
-	Net.start_mission(where[1], where[0], _rule)
+	Net.start_mission(where[1], where[0], _rule, _hardcore)
 	if _foes > 0:
 		Net.mission.level = _foes
 	_seen_hp = {}
+	_fights = {}
+	_backs = 0
+	_back_secs = 0.0
 	var from_level: int = Profile.data.level
 	while Net.world == null or Net.world.local_player() == null or Net.world.realm == null:
 		await get_tree().process_frame
@@ -151,12 +174,18 @@ func _one_mission() -> void:
 		if not is_instance_valid(_me) or _world.over:
 			break
 		var s: Dictionary = _world.sheets[1]
-		hurt += maxf(_hp - s.hp, 0.0)
+		var lost := maxf(_hp - s.hp, 0.0)
+		hurt += lost
 		_hp = s.hp
 		if not s.down:
 			_lowest = minf(_lowest, s.hp / s.stats.max_hp)
 		if _world.living_enemies() > 0 and _world.mission.state.get("fight", -1) != -1:
 			fought += get_physics_process_delta_time()
+			var room: Dictionary = _fights.get_or_add(int(_world.mission.state.at), {"low": 1.0, "lost": 0.0, "secs": 0.0})
+			room.secs += get_physics_process_delta_time()
+			room.lost += lost / s.stats.max_hp
+			for id in _world.sheets:
+				room.low = minf(room.low, maxf(_world.sheets[id].hp / _world.sheets[id].stats.max_hp, 0.0))
 			for id in _world.sheets:
 				var one: Dictionary = _world.sheets[id]
 				var seen: Dictionary = _seen_hp.get_or_add(id, {"half": 0.0, "up": 0.0, "low": 1.0})
@@ -169,7 +198,7 @@ func _one_mission() -> void:
 			var m: Dictionary = _world.mission.state
 			print("PROGRESS %d s, room %s, fight %s, %d foes, health %d of %d, down %s, at %s, foe %s, held %s %s" % [_world.now() - began, m.get("at"), m.get("fight"), _world.living_enemies(), s.hp, s.stats.max_hp, s.down, _me.global_position.round(),
 				[_foe.kind, _foe.global_position.round(), roundi(_foe.hp)] if is_instance_valid(_foe) else [], _world.mission.films.holding(), _world.mission.scenes.on])
-		if _world.now() - began > 1500.0:
+		if _world.now() - began > 2400.0:
 			Diary.write("gave_up", [])
 			_world.host_finish(false)
 			break
@@ -179,14 +208,17 @@ func _one_mission() -> void:
 	print("ROLLS %.1f a minute, %.2f m/s on the way, %d blows rolled through, %d close calls" % [did.call("rolls") * 60.0 / (_world.now() - began), did.call("walked") / (_world.now() - began), did.call("dodged"), did.call("close_calls")])
 	print("SPEED loading %d ms, then %.2f ms a frame, %.1f times real time" % [ready - loading, (Lean.busy() - ready) / maxi(Engine.get_physics_frames() - frame, 1), (Engine.get_physics_frames() - frame) * 1000.0 / 60.0 / maxf(Lean.busy() - ready, 1.0)])
 	print("SIM %s %s | %s %s | %s in %d s, %d health lost of %d, level %d" % [_who, Profile.data["class"], where[0], GameData.DIFFICULTIES[where[1]], "won" if won[0] else "lost", _world.now() - began, hurt, _me.max_hp, Profile.data.level])
+	var rooms := []
+	for at in _fights:
+		rooms.append({"room": at, "kind": _world.realm.plan.islands[at].kind, "low": snappedf(_fights[at].low, 0.01), "lost": snappedf(_fights[at].lost, 0.01), "secs": roundi(_fights[at].secs)})
 	var all := []
 	for id in _world.sheets:
 		var had: Dictionary = {}
 		for from in _world.healing.got.get(id, {}):
 			had[from] = snappedf(_world.healing.got[id][from], 0.1)
-		all.append({"class": _world.sheets[id]["class"], "max": roundi(_world.sheets[id].stats.max_hp), "leech": snappedf(_world.sheets[id].stats.lifesteal, 0.0001), "got": had, "half": snappedf(_seen_hp.get(id, {}).get("half", 0.0) / maxf(_seen_hp.get(id, {}).get("up", 0.0), 1.0), 0.001), "low": snappedf(_seen_hp.get(id, {}).get("low", 1.0), 0.01), "hurt": roundi(_world.tally.of(id, "hurt")), "damage": roundi(_world.tally.of(id, "damage")),
+		all.append({"class": _world.sheets[id]["class"], "max": roundi(_world.sheets[id].stats.max_hp), "leech": snappedf(_world.sheets[id].stats.lifesteal, 0.0001), "got": had, "half": snappedf(_seen_hp.get(id, {}).get("half", 0.0) / maxf(_seen_hp.get(id, {}).get("up", 0.0), 1.0), 0.001), "low": snappedf(_seen_hp.get(id, {}).get("low", 1.0), 0.01), "hurt": roundi(_world.tally.of(id, "hurt")), "soaked": roundi(_world.tally.of(id, "soaked")), "cans": Healing.cans() - int(_world.sheets[id].cans), "damage": roundi(_world.tally.of(id, "damage")),
 			"armor": snappedf(_world.sheets[id].stats.armor, 0.01), "downs": int(_world.tally.of(id, "downs")), "snacks": int(_world.tally.of(id, "snacks"))})
-	print("HEAL ", JSON.stringify({"who": _who, "world": where[0], "difficulty": where[1], "won": won[0], "secs": roundi(_world.now() - began), "fought": roundi(fought), "foes": _world.level, "rule": _rule, "boss": Net.mission.boss, "hunts": [_world.hunt.began, _world.hunt.turned] if "hunt" in _world else [], "from_level": from_level,
+	print("HEAL ", JSON.stringify({"who": _who, "world": where[0], "difficulty": where[1], "won": won[0], "secs": roundi(_world.now() - began), "fought": roundi(fought), "foes": _world.level, "rule": _rule, "boss": Net.mission.boss, "hunts": [_world.hunt.began, _world.hunt.turned] if "hunt" in _world else [], "hard": _hardcore, "backs": _backs, "back_secs": roundi(_back_secs), "rooms": rooms, "from_level": from_level,
 		"level": Profile.data.level, "party": _world.sheets.size(), "lowest": snappedf(_lowest, 0.01), "players": all}))
 	_streak = maxi(_streak, 0) + 1 if won[0] else mini(_streak, 0) - 1
 	await Autopilot.wait(4.0)
@@ -219,6 +251,7 @@ func _enter() -> void:
 	_ult_at = -1.0
 	_stuck = 0.0
 	_lowest = 1.0
+	_calm()
 
 ## Armour, hat and perks as somebody chooses them who has played for a while: sturdy first, some life on hit.
 func _wear_well(rarity: int) -> void:
@@ -276,7 +309,7 @@ func _prepare() -> void:
 	for at in Profile.paths_waiting():
 		Profile.choose_path(at, GameData.classes()[Profile.data["class"]].specs[str(at)].keys().pick_random())
 	Profile.sell_many(Profile.sellable(1).map(func(item): return item.uid))
-	for item in ["oil_can", "oil_can", "firecracker", "candy", "spare_key"]:
+	for item in ["oil_can", "oil_can", "oil_can", "firecracker", "candy", "spare_key"]:
 		if randf() < _p.sorts:
 			Profile.buy_consumable(item)
 	while Profile.data.gold > Profile.mystery_price() * (1.0 if _who == "greedy" else 2.5) and Profile.data.bag.size() < Profile.bag_size():
@@ -293,15 +326,24 @@ func _choose() -> Array:
 		_hard = maxi(_hard - 1, 0)
 		_streak = 0
 	var open := GameData.WORLDS.filter(func(w): return Profile.is_unlocked(w))
+	var road := _road_order()
+	if road:
+		open.sort_custom(func(a, b): return road.find(a) < road.find(b))
 	var fresh := open.filter(func(w): return int(Profile.account.beaten.get(w, 0)) <= _hard)
 	return [fresh[0] if fresh else open.pick_random(), _hard]
+
+## The order the worlds are travelled in, from data/progress.json where the game has one.
+static func _road_order() -> Array:
+	var road: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/progress.json")) if FileAccess.file_exists("res://data/progress.json") else null
+	return road.worlds.map(func(w): return w.id) if road is Dictionary and road.has("worlds") else []
 
 # --- In a mission ----------------------------------------------------------------------------
 
 func _live(delta: float) -> void:
 	if _me.is_down():
 		_steer(Vector3.ZERO)
-		if Net.players.size() == 1 and Profile.count("spare_key") > 0 and randf() < delta * 1.5:
+		_calm()
+		if Net.players.size() == 1 and not Hardcore.on() and Profile.count("spare_key") > 0 and randf() < delta * 1.5:
 			_press("belt_4")
 		return
 	var state: Dictionary = _world.mission.state
@@ -311,6 +353,7 @@ func _live(delta: float) -> void:
 	if _help_up():
 		return
 	if state.fight == -1 or _world.living_enemies() == 0:
+		_calm()
 		_walk_on(delta)
 		return
 	_stuck = 0.0
@@ -318,7 +361,7 @@ func _live(delta: float) -> void:
 
 ## Goes to a fallen friend, unless the floor there is about to hurt.
 func _help_up() -> bool:
-	if _world.players.size() < 2:
+	if _world.players.size() < 2 or Hardcore.no_help():
 		return false
 	for friend: Player in _world.players.values():
 		if friend == _me or not friend.is_down():
@@ -364,6 +407,7 @@ func _walk_on(delta: float) -> void:
 func _think(delta: float) -> void:
 	var now: float = _world.now()
 	var at := _me.global_position
+	var backing := _stepping_back(now, at, delta)
 	var way := _escape(at)
 	if way != Vector3.ZERO:
 		_drop_string()
@@ -373,12 +417,12 @@ func _think(delta: float) -> void:
 		return
 	if _sudden(at) and randf() < _p.rolls:
 		_press("dodge")
-	if now < _idle_until:
+	if now < _idle_until and not backing:
 		_steer(Vector3.ZERO)
 		return
 	if randf() < delta * _p.idle:
 		_idle_until = now + randf_range(0.4, 1.5)
-	if randf() < delta * _p.get("habit", 0.0):      # just because it feels faster
+	if not backing and randf() < delta * _p.get("habit", 0.0):      # just because it feels faster
 		_press("dodge")
 	if _foe == null or not is_instance_valid(_foe) or _foe.is_dead() or randf() < delta * 0.3:
 		_foe = Autopilot.nearest_foe()
@@ -389,14 +433,24 @@ func _think(delta: float) -> void:
 	_me.aim_override = to.rotated(Vector3.UP, randfn(0.0, 0.05 / maxf(_p.sees, 0.2)))
 	var shoots: bool = _me.moves[0].has("bolt")
 	var reach := 1.4 + _foe.body_radius
-	if shoots:
+	if backing:
+		var away := _away(at)
+		_steer(away)
+		if away != Vector3.ZERO and _closest(at) < 2.5 and randf() < delta * 2.0 * _p.rolls:
+			_press("dodge")
+		if shoots:
+			reach = _p.keeps + 2.0
+	elif shoots:
 		reach = _p.keeps + 2.0
 		var side := to.cross(Vector3.UP).normalized() * (1.0 if int(now / 3.0) % 2 == 0 else -1.0)
 		var back := _p.keeps as float
 		_steer(to.normalized() if to.length() > reach else _inward(at, side - to.normalized()) if to.length() < back else side * 0.7)
+	elif to.length() > reach:
+		_steer(to.normalized())
 	else:
-		_steer(to.normalized() if to.length() > reach else Vector3.ZERO)
-	var near := to.length() < reach + 1.2
+		var circling := fmod(now, 2.0) < 2.0 * float(_p.get("weave", 0.0))
+		_steer(_inward(at, to.cross(Vector3.UP) * (1.0 if int(now / 3.0) % 2 == 0 else -1.0)) if circling else Vector3.ZERO)
+	var near := to.length() < reach + (0.0 if backing and not shoots else 1.2)      # backing away, only what is right there is hit
 	if Charge.is_bow(_me.weapon):
 		_draw(near)
 	_tap -= delta
@@ -408,7 +462,8 @@ func _think(delta: float) -> void:
 		_play_music()
 	if near and randf() < delta * _p.gadget:
 		_press(["ability_1", "ability_2"].pick_random())
-	if _hp < _me.max_hp * _p.heals and randf() < delta * 2.0:
+	if _hp < _me.max_hp * _p.heals and _me.cans_left > 0 and now >= _oil_till and randf() < delta * 2.0:
+		_oil_till = now + Healing.OIL_STEPS * Healing.OIL_STEP      # one at a time: the last one is still working
 		_press("belt_1")
 	if near and randf() < delta * 0.03:
 		_press("belt_2")
@@ -419,6 +474,64 @@ func _think(delta: float) -> void:
 	elif near and now > _ult_at:
 		_ult_at = now + 1.0
 		_press("ultimate")
+
+## The own shield broke with foes close: most step away after a moment, until enough of it is back or they
+## lose patience. True while they do.
+func _stepping_back(now: float, at: Vector3, delta: float) -> bool:
+	var gone: float = _me.own_max * 0.05
+	if _me.own <= gone and _shield > gone and _closest(at) < _p.space and randf() < _p.back:
+		_back_at = now + maxf(randfn(_p.react[0], _p.react[1]), 0.18)
+	_shield = _me.own
+	if now >= _back_at:
+		_back_at = INF
+		_back_till = now + _p.patience * randf_range(0.8, 1.2)
+		_turn = 1.0 if randf() < 0.5 else -1.0
+		_backs += 1
+	if now >= _back_till:
+		return false
+	if _me.own >= _me.own_max * _p.again:
+		_back_till = -1.0
+		return false
+	_back_secs += delta
+	return true
+
+func _calm() -> void:
+	_shield = 0.0
+	_back_at = INF
+	_back_till = -1.0
+	_oil_till = 0.0
+
+func _closest(at: Vector3) -> float:
+	var best := INF
+	for foe: Enemy in _world.enemies.values():
+		if not foe.is_dead():
+			best = minf(best, ((foe.global_position - at) * Vector3(1, 0, 1)).length() - foe.body_radius)
+	return best
+
+## Away from the foes that are close, along the rim where the island ends. Nothing once there is room enough.
+func _away(at: Vector3) -> Vector3:
+	var from := Vector3.ZERO
+	var close := false
+	for foe: Enemy in _world.enemies.values():
+		var off: Vector3 = (at - foe.global_position) * Vector3(1, 0, 1)
+		var far := maxf(off.length() - foe.body_radius, 0.3)
+		if foe.is_dead() or far > _p.space + 2.0:
+			continue
+		close = close or far < _p.space
+		from += off.normalized() / (far * far)
+	if not close or from == Vector3.ZERO:
+		return Vector3.ZERO
+	var way := from.normalized()
+	var plan: LevelPlan = _world.realm.plan
+	var room: int = _world.mission.state.at
+	for turn: float in [0.0, 0.8, 1.6, 2.2]:
+		for side: float in [_turn, -_turn]:
+			var there := way.rotated(Vector3.UP, turn * side)
+			if plan.inside(room, at + there * 2.0, 0.8):
+				if turn > 0.0:
+					_turn = side
+				return there
+	return _inward(at, way)
 
 func _drop_string() -> void:
 	if Input.is_action_pressed("attack"):
