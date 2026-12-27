@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.7.0: a new look, bots and rides
+
+**New**
+- **Everything looks new.** Every hero, every enemy, all 28 bosses and all seven worlds were made again as handmade cartoon toys, with a drawn line around them. So were clothes, weapons, pets, the workshop, the shop and Tic.
+- **Bots that help.** When friends can't come, the host fills the party with up to five bots: your own other toys, or ready-made companions. They come in three levels, obey emotes and help you up. They never carry the game, and the glory stays yours.
+- **One vehicle for the whole party.** On the map everybody rides together. There are eight vehicles: a steam wagon for all, and one more for each world whose main boss you beat. Bosses you have beaten before count.
+- **A map to explore.** Zoom in and out, drag it around and fold the menu away. The worlds lie on the workbench as one long road.
+- **Gadgets with steps and choices.** All six do more now: kick a bomb that missed, pop your bubble, strike to the beat of the Music Box. Each has three steps to unlock, and the last one is a choice between two.
+- **Body sizes that matter.** Height, weight and head have five steps each, and every step gives a little and takes a little. Change it for free in the workshop.
+- **Vote to skip.** In a party, films and results are skipped when more than half want it.
+- **An outline behind things.** Bosses and houses stay solid, and a line shows where you are when one hides you.
+- **A camera for bosses.** It makes room for the boss's face, a little. You can change that in the settings.
+- **Play data, only if you want.** The game asks once if it may write down how you play. It goes into one small file on your device, without names or addresses. The game never sends it. If you want to help, you send it yourself.
+
+**Changed**
+- **The five difficulties are balanced anew.** Cosy is gentle. From Tricky on, enemies above your level hurt more, and in a party some go for whoever stands safely at the back.
+- **Tougher fights for four and more.** From Tricky on, big parties meet more enemies, and they hit harder.
+- **Less healing.** Life on hit comes in small sips, and an Oil Can gives back 30% of your health over three seconds.
+- **Things from the belt need a pause** after you use them. The seconds are on the slot. Firecrackers are weaker, too.
+- **Shields last 8 seconds,** and their bubble no longer cuts through toys.
+- **Slower levels within one mission.** From level 6 on, the first level of a mission comes as before and the next ones take longer.
+- **Four sturdier classes:** Spring Brawler, Spark Tinker, Shadow Puppet and Elastic Archer take less damage.
+- **A calmer screen in missions.** Fewer signs at once, a new small map, and a setting for how much is shown.
+- **New menus.** Dressing up your toy shows large pictures, and Gear, Build, the shop's mirror and the book are tidier.
+
+**Fixed**
+- Some clicks in the menus did nothing, because a hint under the pointer swallowed them.
+- Bosses stay whole in their films, on wide and narrow screens.
+- Long names and words are no longer cut off on buttons and cards.
+
+**Good to know**
+- Everyone in a party needs 0.7.0. It can't play together with 0.6.0 or 0.6.1.
+- Characters, items and coins from older versions carry over.
+- The download is larger than 0.6.1. In our tests on a PC the new look runs as fast as the old one, also with the phone settings. We have not measured it on real phones.
+- The difficulties are new and few people have played them. Tell us what feels unfair.
+
 ## 0.6.1: close calls
 
 **New**

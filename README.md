@@ -3,6 +3,13 @@
 Co-op action RPG for 1-6 players on a local network, on Windows, Linux and Android. Wind-up toys explore worlds inside
 snow globes: a floating forest, a haunted hollow, a neon city in the clouds, and four more to unlock. Made with Godot 4.8, in English and Portuguese.
 
+- Seven worlds and 28 bosses, all in a handmade cartoon look
+- Six classes with three ultimates each, a perk tree, gear, pets and body sizes that change a little of what a toy can do
+- Six gadgets, each with three steps and a choice at the end
+- Bots that help when friends can't come, up to five in a party
+- A map to ride across, with the whole party in one of eight vehicles
+- Five difficulties, from Cosy for families to Overwound
+
 ![The lobby with a party](screenshots/lobby.png)
 
 | | |
@@ -15,7 +22,7 @@ snow globes: a floating forest, a haunted hollow, a neon city in the clouds, and
 | ![Tic in the toy shop](screenshots/shop.png) | ![Count Cobweb](screenshots/boss_haunted.png) |
 
 ## Install
-Download the file for your device from the release. Everyone in a party needs the same version and the same network (Wi-Fi or cable).
+Download the file for your device from the release. Everyone in a party needs the same version and the same network (Wi-Fi or cable). 0.7.0 can't play together with 0.6.0 or 0.6.1.
 - **Windows:** unzip `PocketRealms-<version>-windows.zip` and open `PocketRealms.exe`. If Windows doesn't know the app: More info, then Run anyway.
   When it asks about the network, allow it on private networks.
 - **Linux (64-bit):** in the folder of the download, run `sh PocketRealms-<version>-linux-install.sh`, then open Pocket Realms from the app menu.
@@ -41,6 +48,8 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - `tools/trailer/`: films the trailers with the real game (`film`), makes their music (`music*.py`) and cuts them (`edit*.py`)
 - `dev/strip_moves.gd`: leaves unused animations out of the enemy models while they are imported
 - `tools/looks/bake.py`: rebuild the character parts
+- `tools/craft/`: the handmade look. `STYLE.md` has the rules, `WORLDS.md` the way to a new world, `PACKING.md` how pieces get into the game. Needs Blender
+- `tools/sim/`: test players and bots in many missions at once, `tools/sim/playtest` builds a private test version with saves of its own
 - `tools/make_audio.py`: regenerates every sound and tune
 - Headless checks: `tools/run --headless res://dev/<name>.tscn -- --autopilot=none` with
   `rules_check` (combat, classes, saving), `look_check` (every outfit), `looks_check` (cosmetics), `build_check` (Build and Look pages on every screen)
@@ -52,6 +61,9 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
   `menus_peek` (with `tools/peek`, `--logo`) photographs the logo, credits, keys, changes between screens and the warnings with patterns
 - `balance_check` (headless, `--autopilot=`): a middling player plays a whole mission alone, fast; compares worlds and difficulties
 
+- `bots_check`, `gadgets_check`, `vote_check`, `heal_check` (healing and the belt's pauses), `body_check` (rides and body sizes), `films_check` (nobody is cut off in a boss film),
+  `cut_check` (nothing is cut off in the menus), `goods_check` (everything the shop sells): how to run each stands at its top
+- `readme_peek` and `journey_peek` (with `tools/peek`): the pictures in `screenshots/`
 - `sim_player_check` (headless, `--autopilot=`, `--fixed-fps 60`): test players with a person's reactions play missions or a whole career; `tools/telemetry/report.py --players`
   compares them with real people
 - `telemetry_check` (headless, `--autopilot=`): the play data survives crashes, damage and a full file, and holds nothing about the person.
@@ -82,14 +94,17 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - `player.gd`, `enemy.gd`, `foe_*.gd`, `boss_winder.gd`: characters
 - `profile.gd`, `stats.gd`, `loot.gd`, `loadout.gd`: saved character, builds, drops, checking other players' data
 - `lobby*.gd`, `menu.gd`, `hud*.gd`, `icon_view.gd`: interface; `shop_*.gd`, `offers.gd`, `trade.gd`: Tic's stall and swapping
+- `bots.gd`, `bot_*.gd`, `data/bots.json`: bots. `gadgets.gd`, `gadget_*.gd`, `music_box.gd`, `data/abilities.json`: gadgets and their steps
+- `balance.gd`, `healing.gd`, `hunt.gd`: how hard the game is, all in one place. `skip_vote.gd`: voting
 - `perks.gd`, `ultimates.gd`, `ult_*.gd`, `combos.gd`, `party_finisher.gd`, `mastery.gd`, `data/classes.json`: the classes
 - `modifiers.gd`, `goals.gd`, `surprises.gd`, `coin_spot*.gd`, `helper_bot.gd`, `comeback.gd`: what else happens in a mission
 - `haunted_*.gd`, `future_*.gd`, `frozen_*.gd`, `desert_*.gd`, `table_*.gd`, `library_*.gd`, `data/worlds/`: the worlds; `boss_*.gd`, `data/bosses.json`: the other bosses
-- `character_visual.gd`, `look_*.gd`: how characters and their gear look
-- `world_map.gd`, `map_*.gd`: choosing a world in the lobby. `story_*.gd`, `data/story.json`: act one. `boss_films.gd`, `cinema.gd`, `results_stage.gd`: films and the stage
+- `character_visual.gd`, `look_*.gd`: how characters and their gear look. `craft_*.gd`: the handmade pieces. `look_body.gd`, `data/body.json`: body sizes
+- `world_map.gd`, `map_*.gd`, `data/rides.json`: the map in the lobby and the vehicles. `story_*.gd`, `data/story.json`: act one. `boss_films.gd`, `cinema.gd`, `results_stage.gd`: films and the stage
 - `eggs.gd`, `egg_*.gd`, `sticker*.gd`, `data/eggs.json`, `lobby_book.gd`, `data/book.json`: small jokes, the album and the collector's book. A new enemy needs a line in `book.json`
 - `update_film.gd`, `data/news.json`: the film after an update; `tools/export` wants shots for every version
 - `words.gd`: Portuguese
+- `telemetry*.gd`: the play data, only after a yes
 - `sound.gd`: effects and music
 - `settings.gd`, `settings_popup.gd`: everything a player can set, for this PC (`settings.json` beside the saves)
 - `key_map.gd`, `key_ask.gd`: which key does what, and changing it. Ask `HudKeycap.label(action)` for a key's name, never write it down

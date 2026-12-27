@@ -6,6 +6,7 @@ extends Node3D
 ##   {"show": "world", "world": "table", "card": ["Dicey Heights", "A new world to visit"]}
 ## `show` names a pair of functions here: _build_<show> puts things on the stage while nobody sees it,
 ## _act_<show> happens when the shot begins (it may be missing). "short": true stays in the brief version.
+## "far": 1.2 puts the camera a fifth further away, for tall ones.
 
 const TIME := 3.9              ## seconds of a shot that says nothing else
 const BEHIND := Vector3(0, -1.5, -27)      ## where the little world floats, seen from the stage
@@ -19,6 +20,8 @@ const VIEWS := {
 	"class": [[Vector3(-3.4, 1.5, 5.4), Vector3(0.0, 0.7, 0.9), 40.0], [Vector3(-1.6, 1.6, 7.0), Vector3(-0.9, 0.65, 0.9), 42.0]],
 	"roll": [[Vector3(-2.6, 2.8, 10.6), Vector3(-0.5, 0.9, 0.6), 42.0], [Vector3(-1.6, 3.0, 9.0), Vector3(0.9, 0.6, 0.6), 42.0]],
 	"looks": [[Vector3(4.4, 1.7, 8.8), Vector3(0.7, 0.7, 0.4), 40.0], [Vector3(-2.8, 1.9, 9.6), Vector3(-0.2, 0.7, 0.4), 40.0]],
+	"ride": [[Vector3(-3.0, 2.4, 13.6), Vector3(-0.5, 0.7, 0), 46.0], [Vector3(2.4, 2.9, 13.0), Vector3(0, 0.7, 0), 46.0]],
+	"gadget": [[Vector3(-1.4, 2.6, 11.2), Vector3(-0.4, 0.8, 0.6), 42.0], [Vector3(1.6, 3.0, 10.6), Vector3(0.3, 0.7, 0.6), 42.0]],
 	"story": [[Vector3(-2.6, 1.9, 8.8), Vector3(0.4, 1.0, 0), 40.0], [Vector3(1.8, 2.3, 7.6), Vector3(0.8, 1.0, 0), 40.0]]}
 
 static var playing := false
@@ -101,7 +104,7 @@ func play(on: Node, how: String) -> Cinema:
 			call("_build_" + shot.show, group, shot)
 		_show_group(group, false)
 		var view: Array = VIEWS[shot.show]
-		film.append({"time": shot.get("time", TIME), "from": _view(view[0]), "to": _view(view[1]), "ease": false,
+		film.append({"time": shot.get("time", TIME), "from": _view(view[0], shot.get("far", 1.0)), "to": _view(view[1], shot.get("far", 1.0)), "ease": false,
 			"card": [String(shot.card[0]).replace("%s", version()), shot.card[1]], "do": _begin.bind(i)})
 	_film = Cinema.play(on, film)
 	_film.hold = StoryScenes.HOLD
@@ -163,7 +166,7 @@ func _process(delta: float) -> void:
 
 func _place(at: Vector3) -> Vector3: return at.rotated(Vector3.UP, GameCamera.YAW)
 
-func _view(view: Array) -> Array: return [to_global(_place(view[0])), to_global(_place(view[1])), view[2]]
+func _view(view: Array, far: float) -> Array: return [to_global(_place(view[1] + (view[0] - view[1]) * Vector3(far, 1, far))), to_global(_place(view[1])), view[2]]
 
 ## Calls something later in this shot, unless the film has moved on.
 func _later(seconds: float, what: Callable) -> void:
@@ -329,6 +332,91 @@ func _build_looks(group: Node3D, shot: Dictionary) -> void:
 func _act_looks(group: Node3D, _shot: Dictionary) -> void:
 	for toy: CharacterVisual in _all(group):
 		toy.show_emote(toy.get_meta("emote"))
+
+# --- Everybody in one vehicle ------------------------------------------------------------------------------------------
+
+## "rides": one after another under the same riders. It drives in, and on the spot from then on.
+func _build_ride(group: Node3D, shot: Dictionary) -> void:
+	var ride := MapRide.new(shot.rides[0])
+	ride.name = "Ride"
+	group.add_child(ride)
+	ride.position = Vector3(-9.0, 0, 0)
+	ride.rotation.y = PI / 2 - 0.62
+	var kinds: Array = GameData.classes().keys()
+	for i in mini(kinds.size(), Net.MAX_PLAYERS):
+		var seat := ride.place(i, i, true)
+		var toy := _toy(group, {"class": kinds[i], "level": 20, "look": LobbyCreate.STARTS[kinds[i]]}, Vector3.ZERO)
+		toy.reparent(seat, false)
+		toy.loop("Sit_Floor_Idle")
+
+func _act_ride(group: Node3D, shot: Dictionary) -> void:
+	var ride: MapRide = group.get_node("Ride")
+	ride.create_tween().tween_property(ride, "position:x", 0.0, 1.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	for i in range(1, shot.rides.size()):
+		_later(0.75 + i * 1.05, func():
+			ride.show_ride(shot.rides[i])
+			ride.hop()
+			Fx.dust(group, ride.global_position + Vector3.UP * 0.5, UiKit.CREAM, 18, 0.7)
+			Sound.play("gate_close", null, 0.35))
+
+func _live_ride(group: Node3D, delta: float) -> void:
+	var speed := 7.0
+	group.get_node("Ride").live(delta, speed * delta * MapRide.SIZE, speed, 0.25 * sin(_time * 1.6))
+
+# --- What gadgets can do now ---------------------------------------------------------------------------------------------
+
+## A Wind-up Bomb falls short, and is kicked on into the crowd.
+func _build_gadget(group: Node3D, shot: Dictionary) -> void:
+	var toy := _toy(group, {"class": "tinker", "level": 20, "look": LobbyCreate.STARTS.tinker}, Vector3(-3.4, 0, 0.9), PI / 2)
+	toy.set_meta("thrower", true)
+	for i in 3:
+		_foe(group, shot.get("foe", "minion"), Vector3(2.5 + 0.95 * (i % 2), 0, -0.5 + i * 1.15), -PI / 2)
+	var bomb := Node3D.new()
+	bomb.name = "Bomb"
+	bomb.visible = false
+	group.add_child(bomb)
+	var ball := MeshInstance3D.new()
+	ball.mesh = GadgetBomb.shape()
+	bomb.add_child(ball)
+	var key := Toy.wind_up_key(Color("ffc53d"))
+	key.position.y = GadgetBomb.LIES + 0.28
+	key.rotation.x = PI / 2
+	bomb.add_child(key)
+
+func _act_gadget(group: Node3D, _shot: Dictionary) -> void:
+	var toy: CharacterVisual = _all(group).filter(func(v): return v.has_meta("thrower"))[0]
+	var foes := _all(group).filter(func(v): return not v.has_meta("thrower"))
+	var bomb: Node3D = group.get_node("Bomb")
+	var from := Vector3(-2.8, 1.4, 0.9)
+	var to := Vector3(-0.5, GadgetBomb.LIES, 0.9)
+	_later(0.35, func(): toy.once("Throw", 0.7))
+	_later(0.65, func():
+		bomb.visible = true
+		var fly := bomb.create_tween()
+		fly.tween_method(func(t: float):
+			bomb.position = from.lerp(to, t) + Vector3.UP * sin(t * PI) * 1.6
+			bomb.rotation.z = -TAU * t, 0.0, 1.0, GadgetBomb.FLIGHT))
+	_later(1.7, func():
+		toy.loop("Running_A")
+		toy.create_tween().tween_property(toy, "position:x", -1.2, 0.38))
+	_later(2.06, func():
+		toy.loop("Idle")
+		toy.squash(0.8)
+		Fx.dust(group, group.to_global(Vector3(-0.6, 0.1, 0.9)), UiKit.CREAM, 8, 0.35)
+		var roll := bomb.create_tween().set_parallel()
+		roll.tween_property(bomb, "position:x", 2.4, 0.5)
+		roll.tween_property(bomb, "rotation:z", -TAU * 2.0, 0.5).from(0.0))
+	_later(2.58, func():
+		bomb.visible = false
+		_film.shake(0.2)
+		Sound.play("ability_bomb")
+		Fx.dust(group, group.to_global(Vector3(2.6, 0.3, 0.8)), UiKit.CREAM, 26, 0.7)
+		Fx.star(group, group.to_global(Vector3(2.6, 0.9, 1.0)), 12.0, UiKit.GOLD)
+		for i in foes.size():
+			var foe: CharacterVisual = foes[i]
+			foe.once("Death_C_Skeletons", 0.9, true)
+			foe.create_tween().tween_property(foe, "position", foe.position + Vector3(1.3, 0, (i - 1) * 0.7), 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT))
+	_later(2.95, func(): toy.show_emote("cheer"))
 
 # --- The story -----------------------------------------------------------------------------------------------------------
 
