@@ -17,6 +17,7 @@ var data: Dictionary
 var look: Dictionary
 var hp := 1.0
 var max_hp := 1.0
+var level := 1              ## host only: what it was made for, a boss is one above the others
 var damage := 10.0          ## already scaled for level and difficulty
 var body_radius := 0.5
 var mark := 0                ## see Champion; set before setup()

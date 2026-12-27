@@ -8,6 +8,8 @@ const UP := GameCamera.YAW + PI          ## the direction that is "up" on screen
 const BRIDGE_HALF := 1.6
 const GATE_INSET := 1.0
 const FIGHTS := 4
+const FEWEST := 3
+const MOST := 7
 const JUMP := 7.5                        ## Spring Leap covers 6 m, plus a little sliding
 const SHAPES := ["round", "oval", "clover", "square", "star", "pebble"]
 

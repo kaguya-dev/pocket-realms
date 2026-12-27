@@ -150,6 +150,7 @@ func pay_out(index: int) -> void:
 	Sound.play("item")
 	var me: Player = world.local_player()
 	if me:
-		world._show_loot(me.global_position, {"gold": roundi(goal.gold * Loot.worth(world.level, Profile.data) / Loot.worth(world.level, {})), "xp": roundi(goal.xp * Loot.growth(world.level, Profile.data) / Loot.growth(world.level, {})), "items": [], "consumables": []})
+		var mine: Dictionary = me.stats      # knows whether this toy was lifted
+		world._show_loot(me.global_position, {"gold": roundi(goal.gold * Loot.worth(world.level, mine) / Loot.worth(world.level, {})), "xp": roundi(goal.xp * Loot.growth(world.level, mine) / Loot.growth(world.level, {})), "items": [], "consumables": []})
 	if int(goal.gems) > 0:
 		world.show_gems(int(goal.gems))

@@ -521,7 +521,7 @@ func spend(coins: int) -> void:
 func collect(drop: Dictionary) -> void:
 	data.gold += drop.gold
 	run.gold += drop.gold
-	var xp := Balance.learned(int(drop.xp), data.level, run.level_before)
+	var xp := Balance.learned(progress.still_worth(int(drop.xp)), data.level, run.level_before)
 	run.xp += xp
 	for item in drop.items:
 		item["new"] = true

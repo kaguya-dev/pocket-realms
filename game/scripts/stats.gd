@@ -170,6 +170,25 @@ static func compute(loadout: Dictionary) -> Dictionary:
 	total.type = GameData.damage_type(loadout.equip.get("weapon", {}))
 	return total
 
+## A toy in a mission. One below `to` plays as if it were of that level: its things count for
+## more, only here and only now. `level` stays its own, so what it finds and learns does, too; `lifted` is what it plays as.
+static func in_mission(loadout: Dictionary, to: int, foes: int) -> Dictionary:
+	var own := int(loadout.get("level", MAX_LEVEL))
+	if own >= to:
+		return compute(loadout)
+	var stronger := loadout.duplicate(true)
+	stronger.level = to
+	for slot in stronger.equip:
+		var item: Variant = stronger.equip[slot]
+		if item is Dictionary and not item.is_empty():
+			Loot.raise(item, mini(int(item.level) + to - own, MAX_LEVEL))
+	var out := compute(stronger)
+	out.level = own
+	out.lifted = to
+	# Foes hit by its own level (see Life), so its health makes up for that.
+	out.max_hp = roundf(out.max_hp * Balance.bite(foes, own) / Balance.bite(foes, to))
+	return out
+
 ## One number for how strong a build is: damage times how much it can take. Only for comparing.
 static func score(loadout: Dictionary) -> float:
 	var s := compute(loadout)

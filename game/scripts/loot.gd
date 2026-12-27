@@ -9,7 +9,7 @@ static func item(level: int, luck := 0.0, stats := {}) -> Dictionary:
 	luck += stats.get("luck", 0.0)
 	if randf() < 2.0 * stats.get("luck", 0.0):
 		ids = ids.filter(func(id): return Stats.suits(stats.get("cls", ""), id))
-	return make(ids.pick_random(), _rarity(luck), clampi(mini(level + randi_range(-1, 1), stats.get("level", Stats.MAX_LEVEL) + AHEAD), 1, Stats.MAX_LEVEL))
+	return make(ids.pick_random(), _rarity(luck), clampi(mini(level + randi_range(-1, 1), ahead(stats)), 1, Stats.MAX_LEVEL))
 
 static func make(id: String, rarity: int, level: int) -> Dictionary:
 	var out := {"id": id, "rarity": rarity, "level": level, "affixes": [], "uid": "%x%x" % [Time.get_ticks_usec(), randi()]}
@@ -39,12 +39,16 @@ static func consumable() -> String:
 	# Spare Keys only work for the only person.
 	return "oil_can" if roll < 0.45 else "firecracker" if roll < 0.72 else "candy" if roll < 0.95 or Bots.people().size() > 1 else "spare_key"
 
+## The highest level that still counts for this toy. One that was lifted for a mission is not carried up by it.
+static func ahead(stats: Dictionary) -> int:
+	return int(stats.level) + (Balance.LIFTED_AHEAD if stats.has("lifted") else AHEAD) if stats.has("level") else Stats.MAX_LEVEL + AHEAD
+
 ## Foes far above you teach no more than those five levels up. Otherwise the hardest difficulty would
 ## be the quickest way up for a brand-new toy that friends carry through.
-static func growth(level: int, stats: Dictionary) -> float: return 1.0 + 0.15 * (mini(level, int(stats.get("level", level)) + AHEAD) - 1)
+static func growth(level: int, stats: Dictionary) -> float: return 1.0 + 0.15 * (mini(level, ahead(stats)) - 1)
 
 ## The same for their coins.
-static func worth(level: int, stats: Dictionary) -> float: return 1.0 + 0.2 * (mini(level, int(stats.get("level", level)) + AHEAD) - 1)
+static func worth(level: int, stats: Dictionary) -> float: return 1.0 + 0.2 * (mini(level, ahead(stats)) - 1)
 
 ## Drop for one player from one defeated enemy: {gold, xp, items, consumables}. The house rule and what
 ## the enemy is (see Champion) both count.

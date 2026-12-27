@@ -329,9 +329,9 @@ func refresh() -> void:
 	for arrow in [[_easier, chosen > 0], [_harder, chosen < GameData.DIFFICULTIES.size() - 1]]:
 		LobbyKit.enable(arrow[0], arrow[1])
 		arrow[0].modulate.a = 1.0 if arrow[1] else 0.4
-	var foes := GameData.enemy_level(lobby.world_id, chosen, Net.party_level())
-	var mood: String = WORDS[chosen] if foes - Net.party_level() < 5.0 else "Far above your level. Good luck in there!"
-	_hint.text = ("" if is_short() else LobbyKit.t(mood) + "\n") + LobbyKit.t("Enemies: level %d") % foes
+	var foes: Vector2i = Profile.progress.level_span(lobby.world_id, chosen, Net.party_level())
+	var mood: String = WORDS[chosen] if foes.x - Net.party_level() < 3.0 else "Far above your level. Good luck in there!"
+	_hint.text = ("" if is_short() else LobbyKit.t(mood) + "\n") + LobbyKit.t("Enemies: level %d to %d") % [foes.x, foes.y]
 	if Bots.ids():
 		_hint.text += " · " + LobbyKit.t("With %d bot" if Bots.ids().size() == 1 else "With %d bots") % Bots.ids().size()
 	if Bots.people().size() > 1:

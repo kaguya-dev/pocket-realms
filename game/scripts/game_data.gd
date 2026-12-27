@@ -20,12 +20,6 @@ static func for_party(what: String, players: int, bots := 0) -> float:
 	var many := clampf(players + bots * float(_load("bots.json").counts[what]), 1.0, steps.size())
 	return lerpf(steps[floori(many) - 1], steps[ceili(many) - 1], fmod(many, 1.0))
 
-## Enemy level. Every world has a strength of its own ("tier"), enemies follow the party's average level, at a
-## slower pace on the gentle difficulties, and a harder one adds to that. See Balance.
-static func enemy_level(world_id: String, difficulty: int, party_level: float) -> int:
-	var floor_level := 1.0 + 3.0 * float(world(world_id).tier)
-	return clampi(roundi(floor_level + Balance.FOLLOW[difficulty] * maxf(party_level - floor_level, 0.0) + Balance.ABOVE[difficulty]), 1, 55)
-
 ## "phys" or "magic": what a weapon deals.
 static func damage_type(item: Dictionary) -> String:
 	return "magic" if not item.is_empty() and items()[item.id].get("moves", "") == "wand" else "phys"

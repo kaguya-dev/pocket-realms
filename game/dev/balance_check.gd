@@ -54,7 +54,7 @@ func _ready() -> void:
 	seed(number)
 	Profile.data.consumables = {"oil_can": 3, "firecracker": 2, "candy": 1, "spare_key": 0}
 	Net.mission = {"seed": number, "difficulty": difficulty, "world": world, "modifier": "", "run": 1, "boss": GameData.known_boss(world, Autopilot.boss_id) if Autopilot.boss_id != "" else GameData.world(world).boss,
-		"level": GameData.enemy_level(world, difficulty, Net.party_level())}
+		"level": Progress.foe_level(world, Progress.rung_of(world, GameData.world(world).boss), difficulty, Net.party_level())}
 	print("BALANCE toy level %d, enemies level %d, own damage x%.2f, health %d" % [Profile.data.level, Net.mission.level, Stats.might(Stats.compute(Profile.loadout()), Stats.compute(Profile.loadout()).own[0]), Stats.compute(Profile.loadout()).max_hp])
 	Net.phase = "mission"
 	Net._enter_phase()
