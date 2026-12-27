@@ -102,6 +102,7 @@ func _hits() -> void:
 
 func _gifts() -> void:
 	print("--- other gifts")
+	var max_hp: float = mine().stats.max_hp
 	for d in 5:
 		Net.mission.difficulty = d
 		var s := fresh()
@@ -119,6 +120,7 @@ func _gifts() -> void:
 	w.host_heal(1, 9999.0, false, "checkpoint")
 	ok(s.hp == s.stats.max_hp, "the checkpoint still fills you up")
 	Net.mission.difficulty = 2
+	s.stats.max_hp = max_hp
 
 const UPS := ["life.gd", "comeback.gd", "world.gd", "bot_crew.gd"]      ## may touch a toy's health at all
 
@@ -239,6 +241,8 @@ func _belt() -> void:
 	Profile.data.consumables = {"oil_can": 9, "firecracker": 9, "candy": 9, "spare_key": 3}
 	var s := fresh()
 	s.perk.wind_again = INF      # no Second Wind in between
+	me.belt_wait.clear()
+	await wait(0.1)
 	me._use_consumable("oil_can", "belt_1")
 	ok(s.hp < s.stats.max_hp * 0.1, "an Oil Can doesn't fill you up at once")
 	await wait(1.5)

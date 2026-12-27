@@ -54,6 +54,19 @@ func _ready() -> void:
 	_enrich()
 	_friends()
 	await _wait(1.2)
+	if _wants("hardcore"):
+		get_tree().current_scene.open_page("play")
+		await _wait(0.4)
+		await _shot("play_soft")
+		get_tree().current_scene.choose_difficulty(4)
+		get_tree().current_scene.choose_hardcore(true)
+		await _wait(0.4)
+		await _shot("play_hardcore")
+		get_tree().current_scene.open_map()
+		await _wait(2.5)
+		await _shot("map_hardcore")
+		Hardcore.hang_up("boss", 4)
+		return
 	for page in ["play", "gear", "build", "look", "shop"]:
 		if _wants(page):
 			await _page(page, page)
@@ -327,7 +340,7 @@ func _guest() -> void:
 	Net.phase = "lobby"
 	get_tree().change_scene_to_file("res://scenes/lobby.tscn")
 	await _wait(1.6)
-	get_tree().current_scene._tell_choice(2, "future")
+	get_tree().current_scene._tell_choice(2, "future", "", "--hard" in OS.get_cmdline_user_args())
 	await _wait(0.3)
 	await _shot("guest")
 	Net.players[Net.my_id()].ready = true

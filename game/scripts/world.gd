@@ -399,7 +399,7 @@ func host_consumable(id: int, item: String, pos: Vector3, aim: Vector3) -> void:
 	if not sheets.has(id) or over:
 		return
 	var s: Dictionary = sheets[id]
-	if now() < s.next_item or s.down != (item == "spare_key") or (item == "spare_key" and (people().size() > 1 or Modifiers.current() == "no_revive")):
+	if now() < s.next_item or s.down != (item == "spare_key") or (item == "spare_key" and (people().size() > 1 or Hardcore.no_help())):
 		return
 	if not healing.host_take(id, item):
 		return
@@ -411,6 +411,10 @@ func host_consumable(id: int, item: String, pos: Vector3, aim: Vector3) -> void:
 		"candy": s.candy_until = now() + 12.0
 		"firecracker": _throw_bomb(id, pos, (aim * Vector3(1, 0, 1)).limit_length(9.0), 45.0 + 8.0 * level, 4.2)
 		"spare_key": _host_revive(id, 0.6)
+
+func _process(_delta: float) -> void:
+	if camera.target and Hardcore.on():
+		camera.target = Hardcore.watched(self, camera.target)
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
@@ -599,7 +603,7 @@ func _player_event(kind: String, player: Player, d: Array) -> void:
 			Sound.play("down", player.global_position)
 			if Net.players.size() > 1 and not player.is_local:
 				var who := player.id
-				hud.toast(tr("%s needs winding up!") % Net.players[player.id].name, 0.0, HudNews.Rank.DANGER, func(): return players.has(who) and players[who].is_down())
+				hud.toast(tr("%s is out!" if Hardcore.on() else "%s needs winding up!") % Net.players[player.id].name, 0.0, HudNews.Rank.DANGER, func(): return players.has(who) and players[who].is_down())
 		"revive":
 			Sound.play("revive", player.global_position)
 			Fx.sparkle(self, player.global_position, Color("ffc53d"))

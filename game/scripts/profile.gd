@@ -99,7 +99,7 @@ func delete_character(slot: int) -> void:
 func _blank() -> Dictionary:
 	return {"v": VERSION, "current": 0, "characters": [null, null, null, null, null], "last_host": {}, "volume": {"music": 0.7, "sfx": 0.9},
 		"gems": 0, "cosmetics": [], "beaten": {}, "secrets": [], "bosses": [], "trades": TRADES, "token": "", "trading": {}, "trade_log": {},
-		"stickers": [], "scenes": [], "met": {}, "medals": {}, "pets": []}
+		"stickers": [], "scenes": [], "met": {}, "medals": {}, "pets": [], "hardcore": {}}
 
 func _load() -> void:
 	account = _blank()
@@ -223,6 +223,8 @@ func _whole_account() -> void:
 	for counts in ["met", "medals"]:
 		for id in account[counts].keys():
 			account[counts][id] = Loadout._int(account[counts][id], 0, 99999)
+	for what in account.hardcore.keys():
+		account.hardcore[what] = Loadout._int(account.hardcore[what], 0, 1 << 30)
 	for ticket in account.trading.keys():
 		var half: Variant = account.trading[ticket]
 		if not half is Dictionary or not half.get("uid") is String or not half.get("host") is String or Loadout.any_item(half.get("got")).is_empty():
@@ -522,7 +524,6 @@ func collect(drop: Dictionary) -> void:
 	data.gold += drop.gold
 	run.gold += drop.gold
 	var xp := Balance.learned(int(drop.xp), data.level, run.level_before)
-	run.xp += xp
 	for item in drop.items:
 		item["new"] = true
 		data.bag.append(item)
@@ -533,12 +534,17 @@ func collect(drop: Dictionary) -> void:
 	for id in drop.consumables:
 		run.consumables[id] = run.consumables.get(id, 0) + 1
 		add_consumable(id, 1)
+	Hardcore.found(xp)
+	gain_xp(xp)
+	save()
+
+func gain_xp(xp: int) -> void:
+	run.xp += xp
 	data.xp += xp
 	while data.xp >= xp_needed() and data.level < Stats.MAX_LEVEL:
 		data.xp -= xp_needed()
 		data.level += 1
 		levelled_up.emit(data.level)
-	save()
 
 func count(id: String) -> int: return int(data.consumables.get(id, 0))
 

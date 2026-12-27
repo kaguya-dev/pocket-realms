@@ -96,7 +96,7 @@ func restore(id: int, world: Node) -> void:
 	var s: Dictionary = world.sheets[id]
 	for key in KEPT:
 		s[key] = one[key]
-	if world.mission.state.rested and not one.rested:
+	if world.mission.state.rested and not one.rested and not (one.down and Hardcore.on()):
 		s.merge({"hp": s.stats.max_hp, "down": false, "revived": 0, "bleed": 0.0, "own": s.own_max}, true)
 	s.hp = minf(s.hp, s.stats.max_hp)
 	s.own_at = world.now()

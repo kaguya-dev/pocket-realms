@@ -161,7 +161,7 @@ func is_yours(foe: Enemy) -> bool: return is_boss(foe) and foe.hp <= foe.max_hp 
 
 ## Who lies there waiting for this bot: people first, and one helper is enough for a bot.
 func to_help(brain: BotBrain) -> int:
-	if Net.mission.get("modifier", "") == "no_revive":
+	if Hardcore.no_help():
 		return 0
 	var fallen: Array = world.sheets.keys().filter(func(id): return world.sheets[id].down and not world.is_out(id))
 	fallen.sort_custom(func(a, b): return not Bots.is_id(a) and Bots.is_id(b))

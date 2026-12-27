@@ -149,6 +149,8 @@ func _add_title() -> void:
 	_col.add_child(LobbyKit.as_is(_centred(_where(), UiKit.SMALL, UiKit.MUTED)))
 	if not _victory:
 		_col.add_child(_centred(_comfort(), UiKit.SMALL if _short else UiKit.BODY))
+		if Profile.run.has("hardcore"):
+			_col.add_child(_centred("Hardcore: the double XP is only for a win.", UiKit.SMALL, UiKit.MUTED))
 
 func _add_score() -> void:
 	var row := LobbyKit.row(6)
@@ -189,6 +191,8 @@ func _add_scroll() -> void:
 
 ## New globes and feats: rare, so they come before anything else.
 func _add_news() -> void:
+	if _victory and Profile.run.has("hardcore"):
+		_inside.add_child(HudMedals.hardcore(Profile.run.hardcore, Profile.run.get("skull", "")))
 	for id in Profile.run.opened:
 		_inside.add_child(HudMedals._opened(id))
 	for feat in Profile.run.feats:

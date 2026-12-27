@@ -104,13 +104,14 @@ func _my_view() -> Dictionary:
 		out.played = Net.world.players.values().map(func(p): return [p.id, p.stats, p.max_hp, p.top_speed()]) if Net.world else []
 	if out.scene == "Lobby":
 		out.world = get_tree().current_scene.world_id
+		out.hardcore = get_tree().current_scene.hardcore
 	if Net.world and Net.world.local_player():
 		var w := Net.world
 		var me: Player = w.local_player()
 		out.merge({"world": w.realm.world_id, "pos": me.global_position, "hp": me.hp, "max": me.max_hp, "down": me.is_down(), "over": w.over, "foes": w.living_enemies(),
 			"state": w.mission.state, "speed": me.velocity.length(), "awake": me.controls_enabled, "wisps": w.twist._wisps.filter(is_instance_valid).size() if w.twist and "_wisps" in w.twist else 0,
 			"plates": w.twist._plates.count(null) if w.twist and "_plates" in w.twist and not w.twist._plates.is_empty() else -1, "beat": w.twist.shift + w.now() - Time.get_unix_time_from_system() if w.twist and "shift" in w.twist else 0.0,
-			"toys": w.players.values().map(func(p): return [p.slot, p.is_visible_in_tree(), p.global_position]), "gold": Profile.run.gold, "wins": Profile.data.wins, "purse": Profile.data.gold, "belt": me.belt_wait, "cans": Profile.count("oil_can"), "left": me.cans_left, "shield": [me.own, me.own_max, me.buffs & Player.COMING != 0], "helper": w.mission.helper.global_position if is_instance_valid(w.mission.helper) else null, "ult": me.ult, "results": w.hud._results != null, "filming": Cinema.is_on(), "pace": Engine.time_scale})
+			"toys": w.players.values().map(func(p): return [p.slot, p.is_visible_in_tree(), p.global_position]), "gold": Profile.run.gold, "wins": Profile.data.wins, "purse": Profile.data.gold, "belt": me.belt_wait, "cans": Profile.count("oil_can"), "left": me.cans_left, "xp": Profile.run.xp, "paid": Profile.run.get("hardcore", -1), "watch": w.camera.target.id if w.camera.target else 0, "shield": [me.own, me.own_max, me.buffs & Player.COMING != 0], "helper": w.mission.helper.global_position if is_instance_valid(w.mission.helper) else null, "ult": me.ult, "results": w.hud._results != null, "filming": Cinema.is_on(), "pace": Engine.time_scale})
 	return out
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")

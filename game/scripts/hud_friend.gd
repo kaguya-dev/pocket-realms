@@ -74,7 +74,7 @@ func show_player(player: Player) -> void:
 		HudArt.bounce(_portrait, 1.4)
 	_portrait.ring = maxf(player.revive, 0.0) if player.is_down() else 1.0
 	if player.is_down():
-		_help.text = "Wind me up!" if player.revive >= 0.0 else "Out for now"
+		_help.text = "Wind me up!" if player.revive >= 0.0 and not Hardcore.on() else "Out" if Hardcore.on() else "Out for now"
 		_help.modulate = Color.WHITE.lerp(Color("ff8a7a"), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008))
 
 ## `rest`: how much of a healthy friend's plate stays. The space stays too, so nothing jumps.

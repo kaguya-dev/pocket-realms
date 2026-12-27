@@ -19,6 +19,9 @@ var _level: Label
 var _stars: Array[LobbyGlyph] = []
 var _easier: Button
 var _harder: Button
+var _skull: Button            ## Hardcore: one life, double XP
+var _skull_sign := LobbyGlyph.new("skull", 32)
+var _ribbon_skull := LobbyGlyph.new("skull", 19, UiKit.GOLD)
 var _hint: Label
 var _rule: Button             ## the house rule
 var _rule_name: Label
@@ -92,6 +95,7 @@ func _make_ribbon() -> void:
 	for i in GameData.DIFFICULTIES.size():
 		_ribbon_stars.append(LobbyGlyph.new("star", 17))
 		stars.add_child(_ribbon_stars[i])
+	stars.add_child(_ribbon_skull)
 	words.add_child(stars)
 	line.add_child(words)
 	_go = LobbyKit.go_button("Start", 28)
@@ -183,7 +187,12 @@ func _difficulty() -> Control:
 		_stars.append(LobbyGlyph.new("star", 18))
 		stars.add_child(_stars[i])
 	lines.add_child(stars)
-	for part in [_easier, note, _harder]:
+	_skull = LobbyKit.button("", UiKit.SAND)
+	_skull.custom_minimum_size = Vector2.ONE * LobbyKit.tap(60)
+	_skull.tooltip_text = "Hardcore: one life each. Double XP, but only if you win."
+	_skull.pressed.connect(func(): lobby.choose_hardcore(not lobby.hardcore))
+	LobbyKit.fill(_skull, _skull_sign, Vector4(12, 9, 12, 14))
+	for part in [_easier, note, _harder, _skull]:
 		strip.add_child(part)
 	return strip
 
@@ -324,6 +333,13 @@ func refresh() -> void:
 	_rule.disabled = not host
 	_rule.focus_mode = Control.FOCUS_ALL if host else Control.FOCUS_NONE
 	_rule.visible = host or not rule.is_empty()
+	var one_life: bool = lobby.hardcore
+	_skull.visible = host or one_life
+	_skull.disabled = not host
+	_skull.focus_mode = Control.FOCUS_ALL if host else Control.FOCUS_NONE
+	LobbyKit.recolor(_skull, UiKit.CORAL if one_life else UiKit.SAND)
+	_skull_sign.color = UiKit.CREAM if one_life else UiKit.INK
+	_ribbon_skull.visible = one_life
 	_easier.visible = host
 	_harder.visible = host
 	for arrow in [[_easier, chosen > 0], [_harder, chosen < GameData.DIFFICULTIES.size() - 1]]:
@@ -331,7 +347,9 @@ func refresh() -> void:
 		arrow[0].modulate.a = 1.0 if arrow[1] else 0.4
 	var foes := GameData.enemy_level(lobby.world_id, chosen, Net.party_level())
 	var mood: String = WORDS[chosen] if foes - Net.party_level() < 5.0 else "Far above your level. Good luck in there!"
-	_hint.text = ("" if is_short() else LobbyKit.t(mood) + "\n") + LobbyKit.t("Enemies: level %d") % foes
+	if one_life:
+		mood = "Hardcore: one life, double XP if you win."
+	_hint.text = ("" if is_short() and not one_life else LobbyKit.t(mood) + "\n") + LobbyKit.t("Enemies: level %d") % foes
 	if Bots.ids():
 		_hint.text += " · " + LobbyKit.t("With %d bot" if Bots.ids().size() == 1 else "With %d bots") % Bots.ids().size()
 	if Bots.people().size() > 1:

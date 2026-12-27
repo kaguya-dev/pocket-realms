@@ -1,5 +1,5 @@
 extends Node
-## Development only: fakes HUD states and saves a picture. --state=icons|perks|play|belt|hunt|map|wait|boss|down|help|emotes|win|lose|guest|pause --out=/abs.png [--long]
+## Development only: fakes HUD states and saves a picture. --state=icons|perks|play|belt|hunt|map|wait|boss|down|help|emotes|win|lose|guest|pause|shield --out=/abs.png [--long] [--hard]: Hardcore
 var state := "play"
 var out := ""
 
@@ -26,7 +26,7 @@ func _mission() -> void:
 	Net.my_name = "Ana Fernandes"
 	Net.host()
 	await wait(0.6)
-	Net.start_mission(1)
+	Net.start_mission(1, "forest", "", "--hard" in OS.get_cmdline_user_args())
 	await wait(1.0)
 	var world := Net.world
 	if not state in ["solo", "belt"]:
@@ -71,6 +71,24 @@ func _mission() -> void:
 		await wait(1.0)
 		foe._tell("hunt_off", [1])
 		await wait(0.25)
+		await shot()
+		return
+	if state == "shield":      # full, broken, growing back, and no cans left
+		world.mission.set_physics_process(false)
+		world.sheets[1].hp = 300.0
+		for id in world.sheets: world.sheets[id].merge(OwnShield.fresh(world.sheets[id].stats.max_hp), true)
+		world.sheets[3].hp = 300.0
+		await wait(4.0)
+		await shot("_full")
+		world.sheets[1].hp = 228.0
+		for id in world.sheets: world.sheets[id].merge({"own": 0.0, "own_at": world.now()}, true)
+		world.sheets[2].own = 20.0
+		world.sheets[1].cans = 0
+		await wait(1.0)
+		await shot("_broken")
+		await wait(4.3)
+		world.sheets[1].shield = 45.0
+		await wait(0.2)
 		await shot()
 		return
 	if state == "belt":      # everything resting, then one asked too early
@@ -150,6 +168,9 @@ func _mission() -> void:
 			world.sheets[3].pos = Vector3(30, 0, 0)
 		await wait(1.6)
 		await shot()
+		if "--hard" in OS.get_cmdline_user_args():
+			await wait(7.0)
+			await shot("_later")
 		return
 	if state == "emotes":
 		for id in world.players:

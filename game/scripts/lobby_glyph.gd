@@ -119,6 +119,14 @@ static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void
 			dot.call(7, 8.5, 5.4)
 			dot.call(17, 8.5, 5.4)
 			shape.call([[2.4, 11.4], [12, 8], [21.6, 11.4], [12, 22]])
+		"skull":
+			dot.call(12, 9.6, 8.6)
+			shape.call([[6.6, 14], [17.4, 14], [16.6, 21.6], [7.4, 21.6]])
+			var hollow := UiKit.SAND if tint.v < 0.5 else UiKit.INK
+			dot.call(8.5, 10.4, 2.5, hollow)
+			dot.call(15.5, 10.4, 2.5, hollow)
+			for x in [10.2, 13.8]:
+				on.draw_line(at.call(x, 18.4), at.call(x, 21.8), hollow, 1.3 * unit, true)
 		"eye", "eye_off":
 			var lid := []
 			for i in 12:

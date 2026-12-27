@@ -25,7 +25,7 @@ func _process(delta: float) -> void:
 	_drawn = busy
 
 ## A friend who can still be wound up.
-static func _calls(player: Player) -> bool: return player.is_down() and not player.is_local and player.revive >= 0.0
+static func _calls(player: Player) -> bool: return player.is_down() and not player.is_local and player.revive >= 0.0 and not Hardcore.on()
 
 ## Nobody to fight is near this player.
 static func calm(in_world: Node, me: Player) -> bool:

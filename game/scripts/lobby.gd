@@ -14,6 +14,7 @@ const PAGE_KEYS := {"keep": [KEY_F, JOY_BUTTON_Y], "tidy": [KEY_T, JOY_BUTTON_X]
 var stage := CraftLobby.stage()
 var difficulty := 0            ## the host's choice; guests are told
 var world_id := ""             ## the snow globe the host picked; guests are told
+var hardcore := false          ## one life and double XP: the host's switch, guests are told
 var modifier := ""             ## the house rule the host picked (see Modifiers); guests are told
 var page := ""
 
@@ -66,6 +67,7 @@ func _ready() -> void:
 		Net.mission.world = Globes.last_chosen()      # friends who join get it with their welcome
 	world_id = Net.mission.world
 	modifier = Net.mission.get("modifier", "")
+	hardcore = Net.mission.get("hardcore", false)
 	stage.show_world(world_id, false)
 	Net.players_changed.connect(_changed)
 	Profile.changed.connect(_changed)
@@ -297,7 +299,7 @@ func take_photo() -> void:
 func start() -> void:
 	Profile.data.difficulty = difficulty
 	Profile.save()
-	Net.start_mission(difficulty, world_id, modifier)
+	Net.start_mission(difficulty, world_id, modifier, hardcore)
 
 func choose_difficulty(value: int) -> void:
 	difficulty = value
@@ -311,8 +313,13 @@ func choose_world(id: String) -> void:
 	Settings.set_value("world", id)
 	_tell_friends()
 
+func choose_hardcore(value: bool) -> void:
+	hardcore = value
+	Net.mission.hardcore = value
+	choose_modifier(modifier)
+
 func choose_modifier(id: String) -> void:
-	modifier = Net._rule(id)
+	modifier = Hardcore.rule(Net._rule(id), hardcore)
 	Net.mission.modifier = modifier
 	_tell_friends()
 
@@ -320,7 +327,7 @@ func _tell_friends() -> void:
 	_changed()
 	for id in _told:
 		if Net.players.has(id):
-			_tell_choice.rpc_id(id, difficulty, world_id, modifier)
+			_tell_choice.rpc_id(id, difficulty, world_id, modifier, hardcore)
 
 ## The hardest choice whose enemies are about your own level; the first trips of a new toy are gentle ones.
 func fitting_difficulty() -> int:
@@ -406,15 +413,16 @@ func _ask_choice() -> void:
 	if Net.is_host() and Net.players.has(id):
 		if not id in _told:
 			_told.append(id)
-		_tell_choice.rpc_id(id, difficulty, world_id, modifier)
+		_tell_choice.rpc_id(id, difficulty, world_id, modifier, hardcore)
 		_tell_map.rpc_id(id, map.is_open, open_worlds())
 
 @rpc("authority", "call_remote", "reliable")
-func _tell_choice(value: int, world: String, rule := "") -> void:
+func _tell_choice(value: int, world: String, rule := "", one_life := false) -> void:
 	_heard = true
 	difficulty = clampi(value, 0, GameData.DIFFICULTIES.size() - 1)
 	world_id = world if world in GameData.WORLDS else GameData.WORLDS[0]
 	modifier = Net._rule(rule)
+	hardcore = one_life
 	_changed()
 
 # --- Input ---------------------------------------------------------------------------

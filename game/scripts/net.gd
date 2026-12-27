@@ -355,6 +355,7 @@ func _enter_phase() -> void:
 	_silence = -1.0
 	if phase == "mission":
 		Profile.begin_run()
+		Hardcore.began()
 		if not is_host():      # so the join list knows which party is still waiting for you
 			Profile.account.last_host.run = mission.run
 			Profile.save(true)
@@ -425,7 +426,7 @@ func _submit_ready(on: bool) -> void:
 		_sync_players.rpc(players)
 
 ## Host only: everyone leaves the lobby together.
-func start_mission(difficulty: int, world_id := "forest", modifier := "") -> void:
+func start_mission(difficulty: int, world_id := "forest", modifier := "", hardcore := false) -> void:
 	if not is_host() or phase == "mission":
 		return
 	Trade.stop_all()
@@ -433,7 +434,8 @@ func start_mission(difficulty: int, world_id := "forest", modifier := "") -> voi
 	for id in players:
 		players[id].ready = false
 	_sync_players.rpc(players)
-	mission = Profile.progress.plan_mission(difficulty, world_id, _rule(modifier), party_level())
+	mission = Profile.progress.plan_mission(difficulty, world_id, Hardcore.rule(_rule(modifier), hardcore), party_level())
+	mission.hardcore = hardcore
 	comeback.began()
 	phase = "mission"
 	_set_phase.rpc(phase, mission)
@@ -463,6 +465,7 @@ func _mission_over(victory: bool, again := false, counts := {}) -> void:
 	if victory and not again:
 		Profile.won(mission.world, int(mission.difficulty), mission.get("boss", ""))
 	if not again:
+		Hardcore.ended(victory)
 		Profile.note_feats(Tally.clean(counts), victory, mission.world, int(mission.difficulty))
 	Profile.save(true)
 	mission_over.emit(victory)

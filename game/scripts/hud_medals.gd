@@ -16,6 +16,19 @@ static func _feat(text: String, golden: bool) -> Control:
 	LobbyKit.ignore_mouse(line)
 	return line
 
+## One life each, and won: what it paid, and a new skull if there is one.
+static func hardcore(xp: int, boss: String) -> Control:
+	var line := LobbyKit.row(10)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_child(LobbyKit.centered(LobbyGlyph.new("skull", 34, Hardcore.RED)))
+	var words := LobbyKit.column(0)
+	words.add_child(LobbyKit.as_is(LobbyKit.title(LobbyKit.t("Hardcore: +%d XP on top") % xp, 20)))
+	if boss != "":
+		words.add_child(UiKit.label("A new skull on your trophy shelf!", UiKit.SMALL, LobbyKit.GOOD))
+	line.add_child(words)
+	LobbyKit.ignore_mouse(line)
+	return line
+
 static func path_waits() -> Control:
 	var line := LobbyKit.row(10)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER

@@ -322,6 +322,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("attack") and not EmoteWheel.takes_clicks() and Settings.get_value("attack_mode") != "tap":
 		_attack_buffered = true
+	if is_down() and (event.is_action_pressed("attack") or event.is_action_pressed("dodge")) and not EmoteWheel.takes_clicks():
+		Hardcore.watch_next(get_parent())
 	for i in 2:
 		if event.is_action_pressed("ability_%d" % (i + 1)):
 			_use_ability(i)

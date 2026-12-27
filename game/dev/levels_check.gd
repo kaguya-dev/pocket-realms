@@ -154,7 +154,7 @@ func _fight() -> void:
 			late.dodged(1)
 			late.dealt(1, foe, true, true)
 			late.beat(1, foe, true, false)
-			late.healed(1, 1, 5.0)
+			late.shielded(1, 1, 5.0)
 		if all in ["earthshaker", "chain_reaction", "crescendo"]:
 			ok(target.is_dead() or target.hp < before, all + " hurts those around")
 	await wait(0.5)

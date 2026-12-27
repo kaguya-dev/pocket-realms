@@ -102,7 +102,10 @@ func host_shield(id: int, amount: float, show := true, giver := 0, from := "othe
 
 # --- Down, and up again ---
 
+## With one life each nobody gets up, whoever asks.
 func _host_revive(id: int, part: float) -> void:
+	if Hardcore.on():
+		return
 	var s: Dictionary = world.sheets[id]
 	s.down = false
 	s.hp = s.stats.max_hp * part
@@ -114,7 +117,7 @@ func _host_revive(id: int, part: float) -> void:
 
 ## Nobody can help this one up any more; the checkpoint can.
 func is_out(id: int) -> bool:
-	return world.sheets[id].down and world.sheets.size() > 1 and (world.sheets[id].revived >= int(GameData.combat().revives) or Net.mission.get("modifier", "") == "no_revive")
+	return world.sheets[id].down and Hardcore.on() or world.sheets[id].down and world.sheets.size() > 1 and (world.sheets[id].revived >= int(GameData.combat().revives) or Net.mission.get("modifier", "") == "no_revive")
 
 ## A friend, a concert or a found bot gets somebody up. Counts toward the limit.
 func host_help_up(id: int, part: float) -> void:
@@ -155,7 +158,7 @@ func tick(delta: float) -> void:
 	# Alone, a few seconds of grace, so a spare key can still save the day, or a helper who is on its way.
 	var grace := 1.5
 	if world.people().size() == 1:
-		grace = 9.0 if world.mission.helper_target() and world.mission.helper_may_wind(world.people()[0]) else 4.0
+		grace = 1.5 if Hardcore.on() else 9.0 if world.mission.helper_target() and world.mission.helper_may_wind(world.people()[0]) else 4.0
 	if not anyone_up and world.crew.may_rescue():
 		anyone_up = true
 	if not anyone_up and not world.sheets.is_empty() and world.people().all(func(id): return world.sheets[id].bleed > grace):

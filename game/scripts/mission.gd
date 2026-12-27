@@ -496,6 +496,8 @@ func _arrive(island: int) -> void:
 			state.goal = _goal(plan.arena)
 			for id in world.sheets:
 				world.sheets[id].revived = 0
+				if world.is_out(id) and Hardcore.on():
+					continue
 				if world.sheets[id].down:
 					_pull_in(id)
 					world._host_revive(id, 1.0)
@@ -632,7 +634,7 @@ func helper_near(pos: Vector3) -> int:
 	return 1 if is_instance_valid(helper) and helper.can_wind(pos) else 0
 
 func helper_may_wind(id: int) -> bool:
-	return Modifiers.current() != "no_revive" and world.sheets[id].revived < int(GameData.combat().revives)
+	return not Hardcore.no_help() and world.sheets[id].revived < int(GameData.combat().revives)
 
 ## Like a player's row in the snapshot.
 func helper_row() -> Array:

@@ -364,7 +364,7 @@ func _combat() -> void:
 		w.host_ability(1, 0, s.pos, 0.0, Vector3(0, 0, 2.5))
 		await wait(1.1)
 		match ability:
-			"music_box": ok(s.hp > 40.0, "music box heals")
+			"music_box": ok(s.hp <= 40.0 and s.own + s.shield > 0.0, "music box shields, and mends nothing")
 			"overwind": ok(w._haste(s) > 1.4, "overwind speeds you up")
 			"bubble": ok(s.shield > 30.0, "bubble shields")
 			_: ok(foe.hp < 1000.0, "%s hits" % ability)
@@ -374,6 +374,7 @@ func _combat() -> void:
 		ok(ability in ["whirl", "music_box", "bubble"] or foe.hp == left, "%s has to recharge" % ability)      # a second press pops the bubble, see gadgets_check
 		w._remove_enemy(foe.id)
 	s.shield = 10.0
+	s.own = 0.0
 	s.hp = 90.0
 	s.safe_until = 0.0
 	s.state = 0
@@ -437,10 +438,11 @@ func _ultimates() -> void:
 			"guard":
 				var before: float = s.hp
 				s.shield = 0.0
+				s.own = 0.0
 				s.safe_until = 0.0
 				w.host_hurt_player(1, 40.0)
 				ok(before - s.hp < 12.0, "a fortress stops most damage")
-			"maker": ok(s.hp > 25.0, "a concert heals")
+			"maker": ok(s.hp == 20.0 and s.shield > 0.0, "a concert shields, and mends nobody who stands")
 			"puppet": ok(foe.hp < 5000.0 - 150.0, "shadows repeat hits")
 			_: ok(foe.hp < 4900.0, "%s ultimate hurts enemies" % cls)
 		if cls == "brawler": await wait(1.2)
@@ -474,8 +476,11 @@ func _perks() -> void:
 	w.perks.used_gadget(1)
 	ok(w._haste(s) > 1.2 and w.perks.dealt(1, foe, false, true) > 1.2, "overclock and big sparks work")
 	s = _as("maker", {"soft_landing": 1, "encore": 1})
+	s.own = s.own_max
+	s.shield = s.stats.max_hp * float(OwnShield.rules().on_top)
+	var most: float = s.shield
 	w.perks.used_gadget(1)
-	ok(s.shield > 0.0, "encore heals, and soft landing turns the rest into a shield")
+	ok(s.shield > most, "encore shields, and with soft landing more of it fits on top")
 	w._remove_enemy(foe.id)
 	_as("guard")
 	var me: Player = w.local_player()

@@ -79,6 +79,9 @@ func _show(index: int) -> void:
 	LobbyKit.clear(_stars)
 	for i in GameData.DIFFICULTIES.size():
 		_stars.add_child(LobbyGlyph.new("star", 20, Color("d99a1c") if i < step else Color(UiKit.INK, 0.18)))
+	var skull := Hardcore.skull(place.boss)
+	if skull > 0:
+		_stars.add_child(LobbyGlyph.new("skull", 22, Hardcore.RED))
 	_name.text = LobbyKit.t(info.name) if step > 0 else LobbyKit.t("Still waiting for you")
 	_where.text = world
 	if step == 0:
@@ -89,6 +92,10 @@ func _show(index: int) -> void:
 		_text.text = LobbyKit.t("Beaten on %s. On Overwound it turns to gold.") % LobbyKit.t(GameData.DIFFICULTIES[step - 1])
 	if step > 0 and Profile.account.medals.has("bots:" + place.boss):
 		_text.text = LobbyKit.t(_text.text) + " (" + LobbyKit.t("with bots") + ")"
+	if skull > 0:
+		_text.text = LobbyKit.t(_text.text) + "\n" + LobbyKit.t("Skull: with one life on %s.") % LobbyKit.t(GameData.DIFFICULTIES[skull - 1])
+		if Hardcore.with_bots(place.boss):
+			_text.text += " (" + LobbyKit.t("with bots") + ")"
 
 func _process(_delta: float) -> void:
 	for i in _buttons.size():
