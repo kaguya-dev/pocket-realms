@@ -1,5 +1,5 @@
 extends Node
-## All sound. The files come from tools/make_audio.py.
+## All sound. The files come from tools/make_audio.py (synthesised) and tools/music (recorded instruments).
 ##   Sound.play("hit", position)   somewhere in the world, louder near the local player
 ##   Sound.play("coin")            in the interface
 ##   Sound.music("forest")         crossfades; "" fades out
@@ -7,9 +7,12 @@ extends Node
 ## Every button clicks by itself. Give it the meta "sfx" to use another sound, or "" for silence.
 
 const FOLDER := "res://assets/audio/"
-const TRACKS := ["menu", "forest", "haunted", "future", "desert", "boss", "frozen", "frozen_boss", "table", "table_boss", "orla", "library", "library_boss", "forest_boss"]
+const TRACKS := ["menu", "forest", "haunted", "future", "desert", "boss", "frozen", "frozen_boss", "table", "table_boss", "orla", "library", "library_boss"]
 ## tune: a second recording of the same length and chords. Both always run in step; a fight turns this one up.
-const LAYERS := {"forest": "forest_fight", "forest_boss": "forest_boss_fury"}
+## Fully up, the two together are exactly the wild mix; halfway they are a crossfade (see for_game in tools/music/render.py).
+## "boss" is for every world without a boss tune of its own.
+const LAYERS := {"forest": "forest_fight", "desert": "desert_fight", "frozen": "frozen_fight", "haunted": "haunted_fight",
+	"boss": "boss_fury", "frozen_boss": "frozen_boss_fury"}
 const HEAT_UP := 1.2          ## seconds from calm to full: a fight is there at once
 const HEAT_DOWN := 5.0        ## and lets go slowly
 ## name: [seconds before it may start again, how many may overlap, random pitch, versions]

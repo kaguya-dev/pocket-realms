@@ -47,6 +47,9 @@ func _ready() -> void:
 		var parts: AudioStreamSynchronized = Sound._tune_stream(track)
 		ok(near(parts.get_sync_stream(0).get_length(), parts.get_sync_stream(1).get_length()), "%s: both recordings are equally long" % track)
 		ok(parts.get_sync_stream(0).loop and parts.get_sync_stream(1).loop, "%s: both go round" % track)
+	for track: String in Sound.TRACKS:
+		if track != "orla" and not Sound.LAYERS.has(track):      # she sings it once
+			ok(Sound._tune_stream(track).loop, "%s goes round" % track)
 	note("fight")
 	m._arrive(1)
 	await wait(1.6, 11.0)
@@ -67,7 +70,7 @@ func _ready() -> void:
 	ok(m.heat() == 0.0, "quiet before the boss")
 	m._call_boss()
 	await wait(2.5, 18.0)
-	ok(Sound.tune() == "forest_boss" and Sound.heat_now() == 0.0, "the boss brings his own tune")
+	ok(Sound.tune() == "boss" and Sound.heat_now() == 0.0, "the boss brings his own tune")
 	var boss: Enemy = w.enemies[m.state.boss]
 	boss.set_physics_process(false)
 	note("boss at 60 %")
@@ -80,8 +83,16 @@ func _ready() -> void:
 	ok(near(Sound.heat_now(), 1.0) and near(layer(), 1.0), "wildest in his third")
 	note("boss beaten")
 	boss.hp = 0.0
+	boss.state = Enemy.State.DEAD
 	await wait(5.5, 6.0)
 	ok(Sound.heat_now() == 0.0, "calm when he is beaten")
+	m.set_process(false)              # the mission no longer says how wild it is
+	Sound.music("frozen")             # its fights keep time with the tune, so it is put on the beat like this
+	Sound.heat(1.0)
+	await wait(1.5)
+	Sound.tune_from(20.0)
+	await wait(1.0)
+	ok(absf(Sound.tune_time() - 21.0) < 0.15 and near(layer(), 1.0), "a tune with a layer can be moved to the beat (%.2f s)" % Sound.tune_time())
 	Sound.music("menu")
 	await wait(2.2)
 	ok(Sound.heat_now() == 0.0 and Sound._decks[Sound._deck].stream is AudioStreamOggVorbis, "a tune without a layer still plays")
