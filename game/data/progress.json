@@ -11,12 +11,12 @@
  "fights": [3, 4, 5, 6, 7],
  "great": {"marks": [0.75, 0.5, 0.25], "floor": 15.5, "island": 19.5},
  "trim": {
-  "b_drum": {"hp": 1.0, "damage": 1.0}, "b_chef": {"hp": 1.0, "damage": 1.0}, "b_pirate": {"hp": 1.0, "damage": 1.0}, "boss": {"hp": 1.1, "damage": 1.0},
-  "d_digger": {"hp": 1.0, "damage": 1.0}, "d_genie": {"hp": 1.0, "damage": 1.0}, "d_knight": {"hp": 1.0, "damage": 1.0}, "d_pharaoh": {"hp": 1.1, "damage": 1.0},
-  "i_globe": {"hp": 1.0, "damage": 1.0}, "i_yeti": {"hp": 1.0, "damage": 1.0}, "i_mouse": {"hp": 1.0, "damage": 1.0}, "i_maestro": {"hp": 1.1, "damage": 1.0},
-  "h_patch": {"hp": 1.0, "damage": 1.0}, "h_straw": {"hp": 1.0, "damage": 1.0}, "h_moth": {"hp": 1.0, "damage": 1.0}, "h_count": {"hp": 1.1, "damage": 1.0},
-  "f_juke": {"hp": 1.0, "damage": 1.0}, "f_claw": {"hp": 1.0, "damage": 1.0}, "f_toast": {"hp": 1.0, "damage": 1.0}, "f_boss": {"hp": 1.1, "damage": 1.0},
-  "t_domino": {"hp": 1.0, "damage": 1.0}, "t_shuffle": {"hp": 1.0, "damage": 1.0}, "t_dragon": {"hp": 1.0, "damage": 1.0}, "t_baron": {"hp": 1.1, "damage": 1.0},
-  "l_overdue": {"hp": 1.0, "damage": 1.0}, "l_blotch": {"hp": 1.0, "damage": 1.0}, "l_foldington": {"hp": 1.0, "damage": 1.0}, "l_keeper": {"hp": 1.1, "damage": 1.0}
+  "b_drum": {"hp": 1.01, "damage": 1.01}, "b_chef": {"hp": 1.06, "damage": 1.06}, "b_pirate": {"hp": 1.0, "damage": 1.0}, "boss": {"hp": 1.08, "damage": 0.98},
+  "d_digger": {"hp": 0.97, "damage": 0.97}, "d_genie": {"hp": 1.0, "damage": 1.0}, "d_knight": {"hp": 0.9, "damage": 0.9}, "d_pharaoh": {"hp": 1.2, "damage": 1.35},
+  "i_globe": {"hp": 0.9, "damage": 0.9}, "i_yeti": {"hp": 0.97, "damage": 0.97}, "i_mouse": {"hp": 1.12, "damage": 1.12}, "i_maestro": {"hp": 1.0, "damage": 0.75},
+  "h_patch": {"hp": 0.86, "damage": 0.86}, "h_straw": {"hp": 1.06, "damage": 1.06}, "h_moth": {"hp": 1.03, "damage": 1.03}, "h_count": {"hp": 1.0, "damage": 0.75},
+  "f_juke": {"hp": 1.12, "damage": 1.12}, "f_claw": {"hp": 1.13, "damage": 1.13}, "f_toast": {"hp": 0.85, "damage": 0.85}, "f_boss": {"hp": 1.14, "damage": 1.04},
+  "t_domino": {"hp": 1.11, "damage": 1.11}, "t_shuffle": {"hp": 1.04, "damage": 1.04}, "t_dragon": {"hp": 0.9, "damage": 0.9}, "t_baron": {"hp": 1.04, "damage": 0.94},
+  "l_overdue": {"hp": 1.03, "damage": 1.03}, "l_blotch": {"hp": 0.95, "damage": 0.95}, "l_foldington": {"hp": 1.21, "damage": 1.21}, "l_keeper": {"hp": 1.06, "damage": 0.96}
  }
 }
