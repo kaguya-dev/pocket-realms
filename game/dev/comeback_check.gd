@@ -113,7 +113,7 @@ func _comeback() -> void:
 	ana = bring(ANA)
 	rui = bring(RUI)
 	await until("both come back at once, in the boss fight", func(): return plays(ANA) and plays(RUI), 45.0)
-	ok(not sheet(RUI).down and sheet(RUI).revived == 0 and sheet(ANA).hp == sheet(ANA).stats.max_hp, "the checkpoint helped them, too")
+	ok(not sheet(RUI).down and sheet(RUI).revived == 0 and sheet(ANA).hp == sheet(ANA).stats.max_hp, "the checkpoint helped them, too: %s" % [[sheet(RUI).down, sheet(RUI).revived, sheet(ANA).hp, sheet(ANA).stats.max_hp, sheet(ANA).own]])
 	await until("they stand in the arena", func(): return [ANA, RUI].all(func(t): return m.plan.inside(m.plan.arena, sheet(t).pos, -1.0)), 5.0)
 	await until("and see the boss", func(): return [ANA, RUI].all(func(t): return views[at(t)].state.boss == m.state.boss), 5.0)
 
