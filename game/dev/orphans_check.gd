@@ -20,6 +20,13 @@ func _ready() -> void:
 	_look("mission")
 	Net.return_to_lobby()
 	await get_tree().create_timer(3.0).timeout
+	Net.start_prologue()
+	while Net.world == null or Net.world.local_player() == null:
+		await get_tree().process_frame
+	await get_tree().create_timer(2.0).timeout
+	_look("prologue")
+	Net.return_to_lobby()
+	await get_tree().create_timer(3.0).timeout
 	_look("lobby again")
 	print("ORPHANS CHECK %s" % ("FAIL" if _bad else "PASS"))
 	get_tree().quit(1 if _bad else 0)
