@@ -42,9 +42,9 @@ func _init() -> void:
 	if worlds.is_empty():
 		return
 	var low := (Engine.get_main_loop() as SceneTree).root.get_visible_rect().size.y <= 640.0
-	var line := LobbyKit.row(4)
+	var line := LobbyKit.row(2)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	var fingers := LobbyKit.tap() > 44.0      # then every globe is as wide as a thumb, and the row moves
+	var fingers := LobbyKit.tap() > 44.0 or low and worlds.size() > 6      # then every globe is as wide as a thumb, and the row moves
 	if fingers:
 		var row := ScrollContainer.new()
 		row.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -56,8 +56,8 @@ func _init() -> void:
 		add_child(line)
 	for id: String in worlds:
 		var globe := LobbyGlobeButton.new(id)
-		globe.wide = 54.0 if low else 70.0
-		globe.narrow = minf(((326.0 if low else 386.0) - 4.0 * (worlds.size() - 1) - globe.wide) / maxf(worlds.size() - 1, 1), globe.wide)
+		globe.wide = 54.0 if low else 60.0
+		globe.narrow = minf(((326.0 if low else 386.0) - 2.0 * (worlds.size() - 1) - globe.wide) / maxf(worlds.size() - 1, 1), globe.wide)
 		if fingers:
 			globe.wide = 72.0
 			globe.narrow = 68.0

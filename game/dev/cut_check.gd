@@ -335,6 +335,7 @@ func _signs(lobby: Node) -> void:
 ## Every other window. A new one belongs in this list: what is never opened here is never looked at.
 func _windows(lobby: Node) -> void:
 	lobby.open_page("play")
+	await wait(1.2)      # the camera goes back to the party, and the signs with it
 	var medals: Dictionary = Profile.account.medals
 	var there: String = lobby.world_id
 	Profile.account.medals = {}

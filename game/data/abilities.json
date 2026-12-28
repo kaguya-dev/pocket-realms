@@ -56,7 +56,7 @@
   "turret": {"name": "Turret", "class": "engineer", "stands": 15.0, "cooldown": 12.0, "level": 1, "color": "2fc3c9",
     "short": "Shoots corks for {cork} on its own. Stands {stands} s.",
     "text": "Put it down: for {stands} s it shoots the nearest enemy within {range} m for {cork}. Hit it with a wrench and it shoots faster for 4 s.",
-    "numbers": {"stands": 15, "range": 9.0, "cork": 9, "every": 0.95, "fast": 1.6, "corks": 1, "nth": 0, "daze": 0, "splash": 0},
+    "numbers": {"stands": 15, "range": 9.0, "cork": 10, "every": 0.95, "fast": 1.6, "corks": 1, "nth": 0, "daze": 0, "splash": 0},
     "steps": [
       {"name": "Long Barrel", "text": "Sees enemies from {range} m.", "gives": {"range": 11.5}},
       {"name": "Thick Cork", "text": "Every {nth}th cork throws a small enemy back and stuns {daze} s.", "gives": {"nth": 4, "daze": 0.7}},

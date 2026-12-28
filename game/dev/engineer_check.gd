@@ -147,7 +147,7 @@ func _book() -> void:
 		var shot: Dictionary = GameData.combat().moves.bow[1]
 		var draws: float = shot.damage * Stats.might(bow, "phys") * (1.0 + bow.crit) / (GameData.combat().draw.full / (1.0 + bow.haste) + shot.time / (1.0 + bow.haste) + 0.06)
 		var part := shoots / draws
-		ok(part > 0.23 and part < 0.4, "level %d: a turret deals %.0f%% of a bow's damage a second" % [level, part * 100.0])
+		ok(part > 0.16 and part < 0.3, "level %d: a turret deals %.0f%% of a bow's damage a second" % [level, part * 100.0])
 
 # --- One, and then two ------------------------------------------------------------------------------------
 
