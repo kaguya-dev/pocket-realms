@@ -76,7 +76,7 @@ func _one(file: String, text: String) -> void:
 			ok(toy == null, "%s: no toy came from nowhere" % file)
 			continue
 		var things: int = toy.bag.size() + toy.get("unknown", []).size()
-		ok(toy.name == was.name and int(toy.level) == int(was.level) and int(toy.gold) == int(was.gold) and int(toy.xp) == int(was.xp) and int(toy.wins) == int(was.wins) and things == was.bag.size(),
+		ok(toy.name == was.name and int(toy.level) == int(was.level) and int(toy.gold) == int(was.gold) and int(toy.xp) == int(was.xp) and int(toy.wins) == int(was.wins) and things == was.bag.size() + was.get("unknown", []).size(),
 			"%s: toy %d keeps its level, gold and things (level %d, %d gold, %d things)" % [file, i, toy.level, toy.gold, things])
 		ok(toy["class"] == was["class"] or was["class"] == "maker" and toy["class"] == "", "%s: toy %d keeps its class" % [file, i])
 		ok(toy.look.hat == was.look.hat and toy.look.horns == was.look.horns and toy.look.hair == was.look.hair, "%s: toy %d keeps its look" % [file, i])

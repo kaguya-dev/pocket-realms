@@ -1,5 +1,5 @@
 # P6: gears, map, old saves, looks with worlds, Pioneer set (branch v0.8-map)
-- Gears are counted, never saved: scripts/progress.gd, part "Gears" (gears_of, gear_in, open_in, next_goal). Numbers in data/progress.json. GameData.WORLDS now has the order of the road; a new world needs a line in both, in data/map.json (stops, roads) and in OldSaves.WAS nothing.
+- Gears are counted, never saved: scripts/progress.gd, part "Gears" (gears_of, gear_in, open_in, next_goal). Numbers in data/progress.json. GameData.WORLDS now has the order of the road; a new world needs a line in both, in data/map.json (stops, roads); OldSaves.WAS stays as it is.
 - Save: `_upgrade` step 4 calls OldSaves.to_road() (scripts/old_saves.gd). The Engineer's one call goes at the comment there. New in the account: crowned, kept_open, pioneer {since, shut, gems, told}, looks_seen, left_aside.
 - PAID (15 gems a world that shuts) is my number, not the owner's. Test-version saves of 0.8 without "crowned" are converted, too.
 - Map: one road; MapSign (medals, secret, gears), MapGoal (arrow, the boss that waits), GearsPopup (also "Still locked"), lamps stay lit on the way travelled.
