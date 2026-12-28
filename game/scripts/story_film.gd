@@ -197,6 +197,8 @@ func _act_take() -> void:
 
 ## The light goes, and somebody counts along. He is one further every time.
 func _act_count() -> void:
+	_rival.visible = false      # gone at the first tick
+	_phone.visible = false
 	Sound.play("gate_close")
 	var tw := create_tween()
 	for dark: float in [0.75, 0.3, 0.86]:
