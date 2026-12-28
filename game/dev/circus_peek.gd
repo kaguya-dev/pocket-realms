@@ -1,6 +1,6 @@
 extends "res://dev/table_peek.gd"
 ## Development only: pictures of the Wind-Up Circus' islands, enemies, stars, presents and stopped clock.
-##   tools/peek res://dev/circus_peek.tscn -- --autopilot=none --port=N --world=circus --out=/abs/dir/ --what=look|marks|close|masters|crowd|rules|play|boss|twist|clock|globe [--kinds=c_twins] [--moves=juggle,bounce] [--rung=3] [--pt]
+##   tools/peek res://dev/circus_peek.tscn -- --autopilot=none --port=N --world=circus --out=/abs/dir/ --what=look|marks|close|masters|crowd|things|rules|play|boss|twist|clock|globe [--kinds=c_twins] [--moves=juggle,bounce] [--rung=3] [--pt]
 
 func _names() -> Array:
 	for arg in OS.get_cmdline_user_args():
@@ -87,3 +87,32 @@ func _twist() -> void:
 		for i in 7:
 			await wait(0.4)
 			await shot("twist_%s_%d" % ["present" if mood > 0.0 else "tomato", i])
+
+## The ride, the pet and the three small finds, from near.
+func _things() -> void:
+	world.hud.visible = false
+	world.local_player().visible = false
+	var stage := Vector3(400, 0, 0)
+	var cam := Camera3D.new()
+	cam.fov = 30.0
+	world.add_child(cam)
+	cam.make_current()
+	var ride := MapRide.new("parade")
+	ride.scale = Vector3.ONE
+	var pet := PetLook.new("hatter")
+	var list := [["ride", ride, 16.0, 1.8], ["pet", pet, 3.4, 0.45]]
+	for kind: String in EggCircus.KINDS:
+		list.append([kind, EggProp.new({"kind": kind, "pos": Vector3.ZERO, "yaw": 0.0, "size": 0.0}, world), 7.0, 0.7])
+	for one: Array in list:
+		LevelKit.new().lathe([[9.0, -0.4, Color("4f9486")], [9.0, 0.0, Color("4f9486")], [0.0, 0.0, Color("4f9486")]], 24).node(world, stage)
+		world.add_child(one[1])
+		one[1].position = stage
+		world.local_player().global_position = stage
+		for turn: float in [0.6, 2.5]:
+			cam.global_position = stage + LevelPlan.toward(turn) * one[2] + Vector3.UP * one[2] * 0.45
+			cam.look_at(stage + Vector3.UP * one[3])
+			for i in 20:
+				if one[1] is PetLook: one[1].animate(0.02)
+				await get_tree().process_frame
+			await shot("thing_%s_%d" % [one[0], int(turn)])
+		stage.x += 40.0
