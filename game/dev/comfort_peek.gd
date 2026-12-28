@@ -47,8 +47,10 @@ func _ready() -> void:
 		await wait(0.2)
 		await shot("finger")
 		touch._fingers.clear()
-	for f in w.enemies.values(): w.host_strike(f, 1e9, 1, Vector3.RIGHT)
-	await wait(4.5)
+	m._running = false
+	for i in 6:
+		for f in w.enemies.values(): w.host_strike(f, 1e9, 1, Vector3.RIGHT)
+		await wait(1.0)
 	for rarity in [3, 0]:
 		var item := Loot.make("felt_vest", rarity, 12)
 		Profile.data.bag.append(item)

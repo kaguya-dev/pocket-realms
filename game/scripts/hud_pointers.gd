@@ -101,15 +101,15 @@ func _draw_crown(me: Player) -> void:
 	var breath := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0035)
 	var at := _spot(me.global_position + Vector3.UP * (me.visual.top() + 0.45)) - Vector2(0, 14.0 + 3.0 * breath)
 	var ci := get_canvas_item()
-	var shape := HudArt.moved(PackedVector2Array([Vector2(-0.85, 0.75), Vector2(-1.05, -0.5), Vector2(-0.45, 0.0), Vector2(0, -0.95), Vector2(0.45, 0.0), Vector2(1.05, -0.5), Vector2(0.85, 0.75)]), at, 19.0 * _crown * (1.0 + 0.05 * breath))
+	var shape := HudArt.moved(PackedVector2Array([Vector2(-0.85, 0.75), Vector2(-1.05, -0.5), Vector2(-0.45, 0.0), Vector2(0, -0.95), Vector2(0.45, 0.0), Vector2(1.05, -0.5), Vector2(0.85, 0.75)]), at, 17.0 * _crown * (1.0 + 0.05 * breath))
 	if _crown > 0.1:
 		HudArt.fill(ci, HudArt.grown(shape, 3.5), UiKit.INK)
 		HudArt.fill(ci, shape, UiKit.GOLD.lerp(Color("fff0b0"), breath * 0.6))
 	var key := "" if InputMode.is_touch() else KeyMap.label("ultimate", KeyMap.side())
 	if _crown >= 1.0 and key.length() in [1, 2]:
 		var font := UiKit.title_font()
-		var wide := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		draw_string(font, at + Vector2(-wide / 2.0, 12.0), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiKit.INK)
+		var wide := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		draw_string(font, at + Vector2(-wide / 2.0, 11.0), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.INK)
 
 ## A friend who can still be wound up.
 static func _calls(player: Player) -> bool: return player.is_down() and not player.is_local and player.revive >= 0.0 and not Hardcore.on()
