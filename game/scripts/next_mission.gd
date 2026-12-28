@@ -17,7 +17,7 @@ static func offer(victory: bool) -> Dictionary:
 	if not Net.is_host():
 		return {}
 	var world: String = Net.mission.world
-	var out := {"world": world, "difficulty": int(Net.mission.difficulty), "modifier": Net.mission.get("modifier", ""), "hardcore": Net.mission.get("hardcore", false), "boss": Net.mission.boss, "text": "Once more"}
+	var out := {"world": world, "difficulty": int(Net.mission.difficulty), "modifier": Net.mission.get("modifier", ""), "hardcore": Net.mission.get("hardcore", false), "boss": Net.mission.get("boss", ""), "text": "Once more"}
 	if victory and Profile.progress.next_boss(world) != "":
 		out.boss = ""
 		out.text = "Next boss"
