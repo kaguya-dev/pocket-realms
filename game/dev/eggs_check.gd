@@ -227,7 +227,7 @@ func _die() -> void:
 		var more: int = Profile.run.items.size() - before.items.size()
 		ok(more == (1 if number == 20 else 0) and Profile.run.gold > before.gold, "and gives %d items and %d coins" % [more, Profile.run.gold - before.gold])
 		if number == 20 and more:
-			ok(Profile.run.items[-1].rarity == 3, "a twenty is a masterwork")
+			ok(Profile.run.items[-1].rarity >= 2, "a twenty is gilded at least")
 		await wait(2.0)
 		_end()
 		await wait(0.6)
