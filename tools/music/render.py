@@ -1,7 +1,7 @@
 """The one renderer: puts notes of recorded instruments into a ring (whatever rings past the end lands on the start,
 so a loop has no seam), adds the shared room, sets loudness, writes files.
 
-    python3 render.py forest boss         # -> build/music-try/081 to listen to, and the files of the game
+    python3 render.py forest boss         # -> build/music-try/082 to listen to, and the files of the game
     python3 render.py check forest boss   # the written notes against their chords, no sound"""
 import importlib, os, pathlib, subprocess, sys, zlib
 import numpy as np
@@ -9,8 +9,8 @@ import score
 from sampler import SHELF, SR, Drum, decode, instrument
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-OUT = pathlib.Path(os.environ.get("MUSIC_OUT", ROOT.parents[1] / "build/music-try/081"))
-WORK = pathlib.Path(os.environ.get("MUSIC_WORK", ROOT.parent / "music_try/081"))      # wavs and note lists for measuring
+OUT = pathlib.Path(os.environ.get("MUSIC_OUT", ROOT.parents[1] / "build/music-try/082"))
+WORK = pathlib.Path(os.environ.get("MUSIC_WORK", ROOT.parent / "music_try/082"))      # wavs and note lists for measuring
 LOUDNESS, CEILING = -18.0, -1.5
 IN_GAME, IN_GAME_BOSS = -28.0, -26.5      # as loud as the tunes that were there before, so that the effects still fit
 GAME = ROOT / "game/assets/audio"
@@ -20,8 +20,8 @@ SEAT = {
     "violin": (.52, .06, .34, 2700, 170), "violin_short": (.40, .10, .30, 3000, 170),
     "violins": (.20, -.28, .5, 3600, 170), "violins_short": (.22, -.30, .35, 3000, 170),
     "cellos": (.34, -.32, .22, 5000, 60), "bass": (.52, 0, .08, 3000, 50),
-    "marimba": (.50, .14, .24, 8000, 45), "kalimba": (.44, -.16, .34, 8000, 120),
-    "box": (.43, .10, .27, 7000, 200), "lute": (.50, .12, .2, 4200, 110), "pizz": (.50, -.08, .22, 4000, 60), "hum": (.42, -.10, .5, 1600, 150),
+    "marimba": (.50, .14, .24, 8000, 45), "kalimba": (.44, -.16, .34, 8000, 120), "tines": (.44, -.16, .34, 8000, 120),
+    "box": (.43, .10, .27, 7000, 200), "chimes": (.43, .10, .27, 6000, 200), "lute": (.50, .12, .2, 4200, 110), "pizz": (.50, -.08, .22, 4000, 60), "hum": (.42, -.10, .5, 1600, 150),
     "big_drum": (.28, 0, .14, 2500, 52), "boom": (.30, .12, .2, 4500, 60), "tap": (.26, .28, .25, 5500, 120),
     "mute": (.17, .22, .2, 5000, 120), "shaker": (.055, -.45, .15, 8000, 500), "wood": (.07, .35, .5, 5000, 200),
 }
@@ -40,7 +40,7 @@ class Tune:
         self.stem = "all"
         self.silent = False
         self.rng = {}
-        self.eq = {}
+        self.eq = {}                  # who: where the highs are softened in this tune, instead of SEAT
 
     def dice(self, who):
         """Every part has its own dice, so changing one part leaves the others as they were."""
@@ -96,7 +96,7 @@ class Tune:
         f = np.fft.rfftfreq(self.size, 1 / SR)
         dry, wet = np.zeros((2, len(f)), complex), np.zeros((2, len(f)), complex)
         for who, (d, w) in self.stems[stem].items():
-            high, low = SEAT[who][3:]
+            high, low = self.eq.get(who, SEAT[who][3]), SEAT[who][4]
             shape = 1 / np.sqrt(1 + (f / high) ** 4) / np.sqrt(1 + (low / np.maximum(f, 1)) ** 4)
             dry += np.fft.rfft(d, axis=1) * shape
             wet += np.fft.rfft(w, axis=1) * shape
@@ -166,12 +166,15 @@ def save(name, y, tag=""):
     np.save(WORK / f"{name}.npy", y.astype("f4"))
     pcm = y.T.astype("<f4").tobytes()
     base = ["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-"]
-    up = 0.0
-    for _ in range(2):                                            # the mp3 itself has to have the loudness, not only what went in
-        subprocess.run(base + ["-af", f"volume={up}dB", "-c:a", "libmp3lame", "-b:a", "192k", "-metadata", f"title={tag or name}", str(OUT / f"{name}.mp3")], input=pcm, check=True)
-        up += LOUDNESS - loudness(decode(OUT / f"{name}.mp3"))[0]
-    subprocess.run(base + ["-c:a", "libvorbis", "-q:a", "4", str(WORK / f"{name}.ogg")], input=pcm, check=True)      # as big as it would be in the game
-    print(f"{name}: {y.shape[1] / SR:.2f} s, {loudness(y)}, ogg {os.path.getsize(WORK / f'{name}.ogg') / 1e6:.2f} MB", flush=True)
+    subprocess.run(base + ["-c:a", "libvorbis", "-q:a", "5", "-metadata", f"title={tag or name}", str(OUT / f"{name}.ogg")], input=pcm, check=True)
+    print(f"{name}: {y.shape[1] / SR:.2f} s, {loudness(decode(OUT / f'{name}.ogg'))}, {os.path.getsize(OUT / f'{name}.ogg') / 1e6:.2f} MB to listen to", flush=True)
+
+
+def write(path, y):
+    """A file of the game."""
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "libvorbis", "-q:a", "4",
+                    "-fflags", "+bitexact", "-flags:a", "+bitexact", str(path)], input=y.T.astype("<f4").tobytes(), check=True)
+    return decode(path)
 
 
 def for_game(name, layer, calm, hot, target):
@@ -181,9 +184,7 @@ def for_game(name, layer, calm, hot, target):
     made = []
     for file, y in ((name, calm), (layer, hot - calm)):
         path = GAME / f"music_{file}.ogg"
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "libvorbis", "-q:a", "4",
-                        "-fflags", "+bitexact", "-flags:a", "+bitexact", str(path)], input=(y * gain).T.astype("<f4").tobytes(), check=True)
-        made.append(decode(path))
+        made.append(write(path, y * gain))
     assert made[0].shape == made[1].shape == calm.shape, "the two files are not equally long"
     both, want = made[0] + made[1], hot * gain
     off = 10 * np.log10(((both - want) ** 2).mean() / (want ** 2).mean())
@@ -207,6 +208,17 @@ def world(m, name, file, tag):
     for part, y in (("calm", calm), ("fight", wild)): np.save(WORK / f"{name}_{part}.npy", y.astype("f4"))
     for_game(name, name + "_fight", calm, wild, IN_GAME)
     save(file, journey(calm, wild, 30, 60, 75), tag)
+
+
+def alone(m, name, file, tag):
+    """A tune without a layer: one recording for the game, once round (and the first bars again) to listen to."""
+    y = master(m.mixed("all"))
+    np.save(WORK / f"{name}.npy", y.astype("f4"))
+    made = write(GAME / f"music_{name}.ogg", y * 10 ** ((IN_GAME - loudness(y)[0]) / 20))
+    assert made.shape == y.shape, "the file is not as long as the tune"
+    print(f"game {name}: {loudness(made)}; {y.shape[1]} samples; MB {os.path.getsize(GAME / f'music_{name}.ogg') / 1e6:.2f}", flush=True)
+    end = y.shape[1] / SR + 8
+    save(file, journey(y, y, 0, 1, end), tag)
 
 
 if __name__ == "__main__":

@@ -122,5 +122,6 @@ UDP 24565 (game) and 24566 (finding games) must be open on the host.
 The host decides damage, health and enemies. Players control their own movement.
 
 Art: KayKit by Kay Lousberg (CC0), www.kaylousberg.com
+Instruments in the music: VSCO 2 Community Edition and VCSL by Versilian Studios (CC0)
 Fonts: Lilita One and Fredoka (SIL OFL), licences in `game/assets/fonts/`  
 Engine: Godot (MIT), licences in `game/assets/LICENSE-Godot.txt`

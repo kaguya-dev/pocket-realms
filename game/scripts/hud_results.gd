@@ -84,6 +84,7 @@ func _run() -> void:
 
 func _come_in() -> void:
 	_card.visible = true
+	Sound.music("results")      # the jingle of the end pushes it down until it is over
 	_fit()
 	stage.free = _free()
 	var tw := create_tween()

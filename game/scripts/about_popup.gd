@@ -13,6 +13,7 @@ const VERSIONS := 2                             ## how many of them are shown
 const WORKS := [
 	["Adventurers and Skeletons", "Kay Lousberg", "Toys, enemies and weapons were built from these two KayKit packs.", "CC0", ["res://assets/LICENSE-KayKit-Character-Pack-Adventures.txt", "res://assets/LICENSE-KayKit-Character-Pack-Skeletons.txt"]],
 	["Medieval Hexagon Pack", "Kay Lousberg", "Trees, rocks, clouds, houses and barrels, from KayKit.", "CC0", ["res://assets/LICENSE-KayKit-Medieval-Hexagon-Pack.txt"]],
+	["VSCO 2 CE and VCSL", "Versilian Studios", "Violins, a double bass, a marimba, drums and more: the music is played on these recordings.", "CC0", ["res://assets/LICENSE-Versilian.txt"]],
 	["Lilita One", "Juan Montoreano", "The fat letters on signs and buttons.", "SIL OFL 1.1", ["res://assets/fonts/LICENSE-LilitaOne.txt"]],
 	["Fredoka", "The Fredoka Project Authors", "The letters you are reading now.", "SIL OFL 1.1", ["res://assets/fonts/LICENSE-Fredoka.txt"]],
 	["Godot Engine", "Juan Linietsky, Ariel Manzur and many others", "The engine that winds all of this up.", "MIT", ["res://assets/LICENSE-Godot.txt"]]]
