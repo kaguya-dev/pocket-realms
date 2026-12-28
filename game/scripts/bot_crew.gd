@@ -281,6 +281,18 @@ func _on_emoted(id: int, which: int) -> void:
 			if i == 0 or randf() < 0.6:
 				_later(randf_range(0.5, 1.6), func(): cheer(near[i].me.id, emote))
 
+## A person pointed at an enemy, see HudPointers: whoever is near goes for it. One answer for each enemy is enough.
+func marked(id: int, foe_id: int) -> void:
+	var foe: Enemy = world.enemies.get(foe_id)
+	if foe == null or foe.is_dead() or Bots.is_id(id):
+		return
+	var near: Array = brains.values().filter(func(b): return not world.sheets[b.me.id].down and b.me.global_position.distance_to(foe.global_position) < LISTENS)
+	var told := near.any(func(b): return b.order == "attack" and b.order_foe == foe_id)
+	for brain: BotBrain in near:
+		brain.obey("attack", id, foe)
+	if near and not told:
+		_later(0.45, func(): say(near[0].me.id, "yes", true))
+
 ## The enemy a person looks at.
 func _pointed_at(id: int) -> Enemy:
 	var s: Dictionary = world.sheets[id]

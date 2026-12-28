@@ -1,6 +1,6 @@
 class_name LobbyBuild
 extends LobbyPage
-## Three saved builds, and what is in the chosen one: the skill tree, class paths, gadgets, and what it
+## The saved builds, three at a time, and what is in the chosen one: the skill tree, class paths, gadgets, and what it
 ## all adds up to. This script has the cards and tabs; every tab has a script of its own.
 
 const TABS := [["perks", "Perks"], ["paths", "Class path"], ["gadgets", "Gadgets"], ["sum", "Totals"]]
@@ -11,7 +11,9 @@ var gadgets := LobbyGadgets.new()
 var totals := LobbyTotals.new()
 var tab := ""
 var _builds: Array = []       # {button, name, icons, change}
-var _pencil: Button
+var _flip: Button             # to the other three
+var _half := 0
+var _half_of := -1            # the build that was in use when that was chosen
 var _tabs: LobbyKit.Chips
 var _badges := {}             # tab -> Badge
 var _frame: Control
@@ -31,9 +33,11 @@ func build_page() -> void:
 	stack.add_child(top)
 	for i in Profile.BUILDS:
 		top.add_child(_build_card(i))
-	_pencil = LobbyKit.sign_button("pencil", UiKit.SAND, 68, "Rename this build")
-	_pencil.pressed.connect(func(): lobby.popup(Rename.new()))
-	top.add_child(_pencil)
+	_flip = LobbyKit.sign_button("right", UiKit.SAND, 68, "More builds")
+	_flip.pressed.connect(func():
+		_half = 1 - _half
+		refresh())
+	top.add_child(_flip)
 	stack.add_child(_tab_row())
 	# Class paths and gadgets only move when the screen is too short for them. The tree has a window of its own.
 	_window.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -65,7 +69,7 @@ func _build_card(i: int) -> Control:
 	var b := LobbyKit.button("", UiKit.SAND, 22, "ui_equip")
 	b.custom_minimum_size.y = 68 if is_short() else 76
 	LobbyKit.grow(b)
-	b.pressed.connect(func(): Profile.use_build(i))
+	b.pressed.connect(func(): _press_card(_half * Profile.BUILDS + i))
 	var inside := LobbyKit.column(-1 if is_short() else 1)
 	inside.alignment = BoxContainer.ALIGNMENT_CENTER
 	LobbyKit.fill(b, inside, Vector4(12, 3, 10, 9))
@@ -79,6 +83,15 @@ func _build_card(i: int) -> Control:
 	inside.add_child(icons)
 	_builds.append({"button": b, "name": label, "icons": icons, "change": change})
 	return b
+
+## The one in use gets a name, another one is put to use, and the place after the last is for sale.
+func _press_card(index: int) -> void:
+	if index == Profile.data.build:
+		lobby.popup(Rename.new())
+	elif index < Profile.data.builds.size():
+		Profile.use_build(index)
+	else:
+		lobby.popup(OneMore.new(func(): lobby.popup(Rename.new())))
 
 func _tab_row() -> Control:
 	var row := LobbyKit.row(10)
@@ -191,7 +204,7 @@ func _ask_reset() -> void:
 
 # --- Showing the build -----------------------------------------------------------------
 
-func first_focus() -> Control: return _builds[Profile.data.build].button
+func first_focus() -> Control: return _builds[Profile.data.build % Profile.BUILDS].button if _half == Profile.data.build / Profile.BUILDS else _flip
 
 func prompts() -> Array: return [["tidy", "Take a point back"]] if tab == "perks" else []
 
@@ -202,8 +215,14 @@ func shortcut(what: String) -> bool:
 	return true
 
 func refresh() -> void:
+	if _half_of != Profile.data.build:      # the one in use is always among the three you see first
+		_half_of = Profile.data.build
+		_half = _half_of / Profile.BUILDS
 	for i in _builds.size():
 		_refresh_card(i)
+	LobbyKit.clear(_flip)
+	LobbyKit.fill(_flip, LobbyGlyph.new("left" if _half else "right", 1), Vector4(18, 15, 18, 21))
+	_flip.tooltip_text = "The first three builds" if _half else "More builds"
 	var free := Profile.talent_points_free()
 	var waiting := Profile.paths_waiting().size()
 	_badges.perks.count = maxi(free, 0)
@@ -270,8 +289,14 @@ static func shown_name(i: int) -> String:
 	var called: String = Profile.data.builds[i].name
 	return LobbyKit.t("Build %d") % (i + 1) if called == "Build %d" % (i + 1) else called
 
-func _refresh_card(i: int) -> void:
-	var card: Dictionary = _builds[i]
+func _refresh_card(place: int) -> void:
+	var card: Dictionary = _builds[place]
+	var i := _half * Profile.BUILDS + place
+	card.button.visible = i <= Profile.data.builds.size() and i < Profile.most_builds()
+	if i >= Profile.data.builds.size():
+		if card.button.visible:
+			_show_price(card)
+		return
 	var build: Dictionary = Profile.data.builds[i]
 	LobbyKit.recolor(card.button, UiKit.GOLD if i == Profile.data.build else UiKit.SAND)
 	card.name.text = shown_name(i)
@@ -287,12 +312,26 @@ func _refresh_card(i: int) -> void:
 	LobbyKit.ignore_mouse(card.icons)
 	LobbyKit.ignore_mouse(card.change)
 
+## The place after the last build.
+func _show_price(card: Dictionary) -> void:
+	LobbyKit.recolor(card.button, UiKit.CREAM)
+	card.button.tooltip_text = ""
+	card.name.text = LobbyKit.t("One more build")
+	LobbyKit.clear(card.change)
+	card.change.add_child(LobbyGlyph.new("plus", 20))
+	LobbyKit.clear(card.icons)
+	card.icons.add_child(LobbyKit.price(Profile.build_price(), 20))
+	LobbyKit.ignore_mouse(card.icons)
+	LobbyKit.ignore_mouse(card.change)
+
 ## Arrows for what this build does better or worse than the one in use.
 func _compare(card: Dictionary, i: int) -> void:
 	LobbyKit.clear(card.change)
 	card.button.tooltip_text = ""
 	if i == Profile.data.build:
 		card.change.add_child(LobbyGlyph.new("check", 20, LobbyKit.GOOD))
+		card.change.add_child(LobbyGlyph.new("pencil", 20))
+		card.button.tooltip_text = "Rename this build"
 		return
 	var to := LobbySums.loadout_of(i)
 	var change := LobbySums.change(Profile.loadout(), to)
@@ -308,13 +347,32 @@ func _compare(card: Dictionary, i: int) -> void:
 		told.append("%s %s" % [LobbyKit.t(what[2]), "%+d" % roundi(by) if what[0] == "max_hp" else "%+d%%" % roundi(by * 100.0)])
 	card.button.tooltip_text = "\n".join(told)
 
+## What one more build is, and what it costs.
+class OneMore extends LobbyPopup:
+	func _init(bought: Callable) -> void:
+		super("One more build?", 480)
+		var price := Profile.build_price()
+		var missing: int = price - int(Profile.data.gold)
+		for words in ["It starts as a copy of the one you use now, and all its points are free to move.", LobbyKit.t("You need %d more gold.") % missing if missing > 0 else ""]:
+			if words != "":
+				var line := LobbyKit.wrapped(UiKit.label(words, 20))
+				line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				body.add_child(line)
+		body.add_child(LobbyKit.price(price, 30))
+		if missing > 0:
+			buttons([["Not now", UiKit.SAND, "ui_back", null]])
+		else:
+			buttons([["Not now", UiKit.SAND, "ui_back", null], ["Buy", UiKit.TEAL, "ui_buy", func():
+				if Profile.buy_build():
+					bought.call()]])
+
 ## A sign of its own, because a phone's keyboard needs the room.
 class Rename extends LobbyPopup:
 	var box := LineEdit.new()
 
 	func _init() -> void:
 		super("Name this build", 420)
-		box.max_length = 14
+		box.max_length = Profile.NAME_LONG
 		box.text = LobbyBuild.shown_name(Profile.data.build)
 		box.custom_minimum_size.y = LobbyKit.tap(56)
 		box.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -327,7 +385,5 @@ class Rename extends LobbyPopup:
 		box.ready.connect(func(): box.grab_focus.call_deferred(), CONNECT_DEFERRED)
 
 	func _save() -> void:
-		var wanted := box.text.strip_edges()
-		if wanted != "":
-			Profile.build().name = wanted
-			Profile.save()
+		if box.text != LobbyBuild.shown_name(Profile.data.build):      # "Build 2" stays a number in every language
+			Profile.rename_build(box.text)

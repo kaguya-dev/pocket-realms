@@ -238,11 +238,15 @@ func _apply_pace() -> void:
 		Engine.max_fps = BACKGROUND_FPS if Net.is_host() or limit <= 0 else mini(limit, BACKGROUND_FPS)
 	elif _resting:
 		Engine.max_fps = RESTING_FPS
-	elif limit > 0:
-		# V-Sync alone already holds the pace of the screen; a second limit beside it would stutter.
-		Engine.max_fps = 0 if vsync and screen > 0 and limit >= screen else limit
 	else:
-		Engine.max_fps = 0 if limit < 0 or vsync else maxi(screen, 60)
+		Engine.max_fps = pace(limit, vsync, screen)
+
+## Frames per second the game holds itself to; 0: it leaves that to V-Sync. V-Sync alone already keeps the pace of the
+## screen, and a second limit beside it would stutter. Screens say 59 or 61 and mean 60, so near enough counts.
+static func pace(limit: int, vsync: bool, screen: int) -> int:
+	if limit > 0:
+		return 0 if vsync and screen > 0 and limit >= screen - 2 else limit
+	return 0 if limit < 0 or vsync else maxi(screen, 60)
 
 func set_background(on: bool) -> void:
 	_hidden = on

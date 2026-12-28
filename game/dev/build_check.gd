@@ -36,7 +36,7 @@ func _sums() -> void:
 	for cls in GameData.classes():
 		for level in [1, 12, 30, 50]:
 			BuildPeek.dress(cls, level)
-			for index in Profile.BUILDS:
+			for index in Profile.data.builds.size():
 				var loadout := LobbySums.loadout_of(index)
 				var stats := Stats.compute(loadout)
 				for stat in Stats.NAMES:

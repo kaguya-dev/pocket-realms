@@ -60,9 +60,10 @@ const LEAPS := ["moves_by", "Leaps go", "Where gadgets and moves that carry you 
 const VIBRATION := ["vibration", "Vibration", "Your gamepad buzzes when something big happens.", "slider"]
 ## Phones have no window, no arrow and no choice about V-Sync, but they do have a battery.
 const PHONE_SKIPS := ["vsync", "fullscreen", "pointer_size"]
-const PHONE_PACE := ["fps_limit", "Frame limit", "30 makes the battery last longer.", [[30, "30"], [60, "60"], [0, "Like the screen"]]]
+const PHONE_PACE := ["fps_limit", "Frame limit", "30 makes the battery last longer.", [[0, "Off"], [60, "60"], [30, "30"]]]
 const FINGERS := [["Move", "Walk with your left thumb, anywhere on that side."], ["Attack", "Tap to attack. Hold until your weapon glows, then let go: a big move."],
-	["Aim", "Drag from a button to aim, then let go."], ["Map", "Tap the compass to open it, and the map to close it."]]
+	["Aim", "Drag from a button to aim, then let go."], ["Map", "Tap the compass to open it, and the map to close it."],
+	["Point at something", "Drag the face button onto a foe or a place. Everybody sees it, and bots go for the foe."]]
 
 var _tabs := {}              ## page name -> its button
 var _scroll := ScrollContainer.new()
@@ -156,6 +157,8 @@ func show_page(id: String, from_the_top := true) -> void:
 			_add_options(options)
 	if id == "game":
 		_page.add_child(TelemetryPopup.line(_open_over))
+		for line in StartOver.lines(_open_over):
+			_page.add_child(line)
 
 func _fitting(list: Array) -> Array:
 	return list.map(func(option): return PHONE_PACE if Handheld.is_phone() and option[0] == "fps_limit" else option).filter(func(option):

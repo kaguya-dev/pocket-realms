@@ -592,6 +592,7 @@ func submit_mark(pos: Vector3, foe: int) -> void:
 		return
 	_last_marks[id] = now
 	show_mark.rpc(id, pos, foe if world.enemies.has(foe) else 0)
+	world.crew.marked(id, foe)
 
 @rpc("authority", "call_local", "reliable")
 func show_mark(id: int, pos: Vector3, foe: int) -> void:

@@ -81,10 +81,7 @@ static func why_not(item: Dictionary) -> String:
 		return LobbyKit.t("It came from a friend, so it stays with you.")
 	if Profile.is_kept(item):
 		return LobbyKit.t("You marked it to keep.")
-	var users := []
-	for i in Profile.BUILDS:
-		if item.uid in Profile.data.builds[i].equip.values():
-			users.append(LobbyBuild.shown_name(i))
+	var users := Profile.builds_with(item.uid).map(LobbyBuild.shown_name)
 	return LobbyKit.t("You wear it in %s.") % ", ".join(users) if users else ""
 
 ## Why these two can't be swapped for each other, or "".
@@ -183,6 +180,8 @@ class Side extends PanelContainer:
 		for l: Label in [LobbyKit.wrapped(LobbyKit.title(GameData.items()[item.id].name, 20)), UiKit.label(LobbyItems.grade(item), UiKit.SMALL, LobbyItems.rarity_ink(item))]:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if short else HORIZONTAL_ALIGNMENT_CENTER
 			names.add_child(l)
+		if against != null:
+			_thing.add_child(ForMe.Ribbon.new(item))
 		for row in GearLines.rows(item, against, UiKit.SMALL):
 			_thing.add_child(row)
 
