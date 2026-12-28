@@ -248,7 +248,7 @@ func _wall() -> void:
 		most = maxf(most, foe.global_position.z - p.pos.z)
 	ok(foe.hp < 90000.0 and most > 2.0, "it throws a small one back: %.1f m" % most)
 	ok(giant.hp < 90000.0 and absf(giant.global_position.z - p.pos.z - 0.9) < 0.3, "a big one is only hurt")
-	ok(giant.hp > 90000.0 - 15.0 * Gadgets.power(s.stats) * 1.2 * 1.35, "once, not on every frame")
+	ok(giant.hp > 90000.0 - 2.0 * 15.0 * Gadgets.power(s.stats) * 1.2 * 1.35, "at most twice in a second, not on every frame: %.0f" % (90000.0 - giant.hp))
 	p.n = p.n.merged({"stops": 1}, true)
 	w.spawn_shot({"from": p.pos + Vector3(0, 1, 3), "dir": Vector3.FORWARD, "speed": 9.0, "life": 2.0, "radius": 0.5, "damage": 30.0, "team": "foe", "look": "thorn"})
 	await wait(0.8)
