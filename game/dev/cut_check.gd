@@ -506,8 +506,11 @@ func _map(lobby: Node) -> void:
 func _pause(_lobby: Node) -> void:
 	Net.start_mission(1)
 	while Net.world == null or Net.world.local_player() == null: await get_tree().process_frame
-	await wait(12.0)
+	await wait(5.0)
 	var hud: Hud = Net.world.hud
+	for i in 400:      # no sign on its way in or out
+		if hud._goal._in == 1.0 and not hud.news.is_speaking(): break
+		await wait(0.1)
 	hud.toggle_pause()
 	await see("pause")
 	hud.pause_menu._ask_lobby()
