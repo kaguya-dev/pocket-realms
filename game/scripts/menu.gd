@@ -40,6 +40,7 @@ var _whirl := 0.0                 # how fast the globe turns after that
 func _ready() -> void:
 	Toy.set_world_bend(false)
 	RenderingServer.global_shader_parameter_set("hero_pos", Vector3(0, -100, 0))
+	NextMission.wish = {}
 	_language = TranslationServer.get_locale()
 	_large = LobbyKit.large()
 	Sound.music("menu")
