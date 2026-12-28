@@ -64,14 +64,14 @@ func scatter(shapes: Array, sizes: Vector2, lean := 0.5) -> void:
 				var at: Vector3 = island.center + way * (island.radius * 1.2 + rng.randf_range(4.0, 13.0))
 				var size := rng.randf_range(sizes.x, sizes.y)
 				if not back.realm._is_open_sky(at, Backdrop.ROOM): continue
-				back.put("near%d" % island.index, shapes[rng.randi() % shapes.size()], at + Vector3.DOWN * rng.randf_range(7.0, 13.0), size, rng.randf_range(-1.0, 1.0),
+				back.put("near%d" % (island.index / 3), shapes[rng.randi() % shapes.size()], at + Vector3.DOWN * rng.randf_range(7.0, 13.0), size, rng.randf_range(-1.0, 1.0),
 					0.35 if i % 2 else -0.22, Vector3(rng.randf_range(-lean, lean), 0.0, rng.randf_range(-lean, lean)))
 				break
 
 ## Boards from left to right, each a little different, up to where the table ends. glow: where a lamp shines on it.
 func floor_of(colors: Array, deep := 7.0, long := 26.0, gap := Color(0, 0, 0, 0), glow := Vector2(-24, 62), upto := 82.0) -> void:
 	var kit := LevelKit.new()
-	var z := 8.0
+	var z := -76.0              # some of it is behind the camera, for films
 	var row := 0
 	while z < upto:
 		var x := -130.0 - long * 0.37 * (row % 3)
@@ -138,15 +138,15 @@ static func _open(name: String, leaves: Color) -> Array:
 
 static func button(color: Color) -> Array:
 	return kit("button" + color.to_html(), func(k: LevelKit):
-		k.lathe([[0.0, -0.14, color], [0.8, -0.14, color.darkened(0.15)], [1.0, 0.0, color], [0.92, 0.16, color.lightened(0.15)], [0.74, 0.16, color.darkened(0.12)], [0.68, 0.06, color], [0.0, 0.06, color]], 18)
+		k.lathe([[0.0, -0.14, color], [0.8, -0.14, color.darkened(0.15)], [1.0, 0.0, color], [0.92, 0.16, color.lightened(0.15)], [0.74, 0.16, color.darkened(0.12)], [0.68, 0.06, color], [0.0, 0.06, color]], 14)
 		for x: float in [-0.22, 0.22]:
-			for z: float in [-0.22, 0.22]: k.lathe([[0.11, 0.075, color.darkened(0.5)], [0.0, 0.075, color.darkened(0.5)]], 8, Vector3(x, 0, z)))
+			for z: float in [-0.22, 0.22]: k.lathe([[0.12, 0.075, color.darkened(0.5)], [0.0, 0.075, color.darkened(0.5)]], 6, Vector3(x, 0, z)))
 
 static func wool(color: Color) -> Array:
 	return kit("wool" + color.to_html(), func(k: LevelKit):
 		k.ball(1.0, Vector3.ZERO, color, 14)
 		# Threads around it, each way another.
-		for i in 7:
+		for i in 5:
 			k.at(Vector3.ZERO, Basis.from_euler(Vector3(i * 1.1, i * 2.3, i * 0.7)))
 			var tone := color.lightened(0.16) if i % 2 else color.darkened(0.14)
 			k.lathe([[0.985, -0.09, tone], [1.05, 0.0, tone], [0.985, 0.09, tone]], 14)

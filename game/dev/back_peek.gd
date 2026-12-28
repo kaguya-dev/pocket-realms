@@ -1,7 +1,7 @@
 extends Node
 ## Development only: what is behind and below the islands, through the real game camera: at the first island's edge, in the middle
 ## of a fight, at a bridge and at the boss, without the backdrop and with it (one mission, so nothing else differs).
-##   SIZE=1280x720 LIMIT=110 tools/peek res://dev/back_peek.tscn -- --autopilot=none --port=N --out=/abs/dir --world=table [--seed=3] [--rung=0..3] [--wide=800] [--low] [--single]
+##   SIZE=1280x720 LIMIT=110 tools/peek res://dev/back_peek.tscn -- --autopilot=none --port=N --out=/abs/dir --world=table [--seed=3] [--rung=0..3] [--wide=800] [--low] [--intro: how the mission begins, from far out] [--single] [--night: the light of another hour, set the way Rungs and Weather do it]
 ##   --list   (headless is enough) name, size and triangles of every handmade piece of scenery
 
 func _arg(called: String, normal: String) -> String:
@@ -34,17 +34,31 @@ func _ready() -> void:
 	w.hud.visible = false
 	for s in w.sheets.values(): s.safe_until = 1e12
 	var plan: LevelPlan = w.mission.plan
+	if "--night" in OS.get_cmdline_user_args():
+		var env: Environment = w.realm.sky.find_children("*", "WorldEnvironment", true, false)[0].environment
+		var lamps: Array = w.realm.sky.find_children("*", "DirectionalLight3D", true, false)
+		lamps[0].light_color = Color("bccbff")
+		lamps[0].light_energy *= 0.78
+		lamps[1].light_color = Color("ffb46a")
+		env.ambient_light_color = Color("7f8ce6")
+		env.fog_enabled = true
+		env.fog_light_color = Color("2c2f74")
+		env.fog_sky_affect = 0.8
+		env.background_energy_multiplier *= 0.8
+		env.fog_density = 0.004
 	var size := Vector2i(int(_arg("wide", "800")), int(_arg("wide", "800")) * 9 / 16)
 	var one: Dictionary = plan.islands[1]
 	var two: Dictionary = plan.islands[2]
 	var boss: Dictionary = plan.islands[plan.arena]
 	var side := LevelPlan.UP + PI * 0.5
 	var spots := [["edge", one.center + LevelPlan.rim(one, side, 0.86)], ["low_edge", two.center + LevelPlan.rim(two, side + PI * 0.75, 0.86)], ["bridge", (plan.bridges[1].from + plan.bridges[1].to) / 2.0], ["boss", boss.center + LevelPlan.rim(boss, LevelPlan.UP - 0.9, 0.8)]]
+	if "--intro" in OS.get_cmdline_user_args(): spots = [["edge", spots[0][1]], ["swoop", one.center], ["swoop_low", one.center]]
 	var sheet := Image.create_empty(size.x * 2, size.y * spots.size(), false, Image.FORMAT_RGB8)
 	for row in spots.size():
 		var me: Player = w.local_player()
 		me.global_position = spots[row][1] + Vector3.UP * 0.1
 		me.velocity = Vector3.ZERO
+		w.camera._intro = {"swoop": 1.0, "swoop_low": 0.45}.get(spots[row][0], 0.0)
 		w.camera.snap()
 		await wait(0.9)
 		for column in 2:
@@ -64,6 +78,7 @@ func _ready() -> void:
 	BackdropThings._shapes = {}
 	var from := Time.get_ticks_usec()
 	var again := Backdrop.new(w.realm)
+	again._rich = w.realm.sky.backdrop._rich
 	again._make()
 	var points := {}
 	for depth in again._depths: points[depth.rstrip("0123456789")] = points.get(depth.rstrip("0123456789"), 0) + again._depths[depth].v.size() / 3
