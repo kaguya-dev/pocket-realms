@@ -25,7 +25,8 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	if has("--pt"): TranslationServer.set_locale("pt_BR")
 	if has("--phone"):
-		InputMode.touch = true
+		InputMode.now = InputMode.Kind.TOUCH
+		InputMode._forced = true
 		Settings.set_value("ui_size", "large")
 	else:
 		Settings.set_value("ui_size", "normal")

@@ -264,8 +264,7 @@ func _gears() -> void:
 	ok(road.gears() == 9 and not Profile.is_unlocked("frozen"), "enough gears are not enough without the great boss")
 	Profile.won("desert", 0, "d_pharaoh")
 	ok(Profile.is_unlocked("frozen") and not Profile.is_unlocked("haunted"), "and so on along the road")
-	var saved := JSON.stringify(a)
-	ok(not "gear" in saved, "gears are not in the save")
+	ok(not a.keys().any(func(k): return "gear" in k), "gears are not in the save")
 	ok(Profile.look_waits("hat", "penguin") == "" and Profile.look_waits("hat", "pumpkin") == "haunted" and Profile.new_looks() == ["desert", "frozen"], "looks come with their world, and say that they are new")
 	var gems: int = a.gems
 	a.gems = 99

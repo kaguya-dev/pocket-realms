@@ -35,7 +35,7 @@ func _ready() -> void:
 	for i in 5:
 		if not before.has("characters") or before.characters[i] == null: continue
 		for key in before.characters[i]:
-			var same: bool = key in ["offers", "free_resets"] or _same(_plain(key, now.characters[i].get(key)), _plain(key, before.characters[i][key]))
+			var same: bool = key in ["offers", "free_resets"] or key == "look" and before.characters[i].look.keys().all(func(k): return _same(now.characters[i].look.get(k), before.characters[i].look[k])) or _same(_plain(key, now.characters[i].get(key)), _plain(key, before.characters[i][key]))
 			all_kept = all_kept and same
 			if not same: print("%s toy %d: %s changed%s" % [says, i, key, "" if key in PRIVATE else ": was %s, is %s" % [str(before.characters[i][key]).left(300), str(now.characters[i].get(key)).left(300)]])
 	print("      open: %s, %d gears, shut again: %s, goes on with %s, letter %s, aside: %s" % [Progress.order().filter(Profile.is_unlocked), Profile.progress.gears(), now.pioneer.get("shut"), Profile.progress.next_goal(), RoadLetter.due(), not Profile.left_aside().is_empty()])

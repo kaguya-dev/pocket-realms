@@ -3,7 +3,7 @@ import hats_new_kit as H
 import clothes_new_capes as K
 from hats_new_kit import *
 from hats_new import on_brim, tail_, flat_, around_
-DYES = {"hat_pioneer": {0: "hat", 1: "hat"}, "cape_pioneer": {0: "cape", 1: "fixed"}}
+DYES = {"hat_pioneer": {0: "hat", 1: "hat"}, "cape_pioneer": {0: "cape", 1: "cape"}}
 TEAL, COPPER, HONEY, HIDE, GLASS = "1F7F86", "E0894A", "FFC94D", "7A4530", "A6ECF7"
 cog = lambda r, n=8, inner=.76: outline("gear", r, n, inner)
 
@@ -21,7 +21,7 @@ def hat_pioneer(m):
     for deg in (-17, 17):      # goggles
         at, way = pt(deg, .605, .215), pt(deg, 1, .20)
         H.put(m, facing(placed(lathe([(.150, -.03), (.158, .035), (.140, .068), (.108, .060), (.104, .02)], 16, 45), turn=(90, 0, 0)), at, way), "brass", COPPER)
-        H.put(m, facing(placed(lathe([(.112, .020), (.080, .052), (0, .066)], 14, 80), turn=(90, 0, 0)), at, way), "plastic", GLASS, lambda v: np.outer(np.interp(v[:, 0] + v[:, 1], [np.min(v[:, 0] + v[:, 1]), np.max(v[:, 0] + v[:, 1])], [.72, 1.12]), rgb(GLASS)))
+        H.put(m, facing(placed(lathe([(.112, .020), (.080, .052), (0, .066)], 12, 80), turn=(90, 0, 0)), at, way), "plastic", GLASS, lambda v: np.outer(np.interp(v[:, 0] + v[:, 1], [np.min(v[:, 0] + v[:, 1]), np.max(v[:, 0] + v[:, 1])], [.72, 1.12]), rgb(GLASS)))
     at, way = pt(68, .640, .215), pt(68, 1, .12)      # the cog that holds the brim, with a star in it
     H.put(m, facing(slab(cog(.150), .026, .012), at, way, 10), "brass", HONEY)
     H.put(m, facing(slab(star(.088, .5), .014, .008, .006), at + way / np.linalg.norm(way) * .034, way), "felt", "FFF3D6")

@@ -600,6 +600,7 @@ func _locks() -> void:
 	ok(not here.is_showing(), "only once")
 	ok(here.goal.points() and here.goal.goal.world == "desert", "an arrow shows where the road goes on")
 	lobby().choose_world("desert")
+	await wait(0.2)
 	ok(not here.goal.points(), "until the party goes there")
 	lobby().choose_world("forest")
 	lobby()._pages.play._gears.pressed.emit()

@@ -182,7 +182,9 @@ func bring_back(file: String) -> bool:
 	save(true)
 	return true
 
-func leave_aside(file: String) -> void: _once("left_aside", file.get_file())
+func leave_aside(file: String) -> void:
+	_once("left_aside", file.get_file())
+	save(true)
 
 func _take(saved: Dictionary) -> void:
 	if saved.is_empty():
@@ -878,7 +880,7 @@ func saw_looks(world_id: String) -> void:
 
 func buy_cosmetic(part: String, choice: String) -> bool:
 	var price := gem_price(part, choice)
-	if part == "ride" or owns(part, choice) or look_waits(part, choice) != "" or account.gems < price:
+	if part == "ride" or owns(part, choice) or price == 0 or look_waits(part, choice) != "" or account.gems < price:
 		return false
 	account.gems -= price
 	if part == "pet":
