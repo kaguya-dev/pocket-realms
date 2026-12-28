@@ -159,6 +159,8 @@ func hold(item: Dictionary, bend := 1.0) -> void:
 	for old in _held:
 		old.queue_free()
 	_held.clear()
+	_bow = null
+	_bow_model = ""
 	if item.is_empty():
 		return
 	var now := LookParts.crafted
@@ -168,8 +170,6 @@ func hold(item: Dictionary, bend := 1.0) -> void:
 	paint.set_shader_parameter("glow", 0.10)      # blades stay readable in shade
 	_keep(paint)
 	_weapon_paint = paint
-	_bow = null
-	_bow_model = ""
 	for hand in [["right", "handslot.r"], ["left", "handslot.l"]]:
 		if plan[hand[0]].is_empty():
 			continue

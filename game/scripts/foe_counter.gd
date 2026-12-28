@@ -4,7 +4,7 @@ extends Enemy
 
 const SPEED := 1.9
 const EVERY := 4.6             ## seconds between two sets of hands
-const KEEP := 4.2              ## how far away from everybody he likes to be
+const KEEP := 3.4              ## how far away from everybody he likes to be
 const LEAST := 0.3             ## of his health, whatever they do
 const BITE := 0.035            ## of his health, the most that a single blow takes
 
@@ -77,7 +77,7 @@ func _host_move(delta: float) -> Vector3:
 		_start_plan([[1.5, func(): pass]])
 		return Vector3.ZERO
 	var home: Vector3 = (world.realm.plan.islands[0].center - global_position) * Vector3(1, 0, 1)
-	if home.length() > 5.5:
+	if home.length() > 3.9:
 		return _walk(home, SPEED, delta)
 	if to.length() < KEEP:
 		return _walk(-to, SPEED, delta)

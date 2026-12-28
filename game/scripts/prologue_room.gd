@@ -16,7 +16,7 @@ func build(realm_seed: int, _only_main := false, the_world := "forest", _fights 
 	rug.merge({"center": middle, "radius": RADIUS, "fill": RADIUS, "shape": "arena", "turn": 0.0, "solids": [], "loose": [], "keep": [], "paths": [], "arrivals": []}, true)
 	for i in 6:
 		rug.arrivals.append(PrologueSet.spot(Vector3((i % 3 - 1) * 1.9, 0, 2.6 + i / 3 * 1.8)))
-	plan.boss_spot = PrologueSet.spot(Vector3(1.2, 0, -5.4))
+	plan.boss_spot = PrologueSet.spot(Vector3(1.0, 0, -3.4))
 	Toy.set_world_bend(false)
 	set_ = PrologueSet.new()
 	add_child(set_)

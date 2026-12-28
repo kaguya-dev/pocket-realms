@@ -356,9 +356,6 @@ func _tick_count() -> void:
 		return
 	_age = 0.0
 	if state.pro.lost >= 4:
-		he.gone = true
-		state.boss = -1
-		_later.clear()
 		_then()
 		return
 	state.pro.lost += 1
@@ -380,6 +377,12 @@ func _take_away() -> void:
 			s.own = 0.0
 			s.shield = 0.0
 			s.own_at = world.now()
+
+func _begin_key() -> void:
+	_later.clear()
+	state.boss = -1
+	for foe: Enemy in world.enemies.values():
+		foe.gone = true
 
 func _tick_key() -> void: scenes.host_play("key", _then)
 

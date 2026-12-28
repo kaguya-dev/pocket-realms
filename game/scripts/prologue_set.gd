@@ -16,10 +16,10 @@ const COLD := Color("7a86e8")
 ## Seen from the middle of the rug.
 const SHOTS := {
 	"home": [[Vector3(-1.2, 7.4, 17.8), Vector3(0, 4.4, -13.2), 40.0], [Vector3(0.2, 5.4, 11.8), Vector3(0, 4.7, -15.2), 40.0]],
-	"strong": [[Vector3(2.6, 1.2, 5.4), Vector3(0, 1.3, 0.0), 36.0], [Vector3(1.5, 1.5, 4.2), Vector3(0, 1.45, 0.0), 34.0]],
+	"strong": [[Vector3(2.8, 1.4, 6.6), Vector3(0, 1.4, 0.0), 36.0], [Vector3(1.8, 1.6, 5.6), Vector3(0, 1.45, 0.0), 34.0]],
 	"rise": [[Vector3(2.6, 1.1, 4.4), Vector3(0, 2.2, -5.2), 44.0], [Vector3(1.6, 0.9, 3.2), Vector3(0, 2.7, -5.2), 46.0]],
 	"kneel": [[Vector3(-2.9, 1.0, 7.4), Vector3(0, 2.2, -1.6), 40.0], [Vector3(-2.3, 1.1, 6.6), Vector3(0, 2.2, -1.6), 40.0]],
-	"pull": [[Vector3(5.4, 1.9, 2.2), Vector3(0, 1.9, -1.2), 42.0], [Vector3(4.8, 1.8, 1.9), Vector3(0, 2.0, -1.2), 42.0]],
+	"pull": [[Vector3(6.6, 2.2, 3.6), Vector3(0, 2.3, -1.2), 44.0], [Vector3(6.0, 2.1, 3.2), Vector3(0, 2.3, -1.2), 44.0]],
 	"fall": [[Vector3(1.8, 1.5, 5.4), Vector3(0, 1.1, -0.6), 38.0], [Vector3(1.4, 1.2, 4.6), Vector3(0, 0.8, -0.6), 38.0]],
 	"night": [[Vector3(0.9, 1.0, 3.8), Vector3(0, 0.5, 0.0), 36.0], [Vector3(0.6, 1.3, 4.4), Vector3(0.4, 0.8, 0.0), 38.0]],
 	"find": [[Vector3(-1.4, 1.5, 5.2), Vector3(0.7, 1.1, 0.0), 38.0], [Vector3(-1.0, 1.5, 4.4), Vector3(0.7, 1.1, 0.0), 36.0]],
@@ -80,6 +80,11 @@ func _build_rug() -> void:
 	StoryProps.put(self, "rug_floor", func(kit: HauntedKit):
 		for i in 13:      # the shop's floor goes on toward the camera
 			kit.box(Vector3(62, 0.3, 1.5), Color("8c5a38").lightened(0.05 * (i % 3)), Vector3(0, -0.15, -7.0 + (18 + i) * 1.52)), Vector3.ZERO, 0.0)
+	StoryProps.put(self, "rug_walls", func(kit: HauntedKit):
+		for side: float in [-1.0, 1.0]:
+			for i in 24:
+				kit.box(Vector3(0.3, 17, 1.32), Color("5a4386").lightened(0.05) if i % 2 else Color("5a4386").darkened(0.05), Vector3(side * 22.0, 8.4, -7.0 + i * 1.3))
+			kit.box(Vector3(0.4, 1.1, 31), Color("8a5a3c"), Vector3(side * 21.8, 0.5, 8.0)), Vector3.ZERO, 0.0)
 	StoryProps.put(self, "rug", func(kit: HauntedKit):
 		kit.tube(9.3, 9.3, 0.02, Color("c8463f"), Vector3(0, 0.012, 0))
 		kit.tube(8.9, 8.9, 0.02, StoryProps.CREAM, Vector3(0, 0.018, 0))
@@ -180,6 +185,7 @@ func _run_down(toy: CharacterVisual, after := 0.0) -> void:
 	tw.tween_interval(maxf(after, 0.01))
 	tw.tween_callback(func():
 		toy.loop("Idle")
+		toy.life._feeling_left = 0.0      # nothing to laugh about
 		toy.life.keep_face("sleepy"))
 	tw.tween_interval(0.12)
 	tw.tween_property(toy.anim, "speed_scale", 0.0, 0.6)

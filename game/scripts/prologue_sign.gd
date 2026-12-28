@@ -124,9 +124,8 @@ func _draw_done() -> void:
 func _point_at(what: String) -> void:
 	var hud: Hud = pro.world.hud
 	if hud._touch:
-		var at := Vector2(size.x * 0.16, size.y * 0.7) if what == "stick" else Vector2.ZERO
-		if what == "stick":
-			_draw_ring(null, at + Vector2(sin(_time * 2.4) * 26.0, 0), 44.0)
+		if what == "stick":      # where it waits for a thumb
+			_draw_ring(null, get_global_transform().affine_inverse() * (hud._touch.get_global_transform() * Vector2(150, hud._touch.size.y - 150)), TouchControls.STICK + 10.0)
 		else:
 			for one in ([what, "ability_2"] if what == "ability_1" else [what]):
 				_draw_ring(null, get_global_transform().affine_inverse() * hud._touch.spot(one), hud._touch.radius(one) + 8.0)
