@@ -114,6 +114,7 @@ func _draw_crown(me: Player) -> void:
 		HudArt.fill(ci, shape, UiKit.GOLD.lerp(Color("fff0b0"), breath * 0.6))
 	var key := "" if InputMode.is_touch() else KeyMap.label("ultimate", KeyMap.side())
 	if _crown >= 1.0 and key.length() in [1, 2]:
+		HudArt.flush()      # or the crown would lie over its letter
 		var font := UiKit.title_font()
 		var wide := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		draw_string(font, at + Vector2(-wide / 2.0, 11.0), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.INK)
