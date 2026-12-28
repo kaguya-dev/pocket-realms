@@ -42,7 +42,16 @@ static func reset(level: int) -> int: return at(MISSION * RESET, level)
 
 ## What a look costs in gems; 0 for the ones everybody has.
 static func look(part: String, choice: String) -> int:
-	for entry in GameData.looks().parts.get(part, []):
-		if entry[0] == choice and entry.size() > 2:
-			return int(entry[2].gems)
-	return 0
+	return int(look_info(part, choice).get("gems", 0))
+
+## What data/looks.json says about where a look comes from: {world, gems}, {pioneer}, or {} for the ones everybody has.
+static func look_info(part: String, choice: String) -> Dictionary:
+	var looks := GameData.looks()
+	for entry in looks.parts[part] if looks.parts.has(part) else looks.colors.get(looks.color_slots.get(part, ""), []):
+		if entry[0] == choice:
+			return entry[-1] if entry[-1] is Dictionary else {}
+	return {}
+
+## Does this world bring looks of its own?
+static func sells(world_id: String) -> bool:
+	return GameData.looks().parts.values().any(func(list): return list.any(func(entry): return entry[-1] is Dictionary and entry[-1].get("world", "") == world_id))

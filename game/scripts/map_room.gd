@@ -10,7 +10,7 @@ const LAMP := Vector3(-18.4, 0, -9.0)
 const POOL := Vector3(-10.4, 0.03, 1.4)               ## where the lamp points
 const LOOP := Vector3(-6.4, 0, 9.9)                  ## the middle of the toy railway
 const LOOP_SIZE := Vector2(2.6, 1.7)
-const CANDLE := Vector3(-11.9, 3.75, -3.6)            ## the moth's candle, in the haunted country
+const CANDLE := Vector3(-3.5, 3.75, 1.8)              ## the moth's candle, in the haunted country
 const CAT := Vector3(-11.0, 5.78, MapLand.WALL + 1.1)      ## asleep on the shelf
 const QUIET := Vector3(21.0, 0, 7.2)                 ## a cleared place at the end of the bench
 

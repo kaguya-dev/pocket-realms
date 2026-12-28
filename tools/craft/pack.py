@@ -26,6 +26,8 @@ DOLL = {"head": [("head", "face")], "hair_bob": [("hair", "hair")], "hair_bob_cr
 ## What a set file did not say and the rules get wrong. A set's own DYES win.
 GAPS = {"neck_leaves": {"E08A35": "neck", "EDB04A": "neck", "C8562E": "neck"}, "weapon_leek": {"clay": "gear"},
         "prop_chest": {"wood": "gear", "brass": "trim"}, "prop_chest_": {"wood": "gear", "brass": "trim"}, "prop_chest_lock": {"brass": "fixed"}}      # worlds colour their chests
+## Worn pieces that never had an older one: whose sway, place and dyes they are measured by.
+LIKE = {"hat_pioneer": "hat_top_hat", "cape_pioneer": "cape_mage"}
 NEAR_BODY = {"head": ["tunic"], "hair": ["head"], "beard": ["head"], "hat": ["head"], "horns": ["head"], "face": ["head"], "neck": ["head", "tunic"], "cape": ["tunic", "head"], "back": ["tunic"], "top": ["head", "legl", "legr"],
              "armor": ["head", "legl", "legr"], "arm": ["tunic"], "leg": ["tunic", "bootl", "bootr"]}
 
@@ -45,6 +47,7 @@ class Old:
             os.makedirs(WORK, exist_ok=True); godot("look_raw", "--into=" + path)
         raw = open(path, "rb").read(); size = struct.unpack("<I", raw[:4])[0]
         head = json.loads(raw[4:4 + size]); self.data, self.models, self.bones = raw[4 + size:], head["models"], head["bones"]
+        for name, other in LIKE.items(): self.models.setdefault(name, self.models[other])
         self.rest = {b: np.array(m).reshape(3, 4) for b, m in head["rest"].items()}
     def get(self, name):
         return {k: np.frombuffer(self.data, self.KEYS[k][0], size // 4, at).reshape(-1, self.KEYS[k][1]) for k, (at, size) in self.models[name].items()}
@@ -394,9 +397,9 @@ def main():
         print(f"  {name}{' (the doll)' if made_of else ''}: {len(m['i'])} triangles, {len(m['v'])} points  {note}", flush=True)
     print(f"{len(worn)} of {len(old.models)} wearable pieces, {len(things)} things, {len(PICTURES)} own pictures, {problems} to look at")
     if check: return
-    if "--add" in sys.argv:      # only these, into what is packed already: for things without a picture, in a copy that has not all pieces
-        if not things or worn or PICTURES: sys.exit("--add NAMES is for things that nobody wears and that have no picture of their own.")
-        save(things, old, "things"); return godot("look_craft", "--add", "--from=" + WORK)
+    if "--add" in sys.argv:      # only these, into what is packed already: for pieces without a picture, in a copy that has not all pieces
+        if not things and not worn or PICTURES or any(n in worn for n in DOLL): sys.exit("--add NAMES is for pieces that have no picture of their own.")
+        save(things, old, "things"); save(worn, old, "worn"); return godot("look_craft", "--add", "--from=" + WORK)
     if only: sys.exit("Packing always takes every piece. Leave the names out, or use --check.")
     if "--stuffs" in sys.argv or not os.path.exists(OUT + "/stuffs.png"): imported("stuffs.png", stuffs())
     if not PICTURES: PICTURES.append(("", np.zeros((16, 16, 4)), None))       # the shader wants something to hold

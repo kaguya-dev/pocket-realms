@@ -22,6 +22,7 @@ var is_open := false
 var _stops := {}               ## world id -> MapStop
 var _ways: Array[MapWay] = []
 var _signs := {}               ## world id -> MapSign
+var goal := MapGoal.new()
 var _sheet: Control            ## what the signs lie on
 signal built
 var is_built := false
@@ -67,9 +68,13 @@ func build() -> void:
 		_stops[id] = MapStop.new(id, roads.stops[id].at, roads.stops[id].felt)
 		add_child(_stops[id])
 		await _breath()
+	add_child(goal)
 	party.roads = roads
 	add_child(party)
 	party.arrived.connect(_on_arrived)
+	var to: Dictionary = Profile.progress.next_goal() if Net.is_host() else {}
+	if to and GameData.enemies().has(to.gear) and DisplayServer.get_name() != "headless":
+		TrophyFigure.of(to.gear)      # it takes a moment
 	is_built = true
 	built.emit()
 
@@ -155,9 +160,11 @@ func refresh(worlds := roads.open) -> void:
 	party.park(lobby.difficulty)
 	life.show_difficulty(lobby.world_id, lobby.difficulty)
 	life.refresh()
+	_show_goal()
 	for id: String in _stops:
 		var covered: bool = not roads.is_open(id) or id in _waiting
-		_signs[id].show_state(id == lobby.world_id, "" if not covered else _why(id))
+		var next: bool = covered and Net.is_host() and id == GearsPopup.next_closed()
+		_signs[id].show_state(id == lobby.world_id, "" if not covered else _why(id), "%d/%d" % [Profile.progress.gears(), Progress.gears_needed(id)] if next else "")
 		if _stops[id].is_covered() != covered or not is_showing():
 			_stops[id].show_state(covered, MapSign.is_done(id))
 	if lobby.world_id != _at:
@@ -168,9 +175,17 @@ func _tell_ride() -> void:
 	Sound.play("ui_ready", null, 0.35)
 	lobby.note(RidePopup.whose(party.ride.kind))
 
+## Only the host can go on along their own road, so only the host is shown where.
+func _show_goal() -> void:
+	var to: Dictionary = Profile.progress.next_goal() if Net.is_host() and not is_showing() else {}
+	if to and not roads.is_open(to.world):
+		to = {}
+	goal.show_goal(to, roads.stops[to.world].at if to else Vector3.ZERO, to.get("world", "") == lobby.world_id)
+
+## The next closed world says what it asks for; those behind it only that they are closed. A press tells more.
 func _why(id: String) -> String:
 	if Net.is_host() and not Net.may_enter(id):
-		return MapSign.missing(id)
+		return MapSign.missing(id) if id == GearsPopup.next_closed() else " "
 	return " " if roads.is_open(id) else LobbyKit.t("%s hasn't opened it yet") % lobby.host_name()
 
 func _lay_roads(hidden: Array) -> void:
@@ -514,6 +529,7 @@ func _process(delta: float) -> void:
 	frame()
 	room.live(delta, eye.wide)
 	life.live(delta)
+	goal.live(delta, eye.wide)
 	land.live(delta, eye.wide)
 	for id in _stops:
 		_stops[id].keep(_in_sight(_stops[id].middle()), id == _at and eye.wide < 0.35, delta, eye.wide > 0.75)
@@ -588,6 +604,11 @@ func obstacles() -> Array[Rect2]:
 					var on := cam.unproject_position(party.ride.to_global(Vector3(x, y + party.ride.hovers, z)))
 					box = box.expand(on) if box.has_area() or box.position != Vector2.ZERO else Rect2(on, Vector2.ONE)
 		out.append(box.grow_individual(-box.size.x * 0.06, 0, -box.size.x * 0.06, 0))
+	if goal.points():
+		var low := cam.unproject_position(goal.global_position + goal.tip())
+		var high := cam.unproject_position(goal.global_position + goal.tip() + Vector3.UP * 2.3)
+		var half := (low.y - high.y) * 0.3
+		out.append(Rect2(low.x - half, high.y, 2.0 * half, low.y - high.y))
 	if LobbyKit.touch():
 		out.append(lobby._emote.get_global_rect().grow(3.0))
 	for shelf in lobby._main.get_children():
