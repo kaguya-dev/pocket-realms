@@ -11,7 +11,7 @@
 	{"text": "A hat makes something about you stronger. Also your silhouette."},
 	{"text": "Coins hide in crates. So does disappointment."},
 	{"text": "Every island has an edge. The edge always wins."},
-	{"text": "Beat the same boss twice and somebody else may be waiting the second time."},
+	{"text": "Four bosses wait in every world, one after the other. The last one saves a trick for the end."},
 	{"text": "A house rule makes a mission harder, and the prizes fatter."},
 	{"text": "The treasure island is not on the way. That's what makes it a treasure island."},
 	{"text": "Stand still on a coin spot to pay. Walk off, and you stop paying."},
@@ -44,5 +44,11 @@
 	{"text": "When the lights go dim, catch the little flames.", "for": "haunted"},
 	{"text": "Glowing pads make you faster. Aim before you step.", "for": "future"},
 	{"text": "The ice moves in time with the music. Tapping your foot is allowed.", "for": "frozen"},
-	{"text": "Sand that bubbles is sand that is about to jump.", "for": "desert"}
+	{"text": "Sand that bubbles is sand that is about to jump.", "for": "desert"},
+	{"text": "Stand on a coin at Tic's stall to buy. The whole party pays, and the whole party gets it."},
+	{"text": "Two gilded things only become a masterwork around a Mainspring. Great bosses have them. They won't miss one."},
+	{"text": "A trick can be taken back for free until you have been on a mission with it. After that it costs a small fortune."},
+	{"text": "Gears open the next world. A secret room is worth as much as a boss."},
+	{"text": "The skull beside the difficulty is Hardcore: one life, and double experience if you win."},
+	{"text": "Play well and the audience throws presents. Play badly and it throws tomatoes.", "for": "circus"}
 ]

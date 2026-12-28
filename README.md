@@ -1,14 +1,16 @@
 # Pocket Realms
 
 Co-op action RPG for 1-6 players on a local network, on Windows, Linux and Android. Wind-up toys explore worlds inside
-snow globes: a floating forest, a haunted hollow, a neon city in the clouds, and four more to unlock. Made with Godot 4.8, in English and Portuguese.
+snow globes: a floating forest, a haunted hollow, a neon city in the clouds, and five more to open. Made with Godot 4.8, in English and Portuguese.
 
-- Seven worlds and 28 bosses, all in a handmade cartoon look
+- Eight worlds on one long road, with 32 bosses and a great one at the end of each, all in a handmade cartoon look
+- A prologue that is played and teaches how
 - Six classes with three ultimates each, a perk tree, gear, pets and body sizes that change a little of what a toy can do
 - Six gadgets, each with three steps and a choice at the end
 - Bots that help when friends can't come, up to five in a party
-- A map to ride across, with the whole party in one of eight vehicles
-- Five difficulties, from Cosy for families to Overwound
+- A map to ride across, with the whole party in one of nine vehicles
+- Five difficulties, from Cosy for families to Overwound, and Hardcore for those with nerves
+- Music played by recorded instruments, calm on a walk and fuller in a fight
 
 ![The lobby with a party](screenshots/lobby.png)
 
@@ -22,7 +24,7 @@ snow globes: a floating forest, a haunted hollow, a neon city in the clouds, and
 | ![Tic in the toy shop](screenshots/shop.png) | ![Count Cobweb](screenshots/boss_haunted.png) |
 
 ## Install
-Download the file for your device from the release. Everyone in a party needs the same version and the same network (Wi-Fi or cable). 0.7.0 can't play together with 0.6.0 or 0.6.1.
+Download the file for your device from the release. Everyone in a party needs the same version and the same network (Wi-Fi or cable). 0.8.0 can't play together with 0.7.
 - **Windows:** unzip `PocketRealms-<version>-windows.zip` and open `PocketRealms.exe`. If Windows doesn't know the app: More info, then Run anyway.
   When it asks about the network, allow it on private networks.
 - **Linux (64-bit):** in the folder of the download, run `sh PocketRealms-<version>-linux-install.sh`, then open Pocket Realms from the app menu.
