@@ -394,7 +394,8 @@
 			"sure_items": 2,
 			"shouts": [
 				"NEW RULES!",
-				"MY TABLE, MY RULES!"
+				"MY TABLE, MY RULES!",
+				"CHECK!!!"
 			],
 			"tired": "SKIP A TURN!",
 			"moves": [
@@ -421,7 +422,8 @@
 					"recruit",
 					"squares",
 					"crumble"
-				]
+				],
+				["checkmate", "spade", "clock", "roll", "checkmate", "crumble"]
 			],
 			"fair": [
 				"spade",
@@ -454,10 +456,5 @@
 			"weak": ""
 		}
 	},
-	"tier": 5,
-	"unlock": "bosses",
-	"needs": [
-		"frozen",
-		"desert"
-	]
+	"tier": 5
 }

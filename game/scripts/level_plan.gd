@@ -30,6 +30,7 @@ const GUARDS := ["wmmmm", "wmmrr", "wmmdd"]
 
 var fights := 4             ## 3 to 7, by difficulty: Progress.fights_for()
 var wide := 1.0             ## how much wider the fight islands are, see Balance.WIDE
+var great := false          ## a great boss waits, and he needs more floor
 var world: Dictionary       ## its look and names: data/worlds/<id>.json
 var rng := RandomNumberGenerator.new()
 var islands: Array = []
@@ -43,7 +44,8 @@ var rest := -1              ## island numbers
 var arena := -1
 var side := -1
 
-func _init(the_seed: int, only_main := false, world_id := "forest", how_many := 4, how_wide := 1.0) -> void:
+func _init(the_seed: int, only_main := false, world_id := "forest", how_many := 4, how_wide := 1.0, for_great := false) -> void:
+	great = for_great
 	fights = clampi(how_many, FEWEST, MOST)
 	wide = how_wide
 	world = GameData.world(world_id)
@@ -148,7 +150,7 @@ func _lay_out(attempt: int) -> bool:
 			island.name = world.rooms.rest
 			rest = island.index
 		else:
-			island = _add_island("arena", Vector3.ZERO, 17.5, "arena", world.arena)
+			island = _add_island("arena", Vector3.ZERO, float(Progress.great().island) if great else 17.5, "arena", world.arena)
 			island.name = world.rooms.arena
 			arena = island.index
 		_attach(islands[island.index - 1], island, UP + swing * bend)

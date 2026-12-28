@@ -45,6 +45,7 @@ func forget(pages := []) -> void: Profile.account.scenes = pages.duplicate()
 func _script() -> void:
 	var pt: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/pt/story.json"))
 	pt.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/pt/libextra.json")))
+	pt.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/pt/bosses08.json")))
 	var good := true
 	var shop := StoryShop.new("opening")
 	for page in Story.pages():
@@ -126,8 +127,9 @@ func to_arena() -> void:
 func _scenes() -> void:
 	forget(["opening"])
 	Profile.account.beaten = {"forest": 4}
+	for boss in Progress.rungs("forest"): Profile.account.medals[boss] = 4
 	await _again(0, {"rival": "none"})
-	ok(Net.mission.boss == "boss", "who hasn't seen the story meets the first boss, even after four wins")
+	ok(Net.mission.boss == "boss", "who hasn't seen the story meets the great boss, even after four wins")
 	await to_arena()
 	await until("the scene before the boss", func(): return film() != null and m.scenes.on == "before_forest", 4.0)
 	ok(m.state.boss == -1 and not me().controls_enabled, "he waits, and so do you")

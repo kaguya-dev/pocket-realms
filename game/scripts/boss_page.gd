@@ -4,13 +4,13 @@ extends Node3D
 ## +Z. Only a picture; the host decides who gets hurt.
 
 const LIFT := 0.7                  ## seconds from lying to lying
-const REACH := 13.2
 const ACROSS := 14
 const OUT := 14
 const SHEET := Color("d9ccb0")      ## darker than other paper: so much white would blind
 const INK := Color("a08a78")
 
 var _wait := 1.0
+var _reach := 13.2
 var _age := 0.0
 var _down := false
 var _sheet := MeshInstance3D.new()
@@ -18,14 +18,15 @@ var _paint: ShaderMaterial
 var _index := PackedInt32Array()
 var _colors := PackedColorArray()
 
-func _init(wait: float) -> void:
+func _init(wait: float, reach := 13.2) -> void:
+	_reach = reach
 	_wait = maxf(wait, LIFT + 0.01)
 
 func _ready() -> void:
 	_paint = DesertKit.clay(0.0)
 	_paint.next_pass = null
 	_sheet.material_override = _paint
-	_sheet.custom_aabb = AABB(Vector3(-15, -4, -15), Vector3(30, 20, 30))
+	_sheet.custom_aabb = AABB(Vector3(-17, -4, -17), Vector3(34, 21, 34))
 	_sheet.visible = false
 	add_child(_sheet)
 	for back in 2:
@@ -62,8 +63,8 @@ func _bend(t: float) -> void:
 	var normals := PackedVector3Array()
 	for back in 2:
 		for i in ACROSS + 1:
-			var x := (float(i) / ACROSS * 2.0 - 1.0) * REACH
-			var far := sqrt(maxf(REACH * REACH - x * x, 0.0))
+			var x := (float(i) / ACROSS * 2.0 - 1.0) * _reach
+			var far := sqrt(maxf(_reach * _reach - x * x, 0.0))
 			var at := Vector3(x, 0.14, 0)
 			for k in OUT + 1:
 				var v := float(k) / OUT

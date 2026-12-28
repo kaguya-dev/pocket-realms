@@ -561,6 +561,7 @@ func _beside(what: String) -> void:
 
 func _locks() -> void:
 	Profile._path = FILE
+	Profile.account.medals = {}
 	Profile.account.beaten = {}
 	Profile.account.secrets = []
 	Profile.account.scenes = []

@@ -70,7 +70,7 @@ func on_show(what: String, d: Array) -> void:
 		"jam": _show_jam(d[0])
 		"word": _show_word(d[0], d[1], d[2])
 		"ladder": FoeFx.add(world, id, BossLadder.new(d[2], d[3], d[4]), d[0], d[1])
-		"page": FoeFx.add(world, id, BossPage.new(d[1]), home, d[0])
+		"page": FoeFx.add(world, id, BossPage.new(d[1], arena - 0.8), home, d[0])
 		"crumble":
 			_show_tired(d[0])
 			visual._loop = ""
@@ -104,7 +104,7 @@ func _tilt(angle: float, seconds: float, how: Tween.TransitionType, ease: Tween.
 	_tip.tween_property(visual, "rotation:x", angle, seconds).set_trans(how).set_ease(ease)
 
 func _show_hush() -> void:
-	Fx.ring(world, global_position, ARENA, BossPaper.PAPER)
+	Fx.ring(world, global_position, arena, BossPaper.PAPER)
 	Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 3.6, HUSH, BossPaper.PAPER, 150)
 	Sound.play("map_close", global_position)
 	visual.squash(-1.2)
@@ -210,9 +210,24 @@ func _do_word() -> void:
 	steps.append([steps[-1][0] + 3.9, _finish_move.bind(0.6)])
 	_start_plan(steps)
 
-func _drop_word(lean: float) -> void:
-	_target = {}
-	_choose_target()
+## The finale: two words at a time that cross where somebody stands, one read from left to right and one from top to bottom.
+func _do_crossword() -> void:
+	_show_state(State.WINDUP)
+	_tell("act", ["Spellcast_Summon", 2.2])
+	_cry("boss_roar")
+	var steps := []
+	for i in 4:
+		steps.append([0.2 + i * 3.0, func():
+			_drop_word(0.0)
+			_drop_word(-PI / 2.0, true)])
+	steps.append([steps[-1][0] + 3.9, _finish_move.bind(0.6)])
+	_start_plan(steps)
+
+## `same`: across the one before it, on the same player.
+func _drop_word(lean: float, same := false) -> void:
+	if not same:
+		_target = {}
+		_choose_target()
 	_show_state(State.WINDUP)
 	var many: int = WORDS[phase].length()
 	var right := Vector3.UP.cross(BossBits.toward(GameCamera.YAW)).rotated(Vector3.UP, lean)
@@ -220,7 +235,7 @@ func _drop_word(lean: float) -> void:
 	var at := home if _target.is_empty() else _clamped(_target.pos, 1.2)
 	# A line through that spot, moved along until the letter nearest to it lands right on it.
 	var side := BossBits.toward(yaw + PI / 2.0)
-	var line := BossBits.chord(home, ARENA - 1.5, yaw, side.dot(at - home))
+	var line := BossBits.chord(home, arena - 1.5, yaw, side.dot(at - home))
 	var each: float = clampf(line[1] / many, LETTER * 1.8, LETTER * 2.2)
 	var along: float = (at - line[0]).dot(right)
 	var first := clampi(roundi(along / each - many / 2.0), 0, maxi(floori(line[1] / each) - many + 1, 0)) * each
@@ -260,7 +275,7 @@ func _drop_ladder(yaw: float) -> void:
 	var side := BossBits.toward(yaw + PI / 2.0)
 	var at := home if _target.is_empty() else _clamped(_target.pos, 1.0)
 	var off := clampf(side.dot(at - home), -5.0, 5.0)
-	var reach := ARENA - 0.4
+	var reach := arena - 0.4
 	var half := sqrt(reach * reach - pow(absf(off) + BROAD * 0.5, 2.0))
 	var start := home + side * off - BossBits.toward(yaw) * half
 	var first := fposmod((at - start).dot(BossBits.toward(yaw)) - 1.0, APART) + 1.0
@@ -321,14 +336,14 @@ func _do_pages() -> void:
 	_start_plan(steps)
 
 func _turn_page(yaw: float, wait: float) -> void:
-	_mark("fan", home, yaw, ARENA - 0.3, 180.0, wait)
+	_mark("fan", home, yaw, arena - 0.3, 180.0, wait)
 	_tell("page", [yaw, wait])
 	_cry("foe_windup")
 	_also(wait, func():
 		Net.world_event.rpc("boom", [home + BossBits.toward(yaw) * 6.0, 4.0, "land"])
 		for t in world.host_targets():
 			var to: Vector3 = (t.pos - home) * Vector3(1, 0, 1)
-			if to.dot(BossBits.toward(yaw)) > 0.05 and to.length() < ARENA:
+			if to.dot(BossBits.toward(yaw)) > 0.05 and to.length() < arena:
 				world.host_hurt_player(t.id, damage * 0.85, home, 7.0))
 
 ## Overdue books come back by themselves. One after the other: several new toys in a single frame make

@@ -7,7 +7,7 @@ const SCREENS := 4
 const HALF := 0.38                ## of the angle one book covers
 const NEAR := 5.9                 ## from here on you are behind it
 const STAND := 5.2
-const FAR := 13.8
+const FAR := 15.3                 ## the floor of a great boss
 
 var _turn := 0.0
 var _wait := 1.0

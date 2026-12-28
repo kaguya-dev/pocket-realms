@@ -32,7 +32,7 @@ func _pop_up() -> void:
 	if all:
 		spots.append(_clamped(all.pick_random().pos, 2.0))
 	for i in 12:
-		var spot := home + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf_range(4.0, ARENA - 3.0)
+		var spot := home + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf_range(4.0, arena - 3.0)
 		if spots.size() < 2 and spots.all(func(s): return s.distance_to(spot) > 6.0):
 			spots.append(spot)
 	for spot: Vector3 in spots:
@@ -80,7 +80,7 @@ func _walk_fists() -> void:
 	visual.rotation.y = BossBits.yaw_of(dir)
 	for i in 4:
 		var spot := global_position * Vector3(1, 0, 1) + dir * (3.6 + i * 3.2)
-		if (spot - home).length() < ARENA - 1.0:
+		if (spot - home).length() < arena - 1.0:
 			BossBits.later(self, 0.01 + i * 0.57, _punch_at.bind(i % 2, spot))
 
 func _punch_at(which: int, spot: Vector3) -> void:

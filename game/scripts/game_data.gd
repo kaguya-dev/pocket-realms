@@ -60,15 +60,14 @@ static func _add_variants(all: Dictionary) -> void:
 
 static func variants() -> Dictionary: return _load("bosses.json")
 
-## Everyone who can wait at the end of this world, the original boss first.
+## Everyone who can wait at the end of this world: the great boss first, then down the ladder to the first rung.
 static func bosses(world_id: String) -> Array:
-	var first: String = world(world_id).boss
-	return [first] + variants().keys().filter(func(id): return variants()[id].of == first)
+	var out := Progress.rungs(world_id).duplicate()
+	out.reverse()
+	return out
 
-## The first time it is always the original; once the host has beaten a world, the seed picks.
-static func pick_boss(world_id: String, the_seed: int, beaten: bool) -> String:
-	var all := bosses(world_id)
-	return all[the_seed % all.size()] if beaten else all[0]
+## Any of them, by the seed.
+static func pick_boss(world_id: String, the_seed: int) -> String: return bosses(world_id)[posmod(the_seed, 4)]
 
 ## Checks a boss that came over the network.
 static func known_boss(world_id: String, id: Variant) -> String:

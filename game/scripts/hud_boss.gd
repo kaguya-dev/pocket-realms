@@ -23,6 +23,7 @@ var _marks := Control.new()   ## the notches, over the spring
 var _spring := Control.new()
 var _passed := -1             ## how many notches are behind it
 var _wait := 0.0
+var _notches: Array = [0.66, 0.33]     ## where its phases end
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -41,6 +42,7 @@ func show_boss(boss: Enemy) -> void:
 			visible = true
 			_name = tr(boss.data.name)
 			_tin.queue_redraw()
+			_marks.queue_redraw()
 			_part = 0.0
 			_trail = 0.0
 		var tw := create_tween()
@@ -51,6 +53,7 @@ func show_boss(boss: Enemy) -> void:
 		if not alive:
 			tw.tween_callback(hide)
 	if alive:
+		_notches = boss.get("marks") if boss.get("marks") else [0.66, 0.33]
 		var part := clampf(boss.hp / maxf(boss.max_hp, 1.0), 0.0, 1.0)
 		if part < _part - 0.001:
 			_shake = 1.0
@@ -69,7 +72,7 @@ func _process(delta: float) -> void:
 	_turn += delta * (1.0 + _shake * 8.0)
 	var jolt := Vector2(sin(_shake * 30.0) * 5.0 * _shake, 0)
 	for part: Control in [_tin, _marks, _spring]: part.position = jolt
-	var passed := int(_part <= 1.0 / 3.0) + int(_part <= 2.0 / 3.0)
+	var passed := _notches.filter(func(n): return _part <= n).size()
 	if passed != _passed:
 		_passed = passed
 		_marks.queue_redraw()
@@ -113,12 +116,12 @@ func _draw_marks() -> void:
 	var ci := _marks.get_canvas_item()
 	var tube := _tube()
 	HudArt.begin(ci)
-	for i in 2:
-		var x: float = tube.position.x + long * [1.0 / 3.0, 2.0 / 3.0][i]
+	for notch: float in _notches:
+		var x: float = tube.position.x + long * notch
 		HudArt.bar(ci, Vector2(x, tube.position.y - 5), Vector2(x, tube.end.y + 5), 5.0, UiKit.INK)
 		var tip := HudArt.moved(PackedVector2Array([Vector2(-8, 0), Vector2(8, 0), Vector2(0, 10)]), Vector2(x, tube.position.y - 9))
 		HudArt.fill(ci, HudArt.grown(tip, 3), UiKit.INK)
-		HudArt.fill(ci, tip, UiKit.GOLD if _part > (i + 1) / 3.0 else Color("8a6a80"))
+		HudArt.fill(ci, tip, UiKit.GOLD if _part > notch else Color("8a6a80"))
 	HudArt.end()
 
 ## The key in its end turns all the time, faster when hit.

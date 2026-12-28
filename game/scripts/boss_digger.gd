@@ -28,7 +28,7 @@ func _dig(yaw: float) -> void:
 	_cry("foe_windup")
 	var side := Vector3(cos(yaw), 0, -sin(yaw))
 	var off := 0.0 if _target.is_empty() else side.dot(_clamped(_target.pos, 3.6) - home)
-	var lane := BossBits.chord(home, ARENA - 0.4, yaw, off)
+	var lane := BossBits.chord(home, arena - 0.4, yaw, off)
 	_mark("lane", lane[0], yaw, lane[1], TRENCH, 1.45)
 	_tell("trench", [lane[0], yaw, lane[1], 1.45, damage])
 	_also(1.45, func():
@@ -56,7 +56,7 @@ func _tip_out() -> void:
 	var spots := []
 	for i in 7:
 		var spot := mid + BossBits.toward(turn + i * TAU / 7.0) * 5.2
-		if (spot - home).length() < ARENA - 0.5:
+		if (spot - home).length() < arena - 0.5:
 			spots.append(spot)
 	_lob(spots)
 	_also(1.3, func(): _lob([mid]))

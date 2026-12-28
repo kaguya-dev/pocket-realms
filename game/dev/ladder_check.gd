@@ -1,9 +1,8 @@
 extends Node
-## Development only: the ladder of bosses in private test versions, played on paper from a new account.
+## Development only: the ladder of bosses, played on paper from a new account.
 ##   LIMIT=60 tools/run --headless res://dev/ladder_check.tscn -- --autopilot= --port=N
 
 func _ready() -> void:
-	ProjectSettings.set_setting("application/config/alpha", true)
 	Profile.account.medals = {}
 	Profile.account.beaten = {}
 	var bad := 0

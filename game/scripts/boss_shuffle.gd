@@ -33,7 +33,7 @@ func _deal(turn: float) -> void:
 		var dir := BossBits.toward(yaw)
 		# As far as the rim, which is not equally far on all sides.
 		var at := (from - home).dot(dir)
-		lanes.append([from, yaw, -at + sqrt(maxf(at * at + ARENA * ARENA - (from - home).length_squared(), 1.0))])
+		lanes.append([from, yaw, -at + sqrt(maxf(at * at + arena * arena - (from - home).length_squared(), 1.0))])
 	_send(lanes, CARD, 1.3)
 
 func _send(lanes: Array, wide: float, wait: float) -> void:
@@ -61,7 +61,7 @@ func _cut(turn: float, other: int) -> void:
 	_show_state(State.WINDUP)
 	var lanes := []
 	for i in range(-4, 5):
-		var line := BossBits.chord(home, ARENA, turn, i * STRIPE)
+		var line := BossBits.chord(home, arena, turn, i * STRIPE)
 		if posmod(i, 2) == other and line[1] > 6.0:
 			lanes.append([line[0], turn, line[1]])
 	_send(lanes, STRIPE - 0.1, 1.5)

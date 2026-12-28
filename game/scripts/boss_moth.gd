@@ -14,7 +14,7 @@ func _process(delta: float) -> void:
 func on_show(what: String, d: Array) -> void:
 	match what:
 		"lamps":
-			FoeFx.add(world, id, BossFlood.new(ARENA, d[0], LAMP, d[1], true), d[2])
+			FoeFx.add(world, id, BossFlood.new(arena, d[0], LAMP, d[1], true), d[2])
 			_parts.glow(1.2)
 			visual.once("Spellcast_Raise", d[1])
 			_move_to(2.6, 0.5)
@@ -54,14 +54,14 @@ func _light_lamps(seconds: float) -> void:
 		var best := Vector3.INF
 		for i in 12:
 			var spot: Vector3 = here + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 12 + randf()) * randf_range(4.0, 5.5)
-			if (spot - home).length() < ARENA - LAMP - 0.3 and spots.all(func(s): return s.distance_to(spot) > LAMP * 2.0 + 1.0):
+			if (spot - home).length() < arena - LAMP - 0.3 and spots.all(func(s): return s.distance_to(spot) > LAMP * 2.0 + 1.0):
 				best = spot
 				break
 		spots.append(best if best.is_finite() else _clamped(here, LAMP + 0.5))
 	for i in 20:
 		if spots.size() >= 3:
 			break
-		var spot := home + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf_range(3.0, ARENA - LAMP - 0.5)
+		var spot := home + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf_range(3.0, arena - LAMP - 0.5)
 		if spots.all(func(s): return s.distance_to(spot) > LAMP * 2.0 + 1.5):
 			spots.append(spot)
 	_tell("lamps", [spots.map(func(s): return (s - home) * Vector3(1, 0, 1)), seconds, home])
@@ -73,7 +73,7 @@ func _shed(spots: Array) -> void:
 	_cry("foe_shoot")
 	for t in world.host_targets():
 		var at: Vector3 = (t.pos - home) * Vector3(1, 0, 1)
-		if at.length() < ARENA and spots.all(func(s): return ((t.pos - s) * Vector3(1, 0, 1)).length() > LAMP + 0.15):
+		if at.length() < arena and spots.all(func(s): return ((t.pos - s) * Vector3(1, 0, 1)).length() > LAMP + 0.15):
 			world.host_hurt_player(t.id, damage * 1.1, Vector3.INF, 0.0, "magic")
 
 func _do_flutter() -> void:

@@ -69,6 +69,7 @@ func beat(island: int) -> void:
 
 func _story() -> void:
 	Profile.account.scenes = Story.pages().filter(func(p): return not p.begins_with("duel"))      # the host knows it all
+	Autopilot.boss_id = "boss"        # only a great boss has a story
 	await _open()
 	var pid := bring(["opening"])
 	await until("a friend joins", func(): return views.size() == 1 and Net.players.size() == 2, 30.0)

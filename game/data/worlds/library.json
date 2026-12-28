@@ -406,7 +406,8 @@
 			"sure_items": 2,
 			"shouts": [
 				"QUIET, PLEASE!",
-				"I SAID QUIET!!"
+				"I SAID QUIET!!",
+				"CLOSING TIME!!!"
 			],
 			"tired": "LOST MY PLACE!",
 			"moves": [
@@ -433,7 +434,8 @@
 					"spade",
 					"returns",
 					"crumble"
-				]
+				],
+				["crossword", "spade", "hush", "ladder", "crossword", "pages", "crumble"]
 			],
 			"fair": [
 				"spade",
@@ -472,10 +474,6 @@
 		}
 	},
 	"tier": 6,
-	"unlock": "bosses",
-	"needs": [
-		"table"
-	],
 	"last_words": [
 		"Finally... some silence.",
 		"Put everything back... where it belongs.",

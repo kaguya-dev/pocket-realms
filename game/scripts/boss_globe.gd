@@ -33,7 +33,7 @@ func _drop_flakes() -> void:
 		_add_spot(spots, _clamped(t.pos, 2.5))
 	for i in 20:
 		if spots.size() < 2 + mini(phase, 1):
-			_add_spot(spots, home + BossBits.toward(randf() * TAU) * sqrt(randf()) * (ARENA - 3.0))
+			_add_spot(spots, home + BossBits.toward(randf() * TAU) * sqrt(randf()) * (arena - 3.0))
 	var time := 2.0 * FrozenBeat.BEAT
 	for spot: Vector3 in spots.slice(0, 3):
 		var turn := randf() * TAU

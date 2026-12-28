@@ -4,7 +4,6 @@ extends Enemy
 ## and plays with a magnifying glass. Each phase is a fixed list of moves. At its end he has dried
 ## out and falls into a heap: the big chance to hit him.
 
-const ARENA := 14.0
 const LONG := 9.5
 const WIDE := 3.2
 const CLOD := 2.0
@@ -24,7 +23,10 @@ const FAIR := ["spade", "clods", "burrow", "storm"]
 var home := Vector3.ZERO
 var grit := DesertKit.SAND       ## what flies up around him
 var rubble := "sand_fall"       ## how it sounds when he goes down
+var arena := 14.0            ## the floor it fights on; great bosses have more, see BossFinale
+var marks: Array = PHASE_AT
 var phase := 0
+var finale := false          ## the fourth phase of a great boss
 var _next := 0
 var _safe := true                ## can't be hurt: entrance and phase changes
 var _too_far := 0.0
@@ -43,6 +45,7 @@ func _init() -> void:
 
 func setup(enemy_id: int, enemy_kind: String, spawn: Vector3) -> void:
 	home = spawn * Vector3(1, 0, 1)
+	BossFinale.prepare(self, enemy_kind)
 	super(enemy_id, enemy_kind, spawn)
 	_ghost = true                # still under the sand
 	_start_plan([[0.05, func(): _mark("circle", home, 0.0, 4.5, 0.0, 1.5)], [1.55, _arrive], [2.2, _greet], [3.7, _begin]])
@@ -66,7 +69,7 @@ func apply(pos: Vector3, yaw: float, new_state: int, new_hp: float) -> void:
 	super(pos, yaw, new_state, new_hp)
 	_bar.visible = false
 	# Someone who joins in the middle of the fight missed the earlier phases.
-	while not Net.is_host() and _shown_phase < 2 and hp <= max_hp * PHASE_AT[_shown_phase] + 0.5:
+	while not Net.is_host() and _shown_phase < marks.size() and hp <= max_hp * marks[_shown_phase] + 0.5:
 		_shown_phase += 1
 		_parts.set_phase(_shown_phase)
 
@@ -143,7 +146,7 @@ func _throw_up_sand(yaw: float, seconds: float) -> void:
 
 func _show_phase(number: int) -> void:
 	_sink_to(0.0, 0.3, 0.0, Tween.TRANS_BACK, Tween.EASE_OUT)
-	if _shown_phase < number:
+	if _shown_phase < number and number <= _parts.towers.size():
 		var lost: MeshInstance3D = _parts.towers[number - 1]
 		BossLook.fling(lost, world, global_position * Vector3(1, 0, 1) + Vector3(4.0 - 8.0 * (number - 1), 0.3, 2.5), 7.0, 1.0, Vector3(1.4, 3.0, 0.4), 1.5)
 	_shown_phase = number
@@ -154,6 +157,7 @@ func _show_phase(number: int) -> void:
 	Fx.ring(world, global_position, 11.0, DesertKit.SUN)
 	world.camera.shake(0.4)
 	Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 4.5, data.get("shouts", ["EN GARDE!", "FOR THE CASTLE!"])[number - 1], Color("ffd98a"), 150)
+	BossFinale.show(world, self, number)
 
 ## He falls apart piece by piece. Then somebody very small climbs out of the heap and gives up.
 func _show_death() -> void:
@@ -211,12 +215,11 @@ func host_damage(amount: float, _push: Vector3) -> bool:
 	if _safe:
 		return false
 	hp -= amount
-	if phase < 2 and hp <= max_hp * PHASE_AT[phase]:
-		hp = max_hp * PHASE_AT[phase]       # one big hit can't skip a phase
+	if BossFinale.is_due(self):
 		_next_phase()
 	elif hp <= 0.0:
 		for other: Enemy in world.enemies.values():
-			if other != self and not other.is_dead() and other.global_position.distance_to(home) < ARENA + 3.0:
+			if other != self and not other.is_dead() and other.global_position.distance_to(home) < arena + 3.0:
 				other._host_die()           # his towers fall with him
 		_host_die()
 		return true
@@ -241,17 +244,17 @@ func _begin() -> void:
 
 func _next_phase() -> void:
 	_drop_plan()
-	phase += 1
+	BossFinale.climb(self)
 	_next = 0
 	_too_far = 0.0
 	_set_safe(true)
-	_tell("phase", [phase])
+	_tell("phase", [BossFinale.step(self)])
 	_cry("boss_phase")
 	for t in world.host_targets():
 		var away: Vector3 = (t.pos - global_position) * Vector3(1, 0, 1)
 		if away.length() < 8.0:
 			Net.world_event.rpc("push", [t.id, away.normalized() * 13.0])
-	_start_plan([[2.4, _begin]])
+	_start_plan([[BossFinale.PAUSE if finale else 2.4, _begin]])
 
 # --- Host: choosing moves --------------------------------------------------------------------
 
@@ -259,7 +262,7 @@ func _next_phase() -> void:
 func _host_think(delta: float) -> Vector3:
 	var motion := super(delta)
 	var next := (global_position + motion * delta - home) * Vector3(1, 0, 1)
-	return motion if next.length() < ARENA - 1.7 or next.dot(motion) < 0.0 else Vector3.ZERO
+	return motion if next.length() < arena - 1.7 or next.dot(motion) < 0.0 else Vector3.ZERO
 
 func _drop_plan() -> void:
 	if not _plan.is_empty() and _deep > 0.5 and hp > 0.0:
@@ -270,7 +273,7 @@ func _host_move(delta: float) -> Vector3:
 	var to := _to_target()
 	_face(to, delta, 4.0)
 	if _rest <= 0.0:
-		var moves: Array = data.get("moves", MOVES)[phase]
+		var moves: Array = data.get("moves", MOVES)[BossFinale.step(self)]
 		var move: String = moves[_next % moves.size()]
 		# He slides up to you for the spade, but not forever.
 		if move == "spade" and to.length() > 6.5 and _too_far < 2.0:
@@ -298,7 +301,7 @@ func _finish_move(rest: float) -> void:
 	_rest = rest * (0.95 - 0.15 * phase)
 
 func _clamped(pos: Vector3, margin: float) -> Vector3:
-	return home + ((pos - home) * Vector3(1, 0, 1)).limit_length(ARENA - margin)
+	return home + ((pos - home) * Vector3(1, 0, 1)).limit_length(arena - margin)
 
 func _look_at_target() -> float:
 	if not _target.is_empty():
@@ -374,7 +377,7 @@ func _throw_clods() -> void:
 		_add_clod(spots, _clamped(t.pos, 1.0))
 	for i in 12:
 		if spots.size() < 4 + phase:
-			_add_clod(spots, home + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * sqrt(randf()) * (ARENA - 2.0))
+			_add_clod(spots, home + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * sqrt(randf()) * (arena - 2.0))
 	_lob(spots)
 
 func _lob(spots: Array) -> void:
@@ -448,9 +451,9 @@ func _raise_storm(yaw: float) -> void:
 	var lanes := []
 	for i in range(-9, 10):
 		var off := middle + i * LANE
-		if posmod(i, 3) == gap or absf(off) > ARENA - 1.6:
+		if posmod(i, 3) == gap or absf(off) > arena - 1.6:
 			continue
-		var half := sqrt(ARENA * ARENA - off * off)
+		var half := sqrt(arena * arena - off * off)
 		lanes.append([home + side * off - dir * half, yaw, half * 2.0])
 		_mark("lane", lanes[-1][0], yaw, half * 2.0, LANE, 1.45)
 	_also(1.45, func():

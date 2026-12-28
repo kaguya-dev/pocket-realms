@@ -82,7 +82,7 @@ func _stamp() -> void:
 		_add_stamp(spots, _clamped(t.pos, 1.6))
 	for i in 10:      # and some just to be sure
 		if spots.size() < 3 + phase:
-			_add_stamp(spots, home + BossBits.toward(randf() * TAU) * sqrt(randf()) * (ARENA - 3.0))
+			_add_stamp(spots, home + BossBits.toward(randf() * TAU) * sqrt(randf()) * (arena - 3.0))
 	for spot in spots:
 		_mark("circle", spot, 0.0, STAMP, 0.0, STAMP_WAIT)
 	_tell("stamps", [spots, STAMP_WAIT])
@@ -109,7 +109,7 @@ func _do_cart() -> void:
 	_cry("boss_roar")
 	var many := 4 + phase
 	var each := CART_WAIT + 0.2 - 0.05 * phase      # one after the other: whoever sidesteps a lane must not step into the last one
-	var at := [home + BossBits.toward(randf() * TAU) * (ARENA - 1.4)]
+	var at := [home + BossBits.toward(randf() * TAU) * (arena - 1.4)]
 	var steps := []
 	for i in many:
 		steps.append([0.2 + i * each, _roll_cart.bind(at, i == many - 1)])
@@ -127,7 +127,7 @@ func _roll_cart(at: Array, last: bool) -> void:
 		aim = home
 	var dir := ((aim - from) * Vector3(1, 0, 1)).normalized()
 	var out := (from - home) * Vector3(1, 0, 1)
-	var edge := ARENA - 1.4
+	var edge := arena - 1.4
 	var along := out.dot(dir)
 	var length := -along + sqrt(maxf(along * along - out.length_squared() + edge * edge, 0.0))
 	var yaw := BossBits.yaw_of(dir)

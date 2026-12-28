@@ -6,7 +6,7 @@ extends LobbyPage
 const WORDS := ["Gentle toys. Lovely for a first trip.", "A fair fight with a few surprises.", "Bring a build you trust.",
 	"Stick together, or else.", "Every spring wound far too tight."]
 
-const LOCKS := {"bosses": "Beat the boss of each of these worlds first.", "secrets": "Find the secret in each of these worlds first."}
+const LOCKS := {"bosses": "Beat the great boss of the world before it first."}
 
 var _heading: Label
 var _map: Button               ## to the map and back
@@ -15,6 +15,7 @@ var _map_sign: Control
 var _globe: LobbyGlobeButton
 var _name: Label
 var _about: Label
+var _waits: Button            ## who waits at the end, where the host has a choice: a beaten boss can be met again
 var _level: Label
 var _stars: Array[LobbyGlyph] = []
 var _easier: Button
@@ -56,6 +57,13 @@ func build_page() -> void:
 	for l: Label in [_name, _about]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		words.add_child(l)
+	_waits = LobbyKit.button("", UiKit.SAND, 17)
+	_waits.custom_minimum_size.y = LobbyKit.tap(40)
+	_waits.clip_text = true
+	_waits.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_waits.tooltip_text = "Choose who waits at the end"
+	_waits.pressed.connect(_next_choice)
+	words.add_child(_waits)
 	stack.add_child(LobbyKit.space())
 	stack.add_child(_difficulty())
 	stack.add_child(_house_rule())
@@ -251,6 +259,15 @@ func tell_locked(id: String) -> void:
 func _step(by: int) -> void:
 	lobby.choose_difficulty(clampi(lobby.difficulty + by, 0, GameData.DIFFICULTIES.size() - 1))
 
+## "" leaves it to the ladder, or to chance where all four are beaten.
+func _choices() -> Array:
+	var again: Array = Profile.progress.choices(lobby.world_id).filter(Profile.progress.has_beaten)
+	return [""] + again
+
+func _next_choice() -> void:
+	var all := _choices()
+	lobby.choose_boss(all[(all.find(lobby.boss) + 1) % all.size()])
+
 func opened() -> void: _warned = false
 
 func closed() -> void: fold(false)
@@ -322,8 +339,13 @@ func refresh() -> void:
 	_globe.queue_redraw()
 	_map_words.text = "Back to the bench" if lobby.map.is_open else "Open the map" if host else "Look at the map"
 	_name.text = world.name
-	var waits: String = Profile.progress.next_boss(lobby.world_id) if Progress.ladder() and host else ""
-	_about.text = LobbyKit.t("Next boss: %s") % LobbyKit.t(GameData.variants().get(waits, GameData.enemies().get(waits, {})).get("name", "")) if waits else world.text
+	var next: String = Profile.progress.next_boss(lobby.world_id) if host else ""
+	var waits: String = lobby.boss if lobby.boss and host else next
+	var line: String = LobbyKit.t("Next boss: %s" if waits == next else "Boss again: %s") % LobbyKit.t(GameData.enemies()[waits].name) if waits else LobbyKit.t("Any boss may wait")
+	_waits.visible = host and _choices().size() > 1
+	_waits.text = line
+	_about.visible = not _waits.visible
+	_about.text = line if waits else world.text
 	_level.text = GameData.DIFFICULTIES[chosen]
 	for i in _stars.size():
 		_stars[i].color = UiKit.INK if i <= chosen else Color(UiKit.INK, 0.18)
@@ -346,7 +368,7 @@ func refresh() -> void:
 	for arrow in [[_easier, chosen > 0], [_harder, chosen < GameData.DIFFICULTIES.size() - 1]]:
 		LobbyKit.enable(arrow[0], arrow[1])
 		arrow[0].modulate.a = 1.0 if arrow[1] else 0.4
-	var foes: Vector2i = Profile.progress.level_span(lobby.world_id, chosen, Net.party_level())
+	var foes: Vector2i = Profile.progress.level_span(lobby.world_id, chosen, Net.party_level(), lobby.boss)
 	var mood: String = WORDS[chosen] if foes.x - Net.party_level() < 3.0 else "Far above your level. Good luck in there!"
 	if one_life:
 		mood = "Hardcore: one life, double XP if you win."

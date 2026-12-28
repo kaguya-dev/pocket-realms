@@ -27,7 +27,7 @@ func _flip() -> void:
 	for i in 30:
 		if spots.size() >= 4 + phase:
 			break
-		var spot := home + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * sqrt(randf()) * (ARENA - 2.0)
+		var spot := home + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * sqrt(randf()) * (arena - 2.0)
 		if spots.all(func(s): return s.distance_to(spot) > 5.2):
 			spots.append(spot)
 	for i in spots.size():

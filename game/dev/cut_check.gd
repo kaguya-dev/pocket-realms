@@ -312,7 +312,7 @@ func _windows(lobby: Node) -> void:
 	await _show(lobby, TelemetryPopup.new(), "play_data")
 	await _show(lobby, LobbyShop.Haul.new({"items": Profile.data.bag.slice(0, 10), "gold": 1200, "sold": 3}, func(): pass), "haul")
 	for id in GameData.WORLDS:
-		if GameData.world(id).get("unlock", "") != "":
+		if Progress.lock(id) != "":
 			lobby._pages.play.tell_locked(id)
 			await _shown(lobby, "locked_" + id)
 	lobby.open_page("build")
