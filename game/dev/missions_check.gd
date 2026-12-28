@@ -99,7 +99,7 @@ func beat(island: int) -> void:
 
 func _locks() -> void:
 	Profile._path = "user://missions_check.json"
-	Profile.account.merge({"medals": {}, "beaten": {}, "secrets": [], "crowned": [], "kept_open": []}, true)
+	Profile.account.merge({"medals": {}, "beaten": {}, "secrets": [], "kept_open": []}, true)
 	ok(Net.may_enter("forest") and not Net.may_enter("desert") and not Net.may_enter("frozen"), "only the first world is open")
 	var lobby := get_tree().current_scene
 	lobby.choose_world("frozen")

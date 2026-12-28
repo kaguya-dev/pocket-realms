@@ -93,7 +93,7 @@ func build_page() -> void:
 func _gear_button() -> Button:
 	_gears = LobbyKit.button("", UiKit.SAND)
 	_gears.tooltip_text = "Gears"
-	_gears.custom_minimum_size = Vector2(84, LobbyKit.tap(40))
+	_gears.custom_minimum_size = Vector2(84, LobbyKit.tap())
 	_gears.pressed.connect(func(): lobby.popup(GearsPopup.new(lobby.world_id)))
 	var inside := LobbyKit.row(4)
 	inside.alignment = BoxContainer.ALIGNMENT_CENTER

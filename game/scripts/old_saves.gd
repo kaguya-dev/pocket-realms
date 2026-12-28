@@ -1,6 +1,6 @@
 class_name OldSaves
 ## What the road of 0.8.0 makes of a save from before it. Nothing that was earned is lost: worlds that were won stay open
-## for good, medals from before there was a shelf are written down, and a world that was open but never won and shuts now
+## for good and count as their great boss beaten, medals from before there was a shelf are written down, and a world that was open but never won and shuts now
 ## pays gems. The gears need nothing: Progress counts them from the rest.
 
 const PAID := 15               ## gems for every world that shuts again
@@ -25,13 +25,15 @@ static func to_road(old: Dictionary) -> Dictionary:
 	for world_id: String in won:      # nobody else was ever beaten there
 		if world_id in Progress.order() and not Progress.rungs(world_id).any(func(b): return medals.has(b)):
 			medals[FIRST.get(world_id, Progress.great_of(world_id))] = beaten[world_id]
+		if world_id in Progress.order():
+			var great := Progress.great_of(world_id)
+			medals[great] = maxi(medals.get(great, 0), beaten[world_id])
 	var was_open := WAS.keys().filter(func(w): return w in won or WAS[w].is_empty() or WAS[w][1].all(func(by): return by in (won if WAS[w][0] == "beaten" else secrets)))
-	var now := {"beaten": beaten, "medals": medals, "secrets": secrets, "crowned": won, "kept_open": won}
+	var now := {"beaten": beaten, "medals": medals, "secrets": secrets, "kept_open": won}
 	var shut := was_open.filter(func(w): return not Progress.open_in(now, w))
 	out.beaten = beaten
 	out.medals = medals
-	out.crowned = won
-	out.kept_open = won.duplicate()
+	out.kept_open = won
 	out.looks_seen = was_open
 	out.gems = Loadout._int(old.get("gems"), 0, 1 << 30) + PAID * shut.size()
 	out.pioneer = {"since": "before the road", "shut": shut, "gems": PAID * shut.size(), "told": false}

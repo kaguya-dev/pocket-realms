@@ -92,9 +92,7 @@ static func gear_in(account: Dictionary, world_id: String, gear: String) -> bool
 		return world_id in account.secrets
 	return int(account.beaten.get(world_id, 0)) >= WINS[gear] if WINS.has(gear) else beat_in(account, gear)
 
-## A world that was won before there was a ladder ("crowned") counts as its great boss beaten.
-static func beat_in(account: Dictionary, boss: String) -> bool:
-	return int(account.medals.get(boss, 0)) > 0 or account.crowned.any(func(w): return w in order() and great_of(w) == boss)
+static func beat_in(account: Dictionary, boss: String) -> bool: return int(account.medals.get(boss, 0)) > 0
 
 static func gears_in(account: Dictionary, world_id: String) -> int:
 	return gears_of(world_id).filter(func(g): return gear_in(account, world_id, g)).size()

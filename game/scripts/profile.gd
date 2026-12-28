@@ -100,7 +100,7 @@ func _blank() -> Dictionary:
 	return {"v": VERSION, "current": 0, "characters": [null, null, null, null, null], "last_host": {}, "volume": {"music": 0.7, "sfx": 0.9},
 		"gems": 0, "cosmetics": [], "beaten": {}, "secrets": [], "bosses": [], "trades": TRADES, "token": "", "trading": {}, "trade_log": {},
 		"stickers": [], "scenes": [], "met": {}, "medals": {}, "pets": [], "hardcore": {},
-		"crowned": [], "kept_open": [], "pioneer": {}, "looks_seen": [], "left_aside": []}
+		"kept_open": [], "pioneer": {}, "looks_seen": [], "left_aside": []}
 
 func _load() -> void:
 	account = _blank()
@@ -193,7 +193,7 @@ func _take(saved: Dictionary) -> void:
 		_keep_copy("before-v%d" % VERSION)
 		for step in range(int(saved.v), VERSION):
 			saved = _upgrade(saved, step)
-	elif not saved.has("crowned"):      # from a test version of 0.8.0
+	elif not saved.has("kept_open"):      # from a test version of 0.8.0
 		_keep_copy("before-road")
 		saved = OldSaves.to_road(saved)
 	_fill(account, saved)
@@ -257,7 +257,7 @@ func _whole_account() -> void:
 	account.cosmetics = account.cosmetics.filter(func(c): return c is String)
 	account.secrets = account.secrets.filter(func(w): return w is String)
 	account.bosses = account.bosses.filter(func(b): return b is String)
-	for list in ["stickers", "scenes", "pets", "crowned", "kept_open", "looks_seen", "left_aside"]:
+	for list in ["stickers", "scenes", "pets", "kept_open", "looks_seen", "left_aside"]:
 		account[list] = account[list].filter(func(x): return x is String)
 	for counts in ["met", "medals"]:
 		for id in account[counts].keys():
