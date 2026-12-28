@@ -55,6 +55,7 @@ var _join := 0
 var _lowest := 1.0
 var _foes := 0                ## --foes: their level, whatever the world and the difficulty say
 var _rule := ""
+var _rung := -1             ## --rung: the mission of this boss of the world, 0 to 3
 var _boss := ""              ## --boss: straight to this boss
 var _seen_hp := {}            ## player id -> {half, up, low}: seconds below half health and seconds standing, in fights
 var _hardcore := false
@@ -92,6 +93,7 @@ func _ready() -> void:
 		elif arg == "--fit": fit = true
 		elif arg.begins_with("--cans="): cans = int(value)
 		elif arg.begins_with("--foes="): _foes = int(value)
+		elif arg.begins_with("--rung="): _rung = int(value)
 		elif arg.begins_with("--rule="): _rule = value
 		elif arg.begins_with("--boss="): _boss = value
 		elif arg == "--hard": _hardcore = true
@@ -154,6 +156,9 @@ func _one_mission() -> void:
 	await Autopilot.wait(1.0 if _party > 1 else 0.0)
 	var where := _choose()
 	var loading := Lean.busy()
+	if _rung >= 0:      # as if the ones before were beaten
+		for i in 4:
+			Profile.account.medals[Progress.rungs(where[0])[i]] = int(i < _rung)
 	Net.start_mission(where[1], where[0], _rule, _hardcore)
 	if _foes > 0:
 		Net.mission.level = _foes
