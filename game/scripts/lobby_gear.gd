@@ -36,6 +36,7 @@ var _raise_at: Node               # where it stands while there is more to do
 var _actions: HBoxContainer
 var _why: Label
 var _sure := false
+var _told := false                      # asked to take off its only weapon
 var _show_it: Button
 
 func build_page() -> void:
@@ -172,6 +173,7 @@ func _about() -> Control:
 func opened() -> void:
 	_picked = Profile.build().equip.weapon if Profile.find(_picked).is_empty() else _picked
 	_sure = false
+	_told = false
 	_asked = 1
 	_order.clear()
 	show_corner("bag" if corner != "swap" or Bots.people().size() < 2 else corner)
@@ -215,12 +217,14 @@ func _show_only(slot: String) -> void:
 func _pick_slot(slot: String) -> void:
 	_picked = Profile.build().equip.get(slot, "")
 	_sure = false
+	_told = false
 	_show_only("" if _filter == slot else slot)
 	_try_picked()
 
 func pick(uid: String) -> void:
 	_picked = uid
 	_sure = false
+	_told = false
 	Profile.seen(uid)
 	refresh()
 	_try_picked()
@@ -265,6 +269,7 @@ func _toggle_keep() -> void:
 	var on := not Profile.is_kept(Profile.find(_picked))
 	Sound.play("ui_equip" if on else "ui_back")
 	_sure = false
+	_told = false
 	Profile.set_keep(_picked, on)
 
 func tidy_up() -> void: lobby.popup(TidyUp.new())
@@ -357,7 +362,7 @@ func _fill_card() -> void:
 	names.add_child(UiKit.label(LobbyItems.grade(item), 17, LobbyItems.rarity_ink(item)))
 	top.add_child(names)
 	_card.add_child(top)
-	_card.add_child(_verdict(item))
+	_card.add_child(ForMe.Ribbon.new(item))
 	if LobbyItems.slot_of(item) == "weapon":
 		_stats.add_child(GearLines.damage_sign(item))
 	var lines := GearLines.rows(item, null if _wears(item) else worn)
@@ -378,20 +383,6 @@ func _fill_card() -> void:
 	_stats.add_child(LobbyKit.wrapped(UiKit.label(GameData.items()[item.id].text, UiKit.SMALL, UiKit.MUTED)))
 	_buttons(item)
 
-## The one line to read when you're in a hurry.
-func _verdict(item: Dictionary) -> Control:
-	if _wears(item):
-		return Verdict.new("check", Color("5b8fc9"), "You wear this")
-	if Stats.too_high(item, Profile.data.level):
-		return Verdict.new("lock", Color("9c8fb0"), LobbyKit.t("You can wear this from level %d") % (int(item.level) - Stats.REACH))
-	if Profile.later(item):
-		return Verdict.new("up", Color("8f7fe0"), LobbyKit.t("Stronger for you from level %d") % item.level)
-	if Profile.better(item):
-		return Verdict.new("up", Color("4cae57"), "Stronger for you")
-	if Profile.gain(item) < 0.95:
-		return Verdict.new("down", Color("e0604f"), "Weaker than yours")
-	return Verdict.new("minus", Color("b39a80"), "About as good as yours")
-
 func _signed(glyph: String, tint: Color, words: String, ink: Color, size_px: int) -> Control:
 	var line := LobbyKit.row(7)
 	line.add_child(LobbyGlyph.new(glyph, 18, tint))
@@ -408,8 +399,8 @@ func _buttons(item: Dictionary) -> void:
 	_show_it.visible = on and slot != "weapon"
 	if _show_it.visible:
 		_show_button(Profile.data.look.hide[slot])
-	# The weapon in your hand can't be taken off: raising it is all there is to do.
-	_equip.visible = not (on and slot == "weapon")
+	# The weapon in your hand can't be taken off: raising it is all there is to do, or else the button says so.
+	_equip.visible = not (on and slot == "weapon") or not _raise.visible
 	var beside: Node = _raise_at if _equip.visible else _actions
 	if _raise.get_parent() != beside:
 		_raise.reparent(beside, false)
@@ -417,14 +408,11 @@ func _buttons(item: Dictionary) -> void:
 		_raise.words = LobbyKit.t("To level %d: %d gold") % [Profile.data.level, Profile.raise_price(item)]
 	LobbyKit.grow(_raise)
 	_raise.custom_minimum_size.y = LobbyKit.tap(58 if beside == _actions else 44)
-	_equip.text = "Take off" if on else "Equip"
+	_equip.text = "In your hand" if on and slot == "weapon" else "Take off" if on else "Equip"
 	LobbyKit.enable(_equip, (on or not Stats.too_high(item, Profile.data.level)))
 	LobbyKit.recolor(_equip, UiKit.SAND if on else UiKit.TEAL)
 	_equip.set_meta("sfx", "ui_back" if on else "ui_equip")
-	var users := []
-	for i in Profile.BUILDS:
-		if item.uid in Profile.data.builds[i].equip.values():
-			users.append(LobbyBuild.shown_name(i))
+	var users := Profile.builds_with(item.uid).map(LobbyBuild.shown_name)
 	var promised := Profile.is_promised(item.uid)
 	_sell.disabled = kept or promised or not users.is_empty()
 	if promised:
@@ -432,6 +420,8 @@ func _buttons(item: Dictionary) -> void:
 	_sell.text = LobbyKit.t("Sell: %d") % Stats.sell_value(item)
 	if on:
 		_sure = false
+		if _told and slot == "weapon":
+			_why.text = "A toy always holds a weapon. Pick another one from your bag, and they trade places."
 	elif promised:
 		_why.text = "Locked: a swap with it stopped halfway. It ends by itself when you meet that host again."
 	elif kept:
@@ -459,7 +449,11 @@ func _equip_picked() -> void:
 	if item.is_empty():
 		return
 	var slot := LobbyItems.slot_of(item)
-	if _wears(item):
+	if _wears(item) and slot == "weapon":
+		_told = true
+		refresh()
+		LobbyKit.wiggle(_equip)
+	elif _wears(item):
 		Profile.unequip(slot)
 	else:
 		lobby.stage.try_on({})
@@ -478,9 +472,12 @@ func _sell_picked() -> void:
 	var place := _cells.find_custom(func(c): return c.item.uid == _picked)
 	var sold := _picked
 	_picked = ""
-	if _cells.size() > 1 and place >= 0:
-		_picked = _cells[place + 1 if place + 1 < _cells.size() else place - 1].item.uid
+	var after := range(place + 1, _cells.size()) + range(place - 1, -1, -1)
+	if place >= 0 and after:      # one that can go, too, or the next press would meet another button
+		var free := after.filter(func(i): return Profile._is_free(_cells[i].item))
+		_picked = _cells[(free if free else after)[0]].item.uid
 	_sure = false
+	_told = false
 	if item.rarity < 3:
 		_asked = maxi(_asked, item.rarity)
 	Profile.sell(sold)
@@ -549,33 +546,6 @@ class Shelves extends MarginContainer:
 			draw_rect(Rect2(0, y, size.x, 8), Color("d9964f"))
 			draw_rect(Rect2(0, y + 6.0, size.x, 3), UiKit.INK)
 			y += CELL + 16.0
-
-## A ribbon across the tag: the one thing to read when you're in a hurry.
-class Verdict extends Control:
-	var _glyph := ""
-	var _color: Color
-	var _words := ""
-
-	func _init(glyph: String, color: Color, words: String) -> void:
-		_glyph = glyph
-		_color = color
-		_words = words
-		custom_minimum_size = Vector2(0, 36)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var ci := get_canvas_item()
-		var box := Rect2(-10, 2, size.x + 20, 30)
-		var fold := PackedVector2Array([Vector2(box.position.x, 2), Vector2(box.end.x, 2), Vector2(box.end.x - 9, 17), Vector2(box.end.x, 32), Vector2(box.position.x, 32), Vector2(box.position.x + 9, 17)])
-		HudArt.fill(ci, HudArt.grown(fold, 3.5), UiKit.INK)
-		HudArt.fill(ci, fold, _color)
-		var font := UiKit.title_font()
-		var text := tr(_words)
-		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
-		var x := (size.x - wide - 26.0) / 2.0
-		LobbyGlyph.paint(self, _glyph, Rect2(x, 8, 19, 19), Color.WHITE)
-		draw_string_outline(font, Vector2(x + 26, 24), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 7, UiKit.INK)
-		draw_string(font, Vector2(x + 26, 24), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
 
 ## Sells everything you don't need in one go, after showing it.
 class TidyUp extends LobbyPopup:

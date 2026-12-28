@@ -8,7 +8,8 @@ signal levelled_up(level: int)
 
 const VERSION := 5
 const CHARACTERS := 5
-const BUILDS := 3
+const BUILDS := 3                  ## that every toy has; more are bought, see buy_build()
+const NAME_LONG := 14              ## letters in the name of a build
 const BAG_SIZE := 60               ## before any extra pockets, see bag_size()
 const POCKETS := 10                ## room one pocket adds
 const TRADES := 2                  ## per completed mission
@@ -118,6 +119,9 @@ func _load() -> void:
 		_take(saved)
 	elif FileAccess.file_exists(_path + ".new") or FileAccess.file_exists(_path + ".bak") or _set_aside() != "":
 		_take(_read_spare())           # stopped in the moment between two files, or an older game was here
+	_settle_in()
+
+func _settle_in() -> void:
 	_whole_account()
 	account.current = clampi(int(account.current), 0, CHARACTERS - 1)
 	account.characters.resize(maxi(account.characters.size(), CHARACTERS))
@@ -308,7 +312,7 @@ func _complete(hero: Dictionary) -> Dictionary:
 		out.unknown = items.filter(func(item): return item is Dictionary and not known.call(item))
 	for item in out.bag:
 		_fill_item(item)
-	out.builds.resize(maxi(out.builds.size(), 1))
+	out.builds.resize(clampi(out.builds.size(), BUILDS, most_builds()))
 	out.branches = out.branches.filter(func(b): return Stats.BRANCHES.has(b))
 	for key in WHOLE:
 		out[key] = int(out[key])
@@ -321,7 +325,7 @@ func _complete(hero: Dictionary) -> Dictionary:
 	out.free_resets = clampi(out.free_resets, 0, 1)
 	out.pockets = clampi(out.pockets, 0, Prices.POCKETS.size())
 	for i in out.builds.size():
-		out.builds[i] = _whole_build(out.builds[i], builds[i % BUILDS])
+		out.builds[i] = _whole_build(out.builds[i], builds[i % BUILDS].merged({"name": "Build %d" % (i + 1)}, true))
 		if not out.builds[i].abilities.all(func(a): return Engineer.may_carry(out["class"], a)):
 			out.builds[i].abilities = ["whirl", "leap"]
 		out.builds[i].talents = Stats.legal_talents(out["class"], out.builds[i].talents, out.level - 1, out.branches)
@@ -400,13 +404,96 @@ func flush() -> void:
 	if not written or DirAccess.rename_absolute(_path + ".new", _path) != OK:
 		_dirty = 0.001          # try again soon
 
+# --- Starting all over ---------------------------------------------------------------
+
+const OLD := "before-new-start"
+
+## Empties everything: toys, coins, worlds, stickers. What was there stays beside it as a copy, see old_saves().
+## False, and nothing is touched, when that copy can't be made.
+func start_over() -> bool:
+	if Net.active or not _keep_old():
+		return false
+	_put_in_place({})
+	return true
+
+## The saves put aside by start_over(), the newest first: [{path, when, toys: [[name, class, level], ...]}, ...]
+func old_saves() -> Array:
+	var out := []
+	if _path == "":
+		return out
+	var folder := _path.get_base_dir()
+	for file in DirAccess.get_files_at(folder):
+		if not file.begins_with(_path.get_file().trim_suffix(".json") + "." + OLD + "."):
+			continue
+		var saved := _read(folder.path_join(file))
+		var toys: Array = saved.get("characters", []).filter(func(h): return h is Dictionary) if saved.get("characters") is Array else []
+		if toys:
+			out.append({"path": folder.path_join(file), "when": FileAccess.get_modified_time(folder.path_join(file)),
+				"toys": toys.map(func(h): return [str(h.get("name", "")), str(h.get("class", "")), int(h.get("level", 1)) if h.get("level") is float else 1])})
+	out.sort_custom(func(a, b): return a.when > b.when if a.when != b.when else a.path > b.path)
+	return out
+
+## Undoes start_over(). What was played since then is put aside the same way, so this can be undone, too.
+func bring_back(path: String) -> bool:
+	var saved := _read(path)
+	if Net.active or saved.is_empty() or has_character() and not _keep_old():
+		return false
+	_put_in_place(saved)
+	return true
+
+## Writes the save and copies it. True when the copy can be read again.
+func _keep_old() -> bool:
+	if _path == "" or not _saved():
+		return false
+	var to := _aside(OLD)
+	while FileAccess.file_exists(to):      # twice in one second
+		to = to.trim_suffix(".json") + "-2.json"
+	return DirAccess.copy_absolute(_path, to) == OK and not _read(to).is_empty()
+
+func _put_in_place(saved: Dictionary) -> void:
+	account = _blank()
+	_take(saved)
+	_settle_in()
+	begin_run()
+	for i in 2:      # the second time the backup is made anew, or a damaged file would bring the wrong one
+		_backed_up = -BACKUP_EVERY
+		flush()
+	changed.emit()
+
 # --- Builds --------------------------------------------------------------------------
 
 func build() -> Dictionary: return data.builds[data.build]
 
 func use_build(index: int) -> void:
-	data.build = clampi(index, 0, BUILDS - 1)
+	data.build = clampi(index, 0, data.builds.size() - 1)
 	save()
+
+static func most_builds() -> int: return BUILDS + Prices.BUILDS.size()
+
+## What one more build costs, or 0 when this toy has them all.
+func build_price() -> int:
+	return Prices.now(Prices.BUILDS[data.builds.size() - BUILDS]) if data.builds.size() < most_builds() else 0
+
+## One more build, and it is in use at once. It starts as a copy of the last one, with every point free to move.
+func buy_build() -> bool:
+	var price := build_price()
+	if price == 0 or not _pay(price):
+		return false
+	var copy := build().duplicate(true)
+	copy.name = "Build %d" % (data.builds.size() + 1)
+	copy.firm = {}
+	data.builds.append(copy)
+	use_build(data.builds.size() - 1)
+	return true
+
+func rename_build(called: String) -> void:
+	called = called.strip_edges().left(NAME_LONG)
+	if called != "":
+		build().name = called
+		save()
+
+## Which builds wear this, by number.
+func builds_with(uid: String) -> Array: return range(data.builds.size()).filter(func(i): return uid in data.builds[i].equip.values())
 
 func find(uid: String) -> Dictionary:
 	for item in data.bag:

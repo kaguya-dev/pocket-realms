@@ -5,6 +5,7 @@ class_name Prices
 ## Everything follows the toy's level as the coins it finds do (Loot.worth), so a mission buys as much late as early.
 
 const POCKETS := [250, 600, 1200, 2000]
+const BUILDS := [600, 1200, 2000]     ## the fourth, fifth and sixth build of a toy
 const GADGETS := [150, 400, 900]      ## per step; what each changes is in data/abilities.json
 const FUSE := [60, 180, 500]          ## by the rarity of the two items, at their level
 const RAISE := [11, 21, 36, 64]       ## per level, by rarity

@@ -20,6 +20,8 @@ var _why := LobbyKit.wrapped(UiKit.label("", UiKit.SMALL, LobbyKit.BAD))
 var _go: Button
 var _see: Button
 var _busy := false
+var _knocks: Tween                 # while the hammer is at it
+var _done_at := -1000              # ms: when the last thing came out
 var _rack: PanelContainer           # the pairs; away while there are none
 var _made := {}
 
@@ -40,11 +42,13 @@ func _init() -> void:
 	inset.add_child(_pairs)
 	var board := LobbyKit.board(Color("c98243"), 14, 20)
 	LobbyKit.grow(board)
+	board.gui_input.connect(func(event): if event is InputEventMouseButton and event.pressed: _hurry())
 	add_child(board)
 	var stack := LobbyKit.column(8)
 	board.add_child(stack)
 	_anvil.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_anvil.custom_minimum_size.y = 124
+	_anvil.mouse_filter = Control.MOUSE_FILTER_PASS
 	stack.add_child(_anvil)
 	for i in 2:
 		var plate := Plate.new()
@@ -69,7 +73,10 @@ func _init() -> void:
 	_see = LobbyKit.button("Look at it", UiKit.SAND, UiKit.BUTTON)
 	_see.pressed.connect(func(): look_at.emit(_made.uid))
 	_go = LobbyKit.button("", UiKit.TEAL, UiKit.BUTTON, "")
-	_go.pressed.connect(_fuse)
+	_go.pressed.connect(func():
+		if _busy: _hurry()
+		elif _picked != "": _fuse()
+		elif Time.get_ticks_msec() - _done_at > 400 and not groups().is_empty(): pick(groups().keys()[0]))      # not by the last press of somebody in a hurry
 	for b: Button in [_see, _go]:
 		b.custom_minimum_size.y = LobbyKit.tap(60)
 		LobbyKit.grow(b)
@@ -155,8 +162,10 @@ func _show_bench() -> void:
 	var a: Dictionary = _two[0] if _picked != "" else {}
 	var b: Dictionary = _two[1] if _picked != "" else {}
 	_see.visible = not _made.is_empty()
-	_go.visible = _picked != ""
+	_go.visible = _picked != "" or not _made.is_empty() and not groups().is_empty()
 	_why.text = ""
+	if _picked == "" and _go.visible:
+		_say_on_go("Next pair", "right")
 	if _picked == "":
 		var sample := {"id": Profile.equipped("weapon").get("id", "tin_sword"), "rarity": 1} if _made.is_empty() else {}      # how it would look
 		_plates[0].show_item(sample, true)
@@ -198,6 +207,22 @@ func _show_bench() -> void:
 	line.modulate.a = 1.0 if missing <= 0 and not no_spring else 0.7
 	LobbyKit.fill(_go, line, Vector4(6, 3, 6, 9))
 
+## Its other two jobs: hurrying the hammer, and bringing the next pair.
+func _say_on_go(words: String, glyph: String) -> void:
+	LobbyKit.clear(_go)
+	LobbyKit.recolor(_go, UiKit.SAND)
+	_go.disabled = false
+	var line := LobbyKit.row(8)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	for part: Control in [LobbyGlyph.new(glyph, 26), _word(words, false)]:
+		part.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(part)
+	LobbyKit.fill(_go, line, Vector4(6, 3, 6, 9))
+
+func _hurry() -> void:
+	if _busy and _knocks:
+		_knocks.set_speed_scale(6.0)
+
 func _word(text: String, bright: bool) -> Label: return UiKit.sign_text(text, 23, Color.WHITE) if bright else LobbyKit.title(text, 23)
 
 func _lay_out() -> void:
@@ -222,7 +247,7 @@ func _fuse() -> void:
 		LobbyKit.wiggle(_go)
 		return
 	_busy = true
-	_go.visible = false
+	_say_on_go("Faster!", "hammer")
 	_out.show_item({})
 	_why.visible = false
 	_name.text = "Knock, knock, knock..."
@@ -233,6 +258,7 @@ func _fuse() -> void:
 	_anvil.knock = 0.0
 	var middle := (_plates[0].position + _plates[1].position) / 2.0
 	var tw := create_tween()
+	_knocks = tw
 	tw.tween_property(_plates[0], "position", middle, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(_plates[1], "position", middle, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	for i in 3:
@@ -244,6 +270,7 @@ func _fuse() -> void:
 	tw.tween_property(_anvil, "flash", 1.0, 0.12)
 	await tw.finished
 	_busy = false
+	_done_at = Time.get_ticks_msec()
 	_picked = ""
 	_made = made
 	_two = [{}, {}]
@@ -274,6 +301,7 @@ class Plate extends Button:
 		_level.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		_level.offset_top = 5.0           # under the plate
 		_level.offset_bottom = 32.0
+		_level.set_meta("over", true)
 		resized.connect(func(): pivot_offset = size / 2.0)
 
 	func show_item(item: Dictionary, dream := false) -> void:

@@ -500,6 +500,8 @@ func _card_offer(deal: Dictionary) -> void:
 			var item: Dictionary = deal.item
 			var worn := Profile.equipped(LobbyItems.slot_of(item))
 			_heading(GameData.items()[item.id].name, LobbyItems.icon(item, 62), LobbyItems.grade(item), LobbyItems.rarity_ink(item))
+			if not sold:
+				_about.add_child(ForMe.Ribbon.new(item))
 			if LobbyItems.slot_of(item) == "weapon":
 				_about.add_child(GearLines.damage_sign(item))
 			for line in GearLines.rows(item, worn, 17):
@@ -513,7 +515,7 @@ func _card_offer(deal: Dictionary) -> void:
 func _offer_for(price: int, why: String, word := "Buy", was := 0) -> void:
 	var missing: int = price - int(Profile.data.gold)
 	LobbyKit.clear(_buy)
-	_buy.disabled = why != ""
+	_buy.disabled = why != "" and why != "belt"      # "Full" says why when it is pressed
 	_buy.set_meta("sfx", "ui_error" if missing > 0 else "")
 	LobbyKit.recolor(_buy, UiKit.SAND if missing > 0 or why != "" else UiKit.TEAL)
 	var bright := missing <= 0 and why == ""
@@ -544,6 +546,14 @@ func _word(text: String, bright: bool) -> Label:
 func _buy_picked() -> void:
 	if stall.is_opening():
 		return
+	if _is_full():
+		_why.text = LobbyKit.t("Your belt holds %d of these. Use one on a mission, then there is room again.") % int(GameData.consumables()[_picked].stack) if GameData.consumables().has(_picked) else LobbyKit.t("Your belt has no room for this.")
+		_why.visible = true
+		_fit_card.call_deferred()
+		LobbyKit.wiggle(_buy)
+		Sound.play("ui_error")
+		_tic("poor", "full")
+		return
 	if GameData.consumables().has(_picked):
 		_settle(Profile.buy_consumable(_picked))
 	elif _picked == "pocket":
@@ -566,6 +576,11 @@ func _buy_picked() -> void:
 			_settle(true)
 			if item.get("rarity", 0) == 3:
 				_tic("rare", "rare")
+
+func _is_full() -> bool:
+	if GameData.consumables().has(_picked):
+		return Profile.count(_picked) >= int(GameData.consumables()[_picked].stack)
+	return _picked.begins_with("offer") and Offers.why_not(_offer(_picked)) == "belt"
 
 func _settle(paid: bool) -> void:
 	if paid:
@@ -645,6 +660,7 @@ class Reveal extends LobbyPopup:
 		for label: Label in [LobbyKit.wrapped(LobbyKit.title(GameData.items()[_item.id].name, 28)), UiKit.label(LobbyItems.grade(_item), 20, LobbyItems.rarity_ink(_item))]:
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			body.add_child(label)
+		body.add_child(ForMe.Ribbon.new(_item))
 		if LobbyItems.slot_of(_item) == "weapon":
 			body.add_child(GearLines.damage_sign(_item, UiKit.BODY))
 		for line in GearLines.rows(_item, Profile.equipped(LobbyItems.slot_of(_item))):
@@ -658,6 +674,7 @@ class Haul extends LobbyPopup:
 	var _again: Callable
 	var _what := LobbyKit.wrapped(LobbyKit.title("", 21))
 	var _grade := UiKit.label("", UiKit.SMALL)
+	var _answer := LobbyKit.row(0)
 
 	func _init(found: Dictionary, again: Callable) -> void:
 		super("What was inside", 470)
@@ -683,6 +700,7 @@ class Haul extends LobbyPopup:
 		for label: Label in [_what, _grade]:
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			body.add_child(label)
+		body.add_child(_answer)
 		if _found.sold > 0:
 			var sold := LobbyKit.wrapped(UiKit.label(LobbyKit.t("%d sold right away for %d gold.") % [_found.sold, _found.gold], UiKit.BODY, UiKit.MUTED))
 			sold.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -696,6 +714,8 @@ class Haul extends LobbyPopup:
 			cell.chosen = cell == chosen
 		_what.text = GameData.items()[chosen.item.id].name
 		_grade.text = LobbyItems.grade(chosen.item)
+		LobbyKit.clear(_answer)
+		_answer.add_child(ForMe.Ribbon.new(chosen.item))
 		_grade.add_theme_color_override("font_color", LobbyItems.rarity_ink(chosen.item))
 
 ## Slowly turning rays behind a new item.

@@ -124,7 +124,7 @@ func _more(lobby: Node) -> void:
 		lobby._pages.build._tabs.buttons[tab].pressed.emit()
 		await _wait(0.8)
 		await _shot("build_" + tab)
-	lobby._pages.build._pencil.pressed.emit()
+	lobby._pages.build.first_focus().pressed.emit()
 	await _wait(0.6)
 	await _shot("rename")
 	lobby._popup.close()
@@ -248,7 +248,7 @@ func _actions(lobby: Node) -> void:
 	build.tree.press("shield_bash", true)
 	build.show_tab("gadgets")
 	build.gadgets.cards.bomb.keys[1].pressed.emit()
-	lobby._pages.build._pencil.pressed.emit()
+	lobby._pages.build.first_focus().pressed.emit()
 	await _wait(0.4)
 	lobby._popup.box.text = "Qeqe"
 	await _key(KEY_Q)

@@ -118,6 +118,9 @@ func _menu(menu: Node) -> void:
 	for page in SettingsPopup.TABS:
 		menu._popup.show_page(page[0])
 		await see("settings_" + page[0])
+		if page[0] == "game":
+			menu._popup._scroll.scroll_vertical = 9999
+			await see("settings_game_end")
 	menu._popup.close()
 	await wait(0.2)
 	menu._open_about()
@@ -127,6 +130,12 @@ func _menu(menu: Node) -> void:
 		await see("about_" + tab[0])
 	menu._popup.close()
 	await wait(0.2)
+	for box: LobbyPopup in [StartOver.new(), StartOver.Back.new([{"path": "", "when": 1798400000, "toys": GameData.classes().keys().slice(0, 5).map(func(c): return ["Maximilianoooo", c, 36])}])]:
+		menu._popup = box
+		box.open(menu._root, menu._page)
+		await see("start_over" if box is StartOver else "old_saves")
+		box.close()
+		await wait(0.2)
 	menu.open_shelf()
 	await see("shelf")
 	menu._shelf.done.emit()
@@ -162,8 +171,16 @@ func _gear(lobby: Node) -> void:
 			await see("gear_" + slot)
 	gear.pick(Profile.equipped("hat").uid)
 	await see("gear_worn_hat")
+	gear.pick(Profile.equipped("weapon").uid)
+	gear._equip.pressed.emit()
+	await see("gear_in_hand")
+	for i in 4: Profile.data.bag.append(Loot.make("bear_hood" if i < 2 else "chef_hat", 1, 12))
 	gear.show_corner("bench")
 	await see("gear_fuse")
+	gear.bench.pick(GearBench.groups().keys()[0])
+	gear.bench._go.pressed.emit()
+	await wait(2.0)
+	await see("gear_next_pair")
 	await _party(lobby, 3)
 	gear.show_corner("swap")
 	await see("gear_swap")
@@ -179,6 +196,17 @@ func _build(lobby: Node) -> void:
 		lobby._pages.build.show_tab(tab)
 		await see("build_" + tab)
 	lobby._pages.build.show_tab("perks")
+	lobby.popup(LobbyBuild.OneMore.new(func(): pass))
+	await see("build_one_more")
+	lobby._popup.close()
+	lobby._pages.build._flip.pressed.emit()
+	await see("build_for_sale")
+	for called in ["Mestre do Oleo", "WWWWWWWWWWWWWW", "Chefes"]:
+		if Profile.buy_build():
+			Profile.rename_build(called)
+			await see("build_%d" % Profile.data.builds.size())
+	lobby._pages.build._flip.pressed.emit()
+	await see("build_of_six")
 
 func _look(lobby: Node) -> void:
 	lobby.open_page("look")
@@ -247,6 +275,12 @@ func _shop(lobby: Node) -> void:
 	for key in ["candy", "pocket", "crate", "offer_0", "offer_1", "offer_2"]:
 		shop.pick(key)
 		await see("shop_" + key)
+	var had := Profile.count("oil_can")
+	Profile.data.consumables.oil_can = int(GameData.consumables().oil_can.stack)
+	shop.pick("oil_can")
+	shop._buy.pressed.emit()
+	await see("shop_full")
+	Profile.data.consumables.oil_can = had
 	for world in shop._mirror._globes:
 		shop._tabs.chosen = "mirror"
 		shop._show_tab("mirror")
@@ -488,8 +522,11 @@ func _map(lobby: Node) -> void:
 func _pause(_lobby: Node) -> void:
 	Net.start_mission(1)
 	while Net.world == null or Net.world.local_player() == null: await get_tree().process_frame
-	await wait(3.0)
+	await wait(5.0)
 	var hud: Hud = Net.world.hud
+	for i in 400:      # no sign on its way in or out
+		if hud._goal._in == 1.0 and not hud.news.is_speaking(): break
+		await wait(0.1)
 	hud.toggle_pause()
 	await see("pause")
 	hud.pause_menu._ask_lobby()

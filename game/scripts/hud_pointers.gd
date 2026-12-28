@@ -1,6 +1,7 @@
 class_name HudPointers
 extends Control
-## Arrows and rings that follow things in the 3D world: the goal, and friends who need help.
+## Arrows and rings that follow things in the 3D world: the goal, friends who need help, what somebody points at, and
+## a small crown over your own toy when its ultimate has been waiting for a while.
 
 const NEAR_ENEMY := 13.0
 const FAR_GOAL := 9.0
@@ -8,6 +9,8 @@ const CLOSE := 7.0            ## from here on it is said what to do about a fall
 var world: Node
 var _drawn := false
 var _goal_seen := 0.0      # fades the arrow in once things calm down
+var _unused := 0.0         # seconds of fighting with a full ultimate
+var _crown := 0.0          # fades the crown in
 
 func _init(the_world: Node) -> void:
 	world = the_world
@@ -26,9 +29,20 @@ func point() -> void:
 	var me: Player = world.local_player()
 	if me == null or world.over:
 		return
-	var at: Vector3 = me.global_position + me._pointed_at("mark").limit_length(24.0)
-	at.y = me.global_position.y
-	var best := MARK_REACH if InputMode.is_mouse() else 6.0
+	_send(me, me._pointed_at("mark"), MARK_REACH if InputMode.is_mouse() else 6.0)
+
+## A finger let go here, somewhere in the picture.
+func point_at(spot: Vector2) -> void:
+	var me: Player = world.local_player()
+	if me == null or world.over:
+		return
+	spot = get_global_transform_with_canvas() * spot
+	var hit: Variant = Plane(Vector3.UP, me.global_position.y + 0.6).intersects_ray(world.camera.project_ray_origin(spot), world.camera.project_ray_normal(spot))
+	if hit != null:
+		_send(me, hit - me.global_position, MARK_REACH * 1.5)
+
+func _send(me: Player, way: Vector3, best: float) -> void:
+	var at := me.global_position + (way * Vector3(1, 0, 1)).limit_length(24.0)
 	var foe := 0
 	for id in world.enemies:
 		var enemy: Enemy = world.enemies[id]
@@ -42,6 +56,13 @@ func mark(id: int, pos: Vector3, foe: int) -> void:
 	_marks[id] = {"pos": pos, "foe": foe, "left": MARK_STAYS}
 	Sound.play("ui_click", null, 0.5)
 
+## The mark may be quicker than the foe on the way to a friend, so one that was never here isn't gone yet.
+func _foe_gone(m: Dictionary) -> bool:
+	if world.enemies.has(m.foe):
+		m.met = true
+		return world.enemies[m.foe].is_dead()
+	return m.get("met", false)
+
 func _draw_mark(id: int) -> void:
 	var m: Dictionary = _marks[id]
 	var foe: Enemy = world.enemies.get(m.foe)
@@ -49,7 +70,7 @@ func _draw_mark(id: int) -> void:
 	var at := _spot(pos)
 	var fresh := clampf((m.left - MARK_STAYS + 0.35) / 0.35, 0.0, 1.0)      # it drops in
 	var s := clampf(m.left / 0.4, 0.0, 1.0) * (0.8 + 0.5 * fresh)
-	var color: Color = GameData.SLOT_COLORS[int(Net.players[id].slot)]
+	var color: Color = GameData.SLOT_COLORS[int(Net.players.get(id, {}).get("slot", 0))]
 	if _on_screen(at):
 		_arrow(at - Vector2(0, 34 + 60 * fresh + absf(sin(Time.get_ticks_msec() * 0.005)) * 6.0), PI / 2.0, color, 0.62 * s)
 	else:
@@ -63,12 +84,40 @@ func _process(delta: float) -> void:
 	_goal_seen = move_toward(_goal_seen, 1.0 if wanted else 0.0, delta * (1.5 if wanted else 5.0))
 	for id in _marks.keys():
 		_marks[id].left -= delta
-		if _marks[id].left <= 0.0 or not Net.players.has(id) or _marks[id].foe and (not world.enemies.has(_marks[id].foe) or world.enemies[_marks[id].foe].is_dead()):
+		if _marks[id].left <= 0.0 or not Net.players.has(id) or _foe_gone(_marks[id]):
 			_marks.erase(id)
-	var busy: bool = not _marks.is_empty() or _goal_seen > 0.0 or world.players.values().any(func(p): return _calls(p))
+	_watch_ultimate(me, delta)
+	var busy: bool = not _marks.is_empty() or _goal_seen > 0.0 or _crown > 0.0 or world.players.values().any(func(p): return _calls(p))
 	if busy or _drawn:
 		queue_redraw()
 	_drawn = busy
+
+# --- The ultimate is ready and nobody uses it ---
+
+const READY_AFTER := 4.0       ## seconds of fighting before the crown comes
+
+## Only in a fight: there is nothing to use it on in between.
+func _watch_ultimate(me: Player, delta: float) -> void:
+	var ready: bool = me != null and me.ult >= 1.0 and not me.is_down() and not world.over and not Cinema.is_on()
+	var fights := ready and not calm(world, me)
+	_unused = 0.0 if not ready else _unused + delta if fights else _unused
+	_crown = move_toward(_crown, 1.0 if fights and _unused > READY_AFTER else 0.0, delta * 2.5)
+
+## The crown of its button, over the head of the toy, where the eyes are. It breathes, and it has the key on it.
+func _draw_crown(me: Player) -> void:
+	var breath := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.0035)
+	var at := _spot(me.global_position + Vector3.UP * (me.visual.top() + 0.45)) - Vector2(0, 14.0 + 3.0 * breath)
+	var ci := get_canvas_item()
+	var shape := HudArt.moved(PackedVector2Array([Vector2(-0.85, 0.75), Vector2(-1.05, -0.5), Vector2(-0.45, 0.0), Vector2(0, -0.95), Vector2(0.45, 0.0), Vector2(1.05, -0.5), Vector2(0.85, 0.75)]), at, 17.0 * _crown * (1.0 + 0.05 * breath))
+	if _crown > 0.1:
+		HudArt.fill(ci, HudArt.grown(shape, 3.5), UiKit.INK)
+		HudArt.fill(ci, shape, UiKit.GOLD.lerp(Color("fff0b0"), breath * 0.6))
+	var key := "" if InputMode.is_touch() else KeyMap.label("ultimate", KeyMap.side())
+	if _crown >= 1.0 and key.length() in [1, 2]:
+		HudArt.flush()      # or the crown would lie over its letter
+		var font := UiKit.title_font()
+		var wide := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		draw_string(font, at + Vector2(-wide / 2.0, 11.0), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiKit.INK)
 
 ## A friend who can still be wound up.
 static func _calls(player: Player) -> bool: return player.is_down() and not player.is_local and player.revive >= 0.0 and not Hardcore.on()
@@ -106,6 +155,8 @@ func _draw() -> void:
 		_draw_goal(goal)
 	for id in _marks:
 		_draw_mark(id)
+	if _crown > 0.0:
+		_draw_crown(world.local_player())
 	HudArt.end()
 
 func _draw_goal(goal: Vector3) -> void:

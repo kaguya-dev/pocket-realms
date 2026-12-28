@@ -99,9 +99,12 @@ static func clean(data: Variant) -> Dictionary:
 
 ## Without this, one new key would throw away everything a player had changed.
 static func _make_room(mine: Dictionary, on: String) -> void:
-	for action: String in SPARE:
+	var order := SPARE.keys()
+	for action: String in order:
 		var taken := {}
 		for other: String in STANDARD:
+			if order.find(other) > order.find(action) and not mine.has(other):
+				continue      # it came later, so it makes room itself
 			if other != action and STANDARD[other].has(on):
 				taken[mine.get(other, STANDARD[other][on][0])] = true
 		if taken.has(mine.get(action, STANDARD[action][on][0])):

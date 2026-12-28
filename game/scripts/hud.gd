@@ -470,7 +470,7 @@ func _show_card(item: Dictionary) -> void:
 	await get_tree().create_timer(1.3).timeout
 	if _results:
 		return
-	news.found(["item", item.id, item.rarity], GameData.items()[item.id].name, tr("%s, level %d") % [tr(GameData.rarity(item.rarity).name), item.level])
+	news.found(["item", item.id, item.rarity], GameData.items()[item.id].name, ForMe.line(item))
 
 ## Says something at the top of the screen, when it is its turn; see HudNews. `stays` 0: as long as it takes to read.
 func toast(text: String, stays := 0.0, rank := HudNews.Rank.GOAL, still := Callable()) -> void:

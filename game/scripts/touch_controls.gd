@@ -3,7 +3,8 @@ extends Control
 ## Two thumbs on a phone. Left: a joystick that appears wherever the thumb lands. Right: the HUD's own
 ## gadget, ultimate and belt pictures, big enough to press, around an attack button. It presses the
 ## same actions a gamepad does. Aimed things wait for the finger: drag to aim, let go to use; a plain
-## tap picks the nearest enemy. Dragging back onto the button calls it off.
+## tap picks the nearest enemy. Dragging back onto the button calls it off. The face opens the emotes, or is dragged
+## onto a foe or a place to point at it for everybody (HudPointers).
 
 const ATTACK := 150.0
 const STICK := 82.0           ## how far the joystick's knob travels
@@ -125,11 +126,14 @@ func _down(index: int, at: Vector2) -> bool:
 		return false
 	_fingers[index] = {"what": what, "start": at, "now": at, "dragged": false}
 	_aims[what] = Vector3.ZERO
-	if what != "stick" and _buttons[what].throw == 0.0:
+	if _is_plain(what) and what != "stick":
 		_send(what, true)
 		if what == "attack":
 			HudArt.bounce(_attack, 0.8)
 	return true
+
+## Pressed as soon as the finger lands. The rest wait for it to let go.
+func _is_plain(what: String) -> bool: return what == "stick" or what != "emote" and _buttons[what].throw == 0.0
 
 func _hit(at: Vector2) -> String:
 	var best := ""
@@ -156,7 +160,7 @@ func _moved(finger: Dictionary, at: Vector2) -> void:
 		return
 	var pull: Vector2 = at - finger.start
 	finger.dragged = finger.dragged or pull.length() > DRAG
-	if finger.dragged and pull.length() > DRAG * 0.6:
+	if finger.what != "emote" and finger.dragged and pull.length() > DRAG * 0.6:
 		var reach: float = _buttons[finger.what].throw if finger.what != "attack" else 8.0
 		var dir := Vector3(pull.x, 0, pull.y / SEEN_FLAT).normalized().rotated(Vector3.UP, GameCamera.YAW)
 		_aims[finger.what] = dir * reach * clampf(pull.length() / PULL, 0.25, 1.0)
@@ -166,18 +170,24 @@ func _up(index: int, canceled: bool) -> void:
 	_fingers.erase(index)
 	if finger.what == "stick":
 		_steer(Vector2.ZERO)
-	elif _buttons[finger.what].throw == 0.0:
+	elif _is_plain(finger.what):
 		_let_go.append([finger.what, 2])
+	elif finger.what == "emote" and finger.dragged:
+		if not canceled and not _called_off(finger):
+			hud._pointers.point_at(_pointed(finger) + global_position - hud._pointers.global_position)
 	elif not canceled and not _called_off(finger):
 		_send(finger.what, true)
 		_let_go.append([finger.what, 2])
 
 func _called_off(finger: Dictionary) -> bool:
-	return finger.dragged and finger.now.distance_to(finger.start) <= DRAG * 0.6
+	return finger.dragged and finger.now.distance_to(finger.start) <= (DRAG * 0.6 if finger.what != "emote" else _buttons.emote.r * 1.3)
+
+## A little above the finger, or it would hide what it points at.
+static func _pointed(finger: Dictionary) -> Vector2: return finger.now - Vector2(0, 46)
 
 func drop_all() -> void:
 	for finger in _fingers.values():
-		if finger.what != "stick" and _buttons[finger.what].throw == 0.0:
+		if finger.what != "stick" and _is_plain(finger.what):
 			_send(finger.what, false)
 	for entry in _let_go:
 		_send(entry[0], false)
@@ -292,8 +302,16 @@ func _drawover() -> void:
 		var part := me.dodge_cooldown / (Player.DODGE_COOLDOWN * me.dodge_part())
 		HudArt.fill(over.get_canvas_item(), HudArt.moved(HudArt.pie(Vector2.ZERO, b.r - 6, clampf(part, 0.0, 1.0)), b.at), Color(UiKit.INK, 0.5))
 	for finger in _fingers.values():
-		if finger.what != "stick" and finger.dragged:
+		if finger.what == "emote" and finger.dragged:
+			_draw_pointing(finger)
+		elif finger.what != "stick" and finger.dragged:
 			_draw_aim(me, finger)
+
+## The arrow everybody will see, over the finger that carries it.
+func _draw_pointing(finger: Dictionary) -> void:
+	var tint: Color = Color("a99aa8") if _called_off(finger) else GameData.SLOT_COLORS[int(Net.players.get(Net.my_id(), {}).get("slot", 0))]
+	var shape := HudArt.moved(PackedVector2Array([Vector2(36, 0), Vector2(2, -34), Vector2(2, -15), Vector2(-30, -15), Vector2(-24, 0), Vector2(-30, 15), Vector2(2, 15), Vector2(2, 34)]), _pointed(finger) - Vector2(0, 26), 0.7, PI / 2.0)
+	HudArt.enamel(over.get_canvas_item(), HudArt.grown(shape, 2.0), tint, 5, 4)
 
 ## A dotted line on the ground from the toy to where it will go, and the finger's own pull.
 func _draw_aim(me: Player, finger: Dictionary) -> void:
