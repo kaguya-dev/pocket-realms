@@ -11,6 +11,8 @@ const FEATS := {"nurse": ["Give friends 8000 shield", 8000], "encore": ["Use 80 
 ## Called once by Profile._upgrade, for a save of version 4.
 static func turn(save: Dictionary) -> void:
 	for hero in save.characters if save.get("characters") is Array else []:
+		if hero is Dictionary and hero.get("specs") is Dictionary and hero.specs.get("10") is String and hero.specs["10"] == "engineer":
+			hero.specs["10"] = "gadgeteer"      # a path of the Spark Tinker gave its name to the new class
 		if not hero is Dictionary or not hero.get("class") is String or hero["class"] != GONE:
 			continue
 		hero["class"] = ""

@@ -29,6 +29,10 @@ func _ready() -> void:
 				bad += int(not fine)
 				print("%s  it is asked for a new class, and an Engineer gets the first things to build" % ["PASS" if fine else "FAIL"])
 				toy.merge(as_it_was, true)
+		if old["class"] == "tinker" and old.specs.get("10") == "engineer":
+			var kept_path: bool = toy.specs.get("10") == "gadgeteer" and Stats.specs({"class": "tinker", "level": 50, "specs": toy.specs}).size() >= 1
+			bad += int(not kept_path)
+			print("%s  toy %d keeps the path that has a new name" % ["PASS" if kept_path else "FAIL", i])
 		print("      points free %d, paths waiting %s" % [Profile.talent_points_free() if i == int(now.current) else -1, Profile.paths_waiting() if i == int(now.current) else []])
 	var kept: bool = int(now.gems) == int(before.get("gems", 0)) and now.beaten.size() == before.get("beaten", {}).size() and now.cosmetics.size() >= before.get("cosmetics", []).size()
 	print("%s  gems, worlds and cosmetics are there (%d, %s, %d)" % ["PASS" if kept else "FAIL", now.gems, now.beaten, now.cosmetics.size()])
