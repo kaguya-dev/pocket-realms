@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.8.0: the long road
+
+**New**
+- **A shield of your own.** It takes blows before your health does, breaks, and comes back by itself after four seconds without being hit. Health only returns from an Oil Can (three for each mission), at the rest stop, or when a friend winds you up.
+- **A road through the worlds.** Every world has its own levels, four bosses in order and a great boss at the end with a fourth phase. Beat him and collect gears, and the next world opens. The map shows what is still missing.
+- **A new world: the Wind-Up Circus.** The audience throws presents or tomatoes, and Dona Cartola changes the rules while you fight.
+- **A new class: the Engineer.** Builds a turret, a spring wall and an oil post, and carries a wrench or a cork shotgun.
+- **Four different missions in every world.** Time of day, weather, enemies and landmarks change with the boss that waits.
+- **Three to seven islands,** depending on the difficulty.
+- **Tic's stall on the way.** Stand on a coin to buy an Oil Can, help for this mission or a surprise. The party pays together.
+- **Hardcore.** One life each, on any difficulty. A win pays double experience, to the fallen, too.
+- **A prologue you play.** It shows what happened, and how to play. Skip it any time.
+- **Music with real instruments,** which grows when a fight begins. Every world has its own.
+- **Rooms behind the islands.** Now you can see where the snow globes stand.
+- **Small comforts:** *Next boss* and *Once more* on the results, one press points at an enemy for everybody, up to six builds with names, "better for me?" on every find, a crown when your ultimate waits, and starting all over, with a way back.
+- **The Pioneer set,** a hat, a cape and a copper key, for everybody who plays before 1.0. Thank you.
+
+**Changed**
+- **A life bar instead of hearts,** and a snow globe with your face in it. Friends have a line in their colour, so nobody takes them for enemies.
+- **Masterworks are rare.** Each kind of find is rarer than the one before. After 25 bosses without a masterwork the next one is sure to bring it. Fusing two gilded things now takes a Mainspring, which great bosses have.
+- **Prices grow with your level,** as the coins you find do.
+- **Taking all points back costs coins,** about what three missions bring. Every toy has it free once after the update. Points that have not been on a mission yet still move freely.
+- **New looks open with their world.**
+
+**Gone**
+- **The Music Maker** has left the workshop. Toys of this class keep their level, things, coins and looks, and choose a new class. The gadget Music Box stays.
+
+**Good to know**
+- Everyone in a party needs 0.8.0. It can't play together with 0.7.
+- Characters, items and coins carry over. Worlds you have beaten stay open. A world that was open but not beaten may close for now, and pays gems for it.
+- A save from 0.8.0 can't be opened with 0.7. The game keeps a copy of the old one beside it.
+- The difficulties are new again, tried mostly by simulated players. Tell us what feels unfair.
+
 ## 0.7.1: every word on its card
 
 **Fixed**
