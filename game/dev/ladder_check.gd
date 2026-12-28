@@ -22,7 +22,7 @@ func _ready() -> void:
 			Profile.progress.won(world_id, 1, plan.boss)
 			if rung == 2:      # one of the other three gears
 				Profile.found_secret(world_id)
-			if rung == 2 and world_id == "forest":      # the last world asks for a harder win somewhere
+			if rung == 2 and world_id in ["forest", "desert", "frozen"]:      # the last worlds ask for a few harder wins
 				Profile.progress.won(world_id, 2, plan.boss)
 	print("LADDER CHECK %s" % ("PASS" if bad == 0 else "FAIL"))
 	get_tree().quit(bad)

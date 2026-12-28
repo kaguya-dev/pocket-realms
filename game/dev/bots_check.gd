@@ -225,7 +225,7 @@ func _worlds() -> void:
 				for p: Player in bodies():
 					astray += 0.25 if not m.plan.inside(m.state.fight, p.global_position, -0.5) else 0.0
 			await wait(0.25)
-		ok(w.over and rooms == 5, "%s: played to the end in %d s" % [id, (Time.get_ticks_msec() - began) / 1000.0])
+		ok(w.over and rooms == int(Net.mission.fights) + 1, "%s: played to the end in %d s" % [id, (Time.get_ticks_msec() - began) / 1000.0])
 		ok(astray < 3.0, "the bots were in the room with the host (%.1f s outside)" % astray)
 		var falls := 0.0
 		for one in Bots.ids():
