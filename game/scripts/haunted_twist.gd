@@ -47,7 +47,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_wait -= delta
 	if _wait <= 0.0:
-		_wait = DARK_FOR + randf_range(EVERY.x, EVERY.y)
+		_wait = DARK_FOR + randf_range(EVERY.x, EVERY.y) / Rungs.twist()
 		var spots := _pick_spots()
 		if spots:
 			_spots = spots
@@ -112,7 +112,7 @@ func _hide_moon(spots: Array, seconds: float) -> void:
 		world.hud.toast(tr("The moon is hiding. Catch a wisp for a sweet boost!"))
 	if _lights.is_empty():
 		for light: DirectionalLight3D in world.realm.find_children("*", "DirectionalLight3D", true, false):
-			_lights[light] = light.light_energy
+			_lights[light] = world.mission.weather.own_shine(light)
 	if _dimmer:
 		_dimmer.kill()
 	_dimmer = create_tween()
@@ -127,6 +127,7 @@ func _hide_moon(spots: Array, seconds: float) -> void:
 
 func _shine(part: float) -> void:
 	for light in _lights:
+		light.set_meta("dim", part)      # the weather counts with it
 		light.light_energy = _lights[light] * part
 
 func _light_wisp(spot: Vector3) -> Node3D:

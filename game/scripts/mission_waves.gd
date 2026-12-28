@@ -46,22 +46,25 @@ func wave_kinds(letters: String) -> Array:
 	var big := Balance.big(world.party().x)
 	var extra := roundi(kinds.size() * (GameData.for_party("crowd", world.party().x, world.party().y) - 1.0 + Balance.BIG_CROWD * big))
 	for i in extra:
-		kinds.append(mission.plan.world.kinds.r if i % 3 == 2 else mission.plan.world.kinds.m)
+		kinds.append(mission.plan.world.kinds.r if i % 3 == 2 and Rungs.has(mission.plan.recipe, "r") else mission.plan.world.kinds.m)
 	kinds = Modifiers.thin(kinds)
 	var hard := int(Net.mission.difficulty)
 	for i in kinds.size():
 		if kinds[i] == mission.plan.world.kinds.m and randf() < TOUGHER[hard] + Balance.BIG_TOUGHER * big:
-			kinds[i] = mission.plan.world.kinds.d if i % 2 else mission.plan.world.kinds.r
+			var clever := ["r", "d"].filter(func(c): return Rungs.has(mission.plan.recipe, c))
+			if clever:
+				kinds[i] = mission.plan.world.kinds[clever[i % clever.size()]]
 	mix_in(kinds)
 	var out := kinds.map(func(kind): return [kind, Champion.NONE])
-	var champions: int = floori(CHAMPIONS[hard]) + (1 if randf() < fmod(CHAMPIONS[hard], 1.0) else 0)
+	var many: float = CHAMPIONS[hard] + float(mission.plan.recipe.get("champions", 0.0))
+	var champions: int = floori(many) + (1 if randf() < fmod(many, 1.0) else 0)
 	for i in mini(champions, out.size()):
 		out[i * 2 % out.size()][1] = Mission.wanted.get("champion", randi_range(Champion.QUICK, Champion.MENDER))
 	return out
 
 ## A world may have a fifth kind ("t"). It comes in place of every other thrower and every fourth runner.
 func mix_in(kinds: Array) -> void:
-	if not mission.plan.world.kinds.has("t"):
+	if not mission.plan.world.kinds.has("t") or not Rungs.has(mission.plan.recipe, "t"):
 		return
 	var seen := {mission.plan.world.kinds.d: 1, mission.plan.world.kinds.r: 1}
 	for i in kinds.size():

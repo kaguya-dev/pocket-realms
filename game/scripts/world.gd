@@ -53,9 +53,10 @@ func _ready() -> void:
 	_pace = Modifiers.pace()
 	Engine.time_scale *= _pace
 	add_child(realm)
-	realm.build(int(Net.mission.seed), false, Net.mission.world, int(Net.mission.get("fights", 4)), Balance.by(Balance.WIDE), AT_ONCE)
+	realm.build(int(Net.mission.seed), false, Net.mission.world, int(Net.mission.get("fights", 4)), Balance.by(Balance.WIDE), AT_ONCE, int(Net.mission.get("rung", -1)))
 	realm.plan.world = realm.plan.world.merged({"boss": GameData.known_boss(Net.mission.world, Net.mission.get("boss"))}, true)
 	realm.add_atmosphere()
+	Rungs.dress(realm.sky, Rungs.now().get("light", {}))
 	add_child(camera)
 	ults.world = self
 	add_child(ults)
@@ -102,6 +103,8 @@ func _ready() -> void:
 func _warm_up() -> void:
 	await Warmup.mission(self)
 	realm.go_on()
+	if Rungs.treasure_waits() != "" and not Net.mission.world in Profile.account.secrets:
+		hud.toast(tr("No treasure island on this road. The road to %s has one.") % tr(Rungs.treasure_waits()), 0.0, HudNews.Rank.TIP)
 	var me := local_player()
 	if me and me.stats.has("lifted"):
 		hud.toast(tr("You play as level %d in this world, for this mission only.") % me.stats.lifted, 0.0, HudNews.Rank.TIP)

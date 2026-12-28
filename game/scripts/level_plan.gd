@@ -30,8 +30,10 @@ const GUARDS := ["wmmmm", "wmmrr", "wmmdd"]
 
 var fights := 4             ## 3 to 7, by difficulty: Progress.fights_for()
 var wide := 1.0             ## how much wider the fight islands are, see Balance.WIDE
+var recipe := {}            ## what this rung of the world changes, see Rungs
 var world: Dictionary       ## its look and names: data/worlds/<id>.json
 var rng := RandomNumberGenerator.new()
+var rng_seed := 0
 var islands: Array = []
 var bridges: Array = []     ## {a, b, from, to, angle}: from/to are world positions
 var gates: Array = []       ## {island, to, pos (world), angle (pointing off the island), onward}
@@ -43,11 +45,13 @@ var rest := -1              ## island numbers
 var arena := -1
 var side := -1
 
-func _init(the_seed: int, only_main := false, world_id := "forest", how_many := 4, how_wide := 1.0) -> void:
+func _init(the_seed: int, only_main := false, world_id := "forest", how_many := 4, how_wide := 1.0, rung := -1) -> void:
 	fights = clampi(how_many, FEWEST, MOST)
 	wide = how_wide
 	world = GameData.world(world_id)
+	recipe = Rungs.of(world_id, rung)
 	rng.seed = the_seed
+	rng_seed = the_seed
 	if only_main:
 		_add_island("home", Vector3.ZERO, 13.0, "round", world.main[0])
 	else:
@@ -125,9 +129,10 @@ func _lay_out(attempt: int) -> bool:
 	islands.clear()
 	bridges.clear()
 	var shapes := _shuffled(world.get("shapes", SHAPES))
-	var marks := _shuffled(world.landmarks.keys())
-	var colors := _shuffled(world.main)
-	_add_island("start", Vector3.ZERO, 9.5, "round", colors[3])
+	var first: Array = recipe.get("marks", [])      # those of this rung come first, a long mission shows the others as well
+	var marks := _shuffled(first) + _shuffled(world.landmarks.keys().filter(func(mark): return not mark in first))
+	var colors := _shuffled(recipe.get("palettes", world.main))
+	_add_island("start", Vector3.ZERO, 9.5, "round", colors[-1])
 	var swing := 1.0 if rng.randf() < 0.5 else -1.0
 	for i in fights + 2:
 		# Later tries bend less, so this always ends with a layout that fits.
@@ -141,19 +146,23 @@ func _lay_out(attempt: int) -> bool:
 			island.landmark = marks[i % marks.size()]
 			# A long mission may see one landmark twice. The second has a name of its own.
 			island.name = world.landmarks[island.landmark]["name" if i < marks.size() else "again"]
-			for options: Array in WAVES[i]:
-				island.waves.append(options[rng.randi() % options.size()])
+			for options: Array in WAVES[i].slice(0, maxi(WAVES[i].size() + mini(int(recipe.get("waves", 0)), 0), 2)):
+				island.waves.append(Rungs.recast(recipe, options[rng.randi() % options.size()]))
+			if i == fights - 1 and recipe.has("guard"):
+				island.waves.append(recipe.guard)
 		elif i == fights:
 			island = _add_island("rest", Vector3.ZERO, 8.0, "round", world.rest[0] if islands[-1].palette != world.rest[0] else world.rest[1])
 			island.name = world.rooms.rest
 			rest = island.index
 		else:
-			island = _add_island("arena", Vector3.ZERO, 17.5, "arena", world.arena)
+			island = _add_island("arena", Vector3.ZERO, 17.5 * float(recipe.get("arena", 1.0)), "arena", world.arena)
 			island.name = world.rooms.arena
 			arena = island.index
 		_attach(islands[island.index - 1], island, UP + swing * bend)
 	if not _fits():
 		return false
+	if not recipe.get("side", true):
+		return true
 	for number: int in _shuffled(range(2, maxi(fights, 3))):
 		if _attach_side(islands[number]):
 			return true
@@ -195,7 +204,7 @@ func _attach_side(host: Dictionary) -> bool:
 			continue
 		var island := _add_island("side", Vector3.ZERO, 8.4, "clover", _other_palette(host))
 		island.name = world.rooms.side
-		island.waves = [GUARDS[rng.randi() % GUARDS.size()]]
+		island.waves = [Rungs.recast(recipe, GUARDS[rng.randi() % GUARDS.size()])]
 		_attach(host, island, angle)
 		if _fits():
 			side = island.index
@@ -206,10 +215,11 @@ func _attach_side(host: Dictionary) -> bool:
 	return false
 
 func _other_palette(host: Dictionary) -> String:
-	for palette: String in world.main:
+	var colors: Array = recipe.get("palettes", world.main)
+	for palette: String in colors:
 		if palette != host.palette and palette != islands[0].palette:
 			return palette
-	return world.main[0]
+	return colors[0] if colors[0] != host.palette else colors[1]
 
 func _fits() -> bool:
 	for a in islands:

@@ -59,7 +59,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_wait -= delta
 	if _wait <= 0.0:
-		_wait = randf_range(EVERY.x, EVERY.y)
+		_wait = randf_range(EVERY.x, EVERY.y) / Rungs.twist()
 		_throw(foes)
 
 func _on_the_stage() -> bool:

@@ -2,13 +2,14 @@ extends Node
 ## Development only: proves that levels can be finished. Checks the layout of many seeds with
 ## real collisions, then plays whole missions as the host.
 ##   LIMIT=200 tools/run --headless res://dev/level_check.tscn -- --autopilot= --port=N [--world=table]
-##     [--only=layout|play] [--seeds=60] [--limit=seconds, 190] [--hard=0,4: difficulties, all five without it when only layouts are checked]
+##     [--only=layout|play|rungs: the four missions of every world on every difficulty] [--rung=0..3: play or lay out that one] [--seeds=60] [--limit=seconds, 190] [--hard=0,4: difficulties, all five without it when only layouts are checked]
 const SPEED := 8.0
 const PLAY_SEEDS := [77777]
 
 var failures := 0
 var _hard := 1               ## the difficulty: it decides how many fights there are, and how wide the islands
 var _most_tries := 0
+var _rung := -1               ## which of the world's four missions, -1 = a plain one
 var _space: PhysicsDirectSpaceState3D
 
 func _ready() -> void:
@@ -21,6 +22,12 @@ func _ready() -> void:
 	get_tree().create_timer(float(_arg("limit", "190")), true, false, true).timeout.connect(func(): print("LEVEL CHECK FAIL (too slow)"); get_tree().quit(1))
 	var only := _arg("only", "")
 	var hards := Array(_arg("hard", "0,1,2,3,4" if only == "layout" else "1").split(",")).map(func(h): return int(h))
+	_rung = int(_arg("rung", "-1"))
+	if only == "rungs":
+		await _check_rungs()
+		print("LEVEL CHECK ", "FAIL (%d)" % failures if failures else "PASS")
+		get_tree().quit(1 if failures else 0)
+		return
 	if only != "play":
 		_check_waves()
 		for hard in hards:
@@ -83,13 +90,70 @@ func _check_waves() -> void:
 
 func _world_id() -> String: return Autopilot.world_id if Autopilot.world_id else "forest"
 
+# --- Four missions per world ------------------------------------------------------------------
+
+## No two rungs of a world feel the same, every one of them can be built, and all there is in a world comes on some rung.
+func _check_rungs() -> void:
+	var worlds := [Autopilot.world_id] if Autopilot.world_id else GameData.WORLDS
+	LevelGround.painted = false
+	for world_id: String in worlds:
+		var info := GameData.world(world_id)
+		var recipes := range(4).map(func(r): return Rungs.of(world_id, r))
+		expect(recipes.all(func(r): return not r.is_empty()), world_id + ": a recipe for every rung")
+		for what in ["light", "weather", "palettes", "marks"]:
+			expect(_differ(recipes.map(func(r): return r[what])), "%s: %s is another on every rung" % [world_id, what])
+		expect(_differ(recipes.map(func(r): return [r.light, r.weather, _sorted(r.cast)])), world_id + ": light, weather and cast never come together again")
+		var seen := {}
+		for r: Dictionary in recipes:
+			for word in Array(r.cast.split("")) + r.palettes + r.marks:
+				seen[word] = true
+			expect(r.weather.is_empty() or Weather.all().has(r.weather.id), world_id + ": its weather exists")
+			expect(range(r.get("guard", "").length()).all(func(i): return Rungs.has(r, r.guard[i])), world_id + ": the boss's guard is of the cast")
+		expect((info.kinds.keys() + info.main + info.landmarks.keys()).all(func(word): return seen.has(word)), world_id + ": every foe, colour and landmark comes on some rung")
+		expect(recipes[3].cast.length() == info.kinds.size() and recipes[0].cast.length() < info.kinds.size(), world_id + ": few kinds first, all at the end")
+		expect(recipes.any(func(r): return r.get("side", true)) and recipes.any(func(r): return r.get("rival", 1.0) > 0.0) and recipes.any(func(r): return r.get("surprise", 1.0) > 0.0), world_id + ": treasure, rival and surprises come on some rung")
+		Autopilot.world_id = world_id
+		for rung in 4:
+			_rung = rung
+			Net.mission = {"world": world_id, "rung": rung}
+			expect((Rungs.treasure_waits() == "") == recipes[rung].get("side", true), world_id + ": who misses the treasure island is told")
+			for hard in GameData.DIFFICULTIES.size():
+				_hard = hard
+				for i in 12:
+					_check_recipe(LevelPlan.new(i * 977 + 5, false, world_id, _fights(), _wide(), rung), recipes[rung], "%s, rung %d, %s, seed %d: " % [world_id, rung, GameData.DIFFICULTIES[hard], i * 977 + 5])
+				await _check_layout(hard * 4177 + 5)
+		print("%s: four missions checked" % world_id)
+
+static func _differ(list: Array) -> bool:
+	return range(list.size()).all(func(i): return range(i).all(func(j): return str(list[i]) != str(list[j])))
+
+static func _sorted(letters: String) -> Array:
+	var out := Array(letters.split(""))
+	out.sort()
+	return out
+
+func _check_recipe(plan: LevelPlan, recipe: Dictionary, tag: String) -> void:
+	expect(str(LevelPlan.new(plan.rng_seed, false, _world_id(), _fights(), _wide(), _rung).islands) == str(plan.islands), tag + "the same twice")
+	var trouble := []
+	for island in plan.islands:
+		for wave: String in island.waves:
+			expect(Array(wave.split("")).all(func(c): return Rungs.has(recipe, c)), tag + "%s is played by the cast" % wave)
+			expect(wave.length() <= 18, tag + "%s is not too many" % wave)
+		if island.kind == "fight":
+			trouble.append(LevelPlan.threat(island.waves))
+			expect(island.palette in recipe.palettes, tag + "its own colours")
+	# A shorter list of waves may take a little more from one island than from the next.
+	expect(trouble.max() <= trouble[-1] * 1.1 and trouble.min() == trouble[0], tag + "the last island is the hardest, the first the easiest (%s)" % [trouble])
+	var marks: Array = plan.islands.filter(func(i): return i.landmark != "").map(func(i): return i.landmark)
+	expect(marks.slice(0, recipe.marks.size()).all(func(mark): return mark in recipe.marks), tag + "its own landmarks come first")
+
 # --- Layout --------------------------------------------------------------------------------
 
 func _check_layout(the_seed: int) -> int:
 	var began := Time.get_ticks_msec()
 	var realm := Realm.new()
 	add_child(realm)
-	realm.build(the_seed, false, _world_id(), _fights(), _wide())
+	realm.build(the_seed, false, _world_id(), _fights(), _wide(), 99, _rung)
 	_most_tries = maxi(_most_tries, realm.plan.tries)
 	var took := Time.get_ticks_msec() - began
 	var plan := realm.plan
@@ -104,11 +168,12 @@ func _check_layout(the_seed: int) -> int:
 		expect(CoinSpots.stall_place(plan, i) != Vector3.INF, "seed %d: room for the stall on island %d (%s)" % [the_seed, i, plan.islands[i].kind])
 	var tag := "seed %d: " % the_seed
 	var before := failures
-	expect(plan.islands.size() == _fights() + 4 and plan.side != -1, tag + "has %d islands" % plan.islands.size())
+	var treasure: bool = Rungs.of(_world_id(), _rung).get("side", true)
+	expect(plan.islands.size() == _fights() + 3 + int(treasure) and (plan.side != -1) == treasure, tag + "has %d islands" % plan.islands.size())
 	var names: Array = plan.islands.map(func(i): return i.name)
 	expect(names.all(func(n): return names.count(n) == 1), tag + "no two islands have one name")
 	expect(range(1, plan.islands.size() - 1).all(func(i): return i == plan.arena or plan.islands[i].palette != plan.islands[i - 1].palette), tag + "neighbours have their own colours")
-	expect(plan.chests.size() >= 3, tag + "has chests")
+	expect(plan.chests.size() >= (3 if treasure else 2), tag + "has chests")
 	expect(_reachable(plan).size() == plan.islands.size(), tag + "bridges link every island")
 	for bridge in plan.bridges:
 		for t in 41:
@@ -187,9 +252,9 @@ func _is_clear(pos: Vector3, radius: float) -> bool:
 func _check_variety() -> void:
 	var looks := {}
 	for i in 12:
-		var plan := LevelPlan.new(i, false, _world_id(), _fights(), _wide())
+		var plan := LevelPlan.new(i, false, _world_id(), _fights(), _wide(), _rung)
 		looks[str(plan.islands.map(func(island): return [island.shape, island.landmark, island.center.snappedf(4.0)]))] = true
-		expect(str(LevelPlan.new(i, false, _world_id(), _fights(), _wide()).islands) == str(plan.islands), "seed %d gives the same level twice" % i)
+		expect(str(LevelPlan.new(i, false, _world_id(), _fights(), _wide(), _rung).islands) == str(plan.islands), "seed %d gives the same level twice" % i)
 	expect(looks.size() == 12, "seeds look different")
 
 # --- Gates ------------------------------------------------------------------------------------
@@ -499,7 +564,7 @@ func _play(the_seed: int) -> void:
 
 ## `steps` = physics steps per game second. Jumps need the real 60; fights are fine with fewer.
 func _open_world(the_seed: int, steps := 15) -> Node:
-	Net.mission = {"seed": the_seed, "difficulty": _hard, "fights": _fights(), "world": _world_id()}
+	Net.mission = {"seed": the_seed, "difficulty": _hard, "fights": _fights(), "world": _world_id(), "rung": _rung}
 	Net.phase = "mission"
 	Net._enter_phase()
 	while Net.world == null:

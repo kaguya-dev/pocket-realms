@@ -28,7 +28,7 @@ var plan: LevelPlan
 var state := {"text": "", "say": [], "goal": null, "boss": -1, "stage": 0, "stages": 1, "next": 1, "at": 0, "fight": -1,
 	"waiting": null, "fallen": false, "visited": [0], "guarded": false, "bots": false,
 	"wave": 0, "waves": 0, "closed": [], "opened": [], "locked": [], "broken": [], "rested": false,
-	"goals": [], "spots": [], "boons": [], "awards": {}, "weather": "", "rival": Rival.blank(), "star": -1, "film": {},
+	"goals": [], "spots": [], "boons": [], "awards": {}, "weather": "", "gale": 1.0, "rival": Rival.blank(), "star": -1, "film": {},
 	"eggs": {"done": [], "awake": [], "at": {}, "steps": {}}}
 
 var waves := MissionWaves.new(self)      ## host only: the toys of a fight

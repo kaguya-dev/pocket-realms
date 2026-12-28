@@ -17,7 +17,7 @@ var _nodes := {}
 var _piggy: Enemy
 
 func host_pick() -> void:
-	if Mission.wanted.get("surprise", "") != "" or randf() < CHANCE:
+	if Mission.wanted.get("surprise", "") != "" or randf() < float(Rungs.now().get("surprise", CHANCE)):
 		kind = Mission.wanted.get("surprise", ["piggy", "golden", "rain"].pick_random())
 		island = Mission.wanted.get("surprise_at", randi_range(2, mission.plan.fights) if kind == "golden" else randi_range(1, mission.plan.fights - 1))
 
