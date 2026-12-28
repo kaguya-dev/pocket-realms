@@ -353,7 +353,7 @@ func _support(delta: float, at: Vector3) -> void:
 			_walk(at, _where(worst) - at)
 		_gadget("bubble", far < 5.5)
 		return
-	if _gadget("music_box") or _gadget("bubble"):
+	if _build("oil_post", _where(worst)) or _gadget("music_box") or _gadget("bubble"):
 		order = "" if asked else order
 		return
 	var snack: Dictionary = Bots.data().snack
@@ -372,6 +372,44 @@ func _gadget(what: String, wanted := true) -> bool:
 		return false
 	me._use_ability(slot)
 	return true
+
+# --- Building: an Engineer ---
+
+## Something to build goes toward `spot`.
+func _build(what: String, spot: Vector3) -> bool:
+	if me.cls != "engineer" or me.abilities.find(what) == -1:
+		return false
+	var aim := me.aim_override
+	me.aim_override = _flat(spot - me.global_position).limit_length(Engineer.REACH)
+	if me.aim_override.length() < 0.2:
+		me.aim_override = me.visual.basis.z
+	var did := _gadget(what)
+	me.aim_override = aim
+	return did
+
+## A turret between the party and the enemy, a wall against one that comes too close, a post where shields are low.
+## With one piece at a time, nothing useful is folded up for another one.
+func _build_something(at: Vector3, to: Vector3, far: float) -> void:
+	if me.cls != "engineer":
+		return
+	var full: bool = world.engineer._of(me.id).size() >= Engineer.most(_sheet().level)
+	if full:
+		return
+	if _sheet().own < me.own_max * 0.5 and _build("oil_post", at + me.visual.basis.z * 1.5):
+		return
+	if far < 4.0 and _build("spring_wall", at + to.normalized() * 1.8):
+		return
+	if far < 11.0:
+		_build("turret", at + to.normalized() * minf(far * 0.45, 3.0))
+
+## Where something of its own waits to be wound up, near enough to be worth the way, or INF.
+func _to_wind(at: Vector3) -> Vector3:
+	if me.weapon != "wrench" or level.sees < 0.7:
+		return Vector3.INF
+	for p: Dictionary in world.engineer._of(me.id):
+		if world.engineer.can_wind(p) and p.until - world.now() > 3.0 and _flat(p.pos - at).length() < 5.0 and not sense.is_warned(p.pos):
+			return p.pos
+	return Vector3.INF
 
 ## What a gadget does with a second press, and the soft stop of Overwind. Those who see little miss it.
 func _twists(at: Vector3) -> void:
@@ -426,11 +464,21 @@ func _fight(delta: float, at: Vector3) -> void:
 	if not shoots and not goes:
 		keeps += 4.0 if weak else 1.6      # near enough to be a bother, too far to be hit by accident
 	var music := _music(at) if weak or shoots and far < keeps + 2.5 else Vector3.INF
+	var piece := _to_wind(at) if not weak else Vector3.INF
 	if music.is_finite():
 		_go(at, music, 2.6)
+	elif piece.is_finite():      # a bonk with the wrench, and back to work
+		_go(at, piece, 1.4)
+		if _flat(piece - at).length() < 2.4 and _tap <= 0.0:
+			me.aim_override = _flat(piece - at)
+			me.visual.rotation.y = atan2(me.aim_override.x, me.aim_override.z)
+			_tap = 0.5
+			hands.press(&"blow")
 	else:
 		_stand(at, to, far, keeps, shoots)
 	var near := far < keeps + (3.5 if shoots else 1.0)
+	if randf() < delta * level.gadget * 6.0:
+		_build_something(at, to, far)
 	_tap -= delta
 	if goes and near:
 		_strike(full)
@@ -500,7 +548,7 @@ func _big_moment(near: bool, holds_back: bool) -> void:
 		_ult_at = world.now() + maxf(randfn(level.ult, level.ult * 0.3), 0.5)
 	if world.now() < _ult_at or not near or not me.is_on_floor():
 		return
-	var helps: bool = me.ult_id in ["maker", "maker_march", "maker_lullaby", "guard", "puppet_strings"]
+	var helps: bool = me.ult_id in ["guard", "puppet_strings"]
 	var needed: bool = world.people().any(func(id): return world.sheets[id].down or world.sheets[id].hp < world.sheets[id].stats.max_hp * 0.6 and _flat(_where(id) - me.global_position).length() < 7.0)
 	var crowd: int = world.enemies.values().filter(func(e): return not e.is_dead() and e.global_position.distance_to(me.global_position) < 8.0).size()
 	if helps and (needed or crowd >= 4) or not helps and not holds_back and (crowd >= 4 or crew.is_boss(foe)):

@@ -14,7 +14,7 @@ const WINDOW := Vector3(-10.6, 6.0, -6.9)
 const TOYS := [
 	[Vector3(-4.7, 0, 2.4), 0.45, "guard", {"hair": "bun", "hair_color": "ginger", "skin": "honey", "top_color": "teal"}],
 	[Vector3(-7.2, 0, 0.6), 0.7, "brawler", {"hair": "mohawk", "hair_color": "teal", "skin": "lilac", "top": "barbarian", "legs": "barbarian", "shape": "chunky"}],
-	[Vector3(-2.6, 0, 3.9), 0.15, "maker", {"hair": "curly", "hair_color": "silver", "skin": "cocoa", "top": "mage", "legs": "mage", "hat": "top_hat", "height": "short"}]]
+	[Vector3(-2.6, 0, 3.9), 0.15, "engineer", {"hair": "curly", "hair_color": "silver", "skin": "cocoa", "top": "mage", "legs": "mage", "hat": "top_hat", "height": "short"}]]
 const KEYHOLE := Vector3(0, 0, -1.25)    ## how deep the Great Key sits in the clock
 const NIGHT := Color("171233")
 

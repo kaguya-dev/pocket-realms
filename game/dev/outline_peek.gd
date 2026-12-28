@@ -3,7 +3,7 @@ extends Node
 ##   LIMIT=110 tools/peek res://dev/outline_peek.tscn -- --autopilot=none --port=N --dir=/abs/dir --world=forest [--what=behind,six,danger,walk,plain,cost]
 ## behind: three pictures a world. six: a whole party behind the boss. danger: marks, bolts and a downed friend behind it.
 ## walk: steps from the open to behind the boss. cost: frame time and draw calls, with the setting off and on.
-const LOOKS := [["guard", "knight", "knight"], ["archer", "rogue", "none"], ["maker", "mage", "top_hat"], ["tinker", "mage", "mage"], ["brawler", "barbarian", "none"], ["puppet", "rogue", "none"]]
+const LOOKS := [["guard", "knight", "knight"], ["archer", "rogue", "none"], ["engineer", "mage", "top_hat"], ["tinker", "mage", "mage"], ["brawler", "barbarian", "none"], ["puppet", "rogue", "none"]]
 var dir := ""
 var what := ["behind"]
 var w: Node

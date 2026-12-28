@@ -355,14 +355,14 @@ func _create() -> void:
 	var shelf: LobbyShelf = _menu_now()._shelf
 	_expect(shelf != null and shelf._create != null, "first start goes straight to making a toy")
 	await _shot("create_class")
-	for cls in ["brawler", "tinker", "puppet", "maker"]:
+	for cls in ["brawler", "tinker", "puppet", "engineer"]:
 		shelf._create._classes.pick(cls)
 		await _wait(0.4)
 		var panel: Control = shelf._create._panel
 		if panel.get_combined_minimum_size().y > get_viewport().get_visible_rect().size.y - 16:
 			print("TOO TALL class ", cls, " ", panel.size.y)
 	await _wait(0.4)
-	await _shot("create_class_maker")
+	await _shot("create_class_engineer")
 	shelf._create._next()
 	for group in ["hair", "hat", "legs", "body"]:
 		shelf._create._editor.open_part(group)
@@ -376,12 +376,12 @@ func _create() -> void:
 	shelf._create._name.text = "Mabel"
 	shelf._create._next()
 	await _wait(1.6)
-	_expect(Profile.has_character() and Profile.data["class"] == "maker" and _menu_now()._shelf == null, "a new toy is ready to play")
+	_expect(Profile.has_character() and Profile.data["class"] == "engineer" and _menu_now()._shelf == null, "a new toy is ready to play")
 	await _shot("menu_new")
 ## An old save, the shelf, throwing away and switching, from the menu and the lobby.
 func _shelf() -> void:
 	var first: Dictionary = Profile.data
-	Profile.account.characters[0] = Profile.fresh("maker", "Mabel", LobbyEditor.random_look())
+	Profile.account.characters[0] = Profile.fresh("engineer", "Mabel", LobbyEditor.random_look())
 	first["class"] = ""
 	first.level = 7
 	first.gold = 640

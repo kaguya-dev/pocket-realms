@@ -140,16 +140,12 @@ func _sources() -> void:
 	var me: Player = w.local_player()
 	var foe := dummy(mine().pos + Vector3(0, 0, 2), 1e7)
 	var tries := {
-		"High Note": func(s): s.talents = {"high_note": 3}; w.perks.landed(1, foe, 10.0, false, false, true),
-		"Encore": func(s): s.talents = {"encore": 1}; w.perks.used_gadget(1),
-		"Soft Landing": func(s): s.talents = {"soft_landing": 1}; w.host_shield(1, 500.0, false, 1, "perk"),
+		"Spare Sparks": func(s): s.talents = {"spare_sparks": 1}; w.perks.used_gadget(1),
+		"an Oil Post": func(s): w.engineer.build(1, 0, "oil_post", Gadgets.numbers("oil_post", 3, 0), 14.0, s.pos, 0.0, Vector3.FORWARD),
+		"Scrap Plate": func(s): s.specs = [{"rule": "scrap_plate"}]; w.engineer.build(1, 0, "turret", Gadgets.numbers("turret", 0, 0), 12.0, s.pos, 0.0, Vector3.FORWARD); w.engineer._fold(w.engineer._of(1)[0], "time"),
 		"Big Appetite": func(s): s.specs = [{"rule": "big_appetite"}]; w.perks.late.beat(1, foe, false, false),
 		"Last Act": func(s): s.specs = [{"rule": "last_act"}]; w.perks.late.beat(1, foe, false, false),
-		"Crescendo": func(s): s.specs = [{"rule": "crescendo"}]; s.perk.beats = 7; w.perks.late.landed(1, foe, false),
-		"Harmony": func(s): s.specs = [{"rule": "harmony"}]; w.host_shield(1, 10.0, false, 1, "perk"),
-		"Lullaby": func(s): w.ults._lullaby(1, s.pos),
-		"Concert": func(_s): w.ults._concert(1),
-		"Encore finisher": func(s): w.finisher._host_part("maker", 1, s.pos, 1.0),
+		"an Engineer in the Big Wind-Up": func(s): w.finisher._host_part("engineer", 1, s.pos, 1.0),
 		"a Bubble": func(_s): Net.submit_ability(0, me.global_position, 0.0, Vector3.FORWARD) if me.abilities[0] == "bubble" else w.gadgets._blow(1, 0, Gadgets.of_player(1, "bubble"), 1.0),
 		"a Music Box": func(s): w.gadgets._play(1, Gadgets.of_player(1, "music_box"), 1.0, s.pos)}
 	for one in tries:

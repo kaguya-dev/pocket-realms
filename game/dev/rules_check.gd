@@ -253,10 +253,10 @@ func _growing() -> void:
 ## Two types of damage, and enemies that keep up.
 ## Golden Toys and team combos.
 func _mastery() -> void:
-	var hero: Dictionary = Profile.fresh("maker")
+	var hero: Dictionary = Profile.fresh("engineer")
 	ok(not Mastery.is_golden(hero), "a new toy is not golden")
-	ok(Mastery.note(hero, {"healed": 9000.0, "ults": 80.0, "combos": 12.0}, false, "forest", 0).size() == 2, "feats finish when their count is reached")
-	Mastery.note(hero, {"combos": 18.0}, false, "forest", 0)
+	ok(Mastery.note(hero, {"built": 300.0, "wound": 200.0, "built_kills": 12.0}, false, "forest", 0).size() == 2, "feats finish when their count is reached")
+	Mastery.note(hero, {"built_kills": 400.0}, false, "forest", 0)
 	hero.level = 20
 	for id in GameData.WORLDS:
 		Mastery.note(hero, {"downs": 1.0}, true, id, GameData.DIFFICULTIES.size() - 1)
@@ -345,7 +345,7 @@ func _combat() -> void:
 		await wait(0.75)
 		ok(foe.hp < 1000.0, "%s hits" % moves)
 		w._remove_enemy(foe.id)
-	for ability in GameData.abilities():
+	for ability in GameData.abilities().keys().filter(func(id): return not Engineer.is_piece(id)):      # for those see engineer_check
 		Net.players[1].loadout.abilities[0] = ability
 		s.ready_at[0] = 0.0
 		s.hp = 40.0
@@ -419,7 +419,6 @@ func _ultimates() -> void:
 		await wait(0.15)
 		var s := _as(cls)
 		var foe := _dummy(Vector3(0, 0, 2.5), 5000.0)
-		if cls == "maker": s.hp = 20.0
 		w.ults.host_use(1, s.pos, Vector3(0, 0, 2.5))
 		ok(s.ult == 0.0, "%s ultimate is spent" % cls)
 		if cls == "puppet":
@@ -433,10 +432,10 @@ func _ultimates() -> void:
 				s.safe_until = 0.0
 				w.host_hurt_player(1, 40.0)
 				ok(before - s.hp < 12.0, "a fortress stops most damage")
-			"maker": ok(s.hp == 20.0 and s.shield > 0.0, "a concert shields, and mends nobody who stands")
 			"puppet": ok(foe.hp < 5000.0 - 150.0, "shadows repeat hits")
 			_: ok(foe.hp < 4900.0, "%s ultimate hurts enemies" % cls)
 		if cls == "brawler": await wait(1.2)
+		if cls == "engineer": await wait(7.5)      # until they have climbed down
 		w._remove_enemy(foe.id)
 	w.ults._forts.clear()
 	me.global_position = here
@@ -466,12 +465,17 @@ func _perks() -> void:
 	s = _as("tinker", {"overclock": 1, "big_sparks": 3})
 	w.perks.used_gadget(1)
 	ok(w._haste(s) > 1.2 and w.perks.dealt(1, foe, false, true) > 1.2, "overclock and big sparks work")
-	s = _as("maker", {"soft_landing": 1, "encore": 1})
-	s.own = s.own_max
-	s.shield = s.stats.max_hp * float(OwnShield.rules().on_top)
-	var most: float = s.shield
+	s = _as("tinker", {"spare_sparks": 1})
+	s.own = 0.0
 	w.perks.used_gadget(1)
-	ok(s.shield > most, "encore shields, and with soft landing more of it fits on top")
+	ok(s.own > 1.0, "spare sparks shield")
+	s = _as("puppet", {"quick_thread": 3})
+	s.own = 0.0
+	s.own_at = w.now()
+	w.perks.landed(1, foe, 10.0, false, false, true)
+	ok(is_equal_approx(w.now() - s.own_at, 0.9), "a critical hit brings the own shield back sooner")
+	s = _as("brawler", {"side_by_side": 3})
+	ok(is_equal_approx(w.perks.dealt(1, foe, false, false), 1.12), "side by side")
 	w._remove_enemy(foe.id)
 	_as("guard")
 	var me: Player = w.local_player()

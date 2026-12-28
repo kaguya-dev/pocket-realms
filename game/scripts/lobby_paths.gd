@@ -149,7 +149,7 @@ static func coming_up() -> String:
 	if LatePerks.GIFTS.has(next):
 		return LobbyKit.t("Level %d brings %s") % [next, LobbyKit.t(LatePerks.GIFTS[next].name)]
 	for id in GameData.abilities():      # every level brings a point, so the rarer gift is the news
-		if GameData.abilities()[id].level == next:
+		if GameData.abilities()[id].level == next and Engineer.may_carry(Profile.data["class"], id):
 			return LobbyKit.t("Level %d brings %s") % [next, LobbyKit.t(GameData.abilities()[id].name)]
 	return LobbyKit.t("Level %d brings %s") % [next, LobbyKit.t("a perk point")]
 

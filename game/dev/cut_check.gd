@@ -93,7 +93,7 @@ func look_over(size: String, ui: String, locale: String) -> void:
 ## A full bag, long names, large numbers.
 func _fill() -> void:
 	Net.my_name = "Wilhelminnaaaa"
-	BuildPeek.dress("maker", 30)
+	BuildPeek.dress("engineer", 30)
 	Profile.data.gold = 1234567
 	Profile.account.gems = 888
 	Profile.data.xp = 5000
@@ -384,7 +384,7 @@ func _texts(lobby: Node) -> void:
 		build.show_tab("gadgets")
 		await wait(0.4)
 		await see_fast("gadgets_" + cls)
-	lobby = await _again_as("maker")
+	lobby = await _again_as("engineer")
 	_fill()
 	lobby.open_page("gear")
 	var gear: LobbyGear = lobby._pages.gear
@@ -519,7 +519,7 @@ func _create() -> void:
 	for part in ["hair", "hat", "legs", "body"]:
 		create._editor.open_part(part)
 		await see("create_" + part)
-	Profile.account.characters[0] = Profile.fresh("maker", "Mabel", Loadout.default_look())
+	Profile.account.characters[0] = Profile.fresh("engineer", "Mabel", Loadout.default_look())
 	Profile.data = Profile.account.characters[0]
 
 ## Compares the edge of a thumbnail with the empty background.

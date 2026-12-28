@@ -2,18 +2,18 @@ extends Node
 ## Development only: photographs ultimates, team combos and the Big Wind-Up among a few enemies. One sheet per
 ## move, with several moments on it.
 ##   tools/peek res://dev/ult_peek.tscn -- --autopilot=none --port=41000 --dir=/abs/dir
-##     --only=guard,maker_march,fire_whirl   --friend (seen by somebody else)   --alone (no friends: slow motion)
-##     --together=guard,puppet,maker         the shared move of these classes, with its call
-##     --atonce=guard,tinker,puppet,maker    four ultimates in the same second
+##     --only=guard,engineer_line,fire_whirl   --friend (seen by somebody else)   --alone (no friends: slow motion)
+##     --together=guard,puppet,engineer         the shared move of these classes, with its call
+##     --atonce=guard,tinker,puppet,engineer    four ultimates in the same second
 ##     --world=desert                        another ground
 ## Who is who: id 1 is the player at this PC. With --together those classes come first.
-var cast := ["guard", "brawler", "tinker", "puppet", "maker"]
-const LOOKS := {"guard": ["knight", "knight", "short"], "brawler": ["barbarian", "none", "spiky"], "tinker": ["mage", "mage", "bob"], "puppet": ["rogue", "none", "long"], "maker": ["mage", "top_hat", "pigtails"], "archer": ["rogue", "straw", "short"]}
+var cast := ["guard", "brawler", "tinker", "puppet", "engineer"]
+const LOOKS := {"guard": ["knight", "knight", "short"], "brawler": ["barbarian", "none", "spiky"], "tinker": ["mage", "mage", "bob"], "puppet": ["rogue", "none", "long"], "engineer": ["rogue", "none", "bun"], "archer": ["rogue", "straw", "short"]}
 ## Game seconds after the start.
 const MOMENTS := {"guard": [0.25, 0.7, 3.0, 7.85], "guard_parade": [0.3, 0.9, 1.9, 2.6], "guard_magnet": [0.35, 0.8, 1.0, 1.4], "brawler": [0.2, 0.5, 1.0, 2.6],
 	"brawler_top": [0.4, 2.0, 5.7, 6.25], "brawler_punch": [0.4, 0.6, 0.8, 1.15], "tinker": [0.6, 1.4, 2.4, 3.55], "tinker_train": [0.3, 0.9, 1.4, 2.3],
 	"tinker_coil": [0.25, 0.95, 5.0, 9.25], "puppet": [0.3, 1.0, 1.6, 8.0], "puppet_curtain": [0.2, 0.7, 1.0, 1.75], "puppet_strings": [0.3, 0.7, 2.5, 4.2],
-	"maker": [0.5, 2.0, 5.0, 8.25], "maker_march": [0.4, 1.55, 5.0, 10.2], "maker_lullaby": [0.5, 1.5, 3.5, 5.1]}
+	"engineer": [0.4, 1.9, 5.0, 8.3], "engineer_line": [0.35, 1.6, 4.0, 8.2], "engineer_crane": [0.45, 1.5, 2.15, 2.8]}
 var dir := ""
 var w: Node
 var home := Vector3.ZERO

@@ -437,7 +437,7 @@ func _show_me(me: Player) -> void:
 	_down.show_player(me, world)
 	for i in gadgets.size():
 		var kind: Dictionary = GameData.abilities()[me.abilities[i]]
-		gadgets[i].show_wait(me.ability_wait[i], kind.cooldown * (1.0 - me.stats.cooldown))
+		gadgets[i].show_wait(me.ability_wait[i], kind.cooldown * (1.0 - me.stats.cooldown) + Engineer.stands(me.abilities[i], kind.numbers, me.stats))
 		gadgets[i].show_again(me.again[i])
 	for i in belt.size():
 		belt[i].show_count(Profile.count(GameData.BELT[i]), me.is_down(), me.cans_left if GameData.BELT[i] == "oil_can" else 99)

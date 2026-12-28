@@ -265,6 +265,21 @@ def ability_music_box(k):
     low = "G3 . . . . . . . E3 . . . . . . . D3 . . . G3"
     return mix((0, 0.9, run(top, 0.21, 0.3, 0.16)), (0, 0.35, run(low, 0.21, 0.35, 0.16)))
 
+@sfx(-32, 0.35)
+def ability_turret(k):
+    """Three pegs on the floor, and a cork goes in."""
+    return mix(*[(0.05 * i, 0.6, tap(310 + 40 * i, 0.012)) for i in range(3)], (0.17, 0.9, bend(300, 420, 0.06)))
+
+@sfx(-33, 0.3)
+def ability_spring_wall(k):
+    """A mattress, not a trampoline."""
+    return mix((0, 0.9, bend(210, 360, 0.12)), (0.05, 0.5, felt(190, 0.03)))
+
+@sfx(-32, 0.45)
+def ability_oil_post(k):
+    """A can set down, two drops."""
+    return mix((0, 0.7, tap(290, 0.018)), (0.12, 0.7, bend(520, 390, 0.05)), (0.23, 0.6, bend(560, 420, 0.05)))
+
 @sfx(-33, 0.5)
 def ability_overwind(k):
     return mix(*[(0.045 * i, 0.4 + 0.08 * i, tap(420 * 1.08 ** i, 0.01)) for i in range(6)], (0.29, 0.8, pluck("E5", 0.035)))
@@ -315,10 +330,6 @@ def ult_puppet(k):
     """Strings pulled up, then a little skip."""
     return mix((0, 0.8, bend(260, 520, 0.25)), (0.2, 0.9, run("A4 D5 A4 E5", 0.08, 0.05, 0.05)))
 
-@sfx(-30, 0.9)
-def ult_music(k):
-    return run("G4 B4 D5 E5 D5+G5", 0.09, 0.12, 0.1)
-
 @sfx(-31, 0.6)
 def ult_guard_parade(k):
     """Four small feet in step."""
@@ -360,14 +371,19 @@ def ult_puppet_strings(k):
     return run("A4 D5 G5+E5", 0.08, 0.05, 0.07)
 
 @sfx(-31, 0.7)
-def ult_maker_march(k):
-    """Boom, boom, tap-tap."""
-    return mix((0, 1, felt(170, 0.04)), (0.2, 1, felt(170, 0.04)), (0.36, 0.5, tap(420)), (0.44, 0.5, tap(420)), (0.44, 0.4, pluck("G4", 0.05)))
+def ult_engineer(k):
+    """Two big soft steps, and a key that turns."""
+    return mix(*[(0.05 * i, 0.4, tap(330 + 30 * i)) for i in range(3)], (0.2, 1, felt(170, 0.045)), (0.42, 1, felt(150, 0.05)), (0.42, 0.5, pluck("G4", 0.06)))
 
-@sfx(-33, 1.0)
-def ult_maker_lullaby(k):
-    """A cradle song's last three notes, very slow."""
-    return run("E5 B4 G4", 0.2, 0.12, 0.12)
+@sfx(-31, 0.7)
+def ult_engineer_line(k):
+    """Five small things roll off a belt."""
+    return mix(*[(0.075 * i, 0.6, tap([330, 370, 415, 465, 520][i], 0.014)) for i in range(5)], (0.4, 0.8, run("D5 G5", 0.07, 0.05, 0.06)))
+
+@sfx(-31, 0.6)
+def ult_engineer_crane(k):
+    """Down goes the hook, and something clicks onto it."""
+    return mix((0, 0.8, bend(420, 260, 0.3)), (0.32, 0.8, tap(300)), (0.36, 0.6, pluck("D4", 0.07)), (0.42, 0.7, bend(240, 330, 0.16)))
 
 @sfx(-30, 0.9)
 def ult_together(k):

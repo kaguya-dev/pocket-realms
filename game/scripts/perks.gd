@@ -30,8 +30,9 @@ func taken(id: int) -> float:
 	for other in _near(id):
 		if other != id and has(other, "bodyguard"):
 			out = 0.85
-	if _near(id).any(func(other): return path(other, "conductor")):
-		out *= 0.92
+	out *= world.engineer.taken(id)
+	if world.ults.engineer.in_walker(id):
+		out *= 0.5
 	if path(id, "phantom") and world.now() < world.sheets[id].perk.get("phantom", 0.0):
 		out *= 0.6
 	if world.now() < world.sheets[id].perk.get("absorb", 0.0):
@@ -73,12 +74,12 @@ func dealt(id: int, enemy: Enemy, heavy: bool, spark: bool) -> float:
 		out += 0.15
 	var duet := 0
 	for other in _near(id):
-		duet = maxi(duet, points(other, "duet"))
+		duet = maxi(duet, points(other, "side_by_side"))
 	if _near(id).any(func(other): return path(other, "captain")):
 		out += 0.08
 	if world.now() < s.perk.get("march", 0.0):
 		out += 0.3
-	return out + 0.04 * duet + late.dealt(id, enemy, heavy, spark) + world.archers.dealt(id, enemy)
+	return out + 0.04 * duet + late.dealt(id, enemy, heavy, spark) + world.engineer.dealt(id) + world.archers.dealt(id, enemy)
 
 func sure_crit(id: int) -> bool:
 	var s: Dictionary = world.sheets[id]
@@ -96,18 +97,19 @@ func dodged(id: int) -> void:
 func landed(id: int, enemy: Enemy, amount: float, heavy: bool, spark: bool, crit: bool) -> void:
 	var s: Dictionary = world.sheets[id]
 	s.perk.absorb = world.now() + 1.5
-	late.landed(id, enemy, crit)
+	late.landed(id, crit)
 	if heavy and has(id, "shield_bash"):
-		s.shield = minf(s.shield + 4.0 * points(id, "shield_bash"), 40.0)
+		var before: float = s.shield
+		s.shield = maxf(s.shield, minf(s.shield + 4.0 * points(id, "shield_bash"), 40.0))
+		share(id, s.shield - before)
 	if spark and randf() < 0.12 * points(id, "static") + (1.0 if path(id, "storm") else 0.0):
 		for other: Enemy in world.enemies.values():
 			if other != enemy and not other.is_dead() and other.global_position.distance_to(enemy.global_position) < 5.0:
 				world.host_strike(other, amount * 0.6, id, Vector3.ZERO, false, false, true)
 				Net.world_event.rpc("ult_arc", [enemy.global_position, other.global_position])
 				break
-	if crit and has(id, "high_note"):
-		for other in _near(id):
-			world.host_shield(other, 1.0 * points(id, "high_note"), false, id, "perk")
+	if crit and has(id, "quick_thread") and s.own < s.own_max:
+		s.own_at -= 0.3 * points(id, "quick_thread")
 
 func beat(id: int, enemy: Enemy, heavy: bool, echo: bool, spark := false) -> void:
 	var s: Dictionary = world.sheets[id]
@@ -132,6 +134,13 @@ func used_gadget(id: int, slot := 0) -> void:
 	late.used_gadget(id, slot)
 	if has(id, "overclock"):
 		world.sheets[id].perk.overclock = world.now() + 4.0
-	if has(id, "encore"):
+	if has(id, "spare_sparks"):
 		for other in _near(id):
 			world.host_shield(other, 8.0, other == id, id, "perk")
+
+## Helping Hands: friends near you get a third of a shield you got.
+func share(id: int, amount: float) -> void:
+	if amount > 0.0 and has(id, "helping_hands"):
+		for other in _near(id):
+			if other != id:
+				world.host_shield(other, amount / 3.0, false, id, "shared")

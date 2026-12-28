@@ -14,8 +14,8 @@ const REACH := 12.0          ## how far the move goes
 const PART_HIT := 45.0       ## each part of the giant, as it clicks into place
 const SLAM_HIT := 105.0     ## the blow at the end, from each who takes part
 const MORE := 0.12           ## this much stronger with every player after the second
-## Who comes first: strings hold everybody still, music comes last. Classes that aren't here come between.
-const ORDER := ["puppet", "tinker", "archer", "guard", "brawler", "maker"]
+## Who comes first: strings hold everybody still. Classes that aren't here come between.
+const ORDER := ["puppet", "tinker", "archer", "guard", "engineer", "brawler"]
 
 var world: Node
 ## The call that is open: {by, until, in: [ids]}, or empty. On the host the truth, for others what it told.
@@ -128,13 +128,13 @@ func _host_part(cls: String, id: int, pos: Vector3, might: float) -> void:
 		"tinker": world.ults.zap(pos + Vector3.UP * 3.0, REACH, 35.0 * might, id, 6)
 		"guard":
 			for s in _friends_near(pos):
-				world.sheets[s].shield = maxf(world.sheets[s].shield, 50.0)
-		"maker":
-			for s in _friends_near(pos):
 				if world.sheets[s].down:
 					world.host_help_up(s, 0.5)
-				else:
-					world.host_shield(s, world.sheets[s].stats.max_hp * 0.35, true, id, "ultimate")
+				world.sheets[s].shield = maxf(world.sheets[s].shield, 50.0)
+		"engineer":
+			for s in _friends_near(pos):
+				if not world.sheets[s].down:
+					world.guard.fill(s)      # everybody's own shield, whole again
 
 func _friends_near(pos: Vector3) -> Array:
 	return world.sheets.keys().filter(func(id): return world.sheets[id].pos.distance_to(pos) <= REACH)

@@ -34,7 +34,7 @@ func _mission() -> void:
 			var info: Dictionary = Net.players[1].duplicate(true)
 			info.name = ["Maximiliana WW", "Rui", "Bartholomew Gw"][i]
 			info.slot = i + 1
-			info.loadout["class"] = ["puppet", "tinker", "maker"][i]
+			info.loadout["class"] = ["puppet", "tinker", "engineer"][i]
 			info.loadout.look.top = ["rogue", "mage", "barbarian"][i]
 			info.loadout.look.hat = ["none", "mage", "barbarian"][i]
 			Net.players[i + 2] = info
@@ -192,7 +192,7 @@ func _mission() -> void:
 	world.sheets[1].shield = 45.0
 	world.sheets[1].candy_until = 1e9
 	world.sheets[1].overwind_until = 1e9
-	world.sheets[1].concert_until = 1e9
+	world.sheets[1].perk.shared_spring = 1e9
 	world.sheets[1].puppets_until = 1e9
 	await wait(1.2)
 	Profile.collect({"gold": 134, "xp": 14, "items": [Loot.make("ruler_greatsword", 3, 3), Loot.make("lucky_coin", 1, 2)], "consumables": ["candy"]})

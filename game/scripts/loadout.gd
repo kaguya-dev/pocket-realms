@@ -11,8 +11,10 @@ static func clean(raw: Dictionary) -> Dictionary:
 		out.equip.weapon = {"id": "tin_sword", "rarity": 0, "level": 1, "affixes": [], "uid": ""}
 	if raw.get("abilities") is Array and raw.abilities.size() == 2:
 		for i in 2:
-			if raw.abilities[i] is String and GameData.abilities().has(raw.abilities[i]):
+			if raw.abilities[i] is String and GameData.abilities().has(raw.abilities[i]) and Engineer.may_carry(cls, raw.abilities[i]):
 				out.abilities[i] = raw.abilities[i]
+		if out.abilities[0] == out.abilities[1]:
+			out.abilities[1] = "whirl" if out.abilities[0] == "leap" else "leap"
 	var talents: Dictionary = raw.talents if raw.get("talents") is Dictionary else {}
 	out.talents = Stats.legal_talents(cls, talents, out.level - 1, Stats.BRANCHES.keys())
 	var wanted: Dictionary = raw.specs if raw.get("specs") is Dictionary else {}

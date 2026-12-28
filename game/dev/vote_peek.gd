@@ -109,7 +109,7 @@ func _party(many: int) -> void:
 			var info: Dictionary = Net.players[1].duplicate(true)
 			info.name = ["Bia", "Rui", "Max", "Leo", "Ivy"][i]
 			info.slot = i + 1
-			info.loadout["class"] = ["brawler", "tinker", "puppet", "maker", "guard"][i]
+			info.loadout["class"] = ["brawler", "tinker", "puppet", "engineer", "guard"][i]
 			info.loadout.look.top = ["barbarian", "mage", "rogue", "knight", "mage"][i]
 			info.loadout.look.hat = ["barbarian", "mage", "none", "knight", "none"][i]
 			Net.players[i + 2] = info

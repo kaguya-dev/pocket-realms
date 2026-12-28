@@ -4,7 +4,6 @@ extends Node
 
 const CHARGE := 700.0        ## damage dealt for a full charge at level 1
 const FORT := 4.5
-const CONCERT := 7.0
 const MAGNET := 10.0
 const CURTAIN := 9.0
 const STRINGS := 8.0
@@ -13,10 +12,12 @@ const PARADE := 13.0         ## how far the soldiers march
 const TRACK := 26.0          ## how long the train's way is
 ## Seconds in which hits of an ultimate leave only small stars, so they don't bury what it looks like.
 const CALM := {"guard": 0.4, "guard_parade": 2.4, "guard_magnet": 1.4, "brawler": 3.0, "brawler_top": 6.2, "brawler_punch": 0.8, "tinker": 3.6,
-	"tinker_train": 2.2, "tinker_coil": 9.3, "puppet_curtain": 1.8, "puppet_strings": 0.5, "archer": 2.0, "archer_pegs": 6.0}
+	"tinker_train": 2.2, "tinker_coil": 9.3, "puppet_curtain": 1.8, "puppet_strings": 0.5, "archer": 2.0, "archer_pegs": 6.0,
+	"engineer": 8.4, "engineer_line": 8.4, "engineer_crane": 2.6}
 
 var world: Node
 var archer := ArcherUlts.new()
+var engineer := EngineerUlts.new()
 var _forts: Array = []       ## host: [{pos, until}]
 var _calm := {}              ## everyone: player id -> until when their hits leave only small stars
 
@@ -48,11 +49,9 @@ func host_use(id: int, pos: Vector3, aim: Vector3) -> void:
 		"puppet_strings":
 			world.host_blast(pos, STRINGS, 25.0 * might, id, 0.0)
 			tie(pos, STRINGS, 4.0)
-		"maker": _concert(id)
-		"maker_march": _march(id)
-		"maker_lullaby": _lullaby(id, pos)
+		"engineer", "engineer_line", "engineer_crane": engineer.use(id, s.ult_id, pos, aim, ahead, might)
 		"archer", "archer_target", "archer_pegs": archer.use(id, s.ult_id, pos, aim, ahead, might)
-	world.combos.host_note(id, "guard" if s.ult_id == "guard" else world.own_type(id), pos, s.ult_id != "brawler_top", true)
+	world.combos.host_note(id, "guard" if s.ult_id == "guard" else world.own_type(id), pos, s.ult_id not in ["brawler_top", "engineer"], true)
 
 ## The middle of the train's way. It begins just ahead of you, so it never runs over your own toy.
 static func track(pos: Vector3, ahead: Vector3) -> Vector3: return pos + ahead * (TRACK * 0.5 + 1.6)
@@ -65,7 +64,7 @@ func might_of(id: int) -> float:
 func charge(id: int, amount: float) -> void:
 	var s: Dictionary = world.sheets[id]
 	if not s.down and amount > 0.0 and world.now() > s.ult_rest:
-		s.ult = minf(s.ult + amount * (1.0 + s.stats.ult) * world.perks.late.charging(id) / (CHARGE * (1.0 + 0.16 * (world.level - 1))), 1.0)
+		s.ult = minf(s.ult + amount * (1.0 + s.stats.ult) / (CHARGE * (1.0 + 0.16 * (world.level - 1))), 1.0)
 
 ## Multiplies damage taken at this spot: a fortress stops most of it.
 func taken(pos: Vector3) -> float:
@@ -182,27 +181,6 @@ func _curtain(id: int, amount: float) -> void:
 			world.host_strike(enemy, amount, id, Vector3.UP * 6.0, true)
 			await get_tree().create_timer(minf(0.07, 0.8 / near.size()), false).timeout
 
-func _march(id: int) -> void:
-	for i in 20:
-		if not world.sheets.has(id) or world.sheets[id].down or world.over:
-			return
-		for other in world.sheets:
-			if world.sheets[other].pos.distance_to(world.sheets[id].pos) < CONCERT:
-				world.sheets[other].perk.march = world.now() + 0.8
-		await get_tree().create_timer(0.5, false).timeout
-
-func _lullaby(id: int, pos: Vector3) -> void:
-	for enemy: Enemy in world.enemies.values():
-		if not enemy.is_dead() and enemy.global_position.distance_to(pos) < CURTAIN:
-			if enemy.data.knockback > 0.0:
-				enemy.asleep_until = world.now() + 5.0
-			else:
-				enemy.tied_until = world.now() + 3.0      # a boss only gets drowsy
-			Net.world_event.rpc("ult_asleep", [enemy.id, 5.0 if enemy.data.knockback > 0.0 else 3.0])
-	for other in world.sheets:
-		if not world.sheets[other].down and world.sheets[other].pos.distance_to(pos) < CONCERT:
-			world.host_shield(other, world.sheets[other].stats.max_hp * 0.2, true, id, "ultimate")
-
 func _unsprung(id: int, amount: float) -> void:
 	var last: Enemy = null
 	for i in 7:
@@ -243,20 +221,6 @@ func _fireworks(id: int, center: Vector3, amount: float) -> void:
 		world.spawn_shot({"from": Vector3(spot.x, 13.0, spot.z), "dir": Vector3.ZERO, "speed": 0.0, "life": 0.45, "lob": 0.01, "radius": 0.0,
 			"damage": amount, "team": "player", "owner": id, "push": 9.0, "heavy": true, "look": "rocket", "splash": 2.7})
 
-func _concert(id: int) -> void:
-	for other in world.sheets:
-		if world.sheets[other].down:
-			world.host_help_up(other, 0.5)
-	for i in 16:
-		if not world.sheets.has(id) or world.over:
-			return
-		for other in world.sheets:
-			var s: Dictionary = world.sheets[other]
-			if not s.down and s.pos.distance_to(world.sheets[id].pos) < CONCERT:
-				s.concert_until = world.now() + 0.8
-				world.host_shield(other, s.stats.max_hp * 0.035, i % 4 == 0, id, "ultimate")
-		await get_tree().create_timer(0.5, false).timeout
-
 ## Shadow copies repeat what the puppet player lands.
 func echo(id: int, enemy: Enemy, amount: float, push: Vector3) -> void:
 	if world.now() >= world.sheets[id].puppets_until:
@@ -277,7 +241,7 @@ func on_event(kind: String, d: Array) -> void:
 	match kind:
 		"ult":
 			if world.players.has(d[0]):
-				Sound.play("ult_music" if d[1] == "maker" else "ult_" + d[1], d[2], 1.0 if d[0] == Net.my_id() else 0.5)
+				Sound.play("ult_" + d[1], d[2], 1.0 if d[0] == Net.my_id() else 0.5)
 				calm(d[0], CALM.get(d[1], 0.0))
 				UltCut.play(world, d[0], d[1])
 				UltFx.show(world, world.players[d[0]], d[1], d[2], d[3])

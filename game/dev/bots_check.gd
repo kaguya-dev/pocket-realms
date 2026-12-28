@@ -24,13 +24,13 @@ func both_go() -> void:
 
 func _lobby() -> void:
 	await _open()
-	Profile.account.characters[1] = Profile.fresh("maker", "Grandma's Mimi")
+	Profile.account.characters[1] = Profile.fresh("engineer", "Grandma's Mimi")
 	Profile.account.characters[1].level = 7
 	Profile.account.characters[1].bag.append(Loot.make("tin_sword", 2, 7))
 	Profile.data.level = 12
 	var before := var_to_str(Profile.account.characters)
 	var a := Bots.add({"toy": 1, "level": 2})
-	ok(Bots.is_id(a) and Net.players[a].name.ends_with(Bots.MARK) and int(Net.players[a].loadout.level) == 12 and Net.players[a].loadout["class"] == "maker", "a borrowed toy comes, marked, at the host's level: %s" % Net.players[a].name)
+	ok(Bots.is_id(a) and Net.players[a].name.ends_with(Bots.MARK) and int(Net.players[a].loadout.level) == 12 and Net.players[a].loadout["class"] == "engineer", "a borrowed toy comes, marked, at the host's level: %s" % Net.players[a].name)
 	for cls in ["guard", "tinker", "archer", "brawler"]:
 		Bots.add({"class": cls, "level": 1})
 	ok(Net.players.size() == 6 and Bots.ids().size() == 5, "five bots fill the party")
@@ -94,7 +94,7 @@ func invite(where: String, extra := []) -> int:
 func bodies() -> Array: return Net.world.players.values().filter(func(p): return Bots.is_id(p.id))
 
 func _mission() -> void:
-	await _start("forest", ["maker", "guard", "tinker", "archer"])
+	await _start("forest", ["engineer", "guard", "tinker", "archer"])
 	await invite("lobby")
 	ok(Net.players.size() == 6, "four bots and two people")
 	await _go_in("forest")
@@ -135,7 +135,7 @@ func _mission() -> void:
 	ok(last.size() >= 1, "guests were there")
 
 func _rules() -> void:
-	await _start("forest", ["maker", "guard"], 2)
+	await _start("forest", ["engineer", "guard"], 2)
 	await _go_in("forest")
 	var w := Net.world
 	var m: Mission = w.mission
@@ -241,7 +241,7 @@ func _worlds() -> void:
 func _again() -> void:
 	if not Array(OS.get_cmdline_user_args()).any(func(arg): return arg.begins_with("--worlds=")):
 		worlds = ["forest", "table", "library"]
-	var many := [["maker"], ["maker", "guard", "archer"], ["maker", "guard", "archer", "tinker", "brawler"]]
+	var many := [["engineer"], ["engineer", "guard", "archer"], ["engineer", "guard", "archer", "tinker", "brawler"]]
 	for i in worlds.size():
 		await _start(worlds[i], many[i % many.size()])
 		var who := Bots.ids().map(Bots.name_of)

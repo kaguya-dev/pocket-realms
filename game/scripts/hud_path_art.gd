@@ -10,7 +10,7 @@ const VIOLET := Color("a77bff")
 
 ## Which drawing stands for a number, when it isn't one of its own.
 const STATS := {"power": "perk_might", "max_hp": "perk_vigor", "speed": "perk_light_feet", "crit": "perk_finisher", "haste": "perk_tempo", "lifesteal": "perk_mending",
-	"focus": "perk_handy", "cooldown": "whirl", "gold_find": "gold", "luck": "perk_lucky_star", "dodge": "perk_quick_roll", "range": "perk_long_springs", "healing": "perk_soothing", "ult": "perk_warm_up"}
+	"focus": "perk_handy", "cooldown": "whirl", "gold_find": "gold", "luck": "perk_lucky_star", "dodge": "perk_quick_roll", "range": "perk_long_springs", "healing": "stat_healing", "ult": "perk_warm_up"}
 
 static func of_stat(stat: String) -> String: return STATS.get(stat, "stat_" + stat)
 
@@ -28,6 +28,11 @@ func _draw_stat_armor() -> void:
 func _draw_stat_ward() -> void:
 	_solid(_soft([Vector2(-0.7, -0.72), Vector2(0, -0.86), Vector2(0.7, -0.72), Vector2(0.7, 0.05), Vector2(0.42, 0.6), Vector2(0, 0.94), Vector2(-0.42, 0.6), Vector2(-0.7, 0.05)]), VIOLET)
 	_solid(HudArt.wavy(Vector2(0, -0.06), 0.5, 5, 0.48, true), PALE, 0.07, 0.0)
+
+## A shield with a heart in it: the ones you give to others.
+func _draw_stat_healing() -> void:
+	_shield(0, 0, 1.0, Color("6fc3ff"))
+	_love(0, 0.02, 0.8)
 
 # --- Pieces ---------------------------------------------------------------------------
 
@@ -158,7 +163,7 @@ func _draw_path_sparkmage() -> void:
 	_solid(HudArt.wavy(Vector2(0.02, -0.02), 0.28, 5, 0.48, true), BRASS, 0.06, 0.0)
 	_burst(-0.68, -0.44, 0.24, PALE)
 
-func _draw_path_engineer() -> void:
+func _draw_path_gadgeteer() -> void:
 	_cog(-0.3, 0.2, 0.6, BRASS)
 	_cog(0.5, -0.44, 0.42, SKY)
 
@@ -229,49 +234,6 @@ func _draw_path_maestro() -> void:
 	for side: float in [-1.0, 1.0]:
 		_flat(_oval(side * 0.17, -0.06, 0.08, 0.12), INK)
 	_stroke([Vector2(-0.2, 0.18), Vector2(0, 0.3), Vector2(0.2, 0.18)], 0.08, INK, 0.0)
-
-# --- Music Maker ----------------------------------------------------------------------
-
-func _draw_path_healer() -> void:
-	_solid(_box(-0.8, -0.36, 1.6, 1.16, 0.16), CREAM)
-	_stroke([Vector2(-0.3, -0.4), Vector2(-0.3, -0.74), Vector2(0.3, -0.74), Vector2(0.3, -0.4)], 0.13, WOOD)
-	_solid(HudArt.moved(HudArt.heart(), Vector2(0, 0.22), 0.94), RUBY, 0.07, 0.05)
-
-func _draw_path_bard() -> void:
-	_stroke([Vector2(0.24, -0.24), Vector2(0.78, -0.78)], 0.18, WOOD)
-	_solid(_soft([Vector2(-0.8, 0.3), Vector2(-0.4, -0.3), Vector2(0.1, -0.42), Vector2(0.42, -0.08), Vector2(0.3, 0.42), Vector2(-0.3, 0.8)]), Color("e8a04c"))
-	_flat(_oval(-0.12, 0.1, 0.18), INK)
-	_stroke([Vector2(-0.5, 0.46), Vector2(0.7, -0.7)], 0.04, CREAM, 0.0)
-
-func _draw_path_conductor() -> void:
-	_stroke([Vector2(-0.6, 0.72), Vector2(0.4, -0.62)], 0.1, CREAM)
-	_solid(_soft([Vector2(-0.84, 0.76), Vector2(-0.68, 0.36), Vector2(-0.36, 0.36), Vector2(-0.38, 0.72), Vector2(-0.62, 0.94)]), WOOD)
-	for i in 2:
-		var wave := []
-		for k in 7:
-			wave.append(Vector2(0.4, -0.62) + Vector2.from_angle(0.4 + k * 0.24) * (0.5 + i * 0.36))
-		_stroke(wave, 0.12, SKY, 0.07)
-	_burst(0.44, -0.66, 0.24)
-
-func _draw_path_soloist() -> void:
-	_solid(Transform2D(0.6, Vector2(-0.1, 0.2)) * _box(-0.18, -0.1, 0.36, 1.0, 0.1), DARK)
-	_solid(_oval(0.18, -0.24, 0.5), STEEL)
-	for i in 3:
-		_on(Transform2D(0.6, Vector2(0.18, -0.24)) * _box(-0.6, -0.34 + i * 0.28, 1.2, 0.07, 0.01), _oval(0.18, -0.24, 0.5), DARK)
-	_solid(Transform2D(0.6, Vector2(-0.04, 0.1)) * _box(-0.34, -0.1, 0.68, 0.2, 0.05), BRASS, 0.07, 0.0)
-
-func _draw_path_guardian_angel() -> void:
-	_wings(0.0)
-	_love(0, 0.2, 1.1)
-	_stroke([Vector2(-0.3, -0.7), Vector2(0, -0.82), Vector2(0.3, -0.7), Vector2(0, -0.6), Vector2(-0.3, -0.7)], 0.09, BRASS, 0.07)
-
-func _draw_path_virtuoso() -> void:
-	_solid(_box(-0.86, -0.36, 1.72, 1.1, 0.08), DARK)
-	for i in 5:
-		_flat(_box(-0.76 + i * 0.31, -0.24, 0.27, 0.86, 0.03), CREAM)
-	for i in [0, 1, 3]:
-		_flat(_box(-0.56 + i * 0.31, -0.24, 0.18, 0.5, 0.02), INK)
-	_crown(0, -0.64, 0.44)
 
 # --- Tiny actors for the gadget plays, see LobbyGadgetShow -----------------------------
 
@@ -400,23 +362,3 @@ func _draw_path_last_act() -> void:
 func _note_at(x: float, y: float, s: float, color: Color) -> void:
 	_stroke([Vector2(x + 0.26 * s, y + 0.5 * s), Vector2(x + 0.26 * s, y - 0.7 * s), Vector2(x + 0.72 * s, y - 0.4 * s)], 0.17 * s, color)
 	_solid(_oval(x, y + 0.54 * s, 0.34 * s, 0.26 * s), color, 0.08, 0.04)
-
-func _draw_path_harmony() -> void:
-	_shield(0, 0.02, 1.0, Color("4cae57"))
-	_note_at(-0.12, -0.02, 0.66, CREAM)
-
-func _draw_path_ensemble() -> void:
-	_note_at(-0.6, 0.14, 0.7, SKY)
-	_note_at(0.38, 0.2, 0.7, RED)
-	_note_at(-0.12, -0.16, 0.8, BRASS)
-
-func _draw_path_big_band() -> void:
-	_solid(PackedVector2Array([Vector2(-0.7, -0.12), Vector2(0.1, -0.3), Vector2(0.86, -0.8), Vector2(0.86, 0.72), Vector2(0.1, 0.26), Vector2(-0.7, 0.1)]), BRASS)
-	_solid(_oval(-0.76, 0, 0.14, 0.2), STEEL, 0.07, 0.0)
-	for x: float in [-0.44, -0.2, 0.04]:
-		_stroke([Vector2(x, 0.2), Vector2(x, 0.56)], 0.1, STEEL, 0.06)
-
-func _draw_path_crescendo() -> void:
-	for i in 5:
-		var tall := 0.3 + i * 0.32
-		_solid(_box(-0.92 + i * 0.38, 0.84 - tall, 0.28, tall, 0.06), [SKY, Color("4cae57"), BRASS, FIRE, RED][i], 0.07, 0.04)

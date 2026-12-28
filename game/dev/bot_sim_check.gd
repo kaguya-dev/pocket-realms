@@ -1,9 +1,9 @@
 extends "res://dev/sim_player_check.gd"
 ## Development only: the test player of sim_player_check with bots beside it. One line per mission says who did
 ## how much. --who=average (or any of WHO) plays; --idle walks from room to room and never lifts a finger.
-##   LIMIT=600 tools/run --headless --fixed-fps 60 res://dev/bot_sim_check.tscn -- --autopilot= --port=N --who=average --class=guard --level=10 --gear=1 --world=haunted --difficulty=2 --missions=1 --seed=1 --bots=2 --bot-level=1 [--idle] [--picks=maker,guard]
+##   LIMIT=600 tools/run --headless --fixed-fps 60 res://dev/bot_sim_check.tscn -- --autopilot= --port=N --who=average --class=guard --level=10 --gear=1 --world=haunted --difficulty=2 --missions=1 --seed=1 --bots=2 --bot-level=1 [--idle] [--picks=engineer,guard]
 
-const ORDER := ["maker", "guard", "tinker", "brawler", "archer"]
+const ORDER := ["engineer", "guard", "tinker", "brawler", "archer"]
 
 var _bots := 0
 var _wise := 1
