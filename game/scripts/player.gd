@@ -19,7 +19,7 @@ const OVERWIND := 1          ## bits in `buffs`
 const CANDY := 2
 const MOMENTUM := 4
 const PUPPETS := 8
-const CONCERT := 16
+const SPRING := 16           ## an Engineer who shares the spring of what they built
 const MARCH := 32
 const RHYTHM := 64          ## three bits: how many perfect shots in a row
 const RHYTHM_ALL := RHYTHM * 7
@@ -212,10 +212,10 @@ func bounce_to(spot: Vector3, time: float) -> void:
 func has_rule(rule: String) -> bool: return rule in rules
 
 func haste() -> float:
-	return (1.0 + stats.haste + (Gadgets.overwound("haste") if buffs & OVERWIND else 0.0) + (0.2 if buffs & CONCERT else 0.0) + (0.2 if buffs & MARCH else 0.0) + ArcherRules.RHYTHM * ((buffs & RHYTHM_ALL) / RHYTHM)) * _slack()
+	return (1.0 + stats.haste + (Gadgets.overwound("haste") if buffs & OVERWIND else 0.0) + (0.25 if buffs & SPRING else 0.0) + (0.2 if buffs & MARCH else 0.0) + ArcherRules.RHYTHM * ((buffs & RHYTHM_ALL) / RHYTHM)) * _slack()
 
 func top_speed() -> float:
-	return SPEED * _slack() * (1.0 + stats.speed + (Gadgets.overwound("speed") if buffs & OVERWIND else 0.0) + (0.3 if buffs & CANDY else 0.0) + (0.25 if buffs & CONCERT else 0.0))
+	return SPEED * _slack() * (1.0 + stats.speed + (Gadgets.overwound("speed") if buffs & OVERWIND else 0.0) + (0.3 if buffs & CANDY else 0.0))
 
 func _slack() -> float: return 1.0 - Gadgets.overwound("slower") if buffs & SLACK else 1.0
 
@@ -235,6 +235,8 @@ func play_attack(step: int) -> void:
 		ArcherBow.twang(self)
 	if not move.has("bolt"):
 		Fx.slash(self, visual.rotation.y, move.range * (1.0 + stats.range), move.arc, step % 2 == 1, move.windup / fast, heavy)
+	elif move.has("fan"):
+		get_parent().add_child(EngineerPiece.Handful.new(self, move, move.range * (1.0 + stats.range), move.windup / fast))
 
 func play_ability(ability: String, pos: Vector3, yaw: float, aim: Vector3) -> void:
 	var color := Color(GameData.abilities()[ability].color)
@@ -262,6 +264,7 @@ func play_ability(ability: String, pos: Vector3, yaw: float, aim: Vector3) -> vo
 		"bubble":
 			visual.once("Spellcast_Raise", 0.6)
 			Fx.ring(parent, global_position, n.near, color)
+		"turret", "spring_wall", "oil_post": visual.once("Use_Item", 0.45)
 
 func play_consumable(item: String, rest := 0.0) -> void:
 	Sound.play("use_" + item, global_position)
@@ -342,7 +345,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Gadgets are ready sooner; slot -1 means both.
 func wind_gadgets(slot: int, seconds: float) -> void:
 	for i in ability_wait.size():
-		if slot in [-1, i]:
+		if slot in [-1, i] and not get_parent().engineer.stands_at(id, i):
 			ability_wait[i] = maxf(ability_wait[i] - seconds, 0.0)
 
 ## The host says: for so long the same button does something more. 0 ends it.
@@ -359,7 +362,7 @@ func _use_ability(slot: int) -> void:
 			ask(&"submit_ability", [slot, global_position, visual.rotation.y, Vector3.ZERO])
 			return
 	else:
-		ability_wait[slot] = kind.cooldown * (1.0 - stats.cooldown) * Weather.value("gadgets")
+		ability_wait[slot] = Engineer.stands(abilities[slot], Gadgets.of_player(id, abilities[slot]), stats) + kind.cooldown * (1.0 - stats.cooldown) * Weather.value("gadgets")
 	var aim := _move_offset("ability_%d" % (slot + 1)) if kind.get("moves", false) else _aim_offset("ability_%d" % (slot + 1))
 	if abilities[slot] == "leap":
 		aim = _leap_way(aim)

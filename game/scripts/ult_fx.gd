@@ -9,7 +9,7 @@ static func show(world: Node, player: Player, id: String, pos: Vector3, aim: Vec
 		"brawler": UltBrawler.show(id, world, player, pos, ahead)
 		"tinker": UltTinker.show(id, world, player, pos, aim, ahead)
 		"puppet": UltPuppet.show(id, world, player, pos)
-		"maker": UltMaker.show(id, world, player, pos)
+		"engineer": UltEngineer.show(id, world, player, pos, aim, ahead)
 		"archer": ArcherFx.show(id, world, player, pos, aim, ahead)
 
 ## Builds what this party's ultimates need while the iris is still closed; sculpting takes long enough to
@@ -44,9 +44,9 @@ static func _props(id: String) -> Array:
 		"puppet": return [UltPuppet.Paper.new()]
 		"puppet_curtain": return [UltPuppet.Curtain.new()]
 		"puppet_strings": return [UltPuppet.Handle.new()]
-		"maker": return [UltMaker.Concert.new()]
-		"maker_march": return [UltMaker.March.new()]
-		"maker_lullaby": return [UltMaker.Cradle.new()]
+		"engineer": return [UltEngineer.Walker.new()]
+		"engineer_line": return [UltEngineer.Line.new()]
+		"engineer_crane": return [UltEngineer.Crane.new()]
 	return []
 
 ## Something came down here: a seam as wide as it reaches, and a little dust.

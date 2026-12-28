@@ -37,7 +37,7 @@ func _ready() -> void:
 	InputMode.now = InputMode.Kind.PAD      # no pointer in the pictures
 	Engine.time_scale = 0.5      # a slow picture card must not miss the moment
 	for id in GameData.abilities():
-		if wants(id):
+		if wants(id) and not Engineer.is_piece(id):      # those are in engineer_peek
 			await call("_" + id)
 	get_tree().quit()
 

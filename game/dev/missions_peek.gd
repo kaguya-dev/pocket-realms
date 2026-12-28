@@ -81,7 +81,7 @@ func _friends() -> void:
 	for i in 3:
 		var info: Dictionary = Net.players[1].duplicate(true)
 		info.merge({"name": ["Maximiliana WW", "Rui", "Bartholomew Gw"][i], "slot": i + 1}, true)
-		info.loadout["class"] = ["puppet", "tinker", "maker"][i]
+		info.loadout["class"] = ["puppet", "tinker", "engineer"][i]
 		Net.players[i + 2] = info
 	Net.players_changed.emit()
 	for id in w.sheets:

@@ -11,14 +11,33 @@ func _ready() -> void:
 		var toy: Variant = now.characters[i]
 		if old == null:
 			continue
-		var same: bool = toy != null and toy["class"] == old["class"] and int(toy.level) == int(old.level) and int(toy.gold) >= int(old.gold) and toy.bag.size() == old.bag.size() and toy.xp <= Profile.xp_needed(int(toy.level))
+		var musician: bool = old["class"] == MakerFarewell.GONE      # asked for a new class, see MakerFarewell
+		var same: bool = toy != null and toy["class"] == ("" if musician else old["class"]) and int(toy.level) == int(old.level) and int(toy.gold) >= int(old.gold) and toy.bag.size() == old.bag.size() and toy.xp <= Profile.xp_needed(int(toy.level))
 		bad += int(not same)
 		print("%s  toy %d: %s, level %d, %d gold, %d things (was level %d, %d gold, %d things)" % ["PASS" if same else "FAIL", i, toy["class"], toy.level, toy.gold, toy.bag.size(), old.level, old.gold, old.bag.size()])
+		if musician:
+			var build: Dictionary = toy.builds[toy.build]
+			var worn: Array = toy.look.keys().filter(func(k): return old.look.has(k) and JSON.stringify(toy.look[k]) != JSON.stringify(old.look[k]))
+			var gone: bool = toy.was_maker and toy.specs.is_empty() and toy.builds.all(func(b): return b.talents.is_empty() and b.firm.is_empty()) and worn.is_empty() and JSON.stringify(toy.feats_old).length() >= JSON.stringify(old.feats).length() and MakerFarewell.memories(toy).size() == 3
+			bad += int(not gone)
+			print("%s  toy %d was a Music Maker: points and paths are back, looks stay, feats are a memory %s, equipped %s" % ["PASS" if gone else "FAIL", i, toy.feats_old, build.equip])
+			if i == int(now.current):
+				var asked := Profile.needs_class()
+				var as_it_was: Dictionary = toy.duplicate(true)
+				Profile.choose_class("engineer")
+				var fine: bool = asked and toy["class"] == "engineer" and Profile.build().ult == "engineer" and Profile.build().abilities == ["turret", "leap"] and Profile.talent_points_free() == int(toy.level) - 1 and not Loadout.clean(Profile.loadout()).is_empty()
+				bad += int(not fine)
+				print("%s  it is asked for a new class, and an Engineer gets the first things to build" % ["PASS" if fine else "FAIL"])
+				toy.merge(as_it_was, true)
+		if old["class"] == "tinker" and old.specs.get("10") == "engineer":
+			var kept_path: bool = toy.specs.get("10") == "gadgeteer" and Stats.specs({"class": "tinker", "level": 50, "specs": toy.specs}).size() >= 1
+			bad += int(not kept_path)
+			print("%s  toy %d keeps the path that has a new name" % ["PASS" if kept_path else "FAIL", i])
 		print("      points free %d, paths waiting %s" % [Profile.talent_points_free() if i == int(now.current) else -1, Profile.paths_waiting() if i == int(now.current) else []])
 	var kept: bool = int(now.gems) == int(before.get("gems", 0)) and now.beaten.size() == before.get("beaten", {}).size() and now.cosmetics.size() >= before.get("cosmetics", []).size()
 	print("%s  gems, worlds and cosmetics are there (%d, %s, %d)" % ["PASS" if kept else "FAIL", now.gems, now.beaten, now.cosmetics.size()])
 	var all_kept := true
-	var says := "FAIL " if before and int(before.v) >= 4 else "older"      # what the older steps change is no mistake
+	var says := "FAIL " if before and int(before.v) >= Profile.VERSION else "older"      # what the older steps change is no mistake
 	for key in before:      # everything the file held, as it was; numbers come back from JSON as decimals
 		var same: bool = key in ["v", "characters"] or key == "token" and before.token == "" or JSON.parse_string(JSON.stringify(now.get(key))) == JSON.parse_string(JSON.stringify(before[key]))
 		all_kept = all_kept and same

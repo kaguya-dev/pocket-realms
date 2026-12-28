@@ -91,14 +91,15 @@ func host_shield(id: int, amount: float, show := true, giver := 0, from := "othe
 	var known: bool = world.sheets.has(giver)
 	if known:
 		amount *= 1.0 + world.sheets[giver].stats.healing
-	var gets: float = world.guard.give(id, amount, true, 25.0 if known and world.perks.has(giver, "soft_landing") else 0.0)
+	var gets: float = world.guard.give(id, amount, from != "oil_post")
 	if known:
 		world.tally.add(giver, "healed", gets * (1.0 if id != giver else 0.3))
 		world.ults.charge(giver, gets * 1.5)
-		world.perks.late.shielded(giver, id, gets)
 	world.healing.note(id, "shield: " + from + ("" if giver in [0, id] else " (friend)"), gets)
 	if show and gets >= 1.0:
 		Net.world_event.rpc("shielded", [id, roundi(gets)])
+	if from != "shared":
+		world.perks.share(id, gets)
 
 # --- Down, and up again ---
 
@@ -119,7 +120,7 @@ func _host_revive(id: int, part: float) -> void:
 func is_out(id: int) -> bool:
 	return world.sheets[id].down and Hardcore.on() or world.sheets[id].down and world.sheets.size() > 1 and (world.sheets[id].revived >= int(GameData.combat().revives) or Net.mission.get("modifier", "") == "no_revive")
 
-## A friend, a concert or a found bot gets somebody up. Counts toward the limit.
+## A friend, a shared ultimate or a found bot gets somebody up. Counts toward the limit.
 func host_help_up(id: int, part: float) -> void:
 	if world.sheets.has(id) and world.sheets[id].down and not is_out(id):
 		world.sheets[id].revived += 1
@@ -141,18 +142,15 @@ func tick(delta: float) -> void:
 			continue
 		var helpers: int = world.mission.helper_near(s.pos) if world.mission.helper_may_wind(id) else 0
 		var who := []
-		var part: float = GameData.combat().revive_health
 		for other in world.sheets:
 			var o: Dictionary = world.sheets[other]
 			if not o.down and o.pos.distance_to(s.pos) < 2.2 and world.now() - o.hit_at > 1.0:
 				who.append(other)
-				helpers += 2 if world.perks.has(other, "quick_tune") else 1
-				if world.perks.path(other, "guardian_angel"):
-					part = 0.5
+				helpers += 2 if world.perks.has(other, "helping_hands") else 1
 		var speed: float = 1.0 / times[mini(helpers, times.size()) - 1] if helpers > 0 else -0.12
 		s.revive = clampf(s.revive + delta * speed, 0.0, 1.0)
 		if s.revive >= 1.0:
-			host_help_up(id, part)
+			host_help_up(id, GameData.combat().revive_health)
 			for other in who:
 				world.tally.add(other, "helped")
 	# Alone, a few seconds of grace, so a spare key can still save the day, or a helper who is on its way.

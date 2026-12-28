@@ -73,4 +73,4 @@ func hold(state: String) -> void:
 	busy.me.dodge_cooldown = 0.8 if state in ["fight", "broken"] else 0.0
 	if state == "broken": world.sheets[1].own = 0.0
 	if state == "ready":
-		for key in ["candy_until", "overwind_until", "concert_until"]: s[key] = 1e9
+		for key in ["candy_until", "overwind_until"]: s[key] = 1e9

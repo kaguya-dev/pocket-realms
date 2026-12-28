@@ -112,7 +112,7 @@ func _dress(cls: String, times: int) -> Array:
 		"brawler": return [add("giant glove", _glove, Vector3(0, -2.5, 0), _arms[times])]
 		"tinker": return [add("giant goggles", _goggles, Vector3(0, 0.9, 0), _head), add("giant rockets", _pods, Vector3(0, 3.5, -0.5), _body)]
 		"puppet": return [add("giant cross", _cross, Vector3(0, 7.6, 0), _body), add("giant cape", _cape, Vector3(0, 3.6, -0.9), _body)]
-		"maker": return [add("giant horn", _horn, Vector3(0, 1.75, 1.6), _body)]
+		"engineer": return [add("giant wrench", _wrench, Vector3(0, -2.35, 0.3), _arms[0]), add("giant tool belt", _belt, Vector3(0, 1.05, 0), _body)]
 		"archer": return [add("giant bow", _bow, Vector3(0, -2.35, 0.5), _arms[0]), add("giant quiver", _quiver, Vector3(-0.9, 3.4, -1.4), _body)]
 	return [add(["giant sash", cls], _sash.bind(Color(GameData.classes()[cls].color) if GameData.classes().has(cls) else CREAM), Vector3.ZERO, _body)]
 
@@ -162,9 +162,20 @@ static func _cape(kit: LevelKit) -> void:
 		kit.at(Vector3(sin(a) * 2.3, 0, -cos(a) * 1.3 + 0.5), Basis(Vector3.BACK, sin(a) * 0.3)).lathe([[0.55, -5.0, GOLD], [0.52, -4.7, paint], [0.36, -1.5, paint], [0.24, 0.1, paint], [0.0, 0.2, paint]], 8)
 	kit.at(Vector3.ZERO)
 
-static func _horn(kit: LevelKit) -> void:
-	var petals := [UltMaker.ROSE, Color("ffc3da")]
-	kit.at(Vector3(0, 0, -0.1), Basis(Vector3.RIGHT, PI / 2)).lathe([[0.4, 0.0, GOLD], [0.5, 0.35, petals], [0.8, 0.7, petals], [1.35, 0.95, CREAM], [1.3, 1.04, UltMaker.ROSE], [0.7, 0.75, UltMaker.ROSE.darkened(0.3)], [0.0, 0.55, NAVY]], 18)
+static func _wrench(kit: LevelKit) -> void:      # held in the fist, pointing ahead
+	kit.at(Vector3.ZERO, Basis(Vector3.RIGHT, PI / 2)).lathe([[0.0, -1.0, GOLD], [0.3, -1.0, GOLD], [0.26, -0.7, EngineerPiece.TEAL], [0.26, 1.6, TIN], [0.0, 1.7, TIN]], 12)
+	for i in 9:
+		var a := lerpf(0.65, TAU - 0.65, i / 8.0)
+		kit.at(Vector3(sin(a) * 0.72, 0, 2.3 + cos(a) * 0.72), Basis(Vector3.UP, a)).box(Vector3(0.62, 0.46, 0.5), Vector3.ZERO, TIN, 0.1)
+	kit.at(Vector3.ZERO)
+
+static func _belt(kit: LevelKit) -> void:
+	kit.lathe([[1.9, -0.3, WOOD], [2.12, -0.26, WOOD], [2.14, 0.26, WOOD], [1.95, 0.3, WOOD]], 20)
+	kit.box(Vector3(0.8, 0.74, 0.24), Vector3(0, 0, 2.08), GOLD, 0.08)
+	for side: float in [-1.0, 1.0]:
+		kit.at(LevelPlan.toward(side * 0.95) * 2.15, Basis(Vector3.UP, side * 0.95)).box(Vector3(0.9, 0.95, 0.5), Vector3(0, -0.25, 0), EngineerPiece.TEAL, 0.12)
+		kit.box(Vector3(0.2, 0.9, 0.2), Vector3(-0.2, 0.4, 0), CREAM, 0.05)
+		kit.ball(0.2, Vector3(0.2, 0.36, 0), Color("ff8a5c"), 9)
 	kit.at(Vector3.ZERO)
 
 static func _bow(kit: LevelKit) -> void:

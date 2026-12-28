@@ -1,8 +1,8 @@
 class_name LobbyGadgetShow
 extends Control
-## A little puppet stage that plays one gadget over and over. Drawn, so six of them cost next to nothing.
+## A little puppet stage that plays one gadget over and over. Drawn, so a page of them costs next to nothing.
 
-const LONG := {"whirl": 2.6, "leap": 2.6, "bomb": 2.8, "music_box": 3.2, "overwind": 3.0, "bubble": 3.2}
+const LONG := {"whirl": 2.6, "leap": 2.6, "bomb": 2.8, "music_box": 3.2, "overwind": 3.0, "bubble": 3.2, "turret": 3.0, "spring_wall": 2.8, "oil_post": 3.2}
 const PACE := 1.0 / 30.0
 
 var id := ""
@@ -189,3 +189,60 @@ func _play_bubble(t: float) -> void:
 		var start := Vector2(size.x + 10.0, hit.y - _unit * 0.4)
 		var spot := start.lerp(hit, s / 0.55) if s < 0.55 else hit.lerp(hit + Vector2(_unit * 2.6, -_unit * 2.2), (s - 0.55) / 0.45)
 		LobbySketch.put(self, "mini_spark", spot, _unit * 0.4, t * 6.0, Vector2.ONE, Color(1, 1, 1, 1.0 if s < 0.55 else (1.0 - s) / 0.45))
+
+## Something put down in front of a toy: it drops, squashes and stands. 0..1 while it is there.
+func _stands(t: float, long: float) -> Vector2:
+	var s := clampf((t - 0.35) / 0.2, 0.0, 1.0)
+	var end := smoothstep(long - 0.35, long - 0.1, t)
+	var squash := 0.25 * maxf(0.0, 1.0 - absf(t - 0.58) / 0.12)
+	return Vector2(1.0 + squash, (1.0 - squash) * (1.0 - end)) * float(s > 0.0)
+
+func _play_turret(t: float) -> void:
+	var x := size.x * 0.44
+	_toy(size.x * 0.17, 0.0, 0.2 * maxf(0.0, 1.0 - absf(t - 0.35) / 0.2))
+	var shots := (t - 0.8) / 0.5
+	var into := fposmod(shots, 1.0)
+	var busy := shots >= 0.0 and shots < 4.0
+	_foe(size.x * 0.84, 0.0, 0.0, 1.0 if shots >= 0.7 and shots < 4.4 and fposmod(shots - 0.7, 1.0) < 0.25 else 0.0)
+	var stands := _stands(t, 3.0)
+	if stands.x > 0.0:
+		var jolt := maxf(0.0, 1.0 - into * 4.0) if busy else 0.0
+		LobbySketch.put(self, "mini_turret", Vector2(x - jolt * 4.0, _floor - _unit * 0.95 * stands.y - (1.0 - clampf((t - 0.35) / 0.2, 0.0, 1.0)) * _unit * 2.0), _unit * 1.05, 0.0, stands)
+	if busy and into < 0.7:
+		LobbySketch.put(self, "mini_cork", Vector2(lerpf(x + _unit, size.x * 0.82, into / 0.7), _floor - _unit * 0.95), _unit * 0.3, 0.0)
+
+func _play_spring_wall(t: float) -> void:
+	var x := size.x * 0.48
+	_toy(size.x * 0.2)
+	# A foe runs into it twice.
+	var run := fposmod(t - 0.5, 1.0)
+	var hits := t > 0.5 and t < 2.5
+	var far := size.x * 0.86
+	var touch := x + _unit * 1.5
+	var foe_x := far
+	var up := 0.0
+	if hits:
+		foe_x = lerpf(far, touch, run / 0.5) if run < 0.5 else lerpf(touch, far, (run - 0.5) / 0.5)
+		up = sin(clampf((run - 0.5) / 0.5, 0.0, 1.0) * PI) * _unit * 1.4
+	_foe(foe_x, up, up * 0.02, 1.0 if hits and run > 0.48 and run < 0.62 else 0.0)
+	var stands := _stands(t, 2.8)
+	var bounce := maxf(0.0, 1.0 - absf(run - 0.54) / 0.14) if hits else 0.0
+	if stands.x > 0.0:
+		LobbySketch.put(self, "mini_wall", Vector2(x, _floor - _unit * 1.1 * stands.y), _unit * 1.15, 0.0, stands * Vector2(1.0 + bounce * 0.4, 1.0))
+
+func _play_oil_post(t: float) -> void:
+	var x := size.x * 0.5
+	_ring(Vector2(x, _floor + 1.0), _unit * 3.6, Color(Color("8fdcf0"), 0.6), 3.0, 0.24)
+	var stands := _stands(t, 3.2)
+	var fill := clampf((t - 0.8) / 2.0, 0.0, 1.0)
+	for side: float in [-1.0, 1.0]:
+		var at := x + side * _unit * 2.5
+		_toy(at, 0.0, 0.0, Vector2.ONE, -side)
+		var bar := Rect2(at - _unit * 0.9, _floor - _unit * 2.75, _unit * 1.8, 7.0)      # their shields fill up
+		draw_rect(bar.grow(2.0), UiKit.INK)
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * (0.15 + 0.85 * fill), bar.size.y)), Color("8fdcf0"))
+		var s := fposmod(t / 0.8, 1.0)
+		if t > 0.8 and t < 2.8:
+			LobbySketch.put(self, "mini_drop", Vector2(lerpf(x, at, s), _floor - _unit * (1.8 + 1.2 * sin(s * PI))), _unit * 0.26)
+	if stands.x > 0.0:
+		LobbySketch.put(self, "mini_post", Vector2(x, _floor - _unit * 1.15 * stands.y), _unit * 1.2, 0.0, stands)

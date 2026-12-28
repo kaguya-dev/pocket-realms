@@ -123,8 +123,9 @@ def resample(x, rate, count):
 class Instrument:
     """A pitched instrument. `kind`: 'mallet' (rings), 'short' (short bow or pluck), 'bow' (held notes, slurs)."""
 
-    def __init__(self, folder, pattern, layers, kind, harmonic=True, only="", up=0):
-        """`up`: play recordings from that many semitones lower. A mbira an octave up is a music box, a double bass up a lute."""
+    def __init__(self, folder, pattern, layers, kind, harmonic=True, only="", up=0, soft=False):
+        """`up`: play recordings from that many semitones lower. A mbira an octave up is a music box, a double bass up a lute.
+        `soft`: without the click of the fingernail in front of the note."""
         self.up = up
         self.name, self.kind, self.layers = folder.split("/", 2)[-1], kind, len(layers)
         paths, sounds = load_all(folder, only or ".")
@@ -162,6 +163,11 @@ class Instrument:
                 rise = np.argmax(smooth > .45 * smooth[:int(.3 * SR)].max()) / SR
                 early = max(0, rise - (.06 if kind == "short" else .012))      # noises before the stroke
                 x, rise = x[:, int(early * SR):], rise - early
+                if soft:
+                    f = np.fft.rfftfreq(x.shape[1], 1 / SR)
+                    dull = np.fft.irfft(np.fft.rfft(x, axis=1) / np.sqrt(1 + (f / 1800) ** 6), x.shape[1], axis=1)
+                    clear = np.clip((np.arange(x.shape[1]) / SR / 2 ** (up / 12) - .008) / .025, 0, 1)
+                    x = dull * (1 - clear) + x * clear
             self.zones[layers.index(layer)].append((n + off / 100, x / level, min(rise, .2), file))
 
     def pick(self, note, force):
@@ -239,8 +245,11 @@ BOOK = {
     "bass": lambda: Instrument(STRINGS + "Solo Contrabass/Pizz", r"Pizz_([A-G]#?\d)_(v\d)", ["v1"], "pluck", only="_v1_"),
     "marimba": lambda: Instrument(IDIO + "Struck Idiophones/Marimba", r"_([A-G]#?\d)_(\w+?)_", ["soft", "med", "loud"], "mallet", harmonic=False),
     "kalimba": lambda: Instrument(IDIO + "Plucked Idiophones/Kalimba, Kenya", r"_([A-G]#?\d)_k\d+_(vl\d)", ["vl3"], "mallet", harmonic=False),
+    # Only the keys that sound one clear pitch from the start (the others beat, up to 23 cents off): for tunes that lie around A4.
+    "tines": lambda: Instrument(IDIO + "Plucked Idiophones/Kalimba, Kenya", r"_([A-G]#?\d)_k\d+_(vl\d)", ["vl3"], "mallet", harmonic=False, only=r"_k(1|7|8|12|13|14)_", soft=True),
     # The same recordings in other clothes: see `up`, and SEAT in render.py for how bright they are.
     "box": lambda: Instrument(IDIO + "Plucked Idiophones/Kalimba, Kenya", r"_([A-G]#?\d)_k\d+_(vl\d)", ["vl3"], "mallet", harmonic=False, only=r"_k(?!9_)", up=14),      # k9 wobbles, and that high one hears it
+    "chimes": lambda: Instrument(IDIO + "Plucked Idiophones/Kalimba, Kenya", r"_([A-G]#?\d)_k\d+_(vl\d)", ["vl3"], "mallet", harmonic=False, only=r"_k(?!9_)", up=14, soft=True),
     "lute": lambda: Instrument(STRINGS + "Solo Contrabass/Pizz", r"Pizz_([A-G]#?\d)_(v\d)", ["v1"], "pluck", only="_v1_", up=20),
     "pizz": lambda: Instrument(STRINGS + "Solo Contrabass/Pizz", r"Pizz_([A-G]#?\d)_(v\d)", ["v1"], "pluck", only="_v1_", up=12),
     "hum": lambda: Instrument(STRINGS + "Violin Section/susVib", r"susVib_([A-G]#?\d)_(v\d)", ["v1", "v2"], "bow"),

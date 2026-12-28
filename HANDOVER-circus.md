@@ -3,6 +3,6 @@
 - Audience: circus_twist.gd reckons a mood on the host (foes, dodges / hits, falls), circus_stand.gd seats at most 108 people in one MultiMesh, moved by crowd.gdshader. In the great ring only presents fly.
 - Dona Cartola (circus_cartola.gd): a rule per act. Two rules have no FoeMark: CircusGold (covers(), refuge()) and CircusStill (is_on()); bot_sense.gd and the simulated player know both.
 - Worn looks and weapons are made in code, too: circus_worn.gd, asked by LookParts.part(). Nothing in worn.res or things.res changed. Ride: circus_ride.gd. Pet: `hatter` in pet_look.gd.
-- Music: names circus, circus_boss (and _fight, _fury); sound.gd plays STAND_INS until the files are there.
+- Music: circus and circus_boss, both with a layer (_fight, _boss_fury).
 - Map: only a stop and a road in map.json; the map package may move both.
 - Checks: circus_check, foe_check --world=circus, bosses_check --only=c_twins,... Pictures: circus_peek.

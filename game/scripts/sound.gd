@@ -7,14 +7,14 @@ extends Node
 ## Every button clicks by itself. Give it the meta "sfx" to use another sound, or "" for silence.
 
 const FOLDER := "res://assets/audio/"
-const TRACKS := ["menu", "forest", "haunted", "future", "desert", "boss", "frozen", "frozen_boss", "table", "table_boss", "orla", "library", "library_boss", "circus", "circus_boss"]
+const TRACKS := ["menu", "forest", "haunted", "future", "desert", "boss", "frozen", "frozen_boss", "table", "table_boss", "orla", "library", "library_boss",
+	"circus", "circus_boss", "shop", "results"]
 ## tune: a second recording of the same length and chords. Both always run in step; a fight turns this one up.
 ## Fully up, the two together are exactly the wild mix; halfway they are a crossfade (see for_game in tools/music/render.py).
 ## "boss" is for every world without a boss tune of its own.
 const LAYERS := {"forest": "forest_fight", "desert": "desert_fight", "frozen": "frozen_fight", "haunted": "haunted_fight",
-	"boss": "boss_fury", "frozen_boss": "frozen_boss_fury", "circus": "circus_fight", "circus_boss": "circus_boss_fury"}
-## Who plays for a tune that isn't recorded yet.
-const STAND_INS := {"circus": "table", "circus_boss": "boss"}
+	"future": "future_fight", "table": "table_fight", "library": "library_fight", "circus": "circus_fight", "circus_boss": "circus_boss_fury",
+	"boss": "boss_fury", "frozen_boss": "frozen_boss_fury"}
 const HEAT_UP := 1.2          ## seconds from calm to full: a fight is there at once
 const HEAT_DOWN := 5.0        ## and lets go slowly
 ## name: [seconds before it may start again, how many may overlap, random pitch, versions]
@@ -33,9 +33,11 @@ const SOUNDS := {
 	"ability_music_box": [5.0, 1, 0.0, 1], "ability_overwind": [0.2, 1, 0.0, 1], "ability_bubble": [0.2, 1, 0.0, 1],
 	"use_oil_can": [0.2, 1, 0.0, 1], "use_firecracker": [0.2, 1, 0.0, 1], "use_candy": [0.2, 1, 0.0, 1], "use_spare_key": [0.2, 1, 0.0, 1],
 	"ult_ready": [0.5, 1, 0.0, 1], "ult_guard": [0.3, 1, 0.0, 1], "ult_brawler": [0.3, 1, 0.0, 1],
-	"ult_tinker": [0.3, 1, 0.0, 1], "ult_puppet": [0.3, 1, 0.0, 1], "ult_music": [0.3, 1, 0.0, 1],
+	"ult_tinker": [0.3, 1, 0.0, 1], "ult_puppet": [0.3, 1, 0.0, 1], 
 	"ult_guard_parade": [0.3, 1, 0.0, 1], "ult_guard_magnet": [0.3, 1, 0.0, 1], "ult_brawler_top": [0.3, 1, 0.0, 1], "ult_brawler_punch": [0.3, 1, 0.0, 1], "ult_tinker_train": [0.3, 1, 0.0, 1], "ult_tinker_coil": [0.3, 1, 0.0, 1],
-	"ult_puppet_curtain": [0.3, 1, 0.0, 1], "ult_puppet_strings": [0.3, 1, 0.0, 1], "ult_maker_march": [0.3, 1, 0.0, 1], "ult_maker_lullaby": [0.3, 1, 0.0, 1], "ult_together": [0.3, 1, 0.0, 1],
+	"ult_puppet_curtain": [0.3, 1, 0.0, 1], "ult_puppet_strings": [0.3, 1, 0.0, 1], "ult_together": [0.3, 1, 0.0, 1],
+	"ability_turret": [0.2, 1, 0.0, 1], "ability_spring_wall": [0.35, 1, 0.03, 1], "ability_oil_post": [0.2, 1, 0.0, 1],
+	"ult_engineer": [0.3, 1, 0.0, 1], "ult_engineer_line": [0.3, 1, 0.0, 1], "ult_engineer_crane": [0.3, 1, 0.0, 1],
 	"ult_archer": [0.3, 1, 0.0, 1], "ult_archer_target": [0.3, 1, 0.0, 1], "ult_archer_pegs": [0.3, 1, 0.0, 1],
 	"ui_click": [0.06, 1, 0.0, 1], "ui_back": [0.06, 1, 0.0, 1], "ui_equip": [0.08, 1, 0.0, 1],
 	"ui_buy": [0.08, 1, 0.0, 1], "ui_sell": [0.08, 1, 0.0, 1], "ui_ready": [0.1, 1, 0.0, 1], "ui_error": [0.15, 1, 0.0, 1], "ui_start": [0.3, 1, 0.0, 1],
@@ -253,7 +255,6 @@ func _process(delta: float) -> void:
 # --- Music ---------------------------------------------------------------------------
 
 func music(track: String) -> void:
-	track = there(track)
 	if track == _track:
 		return
 	if track != "" and not track in TRACKS:
@@ -271,13 +272,8 @@ func music(track: String) -> void:
 	_decks[_deck].play()
 	_fade(_deck, 0.0, 2.0)
 
-## The tune itself, or its stand-in while the game has no recording of it.
-static func there(track: String) -> String:
-	return STAND_INS[track] if STAND_INS.has(track) and not ResourceLoader.exists(FOLDER + "music_%s.ogg" % track) else track
-
 ## Reads a tune while the level loads, so that it can start in the middle of a fight.
 func prepare_music(track: String) -> void:
-	track = there(track)
 	if track in TRACKS:
 		_tune_stream(track)
 

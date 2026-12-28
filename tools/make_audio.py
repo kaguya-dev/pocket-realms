@@ -265,6 +265,21 @@ def ability_music_box(k):
     low = "G3 . . . . . . . E3 . . . . . . . D3 . . . G3"
     return mix((0, 0.9, run(top, 0.21, 0.3, 0.16)), (0, 0.35, run(low, 0.21, 0.35, 0.16)))
 
+@sfx(-32, 0.35)
+def ability_turret(k):
+    """Three pegs on the floor, and a cork goes in."""
+    return mix(*[(0.05 * i, 0.6, tap(310 + 40 * i, 0.012)) for i in range(3)], (0.17, 0.9, bend(300, 420, 0.06)))
+
+@sfx(-33, 0.3)
+def ability_spring_wall(k):
+    """A mattress, not a trampoline."""
+    return mix((0, 0.9, bend(210, 360, 0.12)), (0.05, 0.5, felt(190, 0.03)))
+
+@sfx(-32, 0.45)
+def ability_oil_post(k):
+    """A can set down, two drops."""
+    return mix((0, 0.7, tap(290, 0.018)), (0.12, 0.7, bend(520, 390, 0.05)), (0.23, 0.6, bend(560, 420, 0.05)))
+
 @sfx(-33, 0.5)
 def ability_overwind(k):
     return mix(*[(0.045 * i, 0.4 + 0.08 * i, tap(420 * 1.08 ** i, 0.01)) for i in range(6)], (0.29, 0.8, pluck("E5", 0.035)))
@@ -315,10 +330,6 @@ def ult_puppet(k):
     """Strings pulled up, then a little skip."""
     return mix((0, 0.8, bend(260, 520, 0.25)), (0.2, 0.9, run("A4 D5 A4 E5", 0.08, 0.05, 0.05)))
 
-@sfx(-30, 0.9)
-def ult_music(k):
-    return run("G4 B4 D5 E5 D5+G5", 0.09, 0.12, 0.1)
-
 @sfx(-31, 0.6)
 def ult_guard_parade(k):
     """Four small feet in step."""
@@ -360,14 +371,19 @@ def ult_puppet_strings(k):
     return run("A4 D5 G5+E5", 0.08, 0.05, 0.07)
 
 @sfx(-31, 0.7)
-def ult_maker_march(k):
-    """Boom, boom, tap-tap."""
-    return mix((0, 1, felt(170, 0.04)), (0.2, 1, felt(170, 0.04)), (0.36, 0.5, tap(420)), (0.44, 0.5, tap(420)), (0.44, 0.4, pluck("G4", 0.05)))
+def ult_engineer(k):
+    """Two big soft steps, and a key that turns."""
+    return mix(*[(0.05 * i, 0.4, tap(330 + 30 * i)) for i in range(3)], (0.2, 1, felt(170, 0.045)), (0.42, 1, felt(150, 0.05)), (0.42, 0.5, pluck("G4", 0.06)))
 
-@sfx(-33, 1.0)
-def ult_maker_lullaby(k):
-    """A cradle song's last three notes, very slow."""
-    return run("E5 B4 G4", 0.2, 0.12, 0.12)
+@sfx(-31, 0.7)
+def ult_engineer_line(k):
+    """Five small things roll off a belt."""
+    return mix(*[(0.075 * i, 0.6, tap([330, 370, 415, 465, 520][i], 0.014)) for i in range(5)], (0.4, 0.8, run("D5 G5", 0.07, 0.05, 0.06)))
+
+@sfx(-31, 0.6)
+def ult_engineer_crane(k):
+    """Down goes the hook, and something clicks onto it."""
+    return mix((0, 0.8, bend(420, 260, 0.3)), (0.32, 0.8, tap(300)), (0.36, 0.6, pluck("D4", 0.07)), (0.42, 0.7, bend(240, 330, 0.16)))
 
 @sfx(-30, 0.9)
 def ult_together(k):
@@ -530,18 +546,6 @@ def ghost(f, hold):
     return held(f, hold * 0.9, (1, 0.07, 0.02), 0.22, 0.4, 0.004)
 
 
-def bloop(f, _hold):
-    """Round toy synth: almost a sine, dropping onto its note like a small bounce."""
-    t = secs(1.8 * ring(f))
-    phase = 2 * np.pi * np.cumsum(f * (1 + 0.02 * np.exp(-t / 0.015))) / SR
-    return (np.sin(phase) + 0.05 * np.sin(3 * phase) * np.exp(-t / 0.08)) * np.exp(-t / (0.3 * ring(f))) * soft_start(t, 0.016)
-
-
-def glow(f, hold):
-    """Soft held synth."""
-    return held(f, hold * 0.92, (1, 0.05, 0.05), 0.14, 0.25, 0.002)
-
-
 def glass(f, hold):
     """A wet finger on the rim of a glass."""
     return held(f, hold * 0.95, (1, 0.03, 0.05), 0.2, 0.55, 0.0022)
@@ -628,93 +632,12 @@ def root_of(name, low):
     return low + (chord_tones(name)[0] - low) % 12
 
 
-def music_menu():
-    """Slow waltz in C, 69 s: theme, answer, a middle in A minor, theme again."""
-    m = Tune(84, 3, 32)
-    chords = "C F C G Am F G C  C F F C Dm C G C  Am Em F C Dm F G G  C F C G Am F G C".split()
-    theme = """C4:1 E4:1 G4:1 | A4:3 | G4:2 E4:1 | D4:3 | C4:1 E4:1 G4:1 | C5:3 | B4:2 A4:1 | G4:3 |
-        C4:1 E4:1 G4:1 | A4:3 | C5:2 A4:1 | G4:3 | F4:1 A4:1 G4:1 | E4:2 D4:1 | D4:2 B3:1 | C4:3"""
-    middle = "E4:2 A4:1 | G4:3 | F4:2 A4:1 | E4:3 | D4:2 F4:1 | A4:2 C5:1 | B4:3 | r:3"
-    last = "C4:1 E4:1 G4:1 | A4:3 | G4:2 E4:1 | D4:3 | E4:1 G4:1 C5:1 | A4:2 F4:1 | E4:1 D4:2 | C4:3"
-    m.line(0, theme, kalimba, 0.5, 0.1, lead=True)
-    m.line(16, middle, whistle, 0.26, -0.1, lead=True)
-    m.line(24, last, kalimba, 0.5, 0.1, lead=True)
-    for bar, name in enumerate(chords):
-        tones = voicing(name, 55)
-        m.note(bar * 3, bass, root_of(name, 40), 0.34, 0, 2.4, 0.1)
-        for beat, k in ((1, 1), (2, 2)):
-            m.note(bar * 3 + beat, kalimba, tones[k], 0.13, 0.25)
-        if bar >= 8:
-            for p in tones:
-                m.note(bar * 3, pad, p, 0.05, -0.2, 2.8, 0.3)
-    return m, -34
-
-
-def music_future():
-    """A calm, bouncy toy synth in D, 65 s: theme, a glowing middle, a breather, theme with both."""
-    m = Tune(104, 4, 28, swing=0.1)
-    chords = "D Bm G Em D Bm Em D  G D Em Bm G D Em D  Bm G Em D  D Bm G Em D Bm Em D".split()
-    theme = """D4:1 F#4:1 A4:2 | B4:2 A4:2 | B4:1.5 A4:0.5 G4:2 | E4:3 r:1 |
-        D4:1 F#4:1 A4:2 | D5:2 B4:2 | G4:1.5 F#4:0.5 E4:2 | D4:3 r:1"""
-    middle = "B4:3 A4:1 | F#4:4 | G4:2 B4:2 | D5:3 r:1 | B4:2 D5:2 | A4:3 F#4:1 | G4:2 E4:2 | A4:3 r:1"
-    breather = "F#4:1 r:1 B4:2 | r:4 | E4:1 r:1 B4:2 | A4:3 r:1"
-    m.line(0, theme, bloop, 0.44, 0.1, lead=True)
-    m.line(8, middle, glow, 0.17, -0.1, lead=True)
-    m.line(16, breather, bloop, 0.38, 0.1, lead=True)
-    m.line(20, theme, bloop, 0.42, 0.1, lead=True)
-    m.line(20, theme, glow, 0.06, -0.25)
-    for bar, name in enumerate(chords):
-        at = bar * 4
-        root = root_of(name, 40)
-        tones = voicing(name, 55)
-        m.note(at, bass, root, 0.32, 0, 1.3, 0.08)
-        if not 16 <= bar < 20:
-            m.note(at + 2.5, bass, root, 0.2, 0, 0.8, 0.08)
-            # Two little bounces between the beats.
-            m.note(at + 1.5, bloop, tones[1], 0.12, 0.3)
-            m.note(at + 3, bloop, tones[2], 0.11, 0.3)
-        if bar >= 8:
-            for p in tones:
-                m.note(at, pad, p, 0.035, -0.2, 3.8, 0.3)
-    return m, -35
-
-
 # Eight bars that everything in the frozen world is built on. Both of its tunes tick at exactly 90 beats
 # a minute, three to a bar, because the enemies there keep time with them (see frozen_beat.gd).
 def oud(f, _hold):
     """A soft gut string on a small wooden box: rounder than a guitar, with a short warm body."""
     r = ring(f)
     return modes([(f, 1, 0.42 * r), (2 * f, 0.26, 0.24 * r), (3 * f, 0.09, 0.14 * r), (4 * f, 0.025, 0.07 * r), (f * 0.5, 0.05, 0.08)], 0.011)
-
-
-def music_table():
-    """Game night, 43 s: an easy-going shuffle in C. Somebody hums while the others think."""
-    m = Tune(100, 4, 18, swing=0.16)
-    chords = "C Am Dm G C Am Dm G  F C Dm G  F C Dm G C C".split()
-    theme = """r:0.5 E4:1 G4:0.5 A4:1 G4:1 | C5:1 A4:1 E4:2 | F4:1.5 A4:0.5 D5:1 A4:1 | B4:2 G4:2 |
-        E4:1.5 G4:0.5 A4:1 C5:1 | E5:1 C5:1 A4:2 | D5:1 A4:1 F4:1 A4:1 | G4:3 r:1"""
-    middle = "A4:1 C5:1 F5:2 | E5:2 C5:2 | D5:1 F5:1 E5:1 D5:1 | B4:3 r:1"
-    end = "A4:1 C5:1 A4:1 F4:1 | G4:2 E4:2 | F4:1 A4:1 D4:1 F4:1 | E4:1 D4:1 B4:2 | C5:4 | r:4"
-    m.line(0, theme, marimba, 0.4, 0.1, lead=True)
-    m.line(8, middle, whistle, 0.2, -0.1, lead=True)
-    m.line(12, end, marimba, 0.38, 0.1, lead=True)
-    for bar, name in enumerate(chords):
-        at = bar * 4
-        root = root_of(name, 40)
-        tones = voicing(name, 55)
-        m.note(at, bass, root, 0.3 if bar else 0.2, 0, 1.6, 0.08)      # softer where the loop begins
-        m.note(at + 2, bass, root + 7 - (12 if root > 45 else 0), 0.2, 0, 1.4, 0.08)
-        if 8 <= bar < 12:
-            for p in tones:
-                m.note(at, pad, p, 0.035, -0.2, 3.8, 0.3)
-        # The others: a chord on the second and the fourth beat, now and then a counted step.
-        for beat in (1, 3):
-            for i, p in enumerate(tones):
-                m.note(at + beat + i * 0.03, oud, p, 0.075, 0.3)
-        if bar % 4 == 3:
-            for i, k in enumerate((0, 1, 2)):
-                m.note(at + 3 + i * 0.33, kalimba, tones[k] + 12, 0.08, -0.35)
-    return m, -35
 
 
 def music_table_boss():
@@ -774,34 +697,6 @@ def felted(f, _hold):
     return modes([(f, 1, 0.62 * r), (2 * f, 0.20, 0.34 * r), (3 * f, 0.045, 0.16 * r), (4 * f, 0.010, 0.08 * r)], 0.022)
 
 
-def music_library():
-    """Reading late, 53 s in D without sharps: a felted piano, slow as turning pages, a hum in the middle,
-    and long pauses at the end of every sentence."""
-    m = Tune(72, 4, 16)
-    chords = "Dm F C G  Dm Am F G  F C Dm F  F G Dm Dm".split()
-    theme = """A4:1.5 G4:.5 F4:1 A4:1 | C5:2.5 A4:1.5 | G4:1.5 E4:.5 G4:1 C5:1 | B4:3 r:1 |
-        A4:1.5 G4:.5 F4:1 D4:1 | E4:2 C5:2 | A4:1.5 F4:.5 G4:1 A4:1 | G4:3 r:1"""
-    middle = "F4:1 A4:1 C5:2 | G4:2 E4:2 | F4:1 A4:1 D5:2 | C5:3 r:1"
-    end = "A4:1 C5:1 D5:1 C5:1 | B4:2 G4:2 | A4:1 F4:1 E4:2 | D4:3 r:1"
-    m.line(0, theme, felted, 0.42, 0.1, lead=True)
-    m.line(8, middle, ghost, 0.21, -0.1, lead=True)
-    m.line(12, end, felted, 0.40, 0.1, lead=True)
-    for bar, name in enumerate(chords):
-        at = bar * 4
-        tones = voicing(name, 52)
-        m.note(at, bass, root_of(name, 38), 0.26 if bar else 0.18, 0, 3.4, 0.1)
-        # A page turns: three notes up, and one more on the way back.
-        for beat, k in ((1, 0), (1.5, 1), (2, 2), (3, 1)):
-            if bar < 15 or beat < 2:
-                m.note(at + beat, felted, tones[k], 0.105, -0.3)
-        if 4 <= bar < 15:
-            for p in tones:
-                m.note(at, pad, p, 0.036, 0.2, 3.7, 0.35)
-        if bar % 4 == 3 and bar < 15:       # the lamp hums along where the sentence ends
-            m.note(at + 2, glass, tones[2] + 12, 0.05, 0.35, 2.0, 0.4)
-    return m, -36
-
-
 def music_library_boss():
     """Something moves between the shelves, 46 s: the same sentence on tiptoe, over a walking gut string."""
     m = Tune(104, 4, 20, swing=0.08)
@@ -830,7 +725,7 @@ def music_library_boss():
     return m, -33.5
 
 
-MUSIC = {"menu": music_menu, "future": music_future, "table": music_table, "table_boss": music_table_boss, "orla": music_orla, "library": music_library, "library_boss": music_library_boss}
+MUSIC = {"table_boss": music_table_boss, "orla": music_orla, "library_boss": music_library_boss}
 
 
 # --- Levels and files ----------------------------------------------------------------

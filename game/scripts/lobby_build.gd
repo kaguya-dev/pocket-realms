@@ -18,6 +18,7 @@ var _frame: Control
 var _window := ScrollContainer.new()
 var _line: Label              # beside the tabs: points left, or what comes next
 var _reset: Button
+var _more: Button      # on the gadgets tab of a class with gadgets of its own: the other half
 var _ult: Button
 var _golden: Button
 
@@ -95,6 +96,11 @@ func _tab_row() -> Control:
 	_reset = LobbyKit.SignedButton.new("turn", "Reset", UiKit.SAND, 19)
 	_reset.pressed.connect(_ask_reset)
 	row.add_child(_reset)
+	_more = LobbyKit.sign_button("swap", UiKit.TEAL, 54, "Gadgets everybody can carry")
+	_more.pressed.connect(func():
+		gadgets.others = not gadgets.others
+		_refresh_more())
+	row.add_child(_more)
 	_ult = LobbyKit.button("", UiKit.GOLD, 18)
 	_ult.custom_minimum_size = Vector2(150, LobbyKit.tap())
 	_ult.tooltip_text = "Choose your ultimate"
@@ -120,6 +126,7 @@ func show_tab(id: String) -> void:
 	totals.visible = id == "sum"
 	_reset.visible = id == "perks"
 	_ult.visible = id == "gadgets"
+	_refresh_more()
 	_line.visible = id != "gadgets"
 	# On the Totals page the tray shrinks to the cards and tabs, and the toy stands in the open space below.
 	_frame.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if id == "sum" else Control.PRESET_FULL_RECT)
@@ -211,11 +218,18 @@ func refresh() -> void:
 			_line.text = LobbyPaths.coming_up()
 		"gadgets":
 			gadgets.refresh()
+			_refresh_more()
 			_refresh_ult()
 		"sum":
 			totals.refresh()
 			_line.text = ""
 	_refresh_golden()
+
+## Says what the other half has.
+func _refresh_more() -> void:
+	_more.visible = tab == "gadgets" and LobbyGadgets.has_own()
+	_golden.visible = not _more.visible      # both would leave no room for the name of the ultimate
+	_more.tooltip_text = "Things only this class can build" if gadgets.others else "Gadgets everybody can carry"
 
 ## A crown, and how many of the feats are done.
 func _refresh_golden() -> void:

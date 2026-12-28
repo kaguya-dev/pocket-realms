@@ -3,7 +3,7 @@ extends Node
 ##   tools/run --headless res://dev/ults_check.tscn -- --autopilot=none --port=41000
 ##   ... --case=ults|finisher|net     only one part; net starts a real guest who is called, joins, leaves and returns
 ## Also look for SCRIPT ERROR in what it prints: something left behind by a player who is gone shows up there.
-const CLASSES := ["guard", "brawler", "tinker", "puppet", "maker"]
+const CLASSES := ["guard", "brawler", "tinker", "puppet", "engineer"]
 const TOKEN := "0123456789abcdef0123456789abcdef"
 var failures := 0
 var w: Node
@@ -55,13 +55,13 @@ func _paint() -> void:
 	for cls in GameData.classes():
 		ok(not FriendMark.is_warning(FriendMark.color(cls)), "%s marks the ground in a friendly colour" % cls)
 	ok(not FriendMark.is_warning(FriendMark.color("somebody new")), "so does a class nobody knows yet")
-	for file in ["ult_fx", "ult_guard", "ult_brawler", "ult_tinker", "ult_puppet", "ult_maker", "ultimates", "combos", "finisher_fx", "party_finisher"]:
+	for file in ["ult_fx", "ult_guard", "ult_brawler", "ult_tinker", "ult_puppet", "ult_engineer", "ultimates", "combos", "finisher_fx", "party_finisher"]:
 		var text := FileAccess.get_file_as_string("res://scripts/%s.gd" % file)
 		ok(not ("Fx.ring(" in text or "Fx.star(" in text or "FoeMark" in text), "%s.gd has no star bursts and no filled rings" % file)
 	var sounds := {}
 	for cls in GameData.classes():
 		for id in GameData.classes()[cls].ultimates:
-			var sound: String = "ult_music" if id == "maker" else "ult_" + id
+			var sound: String = "ult_" + id
 			sounds[sound] = true
 			if cls in CLASSES: ok(Sound.SOUNDS.has(sound) and not Sound._streams[sound].is_empty(), "%s has a sound" % id)
 	ok(sounds.size() >= 15, "of its own")
@@ -113,7 +113,7 @@ func _clear() -> void:
 
 ## Everything ultimates put on the stage that is still there.
 func _left() -> Array:
-	return w.find_children("*", "", true, false).filter(func(n): return not n.is_queued_for_deletion() and (n is UltProp or n is FriendMark or n is UltFx.Held or n is UltMaker.Pennant or n is UltCut))
+	return w.find_children("*", "", true, false).filter(func(n): return not n.is_queued_for_deletion() and (n is UltProp or n is FriendMark or n is UltFx.Held or n is UltCut))
 
 # --- Ready before the fight -------------------------------------------------------------------------
 
@@ -171,7 +171,7 @@ func _ultimates() -> void:
 		for id: String in GameData.classes()[CLASSES[by - 1]].ultimates:
 			await _one(by, id)
 	# The same seen as your own: the player at this PC tries one of each class.
-	for id in ["brawler_top", "puppet_curtain", "tinker_train", "maker_march"]:
+	for id in ["brawler_top", "puppet_curtain", "tinker_train", "engineer_line"]:
 		await _one(1, id)
 	Engine.time_scale = 1.0
 
@@ -191,9 +191,6 @@ func _one(by: int, id: String) -> void:
 	await wait(1.9)
 	match id:
 		"guard": ok(w.ults.taken(s.pos) < 1.0 and s.shield > 0.0, "guard protects")
-		"maker": ok(s.hp <= 40.0 and s.shield > 0.0, "maker shields")
-		"maker_march": ok(s.perk.march > w.now() and w.players[by].buffs & Player.MARCH, "maker_march drives on")
-		"maker_lullaby": ok(foe.asleep_until > w.now() and s.hp <= 40.0 and s.shield > 0.0, "maker_lullaby puts to sleep")
 		"puppet_strings": ok(foe.tied_until > w.now() and foe.hp < 90000.0, "puppet_strings ties up")
 		_: ok(foe.hp < 90000.0 or other.hp < 90000.0, "%s hurts" % id)
 	var end := 0.0
@@ -332,12 +329,13 @@ func _parts() -> void:
 	for id in [1, 4, 5]: _ready_up(id)
 	w.sheets[2].merge({"down": true, "hp": 0.0, "revived": 0}, true)
 	w.sheets[3].hp = 20.0
+	w.sheets[3].own = 0.0
 	for id in [1, 4, 5]: f.host_press(id)
 	await wait(0.4 + FinisherFx.slam_time(3))
-	ok(w.sheets[3].shield >= 50.0, "a Guard in it shields the party")
+	ok(w.sheets[3].shield >= 50.0 and not w.sheets[2].down, "a Guard in it shields the party and gets the fallen up")
 	ok(foe.tied_until > 0.0, "a Puppet ties everybody up")
-	ok(not w.sheets[2].down and w.sheets[3].hp <= 30.0, "a Music Maker mends nobody who stands and gets the fallen up")
-	ok(PartyFinisher.in_order([[1, "maker"], [2, "someone"], [3, "puppet"], [4, "guard"]]).map(func(one): return one[1]) == ["puppet", "someone", "guard", "maker"], "always the same order, with room for new classes")
+	ok(w.sheets[3].own == w.sheets[3].own_max and w.sheets[3].hp <= 30.0, "an Engineer fills everybody's own shield, and mends no health")
+	ok(PartyFinisher.in_order([[1, "engineer"], [2, "someone"], [3, "puppet"], [4, "guard"]]).map(func(one): return one[1]) == ["puppet", "someone", "guard", "engineer"], "always the same order, with room for new classes")
 	_clear()
 
 # --- Over a real line -------------------------------------------------------------------------------

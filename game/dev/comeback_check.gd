@@ -47,11 +47,12 @@ func _comeback() -> void:
 	ok(views.values().all(func(v): return not v.leak), "nobody gets anybody's token")
 
 	print("--- a guest pays, everybody gets the helper")
-	var price: int = m.state.spots[0].price
+	var place: int = m.state.spots.find_custom(func(one): return one.kind != "stall")
+	var price: int = m.state.spots[place].price
 	for id in [at(ANA), at(RUI)]:
 		order.rpc_id(id, "rich", [price - 20])
-		order.rpc_id(id, "go", [m.spots.view(0).stand_at() + Vector3(0.4 if id == at(ANA) else -0.4, 0.1, 0)])
-	await until("two guests pay together", func(): return m.state.spots[0].done, 20.0)
+		order.rpc_id(id, "go", [m.spots.view(place).stand_at() + Vector3(0.4 if id == at(ANA) else -0.4, 0.1, 0)])
+	await until("two guests pay together", func(): return m.state.spots[place].done, 20.0)
 	await until("exactly the price is gone", func(): return views[at(ANA)].purse + views[at(RUI)].purse == price - 40, 4.0)
 	await until("and see the helper where it is", func(): return is_instance_valid(m.helper) and [ANA, RUI].all(func(t): return views[at(t)].helper != null and views[at(t)].helper.distance_to(m.helper.global_position) < 1.0), 8.0)
 	m.state.goals[0].merge({"done": false, "lost": false, "gold": 50, "gems": 0}, true)

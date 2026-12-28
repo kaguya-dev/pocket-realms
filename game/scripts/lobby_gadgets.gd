@@ -1,10 +1,12 @@
 class_name LobbyGadgets
 extends GridContainer
-## Six gadgets, each with a little play that shows what it does, a button for either of your two keys,
+## The gadgets, first what only this class can carry, each with a little play that shows what it does, a button for either of your two keys,
 ## and its three steps, see LobbyGadgetSteps.
 
 var cards := {}               ## id -> {card, play, lock, bar, keys: [Button, Button], up, pips, text}
 var _page: LobbyBuild
+var others := false:          ## a class with gadgets of its own sees those first, and here the ones everybody can carry
+	set(value): others = value; refresh()
 
 func setup(page: LobbyBuild, short: bool) -> void:
 	_page = page
@@ -13,8 +15,11 @@ func setup(page: LobbyBuild, short: bool) -> void:
 	add_theme_constant_override("v_separation", 10)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	LobbyKit.grow(self)
-	for id in GameData.abilities():
-		add_child(_card(id, GameData.abilities()[id], short))
+	var all: Array = GameData.abilities().keys()
+	for own: bool in [true, false]:
+		for id: String in all:
+			if GameData.abilities()[id].has("class") == own:
+				add_child(_card(id, GameData.abilities()[id], short))
 
 func _card(id: String, kind: Dictionary, short: bool) -> Control:
 	var sheet := LobbyKit.paper(LobbyKit.PAPER, 8)
@@ -77,12 +82,20 @@ func upgrade(id: String) -> bool:
 			_page.lobby.note(LobbyKit.t("You need %d more gold.") % (Prices.now(Prices.GADGETS[Profile.gadget_step(id)]) - int(Profile.data.gold)))
 	return false
 
-func first_focus() -> Control: return cards[Profile.build().abilities[0]].keys[0]
+func first_focus() -> Control:
+	var worn: String = Profile.build().abilities[0]
+	return cards[worn if is_shown(worn) else cards.keys().filter(is_shown)[0]].keys[0]
+
+static func has_own() -> bool: return GameData.abilities().values().any(func(kind): return kind.get("class", "") == Profile.data["class"])
+
+func is_shown(id: String) -> bool:
+	return Engineer.may_carry(Profile.data["class"], id) and (not has_own() or GameData.abilities()[id].has("class") != others)
 
 func refresh() -> void:
 	var stats := Stats.compute(Loadout.clean(Profile.loadout()))
 	for id in cards:
 		var c: Dictionary = cards[id]
+		c.card.visible = is_shown(id)
 		var locked: bool = GameData.abilities()[id].level > Profile.data.level
 		var worn: int = Profile.build().abilities.find(id)
 		c.lock.visible = locked

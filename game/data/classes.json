@@ -13,6 +13,7 @@
       "bodyguard": {"name": "Bodyguard", "max": 1, "text": "Friends near you take 15% less damage."},
       "rooted": {"name": "Rooted", "max": 1, "text": "Nothing can throw you around."},
       "last_stand": {"name": "Last Stand", "max": 1, "text": "Survive a hit that would knock you out. Works once a minute."},
+      "helping_hands": {"name": "Helping Hands", "max": 1, "text": "You count as two when you help a friend up. Friends near you get a third of every shield you get."},
       "guard_parade": {"name": "Tin Parade", "max": 1, "text": "A row of tin soldiers marches ahead and tramples everything in its way.", "ult": "guard_parade"},
       "guard_magnet": {"name": "Grand Magnet", "max": 1, "text": "Pull in every enemy around you, then slam them all at once.", "ult": "guard_magnet"}
     },
@@ -44,6 +45,7 @@
       "shock_absorber": {"name": "Shock Absorber", "max": 3, "text": "Take 7% less damage per point for a moment after you land a hit."},
       "bounce_back": {"name": "Bounce Back", "max": 1, "text": "Deal 25% more damage while below 40% health."},
       "rubble": {"name": "Rubble", "max": 1, "text": "Enemies beaten by a heavy hit burst and hurt others nearby."},
+      "side_by_side": {"name": "Side by Side", "max": 3, "text": "You and friends near you deal 4% more damage per point."},
       "brawler_top": {"name": "Spinning Top", "max": 1, "text": "Spin for 6 seconds. Run around and hit everything you touch.", "ult": "brawler_top"},
       "brawler_punch": {"name": "Surprise Punch", "max": 1, "text": "A giant boxing glove bursts out of a box in front of you.", "ult": "brawler_punch"}
     },
@@ -75,6 +77,7 @@
       "piercing": {"name": "Piercing Sparks", "max": 1, "text": "Sparks pass through the first enemy they hit."},
       "overclock": {"name": "Overclock", "max": 1, "text": "Using a gadget makes you attack 25% faster for 4 seconds."},
       "goggles": {"name": "Safety Goggles", "max": 1, "text": "Deal 15% more damage while no enemy is close to you."},
+      "spare_sparks": {"name": "Spare Sparks", "max": 1, "text": "Using a gadget also gives you and friends near you a little shield."},
       "tinker_train": {"name": "Toy Express", "max": 1, "text": "A toy train thunders through, along the line you point at.", "ult": "tinker_train"},
       "tinker_coil": {"name": "Spark Tower", "max": 1, "text": "Build a tower that zaps enemies for 9 seconds.", "ult": "tinker_coil"}
     },
@@ -85,7 +88,7 @@
       "tinker_coil": {"name": "Spark Tower", "text": "Build a tower that zaps enemies for 9 seconds."}
     },
     "specs": {
-      "10": {"sparkmage": {"name": "Spark Mage", "text": "+15% magic damage.", "gives": {"magic": 0.15}}, "engineer": {"name": "Engineer", "text": "+15% gadget power and 8% faster gadget recharge.", "gives": {"focus": 0.15, "cooldown": 0.08}}},
+      "10": {"sparkmage": {"name": "Spark Mage", "text": "+15% magic damage.", "gives": {"magic": 0.15}}, "gadgeteer": {"name": "Gadgeteer", "text": "+15% gadget power and 8% faster gadget recharge.", "gives": {"focus": 0.15, "cooldown": 0.08}}},
       "20": {"storm": {"name": "Storm Caller", "text": "Every spark can jump to another enemy.", "gives": {}, "rule": "storm"}, "demolisher": {"name": "Demolisher", "text": "Physical is your own damage too. +12% damage.", "gives": {"power": 0.12}, "own": "phys"}},
       "30": {"archmage": {"name": "Grand Inventor", "text": "+25% magic damage and +8% critical hits.", "gives": {"magic": 0.25, "crit": 0.08}}, "clockwork": {"name": "Clockwork Mind", "text": "15% faster gadget recharge and 25% faster ultimate charge.", "gives": {"cooldown": 0.15, "ult": 0.25}}},
       "40": {"chain_reaction": {"name": "Chain Reaction", "text": "Enemies beaten by a spark burst and hurt others nearby.", "gives": {"magic": 0.06}, "rule": "chain_reaction"}, "twin_tools": {"name": "Twin Tools", "text": "Using one gadget makes the other ready 3 seconds sooner.", "gives": {"focus": 0.1}, "rule": "twin_tools"}},
@@ -106,6 +109,7 @@
       "smoke_step": {"name": "Smoke Step", "max": 1, "text": "Your first hit after a dodge is always critical."},
       "finisher": {"name": "Finisher", "max": 1, "text": "Deal 40% more damage to enemies below 30% health."},
       "loose_strings": {"name": "Loose Strings", "max": 1, "text": "Beating an enemy refreshes your dodge."},
+      "quick_thread": {"name": "Quick Thread", "max": 3, "text": "Every critical hit brings your own shield back 0.3 seconds sooner per point."},
       "puppet_curtain": {"name": "Final Curtain", "max": 1, "text": "Vanish, cut every enemy near you, and take a bow.", "ult": "puppet_curtain"},
       "puppet_strings": {"name": "Tangled Strings", "max": 1, "text": "Tie up enemies around you for 4 seconds. They take 35% more damage.", "ult": "puppet_strings"}
     },
@@ -123,35 +127,37 @@
       "50": {"grand_finale": {"name": "Grand Finale", "text": "Every critical hit fills 1% of your ultimate. +15% damage.", "gives": {"power": 0.15}, "rule": "grand_finale"}, "last_act": {"name": "Last Act", "text": "Beating an enemy gives a shield of 1.5% of your health, and your next hit is critical.", "gives": {"speed": 0.05}, "rule": "last_act"}}
     }
   },
-  "maker": {
-    "name": "Music Maker",
-    "color": "ff7eb0",
-    "text": "Keeps the party healthy and in rhythm.",
-    "favorite": "wand",
-    "stats": {"max_hp": 20, "power": 0.05, "healing": 0.15},
-    "weapons": ["spark_wand", "tin_sword", "spark_wand"],
+  "engineer": {
+    "name": "Engineer",
+    "color": "2fc3c9",
+    "text": "Builds little machines that fight and guard along with you. One stands at a time, two from level 15.",
+    "favorite": "wrench",
+    "also": "cork",
+    "stats": {"max_hp": 20, "power": 0.03, "focus": 0.04, "cooldown": 0.03, "healing": 0.1, "armor": 0.08, "ward": 0.08},
+    "weapons": ["tin_wrench", "cork_popper", "tin_wrench"],
+    "gadgets": ["turret", "leap"],
     "perks": {
-      "soothing": {"name": "Soothing Tunes", "max": 3, "text": "The shields you give are 12% stronger per point.", "gives": {"healing": 0.12}},
-      "duet": {"name": "Duet", "max": 3, "text": "You and friends near you deal 4% more damage per point."},
-      "high_note": {"name": "High Note", "max": 3, "text": "Your critical hits give the party a little shield. More per point."},
-      "encore": {"name": "Encore", "max": 1, "text": "Using any gadget also shields friends near you."},
-      "quick_tune": {"name": "Quick Tune", "max": 1, "text": "You count as two when you help a friend up."},
-      "soft_landing": {"name": "Soft Landing", "max": 1, "text": "The shields you give may be 25 bigger."},
-      "maker_march": {"name": "Battle March", "max": 1, "text": "For 10 seconds, friends near you deal 30% more damage and attack faster.", "ult": "maker_march"},
-      "maker_lullaby": {"name": "Lullaby", "max": 1, "text": "Enemies around you fall asleep for 5 seconds.", "ult": "maker_lullaby"}
+      "fine_tuning": {"name": "Fine Tuning", "max": 3, "text": "What you build is 8% stronger per point."},
+      "hard_hat": {"name": "Hard Hat", "max": 3, "text": "+3% to both protections per point.", "gives": {"armor": 0.03, "ward": 0.03}},
+      "built_to_last": {"name": "Built to Last", "max": 3, "text": "What you build stands 1 second longer per point."},
+      "elbow_grease": {"name": "Elbow Grease", "max": 3, "text": "Deal 5% more damage per point while you are near something you built."},
+      "quick_hands": {"name": "Quick Hands", "max": 1, "text": "Winding up something you built makes the gadget that still waits ready 2 seconds sooner."},
+      "spare_parts": {"name": "Spare Parts", "max": 1, "text": "What you build ends with a bang that hurts enemies around it."},
+      "engineer_line": {"name": "Assembly Line", "max": 1, "text": "Five little turrets roll off a belt and shoot for 8 seconds.", "ult": "engineer_line"},
+      "engineer_crane": {"name": "Magnet Crane", "max": 1, "text": "A crane lifts every small enemy where you point, then drops them all in one heap.", "ult": "engineer_crane"}
     },
-    "damage": "magic",
+    "damage": "phys",
     "ultimates": {
-      "maker": {"name": "Grand Concert", "text": "Play for 8 seconds: fallen friends get up, and everyone nearby is shielded and moves faster."},
-      "maker_march": {"name": "Battle March", "text": "For 10 seconds, friends near you deal 30% more damage and attack faster."},
-      "maker_lullaby": {"name": "Lullaby", "text": "Enemies around you fall asleep for 5 seconds."}
+      "engineer": {"name": "Tin Walker", "text": "Climb into a tin walker for 8 seconds. Every step shakes the floor, and you take half the damage."},
+      "engineer_line": {"name": "Assembly Line", "text": "Five little turrets roll off a belt and shoot for 8 seconds."},
+      "engineer_crane": {"name": "Magnet Crane", "text": "A crane lifts every small enemy where you point, then drops them all in one heap."}
     },
     "specs": {
-      "10": {"healer": {"name": "Healer", "text": "The shields you give are 20% stronger.", "gives": {"healing": 0.2}}, "bard": {"name": "Bard", "text": "+12% magic damage and +5% critical hits.", "gives": {"magic": 0.12, "crit": 0.05}}},
-      "20": {"conductor": {"name": "Conductor", "text": "You and friends near you take 8% less damage.", "gives": {}, "rule": "conductor"}, "soloist": {"name": "Soloist", "text": "+15% damage and +8% attack speed.", "gives": {"power": 0.15, "haste": 0.08}}},
-      "30": {"guardian_angel": {"name": "Guardian Angel", "text": "Friends you help up return with 50% health.", "gives": {"healing": 0.15}, "rule": "guardian_angel"}, "virtuoso": {"name": "Virtuoso", "text": "+20% magic damage and 25% faster ultimate charge.", "gives": {"magic": 0.2, "ult": 0.25}}},
-      "40": {"harmony": {"name": "Harmony", "text": "The shields you give are half as big again.", "gives": {"healing": 0.1}, "rule": "harmony"}, "ensemble": {"name": "Ensemble", "text": "8% more damage for each friend near you, or 20% when you play alone.", "gives": {"max_hp": 15}, "rule": "ensemble"}},
-      "50": {"big_band": {"name": "Big Band", "text": "Your ultimate and those of friends near you charge 35% faster. +20% to shields you give.", "gives": {"healing": 0.2}, "rule": "big_band"}, "crescendo": {"name": "Crescendo", "text": "Every eighth hit bursts into sound. It hurts enemies nearby and shields friends. +12% magic damage.", "gives": {"magic": 0.12}, "rule": "crescendo"}}
+      "10": {"foreman": {"name": "Foreman", "text": "What you build is 20% stronger.", "gives": {}, "rule": "foreman"}, "mechanic": {"name": "Mechanic", "text": "+12% physical damage and +5% to both protections.", "gives": {"phys": 0.12, "armor": 0.05, "ward": 0.05}}},
+      "20": {"safety_first": {"name": "Safety First", "text": "You and friends near something you built take 10% less damage.", "gives": {}, "rule": "safety_first"}, "tool_belt": {"name": "Tool Belt", "text": "+10% attack speed and 10% faster gadget recharge.", "gives": {"haste": 0.1, "cooldown": 0.1}}},
+      "30": {"mainspring": {"name": "Long Spring", "text": "What you wind up stays wound 2 seconds longer.", "gives": {"focus": 0.08}, "rule": "mainspring"}, "wrecking_crew": {"name": "Wrecking Crew", "text": "+18% damage and +8% critical hits.", "gives": {"power": 0.18, "crit": 0.08}}},
+      "40": {"shared_spring": {"name": "Shared Spring", "text": "Winding up something you built makes you attack 25% faster for 4 seconds.", "gives": {}, "rule": "shared_spring"}, "scrap_plate": {"name": "Scrap Plate", "text": "When something you built goes, you and friends near it get a shield.", "gives": {"healing": 0.1}, "rule": "scrap_plate"}},
+      "50": {"master_builder": {"name": "Master Builder", "text": "What you build stands 4 seconds longer. +10% gadget power.", "gives": {"focus": 0.1}, "rule": "master_builder"}, "full_steam": {"name": "Full Steam", "text": "Deal 20% more damage while something you built is wound up. +10% physical damage.", "gives": {"phys": 0.1}, "rule": "full_steam"}}
     }
   },
   "archer": {

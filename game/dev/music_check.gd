@@ -23,6 +23,19 @@ func layer() -> float:
 	var both: AudioStreamSynchronized = Sound._decks[Sound._deck].stream
 	return db_to_linear(both.get_sync_stream_volume(1))
 
+## Every world finds its tunes, with layers, and all of them together stay small enough to download.
+func _files() -> void:
+	for id: String in GameData.WORLDS:
+		var world: Dictionary = GameData.world(id)
+		ok(world.music in Sound.LAYERS and world.boss_music in Sound.TRACKS, "%s: a tune with a layer for its fights, and one for its boss" % id)
+	for track: String in Sound.LAYERS:
+		ok(track in Sound.TRACKS, "%s is a known tune" % track)
+	var bytes := 0
+	for file in DirAccess.get_files_at(Sound.FOLDER):
+		if file.begins_with("music_") and file.ends_with(".ogg"):
+			bytes += FileAccess.get_file_as_bytes(Sound.FOLDER + file).size()
+	ok(bytes > 0 and bytes <= 26_000_000, "all the music: %.1f MB, at most 26" % (bytes / 1e6))
+
 func _ready() -> void:
 	await get_tree().process_frame
 	get_tree().current_scene = null
@@ -44,14 +57,13 @@ func _ready() -> void:
 	await wait(3.0, 16.0)
 	ok(Sound.tune() == "forest" and Sound.heat_now() == 0.0 and layer() < 0.01, "a walk is calm")
 	for track: String in Sound.LAYERS:
-		if Sound.there(track) != track: continue      # not recorded yet
 		var parts: AudioStreamSynchronized = Sound._tune_stream(track)
 		ok(near(parts.get_sync_stream(0).get_length(), parts.get_sync_stream(1).get_length()), "%s: both recordings are equally long" % track)
 		ok(parts.get_sync_stream(0).loop and parts.get_sync_stream(1).loop, "%s: both go round" % track)
 	for track: String in Sound.TRACKS:
-		if Sound.there(track) != track: continue
 		if track != "orla" and not Sound.LAYERS.has(track):      # she sings it once
 			ok(Sound._tune_stream(track).loop, "%s goes round" % track)
+	_files()
 	note("fight")
 	m._arrive(1)
 	await wait(1.6, 11.0)
@@ -98,6 +110,21 @@ func _ready() -> void:
 	Sound.music("menu")
 	await wait(2.2)
 	ok(Sound.heat_now() == 0.0 and Sound._decks[Sound._deck].stream is AudioStreamOggVorbis, "a tune without a layer still plays")
+	note("results")
+	w._on_mission_over(true)
+	await wait(8.0, 14.0)
+	ok(Sound.tune() == "results", "a calm tune under the results")
+	note("lobby")
+	Net.return_to_lobby()
+	await wait(3.0)
+	var lobby: Node = get_tree().current_scene
+	ok(lobby != null and lobby.has_method("open_page") and Sound.tune() == "menu", "the lobby has the tune of the menu")
+	lobby.open_page("shop")
+	await wait(2.5, 12.0)
+	ok(Sound.tune() == "shop", "the shop has its own")
+	lobby.open_page("play")
+	await wait(2.5)
+	ok(Sound.tune() == "menu", "and leaving it brings the other one back")
 	_tape.set_recording_active(false)
 	var tape := _tape.get_recording()
 	ok(tape != null and tape.save_to_wav(ProjectSettings.globalize_path("res://").path_join("../build/music_check.wav")) == OK, "recorded %.0f s" % (tape.get_length() if tape else 0.0))

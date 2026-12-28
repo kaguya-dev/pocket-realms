@@ -50,6 +50,8 @@
     "crayon_staff": {"name": "Crayon Staff", "slot": "weapon", "moves": "wand", "model": "staff", "base": {"magic": 0.1, "focus": 0.05}, "text": "Colourful bolts that hit hard."},
     "rubber_bow": {"name": "Rubber Bow", "slot": "weapon", "moves": "bow", "model": "rubber_bow", "base": {"crit": 0.05}, "text": "Draw, wait for the right moment, let go. Plop."},
     "hanger_bow": {"name": "Hanger Bow", "slot": "weapon", "moves": "bow", "model": "hanger_bow", "base": {"phys": 0.05, "haste": 0.06}, "text": "Out of the wardrobe, into the fight."},
+    "tin_wrench": {"name": "Tin Wrench", "slot": "weapon", "moves": "wrench", "model": "tin_wrench", "base": {"focus": 0.05}, "text": "Bonks enemies. Bonk something you built, and it winds up."},
+    "cork_popper": {"name": "Cork Popper", "slot": "weapon", "moves": "cork", "model": "cork_popper", "base": {"phys": 0.05}, "text": "Five corks at once. The closer, the merrier."},
     "felt_vest": {"name": "Felt Vest", "slot": "armor", "base": {"max_hp": 15}, "text": "Soft but sturdy."},
     "button_mail": {"name": "Button Mail", "slot": "armor", "base": {"max_hp": 10, "armor": 0.08}, "text": "Hundreds of buttons. Very shiny."},
     "acorn_plate": {"name": "Acorn Plate", "slot": "armor", "base": {"max_hp": 30, "armor": 0.1, "speed": -0.04}, "text": "Heavy protection for the front line."},

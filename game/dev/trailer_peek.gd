@@ -24,7 +24,7 @@ const HEROES := [
 		"look": {"hair": "long", "hair_color": "violet", "hat": "mage", "top": "mage", "legs": "mage", "cape": "none", "mood": "cheeky", "eyes": "sparkle", "skin": "chestnut"}},
 	{"name": "Rui", "class": "puppet", "abilities": ["leap", "whirl"], "gear": ["letter_openers", "", "loaded_die"],
 		"look": {"hair": "spiky", "hair_color": "teal", "top": "rogue", "legs": "rogue", "cape": "rogue", "face": "mask", "mood": "cheeky", "eyes": "sharp", "shape": "slim", "key": "star", "key_color": "sky"}},
-	{"name": "Mabel", "class": "maker", "abilities": ["music_box", "bubble"], "gear": ["spark_wand", "felt_vest", "lucky_coin"],
+	{"name": "Mabel", "class": "engineer", "abilities": ["turret", "bubble"], "gear": ["tin_wrench", "felt_vest", "lucky_coin"],
 		"look": {"hair": "pigtails", "hair_color": "pink", "hat": "top_hat", "neck": "bow_tie", "top": "mage", "top_color": "rose", "legs": "rogue", "mood": "happy", "eyes": "sparkle", "key": "heart", "key_color": "ruby"}},
 	{"name": "Leo", "class": "brawler", "abilities": ["leap", "whirl"], "gear": ["crate_cleaver", "button_mail", "spare_spring"],
 		"look": {"hair": "mohawk", "hair_color": "blue", "skin": "tin", "back": "wings", "horns": "antenna", "top": "barbarian", "top_color": "ocean", "legs": "knight", "mood": "happy", "eyes": "button", "key": "cog", "key_color": "silver"}},

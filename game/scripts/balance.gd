@@ -7,9 +7,9 @@ class_name Balance
 # --- Enemies ---
 ## Their levels belong to the world and the boss that waits there: data/progress.json, see Progress.foe_level().
 const FOLLOWS := [false, false, false, true, true]      ## whether they rise to a party that has outgrown the world
-const BITE := [0.55, 1.05, 1.35, 1.75, 2.1]                ## damage of their blows
-const THREAT := [1.0, 1.1, 1.2, 1.3, 1.4]              ## and more of it for everything that is not a boss: between bosses toys hardly felt in danger
-const TOUGH := [1.0, 1.08, 1.12, 1.22, 1.3]             ## health of everything, bosses too
+const BITE := [0.55, 1.0, 1.05, 1.2, 1.4]                ## damage of their blows
+const THREAT := [1.0, 1.05, 1.1, 1.1, 1.15]              ## and more of it for everything that is not a boss: between bosses toys hardly felt in danger
+const TOUGH := [1.1, 1.3, 1.4, 1.5, 1.6]             ## health of everything, bosses too
 
 # --- Levels above and below each other. Growing alone changes little (dev/growth.tscn), so this is what makes an old
 # world easy and one too far ahead hard. ---

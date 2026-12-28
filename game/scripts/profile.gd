@@ -49,7 +49,7 @@ func fresh(cls := "guard", called := "Player", look := {}) -> Dictionary:
 	var builds := []
 	for i in BUILDS:
 		builds.append({"name": "Build %d" % (i + 1), "equip": {"weapon": weapons[kind.weapons[i]].uid, "hat": "", "armor": vest.uid, "charm": ""},
-			"abilities": ["whirl", "leap"], "talents": {}, "firm": {}, "ult": cls})
+			"abilities": kind.get("gadgets", ["whirl", "leap"]).duplicate(), "talents": {}, "firm": {}, "ult": cls})
 	return {"name": called, "class": cls, "gold": 30, "xp": 0, "level": 1, "wins": 0, "best": 0, "look": Loadout.look(look),
 		"bag": bag, "builds": builds, "build": 0, "branches": [], "specs": {}, "gadgets": {}, "picks": {}, "pockets": 0, "dry": 0, "springs": 0, "free_resets": 0, "feats": {}, "gold_toy": true, "consumables": {"oil_can": 2, "firecracker": 1}, "offers": {}}
 
@@ -64,6 +64,10 @@ func needs_class() -> bool: return has_character() and data["class"] == ""
 func choose_class(cls: String) -> void:
 	if needs_class() and GameData.classes().has(cls):
 		data["class"] = cls
+		for one in data.builds:
+			one.ult = cls
+		if GameData.classes()[cls].has("gadgets"):      # nobody could carry these before
+			build().abilities = GameData.classes()[cls].gadgets.duplicate()
 		save(true)
 
 func create_character(slot: int, cls: String, called: String, look: Dictionary) -> bool:
@@ -216,6 +220,7 @@ func _upgrade(old: Dictionary, from: int) -> Dictionary:
 					for one in hero.get("builds") if hero.get("builds") is Array else []:
 						if one is Dictionary and one.get("talents") is Dictionary:
 							one.firm = one.talents.duplicate()
+			MakerFarewell.turn(out)
 			return out
 	return old
 
@@ -284,6 +289,8 @@ func _complete(hero: Dictionary) -> Dictionary:
 	out.pockets = clampi(out.pockets, 0, Prices.POCKETS.size())
 	for i in out.builds.size():
 		out.builds[i] = _whole_build(out.builds[i], builds[i % BUILDS])
+		if not out.builds[i].abilities.all(func(a): return Engineer.may_carry(out["class"], a)):
+			out.builds[i].abilities = ["whirl", "leap"]
 		out.builds[i].talents = Stats.legal_talents(out["class"], out.builds[i].talents, out.level - 1, out.branches)
 		out.builds[i].firm = Stats.legal_talents(out["class"], out.builds[i].firm, out.level - 1, out.branches)
 		if out.builds[i].ult != out["class"] and not out.builds[i].talents.has(out.builds[i].ult):
@@ -392,7 +399,7 @@ func is_equipped_anywhere(uid: String) -> bool:
 
 func set_ability(slot: int, id: String) -> void:
 	var list: Array = build().abilities
-	if GameData.abilities()[id].level > data.level:
+	if GameData.abilities()[id].level > data.level or not Engineer.may_carry(data["class"], id):
 		return
 	if list[1 - slot] == id:
 		list[1 - slot] = list[slot]      # swap instead of doubling up
@@ -488,7 +495,7 @@ func paths_waiting() -> Array:
 func gadget_step(id: String) -> int: return int(data.gadgets.get(id, 0))
 
 func upgrade_gadget(id: String) -> bool:
-	if not GameData.abilities().has(id) or GameData.abilities()[id].level > data.level or gadget_step(id) >= Prices.GADGETS.size() or not _pay(Prices.at(Prices.GADGETS[gadget_step(id)], data.level)):
+	if not GameData.abilities().has(id) or GameData.abilities()[id].level > data.level or not Engineer.may_carry(data["class"], id) or gadget_step(id) >= Prices.GADGETS.size() or not _pay(Prices.at(Prices.GADGETS[gadget_step(id)], data.level)):
 		return false
 	data.gadgets[id] = gadget_step(id) + 1
 	save()

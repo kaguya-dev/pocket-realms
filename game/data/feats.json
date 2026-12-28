@@ -24,10 +24,10 @@
     {"id": "sharp", "text": "Land 1200 critical hits", "how": "total", "key": "crits", "goal": 1200},
     {"id": "untouched", "text": "Win on Tricky or harder after taking less than 60 damage", "how": "win", "difficulty": 2, "under": ["hurt", 60], "goal": 1}
   ],
-  "maker": [
-    {"id": "nurse", "text": "Give friends 8000 shield", "how": "total", "key": "healed", "goal": 8000},
-    {"id": "encore", "text": "Use 80 ultimates", "how": "total", "key": "ults", "goal": 80},
-    {"id": "band", "text": "Make 30 team combos", "how": "total", "key": "combos", "goal": 30}
+  "engineer": [
+    {"id": "builder", "text": "Build 300 things", "how": "total", "key": "built", "goal": 300},
+    {"id": "winder", "text": "Wind up what you built 200 times", "how": "total", "key": "wound", "goal": 200},
+    {"id": "corks", "text": "Defeat 400 enemies with what you built", "how": "total", "key": "built_kills", "goal": 400}
   ],
   "archer": [
     {"id": "perfect", "text": "Land 1200 perfect shots", "how": "total", "key": "perfect", "goal": 1200},

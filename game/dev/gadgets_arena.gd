@@ -62,7 +62,7 @@ func _ready() -> void:
 	var step := 1 if level < 15 else 2 if level < 30 else 3
 	var kits := [["none", 0, 0]]
 	for id in GameData.abilities():
-		if GameData.abilities()[id].level <= level and (only.is_empty() or id in only):
+		if GameData.abilities()[id].level <= level and Engineer.may_carry(cls, id) and (only.is_empty() or id in only):
 			for pick in 2 if step == 3 else 1:
 				kits.append([id, step, pick])
 	for kit in kits:

@@ -60,7 +60,7 @@ func _ready() -> void:
 		var kind: Dictionary = GameData.classes()[cls]
 		for at in ["40", "50"]:
 			for id in kind.specs.get(at, {}):
-				ok((HudPathArt.new().has_method("_draw_path_" + id) or HudArcherArt.new().has_method("_draw_path_" + id)) and TranslationServer.get_translation_object("pt_BR").get_message(kind.specs[at][id].text) != "", "%s has a drawing and Portuguese" % id)
+				ok((HudPathArt.new().has_method("_draw_path_" + id) or HudEngineerArt.new().has_method("_draw_path_" + id)) and TranslationServer.get_translation_object("pt_BR").get_message(kind.specs[at][id].text) != "", "%s has a drawing and Portuguese" % id)
 	d.level = 10
 	d.gold = 100000
 	d.bag = d.bag.slice(0, 6)
@@ -136,28 +136,23 @@ func _fight() -> void:
 	rule.call("ambush")
 	foe.hp = foe.max_hp
 	ok(is_equal_approx(late.dealt(1, foe, false, false), 0.6), "ambush")
-	rule.call("ensemble")
-	ok(is_equal_approx(late.dealt(1, foe, false, false), 0.2), "ensemble alone")
 	rule.call("last_act")
 	late.beat(1, foe, false, false)
 	ok(late.sure_crit(1) and not late.sure_crit(1), "last act")
-	rule.call("big_band")
-	ok(is_equal_approx(late.charging(1), 1.35), "big band")
 	rule.call("warden")
 	s.shield = 0.0
 	late.used_gadget(1, 0)
 	ok(s.shield == 40.0, "warden")
-	for all in ["earthshaker", "chain_reaction", "crescendo", "one_two", "grand_finale", "big_appetite", "perpetual", "harmony", "perfect_exit", "living_fortress", "last_banner"]:
+	for all in ["earthshaker", "chain_reaction", "one_two", "grand_finale", "big_appetite", "perpetual", "perfect_exit", "living_fortress", "last_banner"]:
 		rule.call(all)
 		var target: Enemy = w.spawn_enemy("minion", s.pos + Vector3(2, 0, 0))
 		var before: float = target.hp
 		for i in 10:
-			late.landed(1, foe, true)
+			late.landed(1, true)
 			late.dodged(1)
 			late.dealt(1, foe, true, true)
 			late.beat(1, foe, true, false)
-			late.shielded(1, 1, 5.0)
-		if all in ["earthshaker", "chain_reaction", "crescendo"]:
+		if all in ["earthshaker", "chain_reaction"]:
 			ok(target.is_dead() or target.hp < before, all + " hurts those around")
 	await wait(0.5)
 	_done = true
