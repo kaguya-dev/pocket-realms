@@ -31,7 +31,8 @@
 				["Tic", "There you are. Hold still.", "*find"],
 				["Tic", "It's old. It's bent. It turns.", "*bent"],
 				["", "", "*wake"],
-				["Tic", "Five pieces, in five snow globes. Bring them home.", "*send"]]},
+				["Tic", "Five pieces, in five snow globes. Bring them home.", "*send"],
+				["", "", "away"]]},
 		"say": {
 			"walk": ["Tic", "My springs rolled off again. Fetch them for me?"],
 			"hit": ["Tic", "The skeletons are out of their box!"],

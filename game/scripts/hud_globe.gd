@@ -71,7 +71,7 @@ func _layer(drawing: Callable) -> Control:
 func show_player(me: Player, delta: float) -> void:
 	down = me.is_down()
 	wind = maxf(me.revive, 0.0) if down else clampf(1.0 - me.dodge_cooldown / Player.DODGE_COOLDOWN, 0.0, 1.0)
-	level = Profile.data.level
+	level = Profile.data.level if not Prologue.on() else level
 	var all := me.hp + me.own      # a trick's shield also fades by itself
 	if _hp >= 0.0 and all < _hp - 1.0 and not down: _shake()
 	_hp = all

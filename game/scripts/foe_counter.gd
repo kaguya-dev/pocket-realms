@@ -9,7 +9,7 @@ const LEAST := 0.3             ## of his health, whatever they do
 const BITE := 0.035            ## of his health, the most that a single blow takes
 
 var figure: CounterLook
-var marks := []                ## no notches on his bar
+var marks := [0.0]             ## no notches on his bar
 var hands_from := 2.6          ## seconds until the clock's hands fall
 var _turn := 0.0
 
@@ -24,6 +24,12 @@ func _build_visual() -> void:
 	visual._body.add_child(figure)
 	visual.rotation.y = GameCamera.YAW
 	visual.loop("Idle_Combat")
+
+func setup(enemy_id: int, enemy_kind: String, spawn: Vector3) -> void:
+	super(enemy_id, enemy_kind, spawn)
+	world.camera.watch_boss(self, CounterLook.TALL + 0.2, 4.5)
+
+func _exit_tree() -> void: world.camera.forget_boss()
 
 func apply(pos: Vector3, yaw: float, new_state: int, new_hp: float) -> void:
 	super(pos, yaw, new_state, new_hp)

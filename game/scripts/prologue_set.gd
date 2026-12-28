@@ -6,7 +6,7 @@ extends StoryShop
 
 const RUG := Vector3(0, 0, 14.4)         ## its middle
 const FELT := Color("3f5f9e")
-const FRIEND := Vector3(-4.6, 0, -4.4)   ## the toy that runs down, seen from the middle of the rug
+const FRIEND := Vector3(-5.6, 0, -5.4)   ## the toy that runs down, seen from the middle of the rug
 const LIT := {"air": 0.95, "moon": 0.35, "front": 0.95, "lamp": 2.6, "over": 2.3}
 const DIM := {"air": 0.62, "moon": 0.85, "front": 0.12, "lamp": 0.35, "over": 0.75}
 const DARK := {"air": 0.2, "moon": 0.25, "front": 0.0, "lamp": 0.0, "over": 0.0}
@@ -18,14 +18,15 @@ const SHOTS := {
 	"home": [[Vector3(-1.2, 7.4, 17.8), Vector3(0, 4.4, -13.2), 40.0], [Vector3(0.2, 5.4, 11.8), Vector3(0, 4.7, -15.2), 40.0]],
 	"strong": [[Vector3(2.6, 1.2, 5.4), Vector3(0, 1.3, 0.0), 36.0], [Vector3(1.5, 1.5, 4.2), Vector3(0, 1.45, 0.0), 34.0]],
 	"rise": [[Vector3(2.6, 1.1, 4.4), Vector3(0, 2.2, -5.2), 44.0], [Vector3(1.6, 0.9, 3.2), Vector3(0, 2.7, -5.2), 46.0]],
-	"kneel": [[Vector3(-3.6, 1.0, 3.8), Vector3(0, 1.9, -0.8), 42.0], [Vector3(-2.8, 1.2, 3.0), Vector3(0, 1.9, -0.8), 40.0]],
-	"pull": [[Vector3(3.4, 2.4, -3.8), Vector3(0, 1.5, -0.2), 38.0], [Vector3(2.9, 2.2, -3.0), Vector3(0, 1.8, -0.3), 36.0]],
-	"fall": [[Vector3(1.6, 1.0, 4.6), Vector3(0, 0.9, 0.0), 34.0], [Vector3(1.2, 0.8, 3.8), Vector3(0, 0.6, 0.0), 32.0]],
+	"kneel": [[Vector3(-2.9, 1.0, 7.4), Vector3(0, 2.2, -1.6), 40.0], [Vector3(-2.3, 1.1, 6.6), Vector3(0, 2.2, -1.6), 40.0]],
+	"pull": [[Vector3(5.4, 1.9, 2.2), Vector3(0, 1.9, -1.2), 42.0], [Vector3(4.8, 1.8, 1.9), Vector3(0, 2.0, -1.2), 42.0]],
+	"fall": [[Vector3(1.8, 1.5, 5.4), Vector3(0, 1.1, -0.6), 38.0], [Vector3(1.4, 1.2, 4.6), Vector3(0, 0.8, -0.6), 38.0]],
 	"night": [[Vector3(0.9, 1.0, 3.8), Vector3(0, 0.5, 0.0), 36.0], [Vector3(0.6, 1.3, 4.4), Vector3(0.4, 0.8, 0.0), 38.0]],
 	"find": [[Vector3(-1.4, 1.5, 5.2), Vector3(0.7, 1.1, 0.0), 38.0], [Vector3(-1.0, 1.5, 4.4), Vector3(0.7, 1.1, 0.0), 36.0]],
 	"bent": [[Vector3(2.4, 2.5, -3.2), Vector3(0.3, 1.2, -0.1), 34.0], [Vector3(2.0, 2.2, -2.6), Vector3(0.2, 1.2, -0.1), 32.0]],
 	"wake": [[Vector3(-1.8, 1.7, 5.4), Vector3(0.3, 1.2, 0.0), 36.0], [Vector3(-1.2, 1.7, 4.6), Vector3(0.3, 1.2, 0.0), 34.0]],
-	"send": [[Vector3(0.4, 2.0, 6.2), Vector3(0.4, 1.7, -0.2), 38.0], [Vector3(0.0, 3.4, 10.3), Vector3(0, 4.0, -9.2), 42.0]]}
+	"send": [[Vector3(0.4, 2.0, 6.2), Vector3(0.4, 1.7, -0.2), 38.0], [Vector3(0.3, 2.0, 5.6), Vector3(0.4, 1.7, -0.2), 38.0]],
+	"away": [[Vector3(0.2, 2.8, 8.0), Vector3(0.2, 3.0, -5.0), 42.0], [Vector3(0.0, 3.8, 12.5), Vector3(0, 4.2, -9.2), 42.0]]}
 
 var figure: CounterLook                  ## he, for the films
 var _over := OmniLight3D.new()           ## hangs above the rug
@@ -35,6 +36,7 @@ var _rug_hands := Node3D.new()
 var _numeral := Label3D.new()
 var _actor: CharacterVisual              ## this PC's toy in the films, as it stands on the rug
 var _old_key: Node3D
+var _stolen: Node3D
 var _glow: Tween
 
 ## A place seen from the middle of the rug: x to the right, z toward the camera.
@@ -64,7 +66,13 @@ func _ready() -> void:
 	add_child(figure)
 	light(LIT, 0.0)
 	for i in _toys.size():
-		_toys[i].loop("Cheer", 0.9 + i * 0.12)
+		_dance(_toys[i], 1.5 + i * 0.2)
+
+## Again and again, until the clock stops.
+func _dance(toy: CharacterVisual, pace: float) -> void:
+	var tw := toy.create_tween().set_loops()
+	tw.tween_callback(func(): if not _stopped and toy.key_speed > 0.0: toy.once("Cheer", pace))
+	tw.tween_interval(pace + 0.7)
 
 # --- Building ----------------------------------------------------------------------------------------------
 
@@ -156,6 +164,7 @@ func stutter() -> void:
 		light(LIT, 1.2)
 
 var _stopped := false
+var _turned := 0.0                       ## how far the old key was turned
 
 ## For good. Whoever comes in later finds it like that at once.
 func stand_still(seconds := 1.2) -> void:
@@ -186,7 +195,7 @@ func friend_down(on: bool) -> void:
 	toy.anim.speed_scale = 1.0
 	toy.key_speed = 1.0
 	toy.life.keep_face("calm")
-	toy.loop("Cheer")
+	toy.once("Cheer", 1.4)
 	toy.squash(1.4)
 	create_tween().tween_property(toy, "rotation:x", 0.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Fx.star(self, toy.global_position + Vector3.UP, 2.4, StoryProps.BRASS)
@@ -233,7 +242,7 @@ func film(page: String, how: String, on: Node) -> Cinema:
 		var shot := {"time": Story.seconds(line[1]) if line[1] != "" else 2.6, "from": _view(view[0]), "to": _view(view[1]), "do": Callable(self, "_act_" + act)}
 		if line[1] != "":
 			shot.say = [line[0], line[1]]
-		if act == "send":
+		if act == "away":
 			shot.card = Story.data().cards.title
 			shot.time = 4.6
 		shots.append(shot)
@@ -244,6 +253,9 @@ func film_over() -> void:
 	figure.visible = false
 	if _actor:
 		_actor.visible = false
+	if _stolen:
+		_stolen.queue_free()
+		_stolen = null
 
 func _act_home() -> void: pass
 
@@ -267,7 +279,7 @@ func _act_slump() -> void: stand_still(1.2)
 func _act_rise() -> void:
 	stand_still(0.0)
 	_actor.visible = true
-	_actor.position = RUG + Vector3(-1.0, 0, 1.6)
+	_actor.position = RUG + Vector3(-0.35, 0, -0.2)
 	_actor.rotation.y = PI
 	_actor.loop("Idle")
 	figure.visible = true
@@ -287,7 +299,7 @@ func _act_kneel() -> void:
 	figure.visible = true
 	figure.position = RUG + Vector3(0.1, 0, -5.0)
 	figure.rotation.y = 0.0
-	_tween().tween_property(figure, "position:z", RUG.z - 1.7, 1.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_tween().tween_property(figure, "position:z", RUG.z - 2.3, 1.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 ## Out it comes, and he hangs it with the others.
 func _act_pull() -> void:
@@ -299,6 +311,7 @@ func _act_pull() -> void:
 	var key := _actor.key
 	if key:
 		key.reparent(self)
+		_stolen = key
 		var tw := create_tween()
 		tw.tween_property(key, "position", figure.position + Vector3(0.9, 3.0, 1.0), 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 		tw.parallel().tween_property(key, "rotation", Vector3(0.4, 2.6, 0.6), 0.7)
@@ -360,15 +373,17 @@ func _act_bent() -> void:
 	add_child(_old_key)
 	_old_key.scale = Vector3.ONE * 1.1
 	_old_key.position = RUG + Vector3(1.2, 1.7, -0.9)
-	var back := _you.key.global_transform if _you.key else _you.global_transform
-	var to := to_local(back.origin)
-	_old_key.rotation = Vector3(0.35, _you.rotation.y, 0.5)
+	var from := _old_key.global_transform
+	var there := func() -> Transform3D:      # a little askew, it was bent long ago
+		return _you.key.global_transform * Transform3D(Basis.from_euler(Vector3(0.32, 0.2, _turned)), Vector3.ZERO) if _you.key else from
 	var tw := create_tween()
 	tw.tween_interval(0.5)
-	tw.tween_property(_old_key, "position", to, 0.8).set_trans(Tween.TRANS_SINE)
+	tw.tween_method(func(k: float): _old_key.global_transform = from.interpolate_with(there.call(), k), 0.0, 1.0, 0.8).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(func(): Sound.play("ui_equip"))
 	for i in 3:
-		tw.tween_property(_old_key, "rotation:z", 1.6, 0.3).as_relative().set_trans(Tween.TRANS_BACK)
+		tw.tween_method(func(angle: float):
+			_turned = angle
+			_old_key.global_transform = there.call(), i * 1.6, (i + 1) * 1.6, 0.3).set_trans(Tween.TRANS_BACK)
 		tw.tween_callback(func(): Sound.play("room_wait"))
 
 func _act_wake() -> void:
@@ -392,3 +407,5 @@ func _act_send() -> void:
 	_you.once("Cheer", 1.4)
 	_you.feel("joy", 3.0)
 	Sound.music("menu")
+
+func _act_away() -> void: pass

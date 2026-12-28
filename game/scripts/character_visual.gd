@@ -338,6 +338,7 @@ func once(animation: String, seconds: float, hold := false) -> void:
 	_busy = true
 	_feel_move(animation, seconds)
 	anim.stop(true)
+	anim.get_animation(animation).loop_mode = Animation.LOOP_NONE      # all toys share it, and another may have danced to it
 	anim.play(animation, 0.05, anim.get_animation(animation).length / seconds)
 	if hold:
 		_loop = ""

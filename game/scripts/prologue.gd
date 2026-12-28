@@ -534,6 +534,10 @@ func _show_count(n: int, instant: bool) -> void:
 			player.visual.feel("worried", 3.0)
 	var hud: Hud = world.hud
 	var gone := Color(0.45, 0.45, 0.6, 0.35)
+	if n >= 2:
+		for gadget in hud.gadgets:
+			gadget.stopped = true
+			gadget._shade.queue_redraw()
 	for one: Control in [[hud.ultimate], hud.gadgets, [], []][mini(n, 4) - 1]:
 		if one:
 			one.pivot_offset = one.size / 2.0
@@ -582,6 +586,8 @@ class Scenes extends StoryScenes:
 			return
 		me.controls_enabled = false
 		me.velocity = Vector3.ZERO
+		for warning in get_tree().get_nodes_in_group("foe_things"):      # nothing on the floor that no longer comes
+			warning.clear()
 		for player: Player in world.players.values():
 			player.visible = false
 		for foe: Enemy in world.enemies.values():

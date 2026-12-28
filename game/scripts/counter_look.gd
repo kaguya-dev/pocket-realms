@@ -35,7 +35,7 @@ func _init(paint: ShaderMaterial = null) -> void:
 	for i in KEYS.size():
 		var angle := (i - (KEYS.size() - 1) / 2.0) * 0.42
 		var key := Toy.wind_up_key(Color(KEYS[i]))
-		key.position = Vector3(sin(angle) * 1.36, 0.82 + 0.16 * (i % 2), cos(angle) * 1.36)
+		key.position = Vector3(sin(angle) * 1.24, 0.7 + 0.16 * (i % 2), cos(angle) * 1.13)
 		key.rotation = Vector3(PI / 2, angle, 0)
 		key.scale = Vector3.ONE * 0.62
 		_keys.add_child(key)
