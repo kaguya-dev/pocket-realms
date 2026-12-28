@@ -117,8 +117,8 @@ func _ready() -> void:
 	note("lobby")
 	Net.return_to_lobby()
 	await wait(3.0)
-	var lobby := get_tree().current_scene as Lobby
-	ok(lobby != null and Sound.tune() == "menu", "the lobby has the tune of the menu")
+	var lobby: Node = get_tree().current_scene
+	ok(lobby != null and lobby.has_method("open_page") and Sound.tune() == "menu", "the lobby has the tune of the menu")
 	lobby.open_page("shop")
 	await wait(2.5, 12.0)
 	ok(Sound.tune() == "shop", "the shop has its own")
