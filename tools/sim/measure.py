@@ -5,6 +5,8 @@ import argparse, hashlib, json, math, os, random, subprocess, sys, threading, ti
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 GAME = os.path.join(ROOT, "game")
+# The first port and how many: SIM_PORTS=46500,400 keeps to a range of your own.
+PORT, PORTS = [int(x) for x in os.environ.get("SIM_PORTS", "53000,1000").split(",")]
 DIFFICULTIES = ["Cosy", "Lively", "Tricky", "Fierce", "Overwound"]
 
 def arguments(doc, **own):
@@ -65,7 +67,7 @@ def play(args, out, jobs):
         if args.far and subprocess.call(["tools/far", "true"], cwd=ROOT) != 0:
             sys.exit("The other PC can't be reached: --far=0 runs everything here.")
         print("%d of %d runs to play, logs in %s" % (len(todo), len(jobs), out), flush=True)
-        ready, running, done, began, port = threading.Condition(), [0], [0], time.time(), [random.randrange(1000)]
+        ready, running, done, began, port = threading.Condition(), [0], [0], time.time(), [random.randrange(PORTS)]
 
         def where(size):
             for host in ("far", "here"):
@@ -92,7 +94,7 @@ def play(args, out, jobs):
                     subprocess.call(command, cwd=ROOT, env=env, stdout=f, stderr=subprocess.STDOUT)
                 with open(log, errors="replace") as f:
                     if "Couldn't create an ENet host" not in f.read(): break
-                number = 53000 + (number - 53000 + 137) % 1000      # somebody else's test sits on that port
+                number = PORT + (number - PORT + 137) % PORTS      # somebody else's test sits on that port
                 command = [str(number) if c == old else c.replace("--port=" + old, "--port=%d" % number) for c in command]
                 old = str(number)
             with ready:
@@ -107,8 +109,8 @@ def play(args, out, jobs):
                     if not running[0]: sys.exit("A party of %d fits nowhere: raise --far or --here." % job[1])
                     ready.wait()
                 host, need = spot
-                free[host] -= need; running[0] += 1; port[0] = (port[0] + 1) % 1000
-                t = threading.Thread(target=one, args=(job, host, need, 53000 + port[0]), daemon=True)
+                free[host] -= need; running[0] += 1; port[0] = (port[0] + 1) % PORTS
+                t = threading.Thread(target=one, args=(job, host, need, PORT + port[0]), daemon=True)
                 t.start(); threads.append(t)
         for t in threads: t.join()
         print("Played in %d s." % (time.time() - began))
