@@ -322,7 +322,8 @@ func refresh() -> void:
 	_globe.queue_redraw()
 	_map_words.text = "Back to the bench" if lobby.map.is_open else "Open the map" if host else "Look at the map"
 	_name.text = world.name
-	_about.text = world.text
+	var waits: String = Profile.progress.next_boss(lobby.world_id) if Progress.ladder() and host else ""
+	_about.text = LobbyKit.t("Next boss: %s") % LobbyKit.t(GameData.variants().get(waits, GameData.enemies().get(waits, {})).get("name", "")) if waits else world.text
 	_level.text = GameData.DIFFICULTIES[chosen]
 	for i in _stars.size():
 		_stars[i].color = UiKit.INK if i <= chosen else Color(UiKit.INK, 0.18)
