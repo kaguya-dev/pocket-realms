@@ -42,7 +42,7 @@ func _state() -> Dictionary: return mission.state.rival
 func host_pick() -> void:
 	trick = Mission.wanted.get("rival", "")
 	if trick == "" and Story.is_told():
-		trick = "duel" if Story.duel_due() else ["chest", "bridge", "taunt"].pick_random() if randf() < CHANCE else ""
+		trick = "duel" if Story.duel_due() else ["chest", "bridge", "taunt"].pick_random() if randf() < float(Rungs.now().get("rival", CHANCE)) else ""
 	# Not on the island where something else already happens.
 	var free := range(1, mission.plan.fights).filter(func(i): return mission.surprises.kind == "" or i != mission.surprises.island)
 	island = Mission.wanted.get("rival_at", free.pick_random())

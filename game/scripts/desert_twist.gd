@@ -48,7 +48,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_wait -= delta
 	if _wait <= 0.0:
-		_wait = randf_range(EVERY.x, EVERY.y)
+		_wait = randf_range(EVERY.x, EVERY.y) / Rungs.twist()
 		_spots = _pick_spots(foes)
 		_blow_at = world.now() + WARN
 		if not _spots.is_empty():

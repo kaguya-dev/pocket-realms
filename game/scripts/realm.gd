@@ -26,9 +26,9 @@ var _time := 0.0
 ## With `at_once`, islands from that number on only get their ground, and all paint dries while the rest of the mission
 ## is made ready. Call go_on() then: the first islands are finished at once, the others one by one. What they look like
 ## changes nothing about where anybody can stand, so a long mission loads as fast as a short one.
-func build(realm_seed: int, only_main := false, the_world := "forest", fights := 4, wide := 1.0, at_once := 99) -> void:
+func build(realm_seed: int, only_main := false, the_world := "forest", fights := 4, wide := 1.0, at_once := 99, rung := -1) -> void:
 	world_id = the_world
-	plan = LevelPlan.new(realm_seed, only_main, world_id, fights, wide)
+	plan = LevelPlan.new(realm_seed, only_main, world_id, fights, wide, rung)
 	# Painting the ground is slow arithmetic, so every island gets its own worker thread.
 	var grounds := islands.map(func(island): return LevelGround.new(island, realm_seed))
 	var job := WorkerThreadPool.add_group_task(func(i: int): grounds[i].compute(at_once >= grounds.size()), grounds.size(), -1, true)

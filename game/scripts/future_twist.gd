@@ -60,7 +60,7 @@ func _mow(from := 0) -> void:
 static func places(island: Dictionary, rng: RandomNumberGenerator) -> Array:
 	var out := []
 	for i in 80:
-		if out.size() >= PER_ISLAND:
+		if out.size() >= roundi(PER_ISLAND * Rungs.twist()):
 			break
 		var p := LevelPlan.rim(island, rng.randf() * TAU, rng.randf_range(0.3, 0.7))
 		if LevelPlan.depth(island, p) < 3.5 or not LevelPlan.is_clear(island, p, SIZE + 0.35):

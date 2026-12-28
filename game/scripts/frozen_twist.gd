@@ -61,7 +61,7 @@ func warm(stage: Node3D) -> void:
 static func places(island: Dictionary, rng: RandomNumberGenerator) -> Array:
 	var out := []
 	for i in 150:
-		if out.size() >= PONDS:
+		if out.size() >= roundi(PONDS * Rungs.twist()):
 			break
 		var radius: float = [2.7, 2.3, 1.9][i / 50]
 		var p := LevelPlan.rim(island, rng.randf() * TAU, rng.randf_range(0.2, 0.7))
@@ -122,7 +122,7 @@ func _physics_process(delta: float) -> void:
 	elif world.living_enemies() > 0 and world.mission.state.boss == -1:
 		_wait -= delta
 		if _wait <= 0.0:
-			_wait = randf_range(EVERY.x, EVERY.y) if host_play() else 3.0
+			_wait = randf_range(EVERY.x, EVERY.y) / Rungs.twist() if host_play() else 3.0
 
 ## Lays out a melody near somebody. False if there is no room.
 func host_play() -> bool:
