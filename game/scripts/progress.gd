@@ -19,7 +19,7 @@ func _init(of: Node) -> void: profile = of
 func plan_mission(difficulty: int, world_id: String, rule: String, party_level: float, strongest := 0, wish := "") -> Dictionary:
 	var out := {"seed": randi() % 100000, "difficulty": clampi(difficulty, 0, GameData.DIFFICULTIES.size() - 1),
 		"world": Autopilot.world_id if Autopilot.world_id != "" else world_id if may_enter(world_id) else "forest", "modifier": rule, "run": randi_range(1, 1 << 30),
-		"hardcore": false, "rung": 0, "fights": fights_for(difficulty), "resume": ""}
+		"hardcore": false, "rung": 0, "fights": fights_for(difficulty), "resume": "", "prologue": ""}
 	out.boss = boss_for(out.world, wish, out.seed)
 	if Autopilot.boss_id != "":
 		out.boss = GameData.known_boss(out.world, Autopilot.boss_id)
