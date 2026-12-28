@@ -100,6 +100,8 @@ func _check_layout(the_seed: int) -> int:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	_space = realm.get_world_3d().direct_space_state
+	for i: int in CoinSpots.stalls(plan, _hard):
+		expect(CoinSpots.stall_place(plan.islands[i]) != Vector3.INF, "seed %d: room for the stall on island %d (%s)" % [the_seed, i, plan.islands[i].kind])
 	var tag := "seed %d: " % the_seed
 	var before := failures
 	expect(plan.islands.size() == _fights() + 4 and plan.side != -1, tag + "has %d islands" % plan.islands.size())

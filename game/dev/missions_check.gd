@@ -37,6 +37,7 @@ func _ready() -> void:
 	await _chest()
 	await _helper()
 	await _piggy()
+	await _stall()
 	await _again(3, {"helper": true, "who": "patch", "lock": "pad", "surprise": "rain", "surprise_at": 1}, "turbo")
 	ok(is_equal_approx(Engine.time_scale, 1.25), "turbo runs faster")
 	await _pad()
@@ -222,6 +223,37 @@ func _chest() -> void:
 	await until("and the chest gives two rolls of loot", func(): return Profile.run.items.size() >= bag + 2, 4.0)
 	m.spots.host_paid(1, i, 50)
 	ok(Profile.data.gold >= 5000 - int(chest.price) + 57, "coins that come too late come back")
+
+## Tic's stall on the rest island: everybody gets a can, each dearer than the last, and the rest is sold once.
+func _stall() -> void:
+	safe()
+	m.state.fight = -1
+	m.state.next = m.plan.arena
+	var offers := {}
+	for i in m.state.spots.size():
+		if m.state.spots[i].kind == "stall" and int(m.state.spots[i].island) == m.plan.rest: offers[m.state.spots[i].what] = i
+	ok(offers.size() == 3, "a stall with three offers stands on the rest island")
+	if offers.size() < 3: return
+	ok(offers.values().all(func(i): return LevelPlan.is_clear(m.plan.islands[m.plan.rest], m.spots.view(i).stand_at() - m.plan.islands[m.plan.rest].center, 0.4)), "and nothing stands on its coins")
+	var oil: int = offers.oil
+	Profile.data.gold = 100000
+	Profile.data.consumables = {}
+	var cans: int = w.sheets[1].cans
+	var first: int = m.state.spots[oil].price
+	go(m.spots.view(oil).stand_at())
+	await until("one can is paid", func(): return int(m.state.spots[oil].sold) == 1, 12.0)
+	await until("and arrives, with leave to use it", func(): return Profile.count("oil_can") == 1 and int(w.sheets[1].cans) == cans + 1, 3.0)
+	ok(int(m.state.spots[oil].price) > first * 1.4 and not m.state.spots[oil].done, "the next one costs more (%d, %d)" % [first, m.state.spots[oil].price])
+	await until("three, then none are left", func(): return m.state.spots[oil].done and int(m.state.spots[oil].sold) == 3, 25.0)
+	var help: int = offers.help
+	m.state.spots[help].who = "thick"
+	var own: float = w.sheets[1].own_max
+	go(m.spots.view(help).stand_at())
+	await until("help is bought", func(): return m.state.spots[help].done, 12.0)
+	ok(w.sheets[1].own_max > own * 1.2 and "thick" in m.state.boons and w._new_sheet(me()).own_max > own * 1.2, "a bigger shield, for those who come back, too")
+	var gold: int = Profile.data.gold
+	await wait(2.0)
+	ok(Profile.data.gold == gold and m.spots.here() == -1, "and nothing more is paid there")
 
 func _helper() -> void:
 	var i := spot("helper")

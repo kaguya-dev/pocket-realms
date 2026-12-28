@@ -188,6 +188,22 @@ func _mission() -> void:
 			await wait(1.0)
 			await shot("pad_%d" % i)
 		await _back()
+	if _wants("stall"):
+		await _begin(int(_arg_hard()), {"helper": true})
+		quiet()
+		m.state.next = m.plan.arena
+		m.state.closed = []
+		m._show_state(true)
+		for i in m.state.spots.size():
+			if m.state.spots[i].kind == "stall" and m.state.spots[i].what == "help":
+				_look(m.spots.view(i).stand_at() + Vector3(2.4, 0.1, 1.6))
+				await wait(1.5)
+				await shot("stall_%d" % i)
+				Profile.data.gold = 40
+				go(1, m.spots.view(i).stand_at())
+				await wait(2.5)
+				await shot("stall_%d_paying" % i)
+		await _back()
 	if _wants("dark"):
 		await _begin(2, {"helper": true}, "dark")
 		await wait(1.5)
@@ -199,6 +215,11 @@ func _mission() -> void:
 		await _begin(1, {})
 		quiet()
 		await _win(false)
+
+func _arg_hard() -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--hard="): return arg.get_slice("=", 1)
+	return "2"
 
 func _spots() -> void:
 	for i in m.state.spots.size():

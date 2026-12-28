@@ -28,7 +28,7 @@ var plan: LevelPlan
 var state := {"text": "", "say": [], "goal": null, "boss": -1, "stage": 0, "stages": 1, "next": 1, "at": 0, "fight": -1,
 	"waiting": null, "fallen": false, "visited": [0], "guarded": false, "bots": false,
 	"wave": 0, "waves": 0, "closed": [], "opened": [], "locked": [], "broken": [], "rested": false,
-	"goals": [], "spots": [], "awards": {}, "weather": "", "rival": Rival.blank(), "star": -1, "film": {},
+	"goals": [], "spots": [], "boons": [], "awards": {}, "weather": "", "rival": Rival.blank(), "star": -1, "film": {},
 	"eggs": {"done": [], "awake": [], "at": {}, "steps": {}}}
 
 var waves := MissionWaves.new(self)      ## host only: the toys of a fight
@@ -353,6 +353,9 @@ func _greet_special(mark: int, pos: Vector3) -> void:
 		Sound.play("item_rare")
 	else:
 		Fx.pop_text(world, world.bent(pos) + Vector3.UP * 0.8, Champion.KINDS[mark].name, Champion.color(mark), 84)
+
+## What the party bought at the stall for the rest of the mission.
+func boon(id: String, by: float) -> float: return by if id in state.boons else 1.0
 
 func _show_bought(index: int) -> void:
 	var spot: Dictionary = state.spots[index]

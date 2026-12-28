@@ -49,6 +49,11 @@ func show_spot(quiet: bool) -> void:
 
 func offer(spot: Dictionary) -> String:
 	match spot.kind:
+		"stall":
+			match spot.what:
+				"oil": return tr("One more Oil Can for everyone")
+				"luck": return tr("A surprise for everyone")
+			return tr({"sharp": "Sharp springs: everyone hits 12% harder until the end", "thick": "Thick tin: everyone's shield is a quarter bigger until the end", "wound": "A big wind-up: half an ultimate for everyone, now"}[spot.who])
 		"chest": return tr("Coin chest: better treasure for everyone")
 		"pad": return tr("Skip %s") % tr(world.realm.plan.islands[int(spot.island) + 1].name)
 	var info: Dictionary = GameData.helpers()[spot.who]
