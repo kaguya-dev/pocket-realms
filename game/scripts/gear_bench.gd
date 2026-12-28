@@ -175,22 +175,27 @@ func _show_bench() -> void:
 	_name.text = LobbyItems.full_name({"id": a.id, "rarity": a.rarity + 1})
 	var extras := int(GameData.rarity(a.rarity + 1).affixes)
 	_what.text = LobbyKit.t("Level %d, with one new surprise bonus" if extras == 1 else "Level %d, with %d new surprise bonuses") % ([level] if extras == 1 else [level, extras])
-	var price: int = Prices.FUSE[a.rarity]
+	var price := Prices.fuse(a, b)
+	var no_spring: bool = Profile.needs_spring(a) and Profile.data.springs < 1
 	var missing: int = price - int(Profile.data.gold)
-	if missing > 0:
+	if no_spring:
+		_why.text = "A masterwork needs a Mainspring. The last boss of a world may drop one."
+	elif missing > 0:
 		_why.text = LobbyKit.t("You need %d more gold.") % missing
+	elif Profile.needs_spring(a):
+		_why.text = LobbyKit.t("Uses one of your %d Mainsprings.") % Profile.data.springs if Profile.data.springs > 1 else LobbyKit.t("Uses your Mainspring.")
 	elif a.get("traded", false) or b.get("traded", false):
 		_why.text = "One came from a friend, so the new one can't be swapped either."
 	_why.visible = _why.text != ""
 	LobbyKit.clear(_go)
-	LobbyKit.recolor(_go, UiKit.TEAL if missing <= 0 else UiKit.SAND)
-	_go.disabled = missing > 0
+	LobbyKit.recolor(_go, UiKit.TEAL if missing <= 0 and not no_spring else UiKit.SAND)
+	_go.disabled = missing > 0 or no_spring
 	var line := LobbyKit.row(8)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	for part: Control in [LobbyGlyph.new("hammer", 26, Color.WHITE if missing <= 0 else UiKit.INK), _word("Fuse", missing <= 0), IconView.new("gold", "", 30), _word(str(price), missing <= 0)]:
+	for part: Control in [LobbyGlyph.new("hammer", 26, Color.WHITE if missing <= 0 and not no_spring else UiKit.INK), _word("Fuse", missing <= 0 and not no_spring), IconView.new("gold", "", 30), _word(str(price), missing <= 0 and not no_spring)]:
 		part.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(part)
-	line.modulate.a = 1.0 if missing <= 0 else 0.7
+	line.modulate.a = 1.0 if missing <= 0 and not no_spring else 0.7
 	LobbyKit.fill(_go, line, Vector4(6, 3, 6, 9))
 
 func _word(text: String, bright: bool) -> Label: return UiKit.sign_text(text, 23, Color.WHITE) if bright else LobbyKit.title(text, 23)

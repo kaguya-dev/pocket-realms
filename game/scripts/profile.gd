@@ -14,7 +14,7 @@ const POCKETS := 10                ## room one pocket adds
 const TRADES := 2                  ## per completed mission
 const SLOTS := ["weapon", "hat", "armor", "charm"]
 const BACKUP_EVERY := 60000        ## ms between copies of the save, for when it gets damaged
-const WHOLE := ["gold", "xp", "level", "wins", "best", "build", "pockets"]    # JSON turns whole numbers into decimals
+const WHOLE := ["gold", "xp", "level", "wins", "best", "build", "pockets", "dry", "springs", "free_resets"]    # JSON turns whole numbers into decimals
 
 var account := {}
 var data := {}
@@ -49,9 +49,9 @@ func fresh(cls := "guard", called := "Player", look := {}) -> Dictionary:
 	var builds := []
 	for i in BUILDS:
 		builds.append({"name": "Build %d" % (i + 1), "equip": {"weapon": weapons[kind.weapons[i]].uid, "hat": "", "armor": vest.uid, "charm": ""},
-			"abilities": ["whirl", "leap"], "talents": {}, "ult": cls})
+			"abilities": ["whirl", "leap"], "talents": {}, "firm": {}, "ult": cls})
 	return {"name": called, "class": cls, "gold": 30, "xp": 0, "level": 1, "wins": 0, "best": 0, "look": Loadout.look(look),
-		"bag": bag, "builds": builds, "build": 0, "branches": [], "specs": {}, "gadgets": {}, "picks": {}, "pockets": 0, "feats": {}, "gold_toy": true, "consumables": {"oil_can": 2, "firecracker": 1}, "offers": {}}
+		"bag": bag, "builds": builds, "build": 0, "branches": [], "specs": {}, "gadgets": {}, "picks": {}, "pockets": 0, "dry": 0, "springs": 0, "free_resets": 0, "feats": {}, "gold_toy": true, "consumables": {"oil_can": 2, "firecracker": 1}, "offers": {}}
 
 ## All five slots; an empty one is null.
 func characters() -> Array: return account.characters
@@ -207,8 +207,16 @@ func _upgrade(old: Dictionary, from: int) -> Dictionary:
 			return out
 		3:      # stickers, scenes, the collector's book, trophies and pets start empty
 			return old
-		4:      # 0.8.0. Still empty: whatever the new road changes in a save goes here, and only here, before 0.8.0 is out
-			return old
+		4:      # 0.8.0: one free reset for every toy. Whatever the new road changes in a save goes here, and only here, before 0.8.0 is out
+			var out: Dictionary = old.duplicate(true)
+			for hero in out.get("characters", []):
+				if hero is Dictionary:
+					hero.free_resets = 1      # the tricks are not what they were
+					hero.offers = {}          # they were made at the old prices
+					for one in hero.get("builds") if hero.get("builds") is Array else []:
+						if one is Dictionary and one.get("talents") is Dictionary:
+							one.firm = one.talents.duplicate()
+			return out
 	return old
 
 ## Things that belong to every character, checked after loading.
@@ -270,10 +278,14 @@ func _complete(hero: Dictionary) -> Dictionary:
 	out.build = clampi(out.build, 0, out.builds.size() - 1)
 	out.feats = Mastery.clean(hero.get("feats"))
 	out.gold_toy = out.gold_toy if out.gold_toy is bool else true
+	out.dry = clampi(out.dry, 0, Loot.PATIENCE)
+	out.springs = clampi(out.springs, 0, 99)
+	out.free_resets = clampi(out.free_resets, 0, 1)
 	out.pockets = clampi(out.pockets, 0, Prices.POCKETS.size())
 	for i in out.builds.size():
 		out.builds[i] = _whole_build(out.builds[i], builds[i % BUILDS])
 		out.builds[i].talents = Stats.legal_talents(out["class"], out.builds[i].talents, out.level - 1, out.branches)
+		out.builds[i].firm = Stats.legal_talents(out["class"], out.builds[i].firm, out.level - 1, out.branches)
 		if out.builds[i].ult != out["class"] and not out.builds[i].talents.has(out.builds[i].ult):
 			out.builds[i].ult = out["class"]
 	for id in out.gadgets.keys():
@@ -398,6 +410,8 @@ func talent(id: String) -> int: return int(build().talents.get(id, 0))
 func change_talent(id: String, by: int) -> void:
 	var known := Stats.perks(data["class"])
 	var now := talent(id)
+	if by < 0 and is_firm(id):
+		return
 	if not known.has(id) or now + by < 0 or now + by > known[id].max or (by > 0 and why_not(id) != ""):
 		return
 	var then: Dictionary = build().talents.duplicate()
@@ -410,6 +424,11 @@ func change_talent(id: String, by: int) -> void:
 	if not then.has(build().ult):
 		build().ult = data["class"]
 	save()
+
+## A point stays for good once a mission has begun with it. Until then it can be taken back.
+func is_firm(id: String) -> bool: return talent(id) > 0 and talent(id) <= int(build().firm.get(id, 0))
+
+func settle_points() -> void: build().firm = build().talents.duplicate()
 
 ## Why no point can go into this perk: "", "points", "branch" (still shut), "row" (more points above first) or "full".
 func why_not(id: String) -> String:
@@ -435,8 +454,10 @@ func _pay(price: int) -> bool:
 	data.gold -= price
 	return true
 
+func branch_price(branch: String) -> int: return Prices.at(Stats.BRANCHES[branch].price, data.level) if Stats.BRANCHES[branch].price > 0 else 0
+
 func open_branch(branch: String) -> bool:
-	if not Stats.BRANCHES.has(branch) or branch == "class" or branch in data.branches or not _pay(Stats.BRANCHES[branch].price):
+	if not Stats.BRANCHES.has(branch) or branch == "class" or branch in data.branches or not _pay(branch_price(branch)):
 		return false
 	data.branches.append(branch)
 	save()
@@ -450,7 +471,7 @@ func choose_ult(id: String) -> void:
 
 ## The class path at one of Stats.SPEC_LEVELS. The first choice is free.
 func path_price(at: int) -> int:
-	return Prices.path(at) if data.specs.has(str(at)) else 0
+	return Prices.path(at, data.level) if data.specs.has(str(at)) else 0
 
 func choose_path(at: int, id: String) -> bool:
 	var choices: Dictionary = GameData.classes().get(data["class"], {}).get("specs", {}).get(str(at), {})
@@ -467,7 +488,7 @@ func paths_waiting() -> Array:
 func gadget_step(id: String) -> int: return int(data.gadgets.get(id, 0))
 
 func upgrade_gadget(id: String) -> bool:
-	if not GameData.abilities().has(id) or GameData.abilities()[id].level > data.level or gadget_step(id) >= Prices.GADGETS.size() or not _pay(Prices.GADGETS[gadget_step(id)]):
+	if not GameData.abilities().has(id) or GameData.abilities()[id].level > data.level or gadget_step(id) >= Prices.GADGETS.size() or not _pay(Prices.at(Prices.GADGETS[gadget_step(id)], data.level)):
 		return false
 	data.gadgets[id] = gadget_step(id) + 1
 	save()
@@ -481,10 +502,19 @@ func pick_gadget(id: String, which: int) -> void:
 		data.picks[id] = clampi(which, 0, 1)
 		save()
 
-func reset_talents() -> void:
+## All points back: free as long as no mission began with any of them, or with the one free reset after the update.
+func reset_price() -> int: return 0 if build().firm.is_empty() or data.free_resets > 0 else Prices.reset(data.level)
+
+func reset_talents() -> bool:
+	if not _pay(reset_price()):
+		return false
+	if not build().firm.is_empty() and data.free_resets > 0:
+		data.free_resets -= 1
 	build().talents = {}
+	build().firm = {}
 	build().ult = data["class"]
 	save()
+	return true
 
 func set_look(part: String, value: String) -> void:
 	if not owns(part, value):
@@ -511,13 +541,29 @@ func loadout() -> Dictionary:
 func xp_needed(level: int = data.level) -> int: return 120 + 110 * (level - 1) + 3 * (level - 1) * (level - 1)
 
 func begin_run() -> void:
-	run = {"gold": 0, "xp": 0, "gems": 0, "items": [], "consumables": {}, "level_before": data.level, "sold": [], "seen": false, "spent": 0, "opened": [], "feats": []}
+	run = {"gold": 0, "xp": 0, "gems": 0, "items": [], "consumables": {}, "level_before": data.level, "sold": [], "seen": false, "spent": 0, "opened": [], "feats": [], "springs": 0}
 
 ## Coins paid during a mission; below zero gives change back.
 func spend(coins: int) -> void:
 	data.gold = maxi(data.gold - coins, 0)
 	run.spent += coins
 	save()
+
+func gain_spring() -> void:
+	data.springs += 1
+	run.springs += 1
+	save()
+
+## Counts bosses that brought no masterwork. After enough of them the next one does.
+func be_patient(drop: Dictionary) -> void:
+	if drop.items.any(func(i): return i.rarity == 3):
+		data.dry = 0
+	elif drop.get("boss", false) and not drop.items.is_empty():
+		data.dry += 1
+		if data.dry > Loot.PATIENCE:
+			var last: Dictionary = drop.items.pop_back()
+			drop.items.append(Loot.make(last.id, 3, last.level))
+			data.dry = 0
 
 ## Adds a drop from the host and saves it right away.
 func collect(drop: Dictionary) -> void:
@@ -534,6 +580,8 @@ func collect(drop: Dictionary) -> void:
 	for id in drop.consumables:
 		run.consumables[id] = run.consumables.get(id, 0) + 1
 		add_consumable(id, 1)
+	for i in drop.get("springs", 0):
+		gain_spring()
 	Hardcore.found(xp)
 	gain_xp(xp)
 	save()
@@ -554,9 +602,9 @@ func add_consumable(id: String, by: int) -> void:
 
 func buy_consumable(id: String) -> bool:
 	var kind: Dictionary = GameData.consumables()[id]
-	if data.gold < kind.price or count(id) >= kind.stack:
+	if data.gold < Prices.thing(id, data.level) or count(id) >= kind.stack:
 		return false
-	data.gold -= int(kind.price)
+	data.gold -= Prices.thing(id, data.level)
 	add_consumable(id, 1)
 	save()
 	return true
@@ -572,7 +620,7 @@ func buy_crates(many: int, sell_to := -1) -> Dictionary:
 		return {}
 	var out := {"items": [], "sold": 0, "gold": 0}
 	for i in many:
-		var item := Loot.item(data.level, 0.1)
+		var item := Loot.item(data.level, "crate")
 		if item.rarity <= sell_to and not better(item) and not later(item):
 			out.sold += 1
 			out.gold += Stats.sell_value(item)
@@ -588,7 +636,7 @@ func buy_mystery_item() -> Dictionary:
 	if data.gold < mystery_price() or data.bag.size() >= bag_size():
 		return {}
 	data.gold -= mystery_price()
-	var item := Loot.item(data.level, 0.1)
+	var item := Loot.item(data.level, "crate")
 	item["new"] = true
 	data.bag.append(item)
 	save()
@@ -606,7 +654,7 @@ func sell(uid: String) -> bool:
 func bag_size() -> int: return BAG_SIZE + POCKETS * int(data.pockets)
 
 func buy_pocket() -> bool:
-	if data.pockets >= Prices.POCKETS.size() or not _pay(Prices.POCKETS[data.pockets]):
+	if data.pockets >= Prices.POCKETS.size() or not _pay(Prices.at(Prices.POCKETS[data.pockets], data.level)):
 		return false
 	data.pockets += 1
 	save()
@@ -618,11 +666,16 @@ func buy_pocket() -> bool:
 func can_fuse(a: Dictionary, b: Dictionary) -> bool:
 	return not a.is_empty() and not b.is_empty() and a.uid != b.uid and a.id == b.id and a.rarity == b.rarity and a.rarity < 3 and _is_free(a) and _is_free(b)
 
+## Two gilded things only become a masterwork around a Mainspring, which great bosses have.
+static func needs_spring(a: Dictionary) -> bool: return int(a.rarity) == 2
+
 func fuse(uid_a: String, uid_b: String) -> Dictionary:
 	var a := find(uid_a)
 	var b := find(uid_b)
-	if not can_fuse(a, b) or not _pay(Prices.FUSE[a.rarity]):
+	if not can_fuse(a, b) or (needs_spring(a) and data.springs < 1) or not _pay(Prices.fuse(a, b)):
 		return {}
+	if needs_spring(a):
+		data.springs -= 1
 	var made := Loot.make(a.id, a.rarity + 1, maxi(a.level, b.level))
 	made["new"] = true
 	if a.get("traded", false) or b.get("traded", false):

@@ -83,6 +83,8 @@ func won(world_id: String, difficulty: int, boss := "") -> void:
 	profile.data.wins += 1
 	profile.data.best = maxi(profile.data.best, difficulty + 1)
 	profile.account.trades = profile.TRADES
+	if is_great(world_id, boss) and int(profile.account.medals.get(boss, 0)) == 0:
+		profile.gain_spring()
 	var before := int(profile.account.beaten.get(world_id, 0))
 	for step in range(before, difficulty + 1):
 		profile.add_gems(3 + step)
@@ -165,6 +167,9 @@ static func gears_needed(world_id: String) -> int: return int(_entry(world_id).g
 
 ## The four bosses of a world from the first to the last, who is the great one.
 static func rungs(world_id: String) -> Array: return _entry(world_id).bosses
+
+## The last boss of a world.
+static func is_great(world_id: String, boss: String) -> bool: return rungs(world_id)[3] == boss
 
 static func fights_for(difficulty: int) -> int: return int(_road().fights[clampi(difficulty, 0, _road().fights.size() - 1)])
 

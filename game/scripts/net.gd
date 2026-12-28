@@ -354,6 +354,7 @@ func _sync_players(list: Dictionary) -> void:
 func _enter_phase() -> void:
 	_silence = -1.0
 	if phase == "mission":
+		Profile.settle_points()
 		Profile.begin_run()
 		Hardcore.began()
 		if not is_host():      # so the join list knows which party is still waiting for you

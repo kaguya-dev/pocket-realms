@@ -147,7 +147,7 @@ func _presses() -> void:
 	ok(lobby._popup != null and d.gold == 5000, "a shut branch asks before it takes gold")
 	lobby._popup.bar.get_child(-1).pressed.emit()
 	await wait(0.2)
-	ok("body" in d.branches and d.gold == 4850, "and opens")
+	ok("body" in d.branches and d.gold == 5000 - Profile.branch_price("body"), "and opens")
 	for id in ["thick_tin", "spiky_shell", "shield_bash"]:
 		for i in 3: tree.add(id)
 	tree.add("guard_magnet")

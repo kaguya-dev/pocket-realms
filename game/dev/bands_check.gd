@@ -77,7 +77,7 @@ func _lifted() -> void:
 	ok(Loot.from_enemy(brute, 13, carried).xp == Loot.from_enemy(brute, 5, {"level": 5, "gold_find": 0.0}).xp and Loot.from_enemy(brute, 13, carried).xp < Loot.from_enemy(brute, 13, child).xp, "who is lifted learns as at home")
 	var top := 0
 	for i in 2000:
-		top = maxi(top, Loot.item(13, 0.0, carried).level)
+		top = maxi(top, Loot.item(13, "foe", carried).level)
 	ok(top <= 5, "and finds things of its own level (%d)" % top)
 
 func _teaching() -> void:
