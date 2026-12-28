@@ -228,6 +228,7 @@ func refresh() -> void:
 ## Says what the other half has.
 func _refresh_more() -> void:
 	_more.visible = tab == "gadgets" and LobbyGadgets.has_own()
+	_golden.visible = not _more.visible      # both would leave no room for the name of the ultimate
 	_more.tooltip_text = "Things only this class can build" if gadgets.others else "Gadgets everybody can carry"
 
 ## A crown, and how many of the feats are done.
