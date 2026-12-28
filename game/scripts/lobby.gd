@@ -81,6 +81,9 @@ func _ready() -> void:
 	_show_gains()
 	add_child(TradeDesk.new(self))
 	_end_act()
+	if _popup == null:
+		NextMission.ask(self)
+	NextMission.wish = {}
 
 ## What takes a moment is made while the iris is closed.
 func _load() -> void:

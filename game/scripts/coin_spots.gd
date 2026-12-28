@@ -74,7 +74,7 @@ func _place_stall(island: int) -> void:
 	var info: Dictionary = mission.plan.islands[island]
 	var front := LevelPlan.toward(GameCamera.YAW)
 	var across := front.cross(Vector3.UP)
-	var at := stall_place(info)
+	var at := stall_place(mission.plan, island)
 	if at == Vector3.INF:
 		return
 	for side in [-1.4, 0.0, 1.4]:      # the next thing to be placed keeps off it, and off its coins
@@ -87,13 +87,15 @@ func _place_stall(island: int) -> void:
 			"yaw": GameCamera.YAW, "island": island, "price": Prices.at(STALL_PRICE[what] * party, world.level), "paid": 0, "done": false, "who": HELPS.pick_random() if what == "help" else "", "sold": 0})
 
 ## Room for the counter and the three coins in front of it, or INF.
-static func stall_place(info: Dictionary) -> Vector3:
+static func stall_place(plan: LevelPlan, island: int) -> Vector3:
+	var info: Dictionary = plan.islands[island]
+	var things: Array = (plan.crates + plan.chests).filter(func(c): return c.island == island).map(func(c): return c.pos - info.center)
 	var front := LevelPlan.toward(GameCamera.YAW)
 	var across := front.cross(Vector3.UP)
 	for size: float in [2.3, 1.9, 1.6]:
-		for attempt in 40:
+		for attempt in 60:
 			var p := free_spot(info, size)
-			if p != Vector3.INF and [-1, 0, 1].all(func(i): return _is_free_floor(info, p + front * 2.5 + across * i * STALL_WIDE)):
+			if p != Vector3.INF and [-1, 0, 1].all(func(i): return _is_free_floor(info, p + front * 2.5 + across * i * STALL_WIDE) and things.all(func(t): return Vector2(t.x - (p + front * 2.5 + across * i * STALL_WIDE).x, t.z - (p + front * 2.5 + across * i * STALL_WIDE).z).length() > 1.7 and Vector2(t.x - (p + across * i * 1.4).x, t.z - (p + across * i * 1.4).z).length() > 1.9)):
 				return p
 	return Vector3.INF
 

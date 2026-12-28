@@ -367,8 +367,18 @@ func _add_buttons() -> void:
 	row.add_child(_photo_button)
 	_first = LobbyKit.go_button("Back to the lobby", 24)
 	LobbyKit.as_is_button(_first)
-	_first.pressed.connect(func(): if _vote: _vote.press())
+	_first.pressed.connect(func():
+		NextMission.wish = {}
+		if _vote: _vote.press())
 	row.add_child(LobbyKit.grow(_first))
+	var next := NextMission.offer(_victory)
+	if next:
+		var on := LobbyKit.button(next.text, UiKit.GOLD, 24)
+		on.pressed.connect(func():
+			NextMission.wish = {} if NextMission.wish else next
+			LobbyKit.recolor(on, UiKit.TEAL if NextMission.wish else UiKit.GOLD)
+			if _vote and _vote.is_mine() == NextMission.wish.is_empty(): _vote.press())
+		row.add_child(LobbyKit.grow(on))
 	_col.add_child(row)
 	if _vote:
 		_vote.changed.connect(_show_votes)

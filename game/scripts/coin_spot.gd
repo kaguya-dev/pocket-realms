@@ -186,7 +186,7 @@ func _build_stall() -> void:
 	rotation.y = 0.0
 	_thing = Node3D.new()
 	add_child(_thing)
-	_thing.position = across * (n - 1) * 1.35 + Vector3.UP * 1.12 + LevelPlan.toward(_spot.yaw) * 0.45
+	_thing.position = across * [-1.5, 0.78, 1.5][n] + Vector3.UP * 1.12 + LevelPlan.toward(_spot.yaw) * (0.62 if n == 1 else 0.4)
 	_thing.rotation.y = _spot.yaw
 	var good: Node3D = ShopGoods.make("consumable", "oil_can") if _spot.what == "oil" else ShopGoods.crate(true) if _spot.what == "luck" else ShopGoods.make("consumable", "candy" if _spot.who == "sharp" else "spare_key" if _spot.who == "wound" else "firecracker")
 	good.scale = Vector3.ONE * (0.62 if _spot.what == "luck" else 0.85)
@@ -203,15 +203,15 @@ func _build_stall() -> void:
 		for i in 9:
 			var x := -1.92 + i * 0.48
 			kit.box(Vector3(0.48, 0.34, 0.05), Vector3(x, 0.86, 0.92), Color("c8463f") if i % 2 else Color("f0dcae"), 0.01)
-			kit.at(Vector3(x, 2.95, 0.05), Basis(Vector3.RIGHT, 0.42)).box(Vector3(0.48, 0.07, 1.7), Vector3.ZERO, Color("2f9e8a") if i % 2 else Color("f3e2bd"), 0.01)
-			kit.at(Vector3.ZERO).box(Vector3(0.48, 0.24, 0.05), Vector3(x, 2.52, 0.86), Color("2f9e8a") if i % 2 else Color("f3e2bd"), 0.01)
+			kit.at(Vector3(x, 3.4, -0.1), Basis(Vector3.RIGHT, 0.42)).box(Vector3(0.48, 0.07, 1.7), Vector3.ZERO, Color("2f9e8a") if i % 2 else Color("f3e2bd"), 0.01)
+			kit.at(Vector3.ZERO).box(Vector3(0.48, 0.24, 0.05), Vector3(x, 2.99, 0.72), Color("2f9e8a") if i % 2 else Color("f3e2bd"), 0.01)
 		for x: float in [-2.05, 2.05]:
-			kit.box(Vector3(0.13, 3.1, 0.13), Vector3(x, 1.55, -0.55), wood, 0.02).box(Vector3(0.1, 2.5, 0.1), Vector3(x, 1.25, 0.82), wood, 0.02)
-			kit.ball(0.16, Vector3(x, 3.2, -0.55), Color("ffc53d"), 10))
+			kit.box(Vector3(0.13, 3.55, 0.13), Vector3(x, 1.77, -0.7), wood, 0.02).box(Vector3(0.1, 2.95, 0.1), Vector3(x, 1.47, 0.68), wood, 0.02)
+			kit.ball(0.16, Vector3(x, 3.65, -0.7), Color("ffc53d"), 10))
 	var tic := CraftLobby.tic()
 	stall.add_child(tic)
-	tic.position = Vector3(0, 1.12, -0.35)
-	tic.scale = Vector3.ONE * 0.62
+	tic.position = Vector3(0, 1.12, 0.05)
+	tic.scale = Vector3.ONE * 0.72
 	for side: float in [-1.4, 0.0, 1.4]:
 		_solid(1.0, across * side)
 
