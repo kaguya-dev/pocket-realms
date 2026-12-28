@@ -256,7 +256,7 @@ func _place_goals() -> void:
 	if goals.get_parent() != home:
 		goals.reparent(home, false)
 		goals.z_index = 21 if home == _frame else 0      # the big map is at 20 there
-	goals.wanted = not _touch or big.unrolled
+	goals.wanted = (not _touch or big.unrolled) and not pause_menu.visible      # on small screens it would lie on the card
 	if home == _frame:
 		goals.position = Vector2(36.0, _frame.size.y - goals.size.y - 36.0)
 
