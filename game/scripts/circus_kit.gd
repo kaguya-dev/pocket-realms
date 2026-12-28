@@ -139,7 +139,7 @@ static func splat() -> Mesh:
 
 ## A big juggling ball, 1 m wide.
 static func ball_of(color: Color) -> Mesh:
-	return HauntedKit.once("c_ball_" + color.to_html(false), func(): return toy(play_ball(LevelKit.new(), 0.5, Vector3.ZERO, color, CREAM, 12)))
+	return HauntedKit.once("c_ball_" + color.to_html(false), func(): return toy(play_ball(LevelKit.new(), 0.5, Vector3.ZERO, color, CREAM, 18)))
 
 ## A heap of props, 1 m across at scale 1: what is left of a boss, and somebody small is underneath.
 static func heap() -> Mesh:

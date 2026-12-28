@@ -118,7 +118,7 @@ static func guest() -> Mesh:
 		var skin := Color("f3cfa4")
 		var hat := Color(1, 1, 1, 0.5)
 		var kit := LevelKit.new().lathe([[0.2, 0.0, coat], [0.25, 0.2, coat], [0.15, 0.46, coat]], 7)
-		kit.lathe([[0.08, 0.42, skin], [0.2, 0.52, skin], [0.23, 0.66, skin], [0.15, 0.82, skin], [0.0, 0.87, skin]], 7)
+		kit.lathe([[0.08, 0.42, skin], [0.2, 0.52, skin], [0.235, 0.68, Color("6b4a3c")], [0.17, 0.83, Color("6b4a3c")], [0.0, 0.89, Color("6b4a3c")]], 7)
 		for side: float in [-1.0, 1.0]:
 			kit.quad(Vector3(side * 0.085 - 0.028, 0.63, 0.225), Vector3(side * 0.085 + 0.028, 0.63, 0.225), Vector3(side * 0.085 + 0.028, 0.72, 0.21), Vector3(side * 0.085 - 0.028, 0.72, 0.21), CircusKit.INK, Vector3.BACK)
 		kit.lathe([[0.27, 0.78, hat], [0.14, 0.82, hat], [0.1, 1.04, hat], [0.0, 1.06, hat]], 7)

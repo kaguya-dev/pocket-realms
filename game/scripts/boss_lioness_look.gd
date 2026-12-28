@@ -34,12 +34,7 @@ func _drum() -> Mesh:
 
 func _chest_fur() -> Mesh:
 	var kit := HauntedKit.new().tube(0.4, 0.44, 0.7, FUR, Vector3(0, -0.12, 0)).ball(0.46, FUR.lightened(0.05), Vector3(0, 0.18, 0), Vector3(1.04, 0.55, 1.0)).ball(0.34, PALE, Vector3(0, -0.02, 0.2), Vector3(0.95, 1.25, 0.8))
-	# The sun she wears: rays all the way round, square to the audience.
-	for i in 16:
-		var a := TAU * i / 16.0
-		var out := Vector3(sin(a), cos(a), 0)
-		kit.tube(0.15, 0.02, 0.46 if i % 2 else 0.32, CircusKit.GOLD if i % 2 else CircusKit.RED, Vector3(0, 0.56, -0.12) + out * (0.86 if i % 2 else 0.8), Vector3(0, 0, -a), Vector3(1, 1, 0.45))
-	return kit.ring(0.62, 0.12, CircusKit.GOLD, Vector3(0, 0.56, -0.12), Vector3(PI / 2.0, 0, 0), Vector3(1, 0.8, 1)).mesh()
+	return CircusLook.ruff(kit, 0.42, Vector3(0, 0.44, 0), CircusKit.RED, CircusKit.GOLD, 12).mesh()
 
 ## Feathers on her shoulders. She loses one with every phase.
 func _plume(side: float) -> Mesh:
@@ -48,7 +43,14 @@ func _plume(side: float) -> Mesh:
 	return kit.mesh()
 
 func _head() -> Mesh:
-	var kit := HauntedKit.new().ball(0.52, FUR, Vector3(0, 0.38, 0), Vector3(1.04, 0.94, 0.94)).ball(0.3, PALE, Vector3(0, 0.22, 0.34), Vector3(1.15, 0.78, 0.95))
+	var kit := HauntedKit.new()
+	# The sun she wears: rays all the way round her face, square to the audience.
+	for i in 18:
+		var a := TAU * i / 18.0
+		var out := Vector3(sin(a), cos(a), 0)
+		kit.tube(0.15, 0.02, 0.5 if i % 2 else 0.34, CircusKit.GOLD if i % 2 else CircusKit.RED, Vector3(0, 0.42, -0.26) + out * (0.92 if i % 2 else 0.86), Vector3(0, 0, -a), Vector3(1, 1, 0.45))
+	kit.ring(0.68, 0.12, CircusKit.GOLD, Vector3(0, 0.42, -0.24), Vector3(PI / 2.0, 0, 0), Vector3(1, 0.8, 1)).ball(0.66, DARK, Vector3(0, 0.42, -0.24), Vector3(1, 1, 0.2))
+	kit.ball(0.52, FUR, Vector3(0, 0.38, 0), Vector3(1.04, 0.94, 0.94)).ball(0.3, PALE, Vector3(0, 0.22, 0.34), Vector3(1.15, 0.78, 0.95))
 	for side: float in [-1.0, 1.0]:
 		kit.ball(0.2, FUR.darkened(0.06), Vector3(side * 0.4, 0.8, -0.04), Vector3(1, 1.05, 0.55)).ball(0.13, CircusKit.PINK, Vector3(side * 0.4, 0.79, 0.04), Vector3(1, 1.05, 0.5))
 		kit.ball(0.15, PALE.lightened(0.2), Vector3(side * 0.12, 0.2, 0.55), Vector3(1, 0.8, 0.8)).ball(0.14, Color("fff6e2"), Vector3(side * 0.22, 0.47, 0.42), Vector3(1.0, 1.0, 0.45), Vector3(0, side * 0.4, side * 0.2))
