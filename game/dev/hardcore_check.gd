@@ -19,7 +19,7 @@ func _hardcore() -> void:
 func _pay() -> void:
 	print("--- what it pays")
 	Net.phase = "mission"
-	Net.mission.merge({"hardcore": true, "run": 77, "difficulty": 2, "boss": "boss", "world": "forest"}, true)
+	Net.mission.merge({"hardcore": true, "run": 77, "difficulty": 2, "boss": "boss", "world": "table"}, true)      # toys of level 20 learn in full there
 	Profile.data.level = 20
 	Profile.data.xp = 0
 	Profile.begin_run()
