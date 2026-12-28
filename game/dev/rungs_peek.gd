@@ -35,7 +35,7 @@ func _ready() -> void:
 		var one: Dictionary = m.plan.islands[1]
 		_put(w, one.center + one.mark + LevelPlan.toward(GameCamera.YAW) * 5.0)
 		await _shot(sheet, size, rung, 0)
-		m.weather.host_island_cleared(m.weather.starts)
+		if m.weather.starts > 0: m.weather.host_island_cleared(m.weather.starts)
 		var out := LevelPlan.toward(one.exits[1].angle)
 		var at: Vector3 = one.center + out * (LevelPlan.edge(one, one.exits[1].angle) - 6.0)
 		_put(w, at)

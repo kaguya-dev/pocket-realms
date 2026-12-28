@@ -131,7 +131,7 @@ func _dress(k: float) -> void:
 	if _look.fog > 0.0:
 		var hazy: bool = _air[6]      # the hour of the day may have some of its own
 		_env.fog_enabled = hazy or k > 0.0
-		_env.fog_light_color = _air[3].lerp(tint, k if not hazy else 0.6 * k)
+		_env.fog_light_color = _air[3].lerp(tint, k if not hazy else 0.45 * k)
 		_env.fog_sky_affect = lerpf(_air[4] if hazy else 0.0, 0.75, k)
 		_env.fog_density = lerpf(_air[5] if hazy else 0.0, _look.fog, k)
 	_bits.emitting = id != ""

@@ -510,7 +510,7 @@
 			"marks": ["ink", "ladder", "overdue"],
 			"rival": 0.33,
 			"surprise": 0.7},
-		{"light": {"name": "midnight", "sun": ["b4ccff", 0.98], "from": [-46, -24], "back": ["ffb060", 1.7], "air": ["7f98e4", 1.15], "sky": ["1c2c62", 0.65, 0.95], "haze": 0.003},
+		{"light": {"name": "midnight", "sun": ["d2b8ff", 1.0], "from": [-46, 24], "back": ["ffa850", 1.9], "air": ["a084dc", 1.15], "sky": ["3c1a58", 0.7, 1.0], "haze": 0.003},
 			"weather": {"id": "quiet_hour", "power": 1.1, "from": 1, "lasts": 4},
 			"cast": "mrdtw",
 			"twist": 1.6,

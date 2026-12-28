@@ -249,7 +249,7 @@
 			"marks": ["tower", "mushrooms", "camp"],
 			"rival": 0.33,
 			"surprise": 0.7},
-		{"light": {"name": "night", "sun": ["bccbff", 0.78], "from": [-48, -24], "back": ["ffb46a", 1.3], "air": ["7f8ce6", 1.08], "sky": ["2c2f74", 0.8, 0.8], "haze": 0.004},
+		{"light": {"name": "night", "sun": ["a4b8ff", 0.68], "from": [-48, -24], "back": ["ffb46a", 1.4], "air": ["7480ea", 1.12], "sky": ["2c2f74", 0.8, 0.8], "haze": 0.004},
 			"weather": {"id": "moon", "power": 1.0, "from": 1, "lasts": 4},
 			"cast": "mrdw",
 			"palettes": ["meadow", "honey", "mint", "blossom"],

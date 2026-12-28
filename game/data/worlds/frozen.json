@@ -401,7 +401,7 @@
 			"marks": ["globe", "palace", "fir"],
 			"rival": 0.33,
 			"surprise": 0.7},
-		{"light": {"name": "polar night", "sun": ["a8c4ff", 0.86], "from": [-46, -24], "back": ["6fffc8", 1.4], "air": ["6f86dc", 1.08], "sky": ["1f3f78", 0.72, 0.85], "haze": 0.003},
+		{"light": {"name": "polar night", "sun": ["b4b8ff", 0.76], "from": [-46, -24], "back": ["7fffc0", 0.7], "air": ["7c80de", 1.1], "sky": ["1f3f78", 0.72, 0.85], "haze": 0.003},
 			"weather": {"id": "snowstorm", "power": 1.25, "from": 1, "lasts": 4},
 			"cast": "mrdw",
 			"twist": 1.5,
