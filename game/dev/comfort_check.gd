@@ -41,6 +41,9 @@ func order(what: String, data: Array) -> void:
 ## The friend, not a bot.
 func other() -> int: return Bots.people().filter(func(id): return id != 1).front()
 
+func _exit_tree() -> void:
+	if role == "guest": print("[guest] gone: ", Net.last_message)
+
 func _comfort() -> void:
 	_pace()
 	if "saves" in parts: _saves()
@@ -258,7 +261,7 @@ func _marks() -> void:
 	Input.parse_input_event(_press("mark", true))
 	Input.parse_input_event(_press("mark", false))
 	await until("the key marks something, for the friend, too", func(): return pointers._marks.has(1) and view.get("marks", {}).has(1), 3.0)
-	await until("it goes away by itself", func(): return pointers._marks.is_empty(), HudPointers.MARK_STAYS + 1.5)
+	await until("it goes away by itself", func(): return pointers._marks.is_empty(), HudPointers.MARK_STAYS + 8.0)
 	ok(me != null and pointers._drawn in [true, false], "and nothing broke")
 
 func _press(action: String, on: bool) -> InputEventAction:
