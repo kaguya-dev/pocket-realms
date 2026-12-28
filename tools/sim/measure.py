@@ -81,7 +81,7 @@ def play(args, out, jobs):
             name, size, extra = job
             old = str(number)
             log = os.path.join(out, name + ".log")
-            env = dict(os.environ, LIMIT="900")
+            env = dict(os.environ, LIMIT=os.environ.get("LIMIT", "900"))
             if size > 1:
                 command = ["tools/sim/together", str(size), str(number)] + extra
             else:
