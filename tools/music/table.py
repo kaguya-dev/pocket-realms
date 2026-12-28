@@ -31,7 +31,7 @@ def calm(m):
     m.melody("pizz", 0, HOPS, .42, .5, -12, main=False, release=.25)
     m.melody("lute", 8, SIX, .95, .6, release=.45)
     m.melody("marimba", 8, SIX, .42, .45, main=False, release=.4)
-    m.melody("hum", 16, HMM, 1.0, .42, sing=True, release=.3)
+    m.melody("hum", 16, HMM, .72, .42, sing=True, release=.3)
     m.melody("tines", 16, HMM, .45, .45, main=False, release=1.3)
     m.melody("marimba", 24, SIX, .95, .6, release=.5)
     m.melody("lute", 24, SIX, .5, .5, main=False, release=.4)

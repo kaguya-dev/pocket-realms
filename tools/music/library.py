@@ -31,11 +31,11 @@ def build(silent=False):
 
 def calm(m):
     m.stem = "calm"
-    m.melody("tines", 0, SENTENCE, 1.05, .55, release=1.5)
-    m.melody("marimba", 0, SENTENCE, .42, .4, -12, main=False, release=.9)
+    m.melody("tines", 0, SENTENCE, 1.15, .55, release=1.5)
+    m.melody("marimba", 0, SENTENCE, .55, .4, -12, main=False, release=.9)
     m.melody("violin", 8, ADVENTURE, .62, .34, sing=True)
     m.melody("marimba", 8, ADVENTURE, .36, .4, main=False, release=.9)
-    m.melody("tines", 16, END, 1.05, .6, release=1.5)
+    m.melody("tines", 16, END, .98, .58, release=1.5)
     m.melody("marimba", 16, END, .42, .45, -12, main=False, release=.9)
     m.melody("hum", 16, BESIDE, .42, .3, main=False, sing=True, release=.3)
     for bar, page in PAGES.items():
