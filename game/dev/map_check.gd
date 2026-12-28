@@ -601,6 +601,7 @@ func _locks() -> void:
 	lobby().close_map()
 
 func _friends() -> void:
+	for boss in ["boss", "d_pharaoh", "i_maestro", "h_count"]: Profile.account.medals[boss] = 1      # open as far as the future
 	var ana := bring(ANA)
 	await until("a friend joins", func(): return at(ANA) and seen(ANA).get("scene") == "Lobby", 30.0)
 	lobby().open_map()

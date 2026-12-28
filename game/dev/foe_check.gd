@@ -127,7 +127,7 @@ func _reset(at := CENTER) -> void:
 	me().global_position = at + Vector3.UP * 0.1
 	me().velocity = Vector3.ZERO
 	await until(func(): return world.enemies.is_empty() and get_tree().get_nodes_in_group("foe_things").is_empty() and world._shots.is_empty(), 6.0)
-	sheet().merge({"hp": sheet().stats.max_hp, "down": false, "safe_until": 0.0}, true)
+	sheet().merge({"hp": sheet().stats.max_hp, "down": false, "safe_until": 0.0, "own": 0.0, "own_max": 0.0}, true)      # its own shield would hide a hit
 	await until(func(): return false, 0.3)
 
 func _hits_a_standing_player(kind: String) -> void:
