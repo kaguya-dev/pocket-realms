@@ -268,7 +268,10 @@ class Choice extends Button:
 			_state.add_child(UiKit.label("Choose one!", UiKit.SMALL))
 		elif there:
 			_state.add_child(UiKit.label("Change for", UiKit.SMALL, UiKit.MUTED))
-			_state.add_child(LobbyKit.price(Profile.path_price(at), UiKit.SMALL))
+			var cost := LobbyKit.price(Profile.path_price(at), UiKit.SMALL)
+			cost.add_theme_constant_override("separation", 2)
+			_state.add_theme_constant_override("separation", 3)      # four figures on a narrow screen
+			_state.add_child(cost)
 		else:
 			_state.add_child(LobbyGlyph.new("lock", 16))
 			_state.add_child(UiKit.label(LobbyKit.t("Level %d") % at, UiKit.SMALL))
