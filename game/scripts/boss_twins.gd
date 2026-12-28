@@ -3,7 +3,7 @@ extends CircusBoss
 ## juggle balls in a ring around somebody, who has to run with the beat; a giant ball bounces right through the ring, and between
 ## two bounces there is room; and they leap, both at once.
 
-const BALL := 1.75
+const BALL := 1.6
 const BEAT := 0.27
 const BOUNCE := 2.35
 const HOP := 5.4                 ## from one bounce to the next
@@ -40,10 +40,10 @@ func _do_juggle() -> void:
 func _ring_of_balls(many: int, way: int) -> void:
 	_fresh_target()
 	_show_state(State.WINDUP)
-	var middle := _clamped(home if _target.is_empty() else _target.pos, 5.0)
+	var middle := _clamped(home if _target.is_empty() else _target.pos, 6.0)
 	var start := randf() * TAU
 	var spots := [middle]              # the first one lands where they stand
-	for k in many - 1: spots.append(_clamped(middle + BossBits.toward(start + way * k * TAU / (many - 1.0)) * 4.4, 0.8))
+	for k in many - 1: spots.append(_clamped(middle + BossBits.toward(start + way * k * TAU / (many - 1.0)) * 5.1, 0.8))
 	for k in spots.size():
 		var wait := 1.2 + k * BEAT
 		_mark("circle", spots[k], 0.0, BALL, 0.0, wait)

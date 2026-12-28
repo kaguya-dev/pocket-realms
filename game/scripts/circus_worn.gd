@@ -13,8 +13,8 @@ const PIECES := {
 	"face_clown": ["head", {"e23c34": "face"}],
 	"horns_juggle": ["head", {}],
 	"back_drum": ["chest", {"dc4640": "back"}],
-	"weapon_club": ["", {"dc4640": "gear"}], "weapon_club_1": ["", {"f5b83c": "trim"}], "weapon_club_2": ["", {"f5b83c": "trim"}], "weapon_club_3": ["", {}],
-	"weapon_barbell": ["", {"6a5f8a": "gear"}], "weapon_barbell_1": ["", {"f5b83c": "trim"}], "weapon_barbell_2": ["", {"f5b83c": "trim"}], "weapon_barbell_3": ["", {}]}
+	"weapon_club": ["handslot.r", {"dc4640": "gear"}], "weapon_club_1": ["handslot.r", {"f5b83c": "trim"}], "weapon_club_2": ["handslot.r", {"f5b83c": "trim"}], "weapon_club_3": ["handslot.r", {}],
+	"weapon_barbell": ["handslot.r", {"6a5f8a": "gear"}], "weapon_barbell_1": ["handslot.r", {"f5b83c": "trim"}], "weapon_barbell_2": ["handslot.r", {"f5b83c": "trim"}], "weapon_barbell_3": ["handslot.r", {}]}
 
 static func has(name: String) -> bool: return PIECES.has(name)
 
@@ -55,17 +55,17 @@ static func _juggle(kit: LevelKit) -> void:
 ## A big drum with cymbals on top, and a mallet that he works with his knee.
 static func _drum(kit: LevelKit) -> void:
 	var turn := Basis(Vector3.RIGHT, PI / 2.0)
-	kit.at(Vector3(0, 1.0, -0.36), turn).lathe([[0.0, -0.3, K.CREAM], [0.36, -0.3, K.CREAM], [0.4, -0.28, K.GOLD], [0.4, -0.22, K.RED], [0.4, -0.02, K.GOLD], [0.4, 0.04, K.GOLD], [0.0, 0.04, K.CREAM]], 20)
+	kit.at(Vector3(0, 0.84, -0.40), turn).lathe([[0.0, -0.3, K.CREAM], [0.3, -0.3, K.CREAM], [0.335, -0.28, K.GOLD], [0.335, -0.22, K.RED], [0.335, -0.02, K.GOLD], [0.335, 0.04, K.GOLD], [0.0, 0.04, K.CREAM]], 20)
 	kit.at(Vector3.ZERO)
 	for i in 8:
 		var a := TAU * i / 8.0
-		kit.at(Vector3(sin(a) * 0.405, 1.0 + cos(a) * 0.405, -0.49), Basis(Vector3.BACK, -a) * Basis(Vector3.UP, 0.4 if i % 2 else -0.4)).box(Vector3(0.03, 0.03, 0.2), Vector3.ZERO, K.CREAM, 0.006)
+		kit.at(Vector3(sin(a) * 0.34, 0.84 + cos(a) * 0.34, -0.53), Basis(Vector3.BACK, -a) * Basis(Vector3.UP, 0.4 if i % 2 else -0.4)).box(Vector3(0.03, 0.03, 0.2), Vector3.ZERO, K.CREAM, 0.006)
 	kit.at(Vector3.ZERO)
-	K.star(kit, 0.2, Vector3(0, 1.0, -0.67), Basis(Vector3.UP, PI), K.NAVY, 0.06)
-	for y: float in [1.46, 1.53]:
-		kit.at(Vector3(0, y, -0.46), Basis(Vector3.RIGHT, 0.1 if y > 1.5 else -0.04)).lathe([[0.04, -0.01, K.GOLD], [0.24, 0.0, K.GOLD.lightened(0.16)], [0.05, 0.035, K.GOLD], [0.0, 0.05, K.GOLD]], 14)
-	kit.at(Vector3.ZERO).post(0.025, 0.2, Vector3(0, 1.36, -0.46), K.DARK, 6)
-	kit.at(Vector3(0.43, 1.12, -0.5), Basis(Vector3.BACK, -0.5)).post(0.02, 0.4, Vector3.ZERO, K.WOOD, 5).ball(0.075, Vector3(0, 0.42, 0), K.CREAM, 8).at(Vector3.ZERO)
+	K.star(kit, 0.17, Vector3(0, 0.84, -0.71), Basis(Vector3.UP, PI), K.NAVY, 0.06)
+	for y: float in [1.24, 1.31]:
+		kit.at(Vector3(0, y, -0.62), Basis(Vector3.RIGHT, 0.1 if y > 1.3 else -0.04)).lathe([[0.04, -0.01, K.GOLD], [0.2, 0.0, K.GOLD.lightened(0.16)], [0.05, 0.035, K.GOLD], [0.0, 0.05, K.GOLD]], 14)
+	kit.at(Vector3.ZERO).post(0.025, 0.2, Vector3(0, 1.13, -0.62), K.DARK, 6)
+	kit.at(Vector3(0.36, 0.94, -0.54), Basis(Vector3.BACK, -0.5)).post(0.02, 0.4, Vector3.ZERO, K.WOOD, 5).ball(0.075, Vector3(0, 0.42, 0), K.CREAM, 8).at(Vector3.ZERO)
 
 static func _club(kit: LevelKit, rank: int) -> void:
 	match rank:
@@ -103,10 +103,15 @@ static func _model(kit: LevelKit, name: String) -> Dictionary:
 	for level in ["i1", "i2"]: out[level] = out.i
 	var many: int = out.v.size()
 	var c: PackedColorArray = out.c
+	var s: PackedVector2Array = out.s
 	for i in many:
-		var dye: String = how[1].get(Color(c[i], 1.0).to_html(false), "")
-		if dye: c[i].a = (SLOTS[dye] + 0.4) / 255.0
+		for made: String in how[1]:
+			var dark := _shade_of(c[i], Color(made))
+			if dark > 0.0:             # the dye takes the colour's place, so its shade goes into the light
+				c[i].a = (SLOTS[how[1][made]] + 0.4) / 255.0
+				s[i].x *= dark
 	out.c = c
+	out.s = s
 	if name.ends_with("_3"):          # these shine by themselves
 		var k: PackedByteArray = out.k
 		for i in many: k[i * 4 + 3] = CraftThings.Stuff.GLOW + 16
@@ -131,3 +136,8 @@ static func _model(kit: LevelKit, name: String) -> Dictionary:
 	out.b = bones
 	out.w = weights
 	return out
+
+## How dark this is as a shade of that colour, or 0 if it is another one.
+static func _shade_of(what: Color, of: Color) -> float:
+	var by := what.v / maxf(of.v, 0.01)
+	return by if by > 0.5 and by < 1.02 and absf(what.r - of.r * by) + absf(what.g - of.g * by) + absf(what.b - of.b * by) < 0.03 else 0.0

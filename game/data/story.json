@@ -83,7 +83,7 @@
 				["boss", "Lights! We have guests who can still move.", "*rumble"],
 				["Snatchet", "She means you. Don't clap. Run.", "flee"]]},
 			"after": {"title": "The Playbill", "lines": [
-				["Tic", "A bill for a show on the night the clock stopped. One name is painted over.", "*can"],
+				["Tic", "A bill for the night the clock stopped. One name is painted over.", "*can"],
 				["Snatchet", "He sat in the front row. He never clapped once.", "back"],
 				["Tic", "Who did? Hello? Don't hang up!", "crackle"]]}}],
 	"count": ["", "One. I'm not counting.",
