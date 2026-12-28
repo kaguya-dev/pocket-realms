@@ -22,12 +22,12 @@ func _init(spots: Array, r: float, wait: float, wide: float) -> void:
 func _ready() -> void:
 	var floor_ := MeshInstance3D.new()
 	floor_.mesh = sheet(_wide)
-	floor_.material_override = FoeMark.filling(Color(FoeMark.DANGER, 0.3))
+	floor_.material_override = FoeMark.filling(Color(FoeMark.DANGER, 0.42))
 	floor_.position.y = 0.06
 	add_child(floor_)
 	_fill = MeshInstance3D.new()
 	_fill.mesh = floor_.mesh
-	_fill.material_override = FoeMark.filling(Color(FoeMark.DANGER, 0.42))
+	_fill.material_override = FoeMark.filling(Color(FoeMark.DANGER, 0.6))
 	_fill.position.y = 0.075
 	add_child(_fill)
 	for spot: Vector3 in _spots:
@@ -47,8 +47,8 @@ static func sheet(r: float) -> Mesh:
 		return LevelKit.new().lathe(rows, 40).mesh())
 
 static func _disc(r: float) -> Mesh:
-	var kit := LevelKit.new().lathe([[r, 0.0, Color("fff3c0")], [r * 0.94, 0.015, Color("e8a52c")], [0.0, 0.015, Color("e8a52c")]], 32)
-	return CircusKit.star(kit, r * 0.86, Vector3(0, 0.03, 0), Basis(Vector3.RIGHT, -PI / 2.0), Color("ffe27a"), 0.02).mesh()
+	var kit := LevelKit.new().lathe([[r, 0.0, Color("fff3c0").srgb_to_linear()], [r * 0.94, 0.015, Color("e8a52c").srgb_to_linear()], [0.0, 0.015, Color("e8a52c").srgb_to_linear()]], 32)
+	return CircusKit.star(kit, r * 0.86, Vector3(0, 0.03, 0), Basis(Vector3.RIGHT, -PI / 2.0), Color("ffe27a").srgb_to_linear(), 0.02).mesh()
 
 static func _beam(r: float) -> Mesh: return LevelKit.new().lathe([[r * 0.96, 0.0, Color.WHITE], [r * 0.55, 9.0, Color.WHITE]], 24).mesh()
 

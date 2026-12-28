@@ -4,7 +4,7 @@ extends CircusFoe
 
 const FAR := 7.0
 const LAND := 1.75
-const WAIT := [0.95, 0.7]
+const WAIT := [0.95, 0.85]
 const FLY := 0.42
 
 func on_show(what: String, d: Array) -> void:
