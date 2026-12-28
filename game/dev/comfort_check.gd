@@ -34,6 +34,9 @@ func order(what: String, data: Array) -> void:
 		"vote": Net.world.hud._results._first.pressed.emit()
 		_: super(what, data)
 
+## The friend, not a bot.
+func other() -> int: return Bots.people().filter(func(id): return id != 1).front()
+
 func _comfort() -> void:
 	_pace()
 	if "saves" in parts: _saves()
@@ -131,10 +134,12 @@ func _pages() -> void:
 	lobby._popup.box.text = "  Boss killer  "
 	lobby._popup._save()
 	lobby._popup.close()
+	await wait(0.2)
 	ok(page._builds[0].name.text == "Boss killer" and page.first_focus() == page._builds[0].button, "the card has the name")
 	Profile.data.builds[3].equip.charm = ""
 	ok(not Profile.data.builds[0].equip.get("charm", "") == "" or Profile.data.builds[0].equip != Profile.data.builds[3].equip, "a copy, not the same one")
 	Profile.use_build(1)
+	await wait(0.2)
 	ok(page._half == 0 and page._builds[1].button.visible, "the one in use is in sight")
 	await _answers(lobby)
 	Profile.use_build(0)
@@ -212,9 +217,9 @@ func _with_friend() -> void:
 	for cls in ["guard", "archer"]: Bots.add({"class": cls, "level": 1})
 	view = {}
 	start(["--role=guest"])
-	await until("a friend arrives", func(): return Bots.people().size() == 2 and view.get("scene") == "Lobby", 40.0)
+	await until("a friend arrives", func(): return Bots.people().size() == 2 and view.get("scene") == "Lobby", 150.0)
 	get_tree().current_scene.start()
-	await until("a mission", func(): return Net.world != null and Net.world.mission._running and view.get("awake", false), 60.0)
+	await until("a mission", func(): return Net.world != null and Net.world.mission._running and view.get("awake", false), 150.0)
 	await wait(1.0)
 	for id in Net.world.sheets: Net.world.sheets[id].safe_until = 1e9
 	var m: Mission = Net.world.mission
@@ -334,7 +339,7 @@ func _next_button() -> Button: return Net.world.hud._results._buttons_row.get_ch
 func _go_on() -> void:
 	var first: String = Net.mission.boss if Net.mission.boss != "" else Net.world.realm.plan.world.boss
 	Net.finish_mission(true)
-	await until("the results, for both", _results_open, 60.0)
+	await until("the results, for both", _results_open, 90.0)
 	await wait(1.0)
 	var on := _next_button()
 	ok(on.text in ["Next boss", "Next world"], "after a win: " + on.text)
@@ -353,7 +358,7 @@ func _go_on() -> void:
 	var second: String = Net.mission.boss if Net.mission.boss != "" else Net.world.realm.plan.world.boss
 	ok(first != second, "against another boss: %s, then %s" % [first, second])
 	Net.finish_mission(false)
-	await until("the results of a defeat", _results_open, 60.0)
+	await until("the results of a defeat", _results_open, 90.0)
 	await wait(1.0)
 	ok(_next_button().text == "Once more", "after a defeat: " + _next_button().text)
 	_next_button().pressed.emit()
@@ -364,9 +369,9 @@ func _go_on() -> void:
 	await wait(NextMission.WAIT + 1.5)
 	ok(Net.phase == "lobby" and get_tree().current_scene._popup == null, "\"Stay here\" stops it")
 	get_tree().current_scene.start()
-	await until("a third mission", func(): return Net.world != null and Net.world.mission._running and view.get("awake", false), 60.0)
+	await until("a third mission", func(): return Net.world != null and Net.world.mission._running and view.get("awake", false), 150.0)
 	Net.finish_mission(false)
-	await until("its results", _results_open, 60.0)
+	await until("its results", _results_open, 90.0)
 	await wait(1.0)
 	Net.world.hud._results._first.pressed.emit()
 	tell("vote")

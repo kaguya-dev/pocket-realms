@@ -29,9 +29,13 @@ static func of(item: Dictionary) -> Dictionary:
 	return _answer("worse" if gain < 0.95 else "different" if numbers else "same", numbers)
 
 static func _answer(kind: String, numbers := []) -> Dictionary:
-	return {"kind": kind, "words": WORDS[kind].map(func(w): return LobbyKit.t(w)), "numbers": numbers}
+	numbers = numbers.duplicate()
+	var first := numbers.find_custom(func(n): return n[2] == (kind == "better")) if kind in ["better", "worse"] else -1
+	if first > 0:      # what makes it so comes first, then what speaks against it
+		numbers.push_front(numbers.pop_at(first))
+	return {"kind": kind, "words": WORDS[kind].map(func(w): return LobbyKit.t(w)), "numbers": numbers.slice(0, MOST)}
 
-## What moves most in Stats.score() when this is worn instead, the weightiest first.
+## What moves in Stats.score() when this is worn instead, the weightiest first.
 static func _numbers(item: Dictionary) -> Array:
 	var now := Profile.loadout()
 	var then := now.duplicate(true)
@@ -49,7 +53,7 @@ static func _numbers(item: Dictionary) -> Array:
 		if absf(by) >= 0.005:
 			found.append([absf(by) * one[1], one[0], LobbyItems.amount(one[0], by)])
 	found.sort_custom(func(x, y): return x[0] > y[0])
-	return found.slice(0, MOST).map(func(f): return [f[1], f[2], not f[2].begins_with("-")])
+	return found.map(func(f): return [f[1], f[2], not f[2].begins_with("-")])
 
 static func _name(stat: String) -> String: return LobbyKit.t("Damage" if stat in ["phys", "magic"] else "Health" if stat == "max_hp" else GameData.item_rules().stats[stat].name)
 
