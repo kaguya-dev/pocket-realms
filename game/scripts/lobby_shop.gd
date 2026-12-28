@@ -324,12 +324,12 @@ func _fill_shelves() -> void:
 		if not stall._goods.has(id):
 			stall.show_good(id, ShopStall.spot_of("high", i), ShopGoods.make("consumable", id))
 		var full: bool = Profile.count(id) >= int(kind.stack)
-		_spots[id].tag.show_price(int(kind.price), "Full" if full else "", Profile.data.gold >= kind.price)
+		_spots[id].tag.show_price(Prices.thing(id, Profile.data.level), "Full" if full else "", Profile.data.gold >= Prices.thing(id, Profile.data.level))
 	var pockets: int = Profile.data.pockets
 	var all := pockets >= Prices.POCKETS.size()
 	if not stall._goods.has("pocket"):
 		stall.show_good("pocket", ShopStall.spot_of("high", 4), ShopGoods.make("pocket"))
-	var price: int = 0 if all else Prices.POCKETS[pockets]
+	var price: int = 0 if all else Prices.now(Prices.POCKETS[pockets])
 	_spots.pocket.tag.show_price(price, "All sewn on" if all else "", Profile.data.gold >= price)
 	_spots.crate.tag.show_price(Profile.mystery_price(), "", Profile.data.gold >= Profile.mystery_price())
 	var offers := Offers.deals()
@@ -400,7 +400,7 @@ func _card_useful(id: String) -> void:
 		line.add_child(LobbyKit.centered(HudKeycap.new("belt_%d" % (GameData.BELT.find(id) + 1), UiKit.SMALL)))
 		line.add_child(LobbyKit.wrapped(UiKit.label("Used from your belt during a mission.", UiKit.SMALL, UiKit.MUTED)))
 		_about.add_child(line)
-	_offer_for(int(kind.price), "belt" if have >= kind.stack else "")
+	_offer_for(Prices.thing(id, Profile.data.level), "belt" if have >= kind.stack else "")
 
 ## Nobody should buy one for a party and only find out later.
 func _alone_sign() -> Control:
@@ -430,7 +430,7 @@ func _card_pocket() -> void:
 		line.add_child(LobbyKit.title(str(Profile.bag_size() + Profile.POCKETS), 24, LobbyKit.GOOD))
 	_about.add_child(line)
 	if have < most:
-		_offer_for(Prices.POCKETS[have], "")
+		_offer_for(Prices.now(Prices.POCKETS[have]), "")
 	else:
 		_buy.visible = false
 

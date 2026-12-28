@@ -23,7 +23,7 @@ static func _is_whole(deal: Variant) -> bool:
 	return true
 
 static func worth(rarity: int, level: int) -> int:
-	return _round(WORTH[rarity] * (1.0 + 0.12 * (level - 1)))
+	return _round(WORTH[rarity] * Prices.rise(level))
 
 static func _round(gold: float) -> int: return roundi(gold / 5.0) * 5
 
@@ -32,7 +32,7 @@ static func _weapon() -> Dictionary:
 	var all: Array = GameData.items().keys().filter(func(id): return GameData.items()[id].slot == "weapon")
 	var loved := all.filter(func(id): return Stats.likes(Profile.data["class"], {"id": id}))
 	var level: int = Profile.data.level
-	var item := Loot.make((loved if loved and randf() < 0.6 else all).pick_random(), 3 if randf() < 0.25 else 2, level)
+	var item := Loot.make((loved if loved and randf() < 0.6 else all).pick_random(), 3 if randf() < 0.05 else 2, level)
 	return {"kind": "item", "item": item, "price": worth(item.rarity, level), "was": 0, "sold": false}
 
 ## Something to wear, for a third less.
@@ -50,7 +50,7 @@ static func _surprise() -> Dictionary:
 	var goods: Dictionary = BUNDLES.pick_random().duplicate()
 	var sum := 0
 	for id in goods:
-		sum += int(GameData.consumables()[id].price) * goods[id]
+		sum += Prices.thing(id, Profile.data.level) * goods[id]
 	return {"kind": "bundle", "goods": goods, "price": _round(sum * 0.65), "was": sum, "sold": false}
 
 ## Why this deal can't be had: "", "sold", "belt", "bag" or "gold".
@@ -75,9 +75,9 @@ static func buy(deal: Dictionary) -> Dictionary:
 		for id in deal.goods:
 			Profile.add_consumable(id, int(deal.goods[id]))
 	else:
-		item = deal.item.duplicate(true) if deal.kind == "item" else Loot.item(Profile.data.level, 0.0)
+		item = deal.item.duplicate(true) if deal.kind == "item" else Loot.item(Profile.data.level, "crate")
 		if deal.kind == "crate":
-			item = Loot.make(item.id, 3 if randf() < 0.2 else 2, item.level)
+			item = Loot.make(item.id, 3 if randf() < 0.04 else 2, item.level)
 		Profile._fill_item(item)
 		item["new"] = true
 		Profile.data.bag.append(item)

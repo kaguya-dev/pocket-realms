@@ -118,11 +118,12 @@ func _offers() -> void:
 	ok(Offers.deals().is_empty(), "damaged offers are left out")
 
 func _pockets_and_gems() -> void:
-	Profile.data.gold = 5000
+	var bill: int = Prices.POCKETS.reduce(func(sum, p): return sum + Prices.now(p), 0)
+	Profile.data.gold = bill + 950
 	Profile.data.pockets = 0
 	var room := Profile.bag_size()
 	while Profile.buy_pocket(): pass
-	ok(Profile.data.gold == 5000 - 4050 and Profile.bag_size() == room + 40 and not Profile.buy_pocket(), "four pockets, no more")
+	ok(Profile.data.gold == 950 and Profile.bag_size() == room + 40 and not Profile.buy_pocket(), "four pockets, no more")
 
 # --- Promises, without a network -----------------------------------------------------------------------
 
@@ -200,7 +201,7 @@ func _shop_page() -> void:
 	var had := Profile.count("candy")
 	shop._buy.grab_focus(true)
 	await _tap(KEY_ENTER)
-	ok(Profile.count("candy") == had + 1 and Profile.data.gold == gold - 25, "Enter on the button buys the candy, once")
+	ok(Profile.count("candy") == had + 1 and Profile.data.gold == gold - Prices.thing("candy", Profile.data.level), "Enter on the button buys the candy, once")
 	shop.pick("spare_key")
 	ok(shop._about.find_children("*", "Label", true, false).any(func(l): return l.text == "Only when playing alone"), "the Spare Key says it is for playing alone")
 	Profile.data.gold = 3
@@ -259,12 +260,13 @@ func _gear_page() -> void:
 	ok(GearBench.groups()["star_hat:1"].size() == 2 and gear.bench._rows.has("tin_helmet:1"), "worn things stay off the bench, hats can be fused")
 	gear.bench.pick("tin_helmet:1")
 	var gold: int = Profile.data.gold
+	var price: int = Prices.fuse(gear.bench._two[0], gear.bench._two[1])
 	gear.bench._go.pressed.emit()
 	gear.bench._go.pressed.emit()
 	gear.bench.pick("star_hat:1")
 	await wait(2.2)
 	var made: Dictionary = gear.bench._made
-	ok(made.id == "tin_helmet" and made.rarity == 2 and made.level == 11 and Profile.data.gold == gold - 180 and not Profile.find(made.uid).is_empty(), "two helmets become one, paid once")
+	ok(made.id == "tin_helmet" and made.rarity == 2 and made.level == 11 and Profile.data.gold == gold - price and not Profile.find(made.uid).is_empty(), "two helmets become one, paid once")
 	ok(Profile.data.bag.filter(func(i): return i.id == "tin_helmet" and i.rarity == 1).size() == 1, "and only two are gone")
 	Profile.data.gold = 0
 	gear.bench.pick("star_hat:1")

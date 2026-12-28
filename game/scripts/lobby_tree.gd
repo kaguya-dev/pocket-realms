@@ -123,7 +123,7 @@ func take_back(id: String) -> void:
 		Sound.play("ui_back")
 
 func ask_open(branch: String) -> void:
-	var price: int = Stats.BRANCHES[branch].price
+	var price := Profile.branch_price(branch)
 	if Profile.data.gold < price:
 		LobbyKit.wiggle(_patches[branch].buy)
 		Sound.play("ui_error")
@@ -178,7 +178,7 @@ class Patch extends LobbyKit.Felt:
 			var line := LobbyKit.row(4)
 			line.alignment = BoxContainer.ALIGNMENT_CENTER
 			line.add_child(LobbyGlyph.new("lock", 20))
-			line.add_child(LobbyKit.price(Stats.BRANCHES[branch].price, 18))
+			line.add_child(LobbyKit.price(Profile.branch_price(branch), 18))
 			LobbyKit.fill(buy, line, Vector4(6, 3, 8, 9))
 			buy.pressed.connect(func(): tree.ask_open(branch))
 			_board.add_child(buy)
@@ -494,7 +494,7 @@ class Card extends PanelContainer:
 	func _reason(id: String, why: String) -> String:
 		var at := Stats.place(Profile.data["class"], id)
 		match why:
-			"branch": return LobbyKit.t("Open the %s branch first, for %d gold.") % [LobbyKit.t(Stats.BRANCHES[at[0]].name), Stats.BRANCHES[at[0]].price]
+			"branch": return LobbyKit.t("Open the %s branch first, for %d gold.") % [LobbyKit.t(Stats.BRANCHES[at[0]].name), Profile.branch_price(at[0])]
 			"row":
 				var more: int = Stats.ROW_NEEDS[at[1]] - Profile.branch_points(at[0])
 				return LobbyKit.t("Put 1 more point into this branch first.") if more == 1 else LobbyKit.t("Put %d more points into this branch first.") % more
@@ -512,6 +512,6 @@ class Card extends PanelContainer:
 
 	func say_held() -> void:
 		if Profile.talent(tree.shown) > 0:
-			say(LobbyKit.t("Buttons further down still need this point."))
+			say(LobbyKit.t("This point has been on a mission. Only a reset brings it back." if Profile.is_firm(tree.shown) else "Buttons further down still need this point."))
 
 	func wiggle_why() -> void: LobbyKit.wiggle(_why)

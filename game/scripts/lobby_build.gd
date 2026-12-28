@@ -162,10 +162,24 @@ func pick_ultimate() -> void:
 
 func _ask_reset() -> void:
 	var box := LobbyPopup.new("Take every point back?")
-	var text := LobbyKit.wrapped(UiKit.label("It's free, and you can spend them again right away.", 20))
+	var price := Profile.reset_price()
+	var words := "It's free, and you can spend them again right away."
+	if price > 0:
+		words = "A new spring for every trick is a lot of work, so this is expensive. You can spend the points again right away."
+	elif not Profile.build().firm.is_empty():
+		words = "Once it's free, because the tricks have changed. After that it costs a lot of gold."
+	var text := LobbyKit.wrapped(UiKit.label(words, 20))
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.body.add_child(text)
-	box.buttons([["Not now", UiKit.SAND, "ui_back", null], ["Reset", UiKit.CORAL, "ui_back", Profile.reset_talents]])
+	if price > 0:
+		box.body.add_child(LobbyKit.price(price, 30))
+	if price > Profile.data.gold:
+		var poor := LobbyKit.wrapped(UiKit.label(LobbyKit.t("You need %d more gold.") % (price - int(Profile.data.gold)), 18))
+		poor.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.body.add_child(poor)
+		box.buttons([["Not now", UiKit.SAND, "ui_back", null]])
+	else:
+		box.buttons([["Not now", UiKit.SAND, "ui_back", null], ["Reset", UiKit.CORAL, "ui_back", func(): Profile.reset_talents()]])
 	lobby.popup(box)
 
 # --- Showing the build -----------------------------------------------------------------

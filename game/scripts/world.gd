@@ -461,7 +461,10 @@ func _send_snapshot() -> void:
 
 func host_enemy_died(enemy: Enemy) -> void:
 	var kind := enemy.data
-	host_give_loot(enemy.global_position, func(stats): return Loot.from_enemy(kind, enemy.level, stats, enemy.mark))
+	var boss := ""
+	if enemy.kind == realm.plan.world.boss:
+		boss = "great" if Progress.is_great(Net.mission.world, enemy.kind) else "boss"
+	host_give_loot(enemy.global_position, func(stats): return Loot.from_enemy(kind, enemy.level, stats, enemy.mark, boss))
 	mission.host_enemy_died(enemy)
 
 # --- Everyone: showing what the host decided -----------------------------------------
@@ -643,6 +646,7 @@ func _show_hit(enemy_id: int, damage: int, attacker: int, heavy: bool, killed: b
 func _show_loot(pos: Vector3, drop: Dictionary) -> void:
 	if not local_player():
 		return
+	Profile.be_patient(drop)
 	for i in clampi(ceili(drop.gold / 4.0), 0 if drop.gold == 0 else 1, 10):
 		Pickup.launch(self, pos, "gold", "", 0, i * 0.03)
 	for item in drop.items:
@@ -650,8 +654,13 @@ func _show_loot(pos: Vector3, drop: Dictionary) -> void:
 	for id in drop.consumables:
 		Pickup.launch(self, pos, "consumable", id, 0)
 	Profile.collect(drop)
+	if drop.get("springs", 0) > 0:
+		show_spring()
 	for id in drop.consumables:
 		hud.explain(id)
+
+## A Mainspring, for the workbench.
+func show_spring() -> void: hud.news.found(["spring", "", 3], tr("A Mainspring! It makes a masterwork at the workbench."))
 
 ## Ultra Gems fly to you like items do.
 func show_gems(many: int) -> void:

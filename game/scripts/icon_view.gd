@@ -4,7 +4,7 @@ extends Control
 ## Better items sit on fancier tokens: square, eight-sided, flower, then a sunburst. The studs
 ## along the bottom count the same thing, so rarity never depends on colour alone.
 
-var kind := "item"       ## "item" | "ability" | "consumable" | "gold" | "gem" | "class" | "ultimate" | "perk" | "path" | "stat"
+var kind := "item"       ## "item" | "ability" | "consumable" | "gold" | "gem" | "class" | "ultimate" | "perk" | "path" | "stat" | "spring"
 var id := ""
 var rarity := 0
 
@@ -44,6 +44,11 @@ func _draw() -> void:
 		"perk": _token(ci, _patch(c, s), _perk_color().lerp(UiKit.CREAM, 0.3), s)
 		"path": _token(ci, HudArt.wavy(c, s * 0.45, 8, 0.88, false), _path_color(), s)
 		"item": _token(ci, _rarity_shape(c, s), Color(GameData.rarity(rarity).color), s)
+		"spring":
+			_token(ci, HudArt.wavy(c, s * 0.45, 12, 0.9, false), Color(GameData.rarity(3).color), s)
+			HudArt.end()
+			LobbyGlyph.paint(self, "spring", Rect2(c - Vector2.ONE * s * 0.26, Vector2.ONE * s * 0.52), UiKit.CREAM)
+			return
 	if _is_weapon() and HudIconStudio.photo(id):
 		var side := s * 0.86
 		HudArt.flush()

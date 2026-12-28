@@ -32,7 +32,7 @@ func _ready() -> void:
 	ok(hit.call(near, 5) < hit.call(fits, 5) and hit.call(near, 8) > hit.call(fits, 8), "too strong a sword hits softer (%.1f, yours %.1f) until you grow into it (%.1f)" % [hit.call(near, 5), hit.call(fits, 5), hit.call(near, 8)])
 	var top := 0
 	for i in 3000:
-		top = maxi(top, Loot.item(40, 0.0, {"level": 5}).level)
+		top = maxi(top, Loot.item(40, "foe", {"level": 5}).level)
 	ok(top <= 10, "finds stay within five levels of you (%d)" % top)
 	var brute: Dictionary = GameData.enemies()["warrior"]
 	var taught := func(own: int) -> int: return Loot.from_enemy(brute, 40, {"level": own, "gold_find": 0.0}).xp

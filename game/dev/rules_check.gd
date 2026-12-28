@@ -200,8 +200,9 @@ func _growing() -> void:
 	d.branches = []
 	Profile.reset_talents()
 	ok(Profile.why_not("might") == "branch" and not Profile.open_branch("body"), "a branch needs gold")
-	d.gold = 10000
-	ok(Profile.open_branch("body") and d.gold == 9850 and not Profile.open_branch("body"), "it is paid for once")
+	d.gold = 1000000
+	var branch := Profile.branch_price("body")
+	ok(Profile.open_branch("body") and d.gold == 1000000 - branch and not Profile.open_branch("body"), "it is paid for once")
 	Profile.change_talent("tempo", 1)
 	ok(Profile.talent("tempo") == 0 and Profile.why_not("tempo") == "row", "lower rows wait for points above")
 	for i in 2: Profile.change_talent("might", 1)
@@ -216,8 +217,8 @@ func _growing() -> void:
 	Profile.choose_ult("guard_parade")
 	ok(Profile.build().ult == "guard_parade" and Loadout.clean(Profile.loadout()).ult == "guard_parade", "then it can be chosen, and friends hear of it")
 	ok(Loadout.clean({"class": "guard", "level": 30, "ult": "guard_parade"}).ult == "guard", "but not made up")
-	ok(Profile.choose_path(10, "paladin") and d.gold == 9850 and Stats.own_types(Profile.loadout()) == ["phys", "magic"], "the first class path is free, and a paladin deals magic too")
-	ok(Profile.choose_path(10, "bulwark") and d.gold == 9550 and Profile.paths_waiting() == [20, 30].filter(func(at): return d.level >= at), "changing it costs gold")
+	ok(Profile.choose_path(10, "paladin") and d.gold == 1000000 - branch and Stats.own_types(Profile.loadout()) == ["phys", "magic"], "the first class path is free, and a paladin deals magic too")
+	ok(Profile.choose_path(10, "bulwark") and d.gold == 1000000 - branch - Prices.path(10, d.level) and Profile.paths_waiting() == [20, 30].filter(func(at): return d.level >= at), "changing it costs gold")
 	ok(Profile.upgrade_gadget("leap") and Profile.loadout().gadgets.leap == 1 and Profile.buy_pocket() and Profile.bag_size() == 70, "gold also buys better gadgets and pockets")
 	d.bag = d.bag.filter(func(i): return Profile.is_equipped_anywhere(i.uid))
 	var one := Loot.make("tiny_top", 1, 4)

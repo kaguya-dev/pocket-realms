@@ -161,6 +161,9 @@ func _add_score() -> void:
 	if Profile.run.gems > 0:
 		row.add_child(IconView.new("gem", "", 36))
 		row.add_child(UiKit.sign_text("+%d" % Profile.run.gems, 32, Color("8ff0ff")))
+	if Profile.run.springs > 0:
+		row.add_child(IconView.new("spring", "", 40))
+		row.add_child(UiKit.sign_text("+%d" % Profile.run.springs, 32, Color("ffcf8a")))
 	_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_badge)
 	var col := LobbyKit.column(1)

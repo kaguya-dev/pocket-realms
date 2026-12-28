@@ -1,27 +1,44 @@
 class_name Prices
 ## What things cost, in coins unless it says gems. Paying is up to Profile. What the shop's own offers cost is in
-## Offers, what things from the belt cost in data/consumables.json, what selling brings in Stats.sell_value().
+## Offers, what things from the belt cost at level 1 in data/consumables.json, what selling brings in Stats.sell_value().
+
+## Everything follows the toy's level as the coins it finds do (Loot.worth), so a mission buys as much late as early.
 
 const POCKETS := [250, 600, 1200, 2000]
 const GADGETS := [150, 400, 900]      ## per step; what each changes is in data/abilities.json
-const FUSE := [60, 180, 500]          ## by the rarity of the two items
-const RAISE := [14, 26, 45, 80]       ## per level, by rarity; higher levels cost more, see raise()
-const PATH := 300                     ## times 1, 2 or 3: choosing another class path later
+const FUSE := [60, 180, 500]          ## by the rarity of the two items, at their level
+const RAISE := [11, 21, 36, 64]       ## per level, by rarity
+const PATH := 110                     ## times 1, 2 or 3: choosing another class path later
+const MISSION := 500                  ## what a mission at level 1 brings, about
+const RESET := 3                      ## missions to save for before all points of a build come back
+
+static func rise(level: int) -> float: return 1.0 + 0.2 * (maxi(level, 1) - 1)
+
+## A price of level 1, at another level.
+static func at(price: float, level: int) -> int: return maxi(roundi(price * rise(level) / 5.0) * 5, 5)
+
+## The toy that is being played pays this.
+static func now(price: float) -> int: return at(price, int(Profile.data.level))
+
+## One thing for the belt.
+static func thing(id: String, level: int) -> int: return at(float(GameData.consumables()[id].price), level)
 
 ## One mystery crate.
-static func crate(level: int) -> int: return 40 + 15 * level
+static func crate(level: int) -> int: return at(55, level)
 
 ## Ten at once cost as much as nine.
 static func crates(many: int, level: int) -> int: return crate(level) * (many if many < 10 else many - 1)
 
+static func fuse(a: Dictionary, b: Dictionary) -> int: return at(FUSE[a.rarity], maxi(int(a.level), int(b.level)))
+
 ## Winding an item up to a higher level.
-static func raise(item: Dictionary, to: int) -> int:
-	return roundi(RAISE[item.rarity] * (to - int(item.level)) * (1.0 + 0.05 * to) / 5.0) * 5
+static func raise(item: Dictionary, to: int) -> int: return at(RAISE[item.rarity] * (to - int(item.level)), to)
 
 ## Another class path, at one of Stats.SPEC_LEVELS.
-static func path(at: int) -> int:
-	@warning_ignore("integer_division")
-	return PATH * at / 10
+static func path(step: int, level: int) -> int: return at(PATH * step / 10.0, level)
+
+## All points of one build back.
+static func reset(level: int) -> int: return at(MISSION * RESET, level)
 
 ## What a look costs in gems; 0 for the ones everybody has.
 static func look(part: String, choice: String) -> int:

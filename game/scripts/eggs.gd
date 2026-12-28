@@ -289,7 +289,7 @@ static func drop(number: int, level: int, gold_find: float) -> Dictionary:
 	if number >= 8:
 		out.consumables.append(Loot.consumable())
 	if number == 20:
-		out.items.append(Loot.make(GameData.items().keys().pick_random(), 3, clampi(level, 1, 30)))
+		out.items.append(Loot.make(GameData.items().keys().pick_random(), 3 if randf() < 0.25 else 2, clampi(level, 1, 30)))
 	elif number >= 14:
-		out.items.append(Loot.item(level, 0.05 * (number - 13)))
+		out.items.append(Loot.item(level, "chest", {}, 0.05 * (number - 13)))
 	return out
