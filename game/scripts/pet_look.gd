@@ -9,9 +9,9 @@ const BRASS := Color("ffc53d")
 const LINE := 0.022
 ## How each one gets around: walk (legs), fly (wings), roll (wheels), slide (on its belly), or hop.
 const KINDS := {"beetle": "walk", "pincushion": "walk", "bobbin": "fly", "radio": "roll", "seal": "slide", "teapot": "walk",
-	"checker": "hop", "bookend": "walk"}
+	"checker": "hop", "bookend": "walk", "hatter": "hop"}
 const KEYS := {"beetle": Vector3(0, 0.50, -0.06), "pincushion": Vector3(0, 0.30, -0.36), "bobbin": Vector3(0, 0.30, -0.24), "radio": Vector3(0, 0.62, -0.08),
-	"seal": Vector3(0, 0.36, -0.14), "teapot": Vector3(0, 0.36, -0.40), "checker": Vector3(0, 0.26, -0.37), "bookend": Vector3(0, 0.80, -0.12)}
+	"seal": Vector3(0, 0.36, -0.14), "teapot": Vector3(0, 0.36, -0.40), "checker": Vector3(0, 0.26, -0.37), "bookend": Vector3(0, 0.80, -0.12), "hatter": Vector3(0, 0.24, -0.33)}
 const UPRIGHT := ["beetle", "radio", "seal", "bookend"]      ## the key stands on top instead of sticking out behind
 
 var kind := ""
@@ -417,3 +417,24 @@ func _bookend_lids(kit: LevelKit) -> void: _shut(kit, 0.098, 0.485, 0.385, 0.052
 func _bookend_legs(kit: LevelKit, side: float) -> void:
 	for at: Vector2 in [Vector2(side * 0.13, 0.08), Vector2(-side * 0.13, -0.26)]:
 		kit.lathe([[0.0, -0.14, PALE], [0.088, -0.14, PALE], [0.088, -0.105, GLAZED], [0.078, 0.0, GLAZED], [0.078, 0.10, GLAZED], [0.0, 0.10, GLAZED]], 11, Vector3(at.x, 0, at.y))
+
+# Circus: a rabbit that likes the hat better than the show. It has cut two holes in it for its feet.
+const HAT := Color("55406f")
+const BUNNY := Color("fff8ee")
+
+func _hatter_body(kit: LevelKit) -> void:
+	kit.lathe([[0.0, 0.08, HAT.darkened(0.15)], [0.23, 0.08, HAT.lightened(0.1)], [0.235, 0.11, HAT], [0.225, 0.2, Color("dc4640")], [0.228, 0.28, HAT], [0.235, 0.4, HAT.lightened(0.14)], [0.375, 0.415, HAT.lightened(0.2)], [0.375, 0.445, HAT.lightened(0.14)], [0.21, 0.435, Color("8c2f4b")], [0.18, 0.33, Color("8c2f4b")], [0.0, 0.33, Color("8c2f4b")]], 24)
+	CircusKit.star(kit, 0.065, Vector3(0, 0.245, 0.24), Basis.IDENTITY, BRASS)
+	kit.ball(0.17, Vector3(0, 0.55, 0.03), BUNNY, 16, Vector3(1.06, 0.95, 0.98))
+	for side: float in [-1.0, 1.0]:
+		# One ear has given up.
+		var turn := Basis(Vector3.BACK, -side * 0.2) if side < 0.0 else Basis(Vector3.BACK, -0.95)
+		kit.at(Vector3(side * 0.075, 0.66, 0.0), turn).ball(0.055, Vector3(0, 0.12, 0), BUNNY, 10, Vector3(0.95, 2.5, 0.6)).ball(0.032, Vector3(0, 0.12, 0.022), Color("ff9eb8"), 8, Vector3(0.9, 2.9, 0.5)).at(Vector3.ZERO)
+		kit.ball(0.05, Vector3(side * 0.13, 0.455, 0.2), BUNNY, 9, Vector3(1, 0.8, 1.2)).ball(0.027, Vector3(side * 0.115, 0.515, 0.165), Color("ff9ea8"), 8, Vector3(1.2, 0.8, 0.4))
+	kit.ball(0.02, Vector3(0, 0.545, 0.2), Color("ff7a98"), 8, Vector3(1.3, 0.9, 0.7))
+	_eyes(kit, 0.075, 0.585, 0.165, 0.036, false)
+
+func _hatter_lids(kit: LevelKit) -> void: _shut(kit, 0.075, 0.585, 0.165, 0.036, BUNNY)
+
+func _hatter_spring(kit: LevelKit, side: float) -> void:
+	kit.ball(0.085, Vector3(side * 0.01, -0.02, 0.05), BUNNY, 11, Vector3(0.75, 1.0, 1.0)).ball(0.07, Vector3(side * 0.03, -0.095, 0.16), BUNNY, 10, Vector3(0.95, 0.5, 1.9)).ball(0.025, Vector3(side * 0.03, -0.09, 0.285), Color("ff9ea8"), 6, Vector3(1.4, 0.7, 0.5))

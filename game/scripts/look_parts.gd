@@ -62,14 +62,15 @@ static func handmade() -> LookParts:
 	return _new
 
 static func has(name: String) -> bool:
-	return handmade().has_piece(name) or _borrowed.has(name) if crafted else all().models.has(name)
+	return CircusWorn.has(name) or (handmade().has_piece(name) or _borrowed.has(name) if crafted else all().models.has(name))
 
 ## Is this one really handmade, not borrowed?
 static func is_new(name: String) -> bool:
-	return crafted and handmade().has_piece(name)
+	return crafted and (handmade().has_piece(name) or CircusWorn.has(name))
 
 ## The arrays of one piece, in the look that is worn now. Don't change what you get.
 static func part(name: String) -> Dictionary:
+	if CircusWorn.has(name) and not has_made(name): keep(name, CircusWorn.make(name))      # made in code
 	if not crafted:
 		return all().models[name]
 	if handmade().has_piece(name):
@@ -77,6 +78,8 @@ static func part(name: String) -> Dictionary:
 	if not _borrowed.has(name):
 		_borrowed[name] = dressed(all().models[name])
 	return _borrowed[name]
+
+static func has_made(name: String) -> bool: return _borrowed.has(name) if crafted else all().models.has(name)
 
 ## Adds a piece made while playing.
 static func keep(name: String, model: Dictionary) -> void:
