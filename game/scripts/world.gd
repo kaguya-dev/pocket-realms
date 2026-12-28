@@ -53,8 +53,9 @@ func _ready() -> void:
 	_pace = Modifiers.pace()
 	Engine.time_scale *= _pace
 	add_child(realm)
-	realm.build(int(Net.mission.seed), false, Net.mission.world, int(Net.mission.get("fights", 4)), Balance.by(Balance.WIDE), AT_ONCE, int(Net.mission.get("rung", -1)))
-	realm.plan.world = realm.plan.world.merged({"boss": GameData.known_boss(Net.mission.world, Net.mission.get("boss"))}, true)
+	var boss := GameData.known_boss(Net.mission.world, Net.mission.get("boss"))
+	realm.build(int(Net.mission.seed), false, Net.mission.world, int(Net.mission.get("fights", 4)), Balance.by(Balance.WIDE), AT_ONCE, int(Net.mission.get("rung", -1)), Progress.is_great(Net.mission.world, boss))
+	realm.plan.world = realm.plan.world.merged({"boss": boss}, true)
 	realm.add_atmosphere()
 	Rungs.dress(realm.sky, Rungs.now().get("light", {}))
 	add_child(camera)
@@ -177,10 +178,11 @@ func spawn_enemy(kind: String, pos: Vector3, opts := {}) -> Enemy:
 	var rule_hp := Modifiers.value("boss_hp" if kind == realm.plan.world.boss else "hp") * Champion.of(enemy.mark, "hp")
 	_next_enemy += 1
 	var is_boss: bool = kind == realm.plan.world.boss
+	var trim := Progress.trim(kind) if is_boss else {}
 	enemy.level = level + int(is_boss)
-	enemy.max_hp = enemy.data.hp * _party_health(enemy, party()) * (1.0 + 0.16 * (enemy.level - 1)) * Balance.by(Balance.TOUGH) * rule_hp * opts.get("hp", 1.0)
+	enemy.max_hp = enemy.data.hp * _party_health(enemy, party()) * (1.0 + 0.16 * (enemy.level - 1)) * Balance.by(Balance.TOUGH) * rule_hp * trim.get("hp", 1.0) * opts.get("hp", 1.0)
 	enemy.hp = enemy.max_hp
-	enemy.damage = enemy.data.damage * Balance.by(Balance.BITE) * (1.0 if is_boss else Balance.by(Balance.THREAT)) * _party_bite(party()) * (1.0 + 0.11 * (enemy.level - 1)) * Modifiers.value("damage") * Champion.of(enemy.mark, "damage") * opts.get("damage", 1.0)
+	enemy.damage = enemy.data.damage * Balance.by(Balance.BITE) * (1.0 if is_boss else Balance.by(Balance.THREAT)) * _party_bite(party()) * (1.0 + 0.11 * (enemy.level - 1)) * Modifiers.value("damage") * Champion.of(enemy.mark, "damage") * trim.get("damage", 1.0) * opts.get("damage", 1.0)
 	return enemy
 
 func _party_bite(who: Vector2i) -> float: return GameData.for_party("damage", who.x, who.y) * (1.0 + Balance.BIG_BITE * Balance.big(who.x))

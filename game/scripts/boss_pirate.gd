@@ -92,5 +92,5 @@ func _fire_rows(yaw: float) -> void:
 		var along := -11.5 + row * 4.6
 		for i in range(-3, 4):
 			var across := (i + 0.5 * (row % 2)) * 4.7
-			if Vector2(along, across).length() < ARENA - 1.2:
+			if Vector2(along, across).length() < arena - 1.2:
 				Net.world_event.rpc("foe_marble", [id, home + ahead * along + side * across, 1.9, 1.25, damage * 0.8, row * 0.5 + absf(across) * 0.015])

@@ -132,8 +132,8 @@ func _process(delta: float) -> void:
 	_shrine.get_node("Turn").rotate_y(0.8 * delta)
 	Sound.heat(heat())
 
-## How wild it is right now, for the music: 0 on a walk, more with every wave, and with every third of its
-## health that the boss has lost. Everybody works it out from what they see, so a guest hears the same.
+## How wild it is right now, for the music: 0 on a walk, more with every wave, and with every phase
+## that the boss has lost. Everybody works it out from what they see, so a guest hears the same.
 func heat() -> float:
 	if world.over:
 		return 0.0
@@ -141,8 +141,7 @@ func heat() -> float:
 		var boss: Enemy = world.enemies.get(state.boss)
 		if boss == null or boss.is_dead() or films.is_playing():
 			return 0.0
-		var left := boss.hp / boss.max_hp
-		return 1.0 if left <= 0.335 else 0.6 if left <= 0.665 else 0.0
+		return BossFinale.heat(boss)
 	if state.fight != -1:
 		return lerpf(0.65, 1.0, float(state.wave) / maxf(state.waves, 1.0)) if plan.islands[state.fight].kind == "fight" else 0.0
 	return 0.8 if state.rival.get("duel", -1) != -1 or state.guarded and not state.locked.is_empty() else 0.0

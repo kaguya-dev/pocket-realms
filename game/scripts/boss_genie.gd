@@ -47,7 +47,7 @@ func _send_carpets(turn: float, shift: float) -> void:
 	for side in 2:
 		var yaw := turn + side * PI / 2.0
 		for i in range(-2, 3):
-			var chord := BossBits.chord(home, ARENA, yaw, i * APART + shift)
+			var chord := BossBits.chord(home, arena, yaw, i * APART + shift)
 			if chord[1] > 9.0:
 				lanes.append([chord[0], yaw, chord[1]])
 				_mark("lane", chord[0], yaw, chord[1], CARPET, 1.55)

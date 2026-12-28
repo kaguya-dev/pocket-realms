@@ -58,7 +58,7 @@ func _leap_out(rounds: int) -> void:
 		_add_hop(hops, from, _clamped(t.pos, 2.0), SIZES[0])
 	for i in 12:
 		if hops.size() < 2 + int(phase == 2):
-			_add_hop(hops, from, home + BossBits.toward(randf() * TAU) * randf_range(3.0, ARENA - 3.0), SIZES[0])
+			_add_hop(hops, from, home + BossBits.toward(randf() * TAU) * randf_range(3.0, arena - 3.0), SIZES[0])
 	_send_blobs(hops, 0, rounds)
 
 ## `hops`: [from, to, radius] each. Two of them never leave less than a toy's width between them.

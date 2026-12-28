@@ -3,7 +3,6 @@ extends Enemy
 ## yanked into the sky and dropped on you, and turns in a whirl of cape. Each phase is a fixed list
 ## of moves. At its end his strings are tangled and he sits on the floor: the big chance to hit him.
 
-const ARENA := 14.0
 const CAPE_REACH := 6.3
 const CAPE_ARC := 190.0
 const LAND := 4.0
@@ -16,6 +15,7 @@ const MOVES := [
 	["cape", "bats", "drop", "web", "cape", "tangle"],
 	["mirror", "cape", "bats", "summon", "drop", "web", "tangle"],
 	["drop", "mirror", "bats", "web", "cape", "summon", "mirror", "tangle"],
+	["cobweb", "drop", "cape", "mirror", "cobweb", "bats", "tangle"],
 ]
 ## Everything here is announced on the floor: whoever walks off the marks is never hit.
 const FAIR := ["cape", "drop", "web", "mirror"]
@@ -25,7 +25,10 @@ const CLOSE := ["cape", "flutter", "clap"]     ## moves he comes near for
 static var _volleys := 0
 
 var home := Vector3.ZERO
+var arena := 14.0            ## the floor it fights on; great bosses have more, see BossFinale
+var marks: Array = PHASE_AT
 var phase := 0
+var finale := false          ## the fourth phase of a great boss
 var _next := 0
 var _safe := true                ## can't be hurt: entrance and phase changes
 var _too_far := 0.0
@@ -48,6 +51,7 @@ func _init() -> void:
 
 func setup(enemy_id: int, enemy_kind: String, spawn: Vector3) -> void:
 	home = spawn * Vector3(1, 0, 1)
+	BossFinale.prepare(self, enemy_kind)
 	super(enemy_id, enemy_kind, spawn)
 	_ghost = true                # still up in the sky
 	_start_plan([[0.05, func(): _mark("circle", home, 0.0, 4.5, 0.0, 1.5)], [1.55, _arrive], [2.2, _greet], [3.7, _begin]])
@@ -184,7 +188,8 @@ func _show_phase(number: int) -> void:
 	Fx.star(world, world.bent(global_position) + Vector3.UP * 3.0, 11.0, Color("b18cff"))
 	Fx.ring(world, global_position, 11.0, Color("b18cff"))
 	world.camera.shake(0.4)
-	Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 4.5, ["BLEH!", "BLEH BLEH!!"][number - 1], Color("ff8fa0"), 170)
+	Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 4.5, ["BLEH!", "BLEH BLEH!!", "BLEH BLEH BLEH!!!"][number - 1], Color("ff8fa0"), 170)
+	BossFinale.show(world, self, number)
 
 ## A thread across the arena goes tight and vanishes.
 func _snap_web(from: Vector3, yaw: float, length: float) -> void:
@@ -254,12 +259,11 @@ func host_damage(amount: float, _push: Vector3) -> bool:
 	if _safe:
 		return false
 	hp -= amount
-	if phase < 2 and hp <= max_hp * PHASE_AT[phase]:
-		hp = max_hp * PHASE_AT[phase]       # one big hit can't skip a phase
+	if BossFinale.is_due(self):
 		_next_phase()
 	elif hp <= 0.0:
 		for other: Enemy in world.enemies.values():
-			if other != self and not other.is_dead() and other.global_position.distance_to(home) < ARENA + 3.0:
+			if other != self and not other.is_dead() and other.global_position.distance_to(home) < arena + 3.0:
 				other._host_die()           # his guests leave with him
 		_host_die()
 		return true
@@ -284,17 +288,17 @@ func _begin() -> void:
 
 func _next_phase() -> void:
 	_drop_plan()
-	phase += 1
+	BossFinale.climb(self)
 	_next = 0
 	_too_far = 0.0
 	_set_safe(true)
-	_tell("phase", [phase])
+	_tell("phase", [BossFinale.step(self)])
 	_cry("boss_phase")
 	for t in world.host_targets():
 		var away: Vector3 = (t.pos - global_position) * Vector3(1, 0, 1)
 		if away.length() < 8.0:
 			Net.world_event.rpc("push", [t.id, away.normalized() * 13.0])
-	_start_plan([[2.4, _begin]])
+	_start_plan([[BossFinale.PAUSE if finale else 2.4, _begin]])
 
 # --- Host: choosing moves --------------------------------------------------------------------
 
@@ -302,13 +306,13 @@ func _next_phase() -> void:
 func _host_think(delta: float) -> Vector3:
 	var motion := super(delta)
 	var next := (global_position + motion * delta - home) * Vector3(1, 0, 1)
-	return motion if next.length() < ARENA - 1.7 or next.dot(motion) < 0.0 else Vector3.ZERO
+	return motion if next.length() < arena - 1.7 or next.dot(motion) < 0.0 else Vector3.ZERO
 
 func _host_move(delta: float) -> Vector3:
 	var to := _to_target()
 	_face(to, delta, 4.0)
 	if _rest <= 0.0:
-		var moves: Array = data.get("moves", MOVES)[phase]
+		var moves: Array = data.get("moves", MOVES)[BossFinale.step(self)]
 		var move: String = moves[_next % moves.size()]
 		# He glides up to you for the cape, but not forever.
 		if move in CLOSE and to.length() > 4.5 and _too_far < 2.5:
@@ -336,7 +340,7 @@ func _finish_move(rest: float) -> void:
 	_rest = rest * (1.0 - 0.15 * phase)
 
 func _clamped(pos: Vector3, margin: float) -> Vector3:
-	return home + ((pos - home) * Vector3(1, 0, 1)).limit_length(ARENA - margin)
+	return home + ((pos - home) * Vector3(1, 0, 1)).limit_length(arena - margin)
 
 func _look_at_target() -> float:
 	if not _target.is_empty():
@@ -448,8 +452,8 @@ func _stretch_web(yaw: float) -> void:
 	var lanes := []
 	for i in range(-5, 6):
 		var off := middle + i * 5.2
-		if absf(off) < ARENA - 2.0:
-			var half := sqrt(ARENA * ARENA - off * off)
+		if absf(off) < arena - 2.0:
+			var half := sqrt(arena * arena - off * off)
 			lanes.append([home + side * off - dir * half, yaw, half * 2.0])
 			_mark("lane", lanes[-1][0], yaw, half * 2.0, WEB_WIDE, 1.25)
 	_plan.push_front([_clock + 1.25, _tighten.bind(lanes)])
@@ -468,6 +472,38 @@ func _hurt_lane(from: Vector3, yaw: float, length: float, wide: float, amount: f
 		var along := at.dot(dir)
 		if along > -0.2 and along < length + 0.2 and absf(at.cross(dir).y) < wide * 0.5 + 0.1:
 			world.host_hurt_player(t.id, amount, t.pos - dir, push)
+
+## The finale. A whole cobweb over the floor: first its spokes snap tight, then its rings. Between two threads there is
+## always room, only never at the same place twice.
+func _do_cobweb() -> void:
+	_show_state(State.WINDUP)
+	_tell("act", ["Spellcast_Summon", 2.4])
+	_cry("boss_roar")
+	var turn := randf() * TAU
+	var steps := []
+	for i in 6:
+		steps.append([0.3 + i * 1.85, _spin_web.bind(turn + (i / 2) * PI / 8.0, i % 2 == 1)])
+	steps.append([steps[-1][0] + 2.4, _finish_move.bind(0.6)])
+	_start_plan(steps)
+
+func _spin_web(turn: float, rings: bool) -> void:
+	_show_state(State.WINDUP)
+	_cry("foe_windup")
+	var lanes := []
+	if rings:
+		for far: float in [5.0, 9.7, 14.4]:
+			for k in 6:
+				lanes.append(BossBits.short_chord(home, arena - 0.2, turn + k * TAU / 6.0, far, far * 1.155))
+	else:
+		for k in 4:
+			lanes.append(BossBits.short_chord(home, arena - 0.2, turn + k * PI / 4.0, 0.0, arena * 2.0))
+	for lane in lanes:
+		_mark("lane", lane[0], lane[1], lane[2], WEB_WIDE, 1.35)
+	BossBits.later(self, 1.35, func():
+		_show_state(State.ATTACK)
+		for lane in lanes:
+			_tell("web", lane)
+		BossBits.hurt_lanes(world, lanes, WEB_WIDE, damage * 0.8, 5.0))
 
 ## Vanishes among his own shadows. Each rushes along its lane, one after the other; the last one
 ## is the real Count, and he ends up dizzy.
@@ -519,7 +555,7 @@ func _shadow(angle: float, real: bool) -> void:
 func _way_to_edge(from: Vector3, dir: Vector3) -> float:
 	var at := (from - home) * Vector3(1, 0, 1)
 	var along := at.dot(dir)
-	var edge := ARENA - 2.2
+	var edge := arena - 2.2
 	return maxf(-along + sqrt(maxf(along * along - at.length_squared() + edge * edge, 0.0)), 1.0)
 
 ## Invites a few bedsheets.

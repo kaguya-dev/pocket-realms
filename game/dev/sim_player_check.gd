@@ -45,6 +45,9 @@ var _ult_at := -1.0
 var _idle_until := 0.0
 var _stuck := 0.0
 var _goal_far := INF
+var _shops := not "--no-shop" in OS.get_cmdline_user_args()
+var _skipped := []            ## offers that could not be reached
+var _at_stall := 0.0
 var _hard := 0
 var _streak := 0
 var _party := 1
@@ -159,6 +162,10 @@ func _one_mission() -> void:
 	_backs = 0
 	_back_secs = 0.0
 	var from_level: int = Profile.data.level
+	_skipped = []
+	_at_stall = 0.0
+	if _shops:      # savings of two missions
+		Profile.data.gold = maxi(Profile.data.gold, 2 * Prices.at(Prices.MISSION, Profile.data.level))
 	while Net.world == null or Net.world.local_player() == null or Net.world.realm == null:
 		await get_tree().process_frame
 	_enter()
@@ -222,7 +229,7 @@ func _one_mission() -> void:
 			had[from] = snappedf(_world.healing.got[id][from], 0.1)
 		all.append({"class": _world.sheets[id]["class"], "max": roundi(_world.sheets[id].stats.max_hp), "leech": snappedf(_world.sheets[id].stats.lifesteal, 0.0001), "got": had, "half": snappedf(_seen_hp.get(id, {}).get("half", 0.0) / maxf(_seen_hp.get(id, {}).get("up", 0.0), 1.0), 0.001), "low": snappedf(_seen_hp.get(id, {}).get("low", 1.0), 0.01), "hurt": roundi(_world.tally.of(id, "hurt")), "soaked": roundi(_world.tally.of(id, "soaked")), "cans": Healing.cans() - int(_world.sheets[id].cans), "damage": roundi(_world.tally.of(id, "damage")),
 			"armor": snappedf(_world.sheets[id].stats.armor, 0.01), "downs": int(_world.tally.of(id, "downs")), "snacks": int(_world.tally.of(id, "snacks"))})
-	print("HEAL ", JSON.stringify({"who": _who, "world": where[0], "difficulty": where[1], "won": won[0], "secs": roundi(_world.now() - began), "fought": roundi(fought), "foes": _world.level, "rule": _rule, "boss": Net.mission.boss, "hunts": [_world.hunt.began, _world.hunt.turned] if "hunt" in _world else [], "hard": _hardcore, "backs": _backs, "back_secs": roundi(_back_secs), "rooms": rooms, "from_level": from_level,
+	print("HEAL ", JSON.stringify({"who": _who, "world": where[0], "difficulty": where[1], "won": won[0], "secs": roundi(_world.now() - began), "fought": roundi(fought), "foes": _world.level, "rule": _rule, "gold": Profile.run.gold, "spent": Profile.run.spent, "boss": Net.mission.boss, "hunts": [_world.hunt.began, _world.hunt.turned] if "hunt" in _world else [], "hard": _hardcore, "backs": _backs, "back_secs": roundi(_back_secs), "rooms": rooms, "from_level": from_level,
 		"level": Profile.data.level, "party": _world.sheets.size(), "lowest": snappedf(_lowest, 0.01), "players": all}))
 	_streak = maxi(_streak, 0) + 1 if won[0] else mini(_streak, 0) - 1
 	await Autopilot.wait(4.0)
@@ -358,7 +365,8 @@ func _live(delta: float) -> void:
 		return
 	if state.fight == -1 or _world.living_enemies() == 0:
 		_calm()
-		_walk_on(delta)
+		if not _shop(delta):
+			_walk_on(delta)
 		return
 	_stuck = 0.0
 	_think(delta)
@@ -385,6 +393,29 @@ func _play_music() -> void:
 		if not one.is_down() and one.hp < one.max_hp * 0.7 and one.global_position.distance_to(_me.global_position) < 4.0:
 			_press("ability_%d" % (_me.abilities.find("music_box") + 1))
 			return
+
+## Stands on the coins of Tic's stall as long as something there is worth it: cans first, when they are needed.
+func _shop(delta: float) -> bool:
+	if not _shops:
+		return false
+	var spots: CoinSpots = _world.mission.spots
+	var best := -1
+	for i in _world.mission.state.spots.size():
+		var spot: Dictionary = _world.mission.state.spots[i]
+		if spot.kind != "stall" or not spots.is_open(spot) or int(spot.price) - int(spot.paid) > Profile.data.gold or spots.view(i).stand_at().distance_to(_me.global_position) > 30.0:
+			continue
+		if spot.what == "luck" or spot.what == "oil" and int(_world.sheets[_me.id].cans) >= 3 or i in _skipped:
+			continue
+		best = i if best == -1 or spot.what == "help" else best
+	if best == -1:
+		return false
+	_at_stall += delta
+	if _at_stall > 25.0:
+		_skipped.append(best)
+		_at_stall = 0.0
+	var to: Vector3 = (spots.view(best).stand_at() - _me.global_position) * Vector3(1, 0, 1)
+	_steer(to.normalized() if to.length() > 0.5 else Vector3.ZERO)
+	return true
 
 ## To the goal on foot, straight ahead. Whoever gets nowhere for a while is set there, and it is noted.
 func _walk_on(delta: float) -> void:

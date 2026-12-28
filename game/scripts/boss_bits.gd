@@ -25,6 +25,23 @@ static func chord(home: Vector3, radius: float, yaw: float, off: float) -> Array
 	var half := sqrt(maxf(radius * radius - off * off, 0.0))
 	return [home + Vector3(cos(yaw), 0, -sin(yaw)) * off - toward(yaw) * half, half * 2.0]
 
+## The same as a lane, [start, yaw, length], and no longer than `most`.
+static func short_chord(home: Vector3, radius: float, yaw: float, off: float, most: float) -> Array:
+	var line := chord(home, radius, yaw, off)
+	var length := minf(line[1], most)
+	return [line[0] + toward(yaw) * (line[1] - length) * 0.5, yaw, length]
+
+## Lanes that cross each other: whoever stands where two meet is hurt once.
+static func hurt_lanes(world: Node, lanes: Array, wide: float, amount: float, push: float) -> void:
+	for t in world.host_targets():
+		for lane in lanes:
+			var dir := toward(lane[1])
+			var at: Vector3 = (t.pos - lane[0]) * Vector3(1, 0, 1)
+			var along := at.dot(dir)
+			if along > -0.1 and along < lane[2] + 0.1 and absf(at.cross(dir).y) < wide * 0.5 + 0.1:
+				world.host_hurt_player(t.id, amount, t.pos - dir, push)
+				break
+
 ## A clay material for things that lie or fly around, with an ink line.
 static func clay(line := 0.05) -> ShaderMaterial:
 	var mat := FoeFx.ink_ball(Color.WHITE, line)

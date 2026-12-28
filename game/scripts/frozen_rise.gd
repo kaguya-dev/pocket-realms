@@ -41,7 +41,7 @@ func _ready() -> void:
 	_many.multimesh = multi
 	_many.material_override = FrozenKit.scenery_ice() if _what == "crystal" else null
 	_many.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_many.custom_aabb = AABB(Vector3(-15, -6, -15), Vector3(30, 14, 30))
+	_many.custom_aabb = AABB(Vector3(-17, -6, -17), Vector3(34, 14, 34))
 	add_child(_many)
 	_place()
 

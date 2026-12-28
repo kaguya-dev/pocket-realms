@@ -36,7 +36,7 @@ func _stroke(yaw: float, color: int) -> void:
 	_cry("foe_windup")
 	var side := Vector3(cos(yaw), 0, -sin(yaw))
 	var off := 0.0 if _target.is_empty() else side.dot(_clamped(_target.pos, 3.6) - home)
-	var lane := BossBits.chord(home, ARENA - 0.4, yaw, off)
+	var lane := BossBits.chord(home, arena - 0.4, yaw, off)
 	_mark("lane", lane[0], yaw, lane[1], STROKE, 1.4)
 	_tell("stroke", [lane[0], yaw, lane[1], 1.4, damage, color])
 	_also(1.4, _show_state.bind(State.ATTACK))

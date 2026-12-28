@@ -428,7 +428,7 @@ func _submit_ready(on: bool) -> void:
 		_sync_players.rpc(players)
 
 ## Host only: everyone leaves the lobby together.
-func start_mission(difficulty: int, world_id := "forest", modifier := "", hardcore := false) -> void:
+func start_mission(difficulty: int, world_id := "forest", modifier := "", hardcore := false, boss := "") -> void:
 	if not is_host() or phase == "mission":
 		return
 	Trade.stop_all()
@@ -436,7 +436,7 @@ func start_mission(difficulty: int, world_id := "forest", modifier := "", hardco
 	for id in players:
 		players[id].ready = false
 	_sync_players.rpc(players)
-	mission = Profile.progress.plan_mission(difficulty, world_id, Hardcore.rule(_rule(modifier), hardcore), party_level(), strongest())
+	mission = Profile.progress.plan_mission(difficulty, world_id, Hardcore.rule(_rule(modifier), hardcore), party_level(), strongest(), boss)
 	mission.hardcore = hardcore
 	comeback.began()
 	phase = "mission"

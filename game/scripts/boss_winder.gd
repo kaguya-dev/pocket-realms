@@ -3,7 +3,6 @@ extends Enemy
 ## he was spawned. Each phase is a fixed list of moves, so players can learn it. At the end
 ## of the list his key has run down and he stands still: the big chance to hit him.
 
-const ARENA := 14.0
 const SLAM := 3.7
 const SLAM_AHEAD := 4.0
 const HOP := 4.2
@@ -16,12 +15,16 @@ const MOVES := [
 	["slam", "rows", "charge", "marbles", "slam", "run_down"],
 	["summon", "slam", "spiral", "charge", "hop", "marbles", "run_down"],
 	["hop", "rings", "charge", "marbles", "slam", "spiral", "summon", "run_down"],
+	["hours", "charge", "slam", "rings", "hours", "hop", "run_down"],
 ]
 
 static var _volleys := 0
 
 var home := Vector3.ZERO
+var arena := 14.0            ## the floor it fights on; great bosses have more, see BossFinale
+var marks: Array = PHASE_AT
 var phase := 0
+var finale := false          ## the fourth phase of a great boss
 var _next := 0
 var _safe := true           ## can't be hurt: entrance and phase changes
 var _hurt := {}             ## players already hit by this charge
@@ -38,6 +41,7 @@ func _init() -> void:
 
 func setup(enemy_id: int, enemy_kind: String, spawn: Vector3) -> void:
 	home = spawn * Vector3(1, 0, 1)
+	BossFinale.prepare(self, enemy_kind)
 	super(enemy_id, enemy_kind, spawn)
 	_ghost = true               # still up in the sky
 	_start_plan([[0.05, func(): _mark("circle", home, 0.0, 5.0, 0.0, 1.3)], [1.35, _arrive], [2.0, _roar], [3.6, _begin]])
@@ -129,9 +133,10 @@ func on_show(what: String, d: Array) -> void:
 			Fx.star(world, world.bent(global_position) + Vector3.UP * 3.0, 11.0, Color("ffc53d"))
 			Fx.ring(world, global_position, 11.0, Color("ffc53d"))
 			world.camera.shake(0.45)
-			Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 4.5, ["TICK!", "TOCK!!"][d[0] - 1], Color("ffc53d"), 170)
-			for i in 5:
+			Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 4.5, ["TICK!", "TOCK!!", "DING DONG!!!"][d[0] - 1], Color("ffc53d"), 170)
+			for i in 5 * d[0]:
 				_loose_gear(3.0)
+			BossFinale.show(world, self, d[0])
 		_: super(what, d)
 
 func _bow(angle: float, seconds: float) -> void:
@@ -186,12 +191,11 @@ func host_damage(amount: float, _push: Vector3) -> bool:
 	if _safe:
 		return false
 	hp -= amount
-	if phase < 2 and hp <= max_hp * PHASE_AT[phase]:
-		hp = max_hp * PHASE_AT[phase]       # one big hit can't skip a phase
+	if BossFinale.is_due(self):
 		_next_phase()
 	elif hp <= 0.0:
 		for other: Enemy in world.enemies.values():
-			if other != self and not other.is_dead() and other.global_position.distance_to(home) < ARENA + 3.0:
+			if other != self and not other.is_dead() and other.global_position.distance_to(home) < arena + 3.0:
 				other._host_die()           # his helpers run on his key too
 		_host_die()
 		return true
@@ -216,14 +220,14 @@ func _begin() -> void:
 
 func _next_phase() -> void:
 	_drop_plan()
-	phase += 1
+	BossFinale.climb(self)
 	_next = 0
 	_set_safe(true)
 	_tell("key", [1.0, 0.3])
-	_tell("phase", [phase])
+	_tell("phase", [BossFinale.step(self)])
 	_cry("boss_phase")
 	_shove_away(8.0)
-	_start_plan([[2.4, _begin]])
+	_start_plan([[BossFinale.PAUSE if finale else 2.4, _begin]])
 
 func _shove_away(reach: float) -> void:
 	for t in world.host_targets():
@@ -245,7 +249,7 @@ func _host_move(delta: float) -> Vector3:
 	var to := _to_target()
 	_face(to, delta, 5.0)
 	if _rest <= 0.0:
-		var moves: Array = data.get("moves", MOVES)[phase]
+		var moves: Array = data.get("moves", MOVES)[BossFinale.step(self)]
 		var move: String = moves[_next % moves.size()]
 		# He walks up to you for a slam, but not forever.
 		if move == "slam" and to.length() > SLAM_AHEAD + 2.0 and _rest_over < 2.5:
@@ -279,10 +283,10 @@ func _finish_move(rest: float) -> void:
 ## Keeps him on the arena floor.
 func _inside(motion: Vector3, delta: float) -> Vector3:
 	var next := (global_position + motion * delta - home) * Vector3(1, 0, 1)
-	return motion if next.length() < ARENA - 1.7 or next.dot(motion) < 0.0 else Vector3.ZERO
+	return motion if next.length() < arena - 1.7 or next.dot(motion) < 0.0 else Vector3.ZERO
 
 func _clamped(pos: Vector3, margin: float) -> Vector3:
-	return home + ((pos - home) * Vector3(1, 0, 1)).limit_length(ARENA - margin)
+	return home + ((pos - home) * Vector3(1, 0, 1)).limit_length(arena - margin)
 
 func _look_at_target() -> float:
 	var to := _to_target()
@@ -371,7 +375,7 @@ func _aim_charge(windup: float) -> void:
 func _way_to_edge(dir: Vector3) -> float:
 	var from := (global_position - home) * Vector3(1, 0, 1)
 	var along := from.dot(dir)
-	var edge := ARENA - 2.0
+	var edge := arena - 2.0
 	return maxf(-along + sqrt(maxf(along * along - from.length_squared() + edge * edge, 0.0)), 1.0)
 
 func _bump() -> void:
@@ -471,12 +475,32 @@ func _rain() -> void:
 	for t in world.host_targets():
 		spots.append(_clamped(t.pos, 1.0))
 	for i in 5 + phase:
-		var spot := home + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * sqrt(randf()) * (ARENA - 1.5)
+		var spot := home + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * sqrt(randf()) * (arena - 1.5)
 		# Never so close together that there is nowhere to stand.
 		if spots.all(func(s): return s.distance_to(spot) > 4.0):
 			spots.append(spot)
 	for i in spots.size():
 		Net.world_event.rpc("foe_marble", [id, spots[i], 1.8, 1.2, damage * 0.8, i * 0.06])
+
+## The finale. The floor is the dial of a clock and he strikes the hours: giant marbles come down on the outer ones,
+## then on the inner ones. Step in, step out.
+func _do_hours() -> void:
+	_show_state(State.WINDUP)
+	_tell("act", ["Spellcast_Summon", 2.6])
+	_cry("boss_roar")
+	var turn := randf() * TAU
+	var steps := []
+	for i in 6:
+		steps.append([0.4 + i * 1.8, _strike_hours.bind(turn, i % 2 == 0)])
+	steps.append([steps[-1][0] + 2.3, _finish_move.bind(0.5)])
+	_start_plan(steps)
+
+func _strike_hours(turn: float, outer: bool) -> void:
+	_show_state(State.ATTACK)
+	var many := 8 if outer else 5
+	var far := arena - 3.6 if outer else 5.4
+	for i in many:
+		Net.world_event.rpc("foe_marble", [id, home + LevelPlan.toward(turn + i * TAU / many) * far, 3.4 if outer else 3.2, 1.5, damage * 0.8, i * 0.03])
 
 func _do_summon() -> void:
 	_show_state(State.WINDUP)

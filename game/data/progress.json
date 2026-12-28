@@ -8,5 +8,15 @@
   {"id": "table", "levels": [21, 25], "gears": 25, "bosses": ["t_domino", "t_shuffle", "t_dragon", "t_baron"]},
   {"id": "library", "levels": [25, 29], "gears": 31, "bosses": ["l_overdue", "l_blotch", "l_foldington", "l_keeper"]}
  ],
- "fights": [3, 4, 5, 6, 7]
+ "fights": [3, 4, 5, 6, 7],
+ "great": {"marks": [0.75, 0.5, 0.25], "floor": 15.5, "island": 19.5},
+ "trim": {
+  "b_drum": {"hp": 1.0, "damage": 1.0}, "b_chef": {"hp": 1.0, "damage": 1.0}, "b_pirate": {"hp": 1.0, "damage": 1.0}, "boss": {"hp": 1.1, "damage": 1.0},
+  "d_digger": {"hp": 1.0, "damage": 1.0}, "d_genie": {"hp": 1.0, "damage": 1.0}, "d_knight": {"hp": 1.0, "damage": 1.0}, "d_pharaoh": {"hp": 1.1, "damage": 1.0},
+  "i_globe": {"hp": 1.0, "damage": 1.0}, "i_yeti": {"hp": 1.0, "damage": 1.0}, "i_mouse": {"hp": 1.0, "damage": 1.0}, "i_maestro": {"hp": 1.1, "damage": 1.0},
+  "h_patch": {"hp": 1.0, "damage": 1.0}, "h_straw": {"hp": 1.0, "damage": 1.0}, "h_moth": {"hp": 1.0, "damage": 1.0}, "h_count": {"hp": 1.1, "damage": 1.0},
+  "f_juke": {"hp": 1.0, "damage": 1.0}, "f_claw": {"hp": 1.0, "damage": 1.0}, "f_toast": {"hp": 1.0, "damage": 1.0}, "f_boss": {"hp": 1.1, "damage": 1.0},
+  "t_domino": {"hp": 1.0, "damage": 1.0}, "t_shuffle": {"hp": 1.0, "damage": 1.0}, "t_dragon": {"hp": 1.0, "damage": 1.0}, "t_baron": {"hp": 1.1, "damage": 1.0},
+  "l_overdue": {"hp": 1.0, "damage": 1.0}, "l_blotch": {"hp": 1.0, "damage": 1.0}, "l_foldington": {"hp": 1.0, "damage": 1.0}, "l_keeper": {"hp": 1.1, "damage": 1.0}
+ }
 }

@@ -28,7 +28,7 @@ func _aim_claw(i: int) -> void:
 	var lanes := []
 	for yaw: float in [turn, turn + PI / 2.0]:
 		var off := (spot - home).dot(Vector3(cos(yaw), 0, -sin(yaw)))
-		lanes.append([yaw] + BossBits.chord(home, ARENA - 0.4, yaw, off))
+		lanes.append([yaw] + BossBits.chord(home, arena - 0.4, yaw, off))
 		_mark("lane", lanes[-1][1], yaw, lanes[-1][2], RAIL, windup)
 	_mark("circle", spot, 0.0, GRAB, 0.0, windup)
 	_tell("claw", [spot, windup])
@@ -46,7 +46,7 @@ func _grab(spot: Vector3, lanes: Array, turn: float) -> void:
 	# Prizes for the four corners.
 	for i in 4:
 		var prize := spot + BossBits.toward(turn + PI / 4.0 + i * PI / 2.0) * 4.6
-		if (prize - home).length() < ARENA - 0.8:
+		if (prize - home).length() < arena - 0.8:
 			Net.world_event.rpc("foe_marble", [id, prize, 1.7, 1.15, damage * 0.7, 0.1 + i * 0.06])
 
 ## Three hands instead of one or two, but they turn slowly.

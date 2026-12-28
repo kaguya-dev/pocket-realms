@@ -3,7 +3,6 @@ extends FrozenFoe
 ## beat: slices of floor in three-four time, organ pipes, waltzing notes, a slide across the ice.
 ## At the end of each piece his box runs down and he dozes off: the big chance to hit him.
 
-const ARENA := 14.0
 const BATON_REACH := 7.0
 const BATON_ARC := 118.0
 const PIPE := 1.8
@@ -18,6 +17,7 @@ const MOVES := [
 	["baton", "pipes", "slide", "notes", "baton", "snooze"],
 	["stage", "baton", "notes", "chorus", "slide", "pipes", "snooze"],
 	["slide", "stage", "pipes", "notes", "baton", "chorus", "stage", "snooze"],
+	["spotlight", "baton", "pipes", "slide", "spotlight", "notes", "snooze"],
 ]
 ## Everything here is announced on the floor: whoever walks off the marks is never hit.
 const FAIR := ["baton", "pipes", "slide", "stage"]
@@ -25,7 +25,10 @@ const FAIR := ["baton", "pipes", "slide", "stage"]
 static var _volleys := 1000      ## apart from the numbers other bosses use
 
 var home := Vector3.ZERO
+var arena := 14.0            ## the floor it fights on; great bosses have more, see BossFinale
+var marks: Array = PHASE_AT
 var phase := 0
+var finale := false          ## the fourth phase of a great boss
 var _next := 0
 var _safe := true                ## can't be hurt: entrance and phase changes
 var _too_far := 0.0
@@ -44,6 +47,7 @@ func _init() -> void:
 
 func setup(enemy_id: int, enemy_kind: String, spawn: Vector3) -> void:
 	home = spawn * Vector3(1, 0, 1)
+	BossFinale.prepare(self, enemy_kind)
 	super(enemy_id, enemy_kind, spawn)
 	_ghost = true                # still under the floor
 	_start_plan([[0.05, func(): _mark("circle", home, 0.0, LAND, 0.0, 1.5)], [1.55, _arrive], [2.2, _greet], [3.7, _begin]])
@@ -112,7 +116,7 @@ func on_show(what: String, d: Array) -> void:
 		"pipes":
 			FoeFx.add(world, id, FrozenRise.pipes(PIPE, d[1]), d[0])
 			Sound.play("frost_pipe", d[0])
-		"stage": FoeFx.add(world, id, FrozenRise.field(d[0], 360.0 / (WEDGES * 2), WEDGE_REACH), home)
+		"stage": FoeFx.add(world, id, FrozenRise.field(d[0], 360.0 / (WEDGES * 2), arena - 0.8), home)
 		"notes":
 			FoeFx.add(world, id, FrozenNotes.new(d[0], d[1], d[2], d[3], d[4]), global_position * Vector3(1, 0, 1))
 			visual.squash(-0.4)
@@ -143,7 +147,8 @@ func _show_phase(number: int) -> void:
 	Fx.star(world, world.bent(global_position) + Vector3.UP * 3.0, 11.0, Color("8fd8f8"))
 	Fx.ring(world, global_position, 11.0, Color("bfeaff"))
 	world.camera.shake(0.4)
-	Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 4.0, data.get("shouts", ["HRMPH!", "FORTISSIMO!!"])[number - 1], Color("ffd98a"), 150)
+	Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 4.0, data.get("shouts", ["HRMPH!", "FORTISSIMO!!", "ENCORE!!!"])[number - 1], Color("ffd98a"), 150)
+	BossFinale.show(world, self, number)
 
 ## His concert is over. The box coughs up its last notes and stops, he takes a bow, and nods off
 ## face down on it.
@@ -199,12 +204,11 @@ func host_damage(amount: float, _push: Vector3) -> bool:
 	if _safe:
 		return false
 	hp -= amount
-	if phase < 2 and hp <= max_hp * PHASE_AT[phase]:
-		hp = max_hp * PHASE_AT[phase]       # one big hit can't skip a phase
+	if BossFinale.is_due(self):
 		_next_phase()
 	elif hp <= 0.0:
 		for other: Enemy in world.enemies.values():
-			if other != self and not other.is_dead() and other.global_position.distance_to(home) < ARENA + 3.0:
+			if other != self and not other.is_dead() and other.global_position.distance_to(home) < arena + 3.0:
 				other._host_die()           # his chorus leaves with him
 		_host_die()
 		return true
@@ -230,17 +234,17 @@ func _begin() -> void:
 
 func _next_phase() -> void:
 	_drop_plan()
-	phase += 1
+	BossFinale.climb(self)
 	_next = 0
 	_too_far = 0.0
 	_set_safe(true)
-	_tell("phase", [phase])
+	_tell("phase", [BossFinale.step(self)])
 	_cry("boss_phase")
 	for t in world.host_targets():
 		var away: Vector3 = (t.pos - global_position) * Vector3(1, 0, 1)
 		if away.length() < 8.0:
 			Net.world_event.rpc("push", [t.id, away.normalized() * 13.0])
-	_start_plan([[2.4, _begin]])
+	_start_plan([[BossFinale.PAUSE if finale else 2.4, _begin]])
 
 # --- Host: choosing moves --------------------------------------------------------------------
 
@@ -248,7 +252,7 @@ func _next_phase() -> void:
 func _host_think(delta: float) -> Vector3:
 	var motion := super(delta)
 	var next := (global_position + motion * delta - home) * Vector3(1, 0, 1)
-	return motion if next.length() < ARENA - 1.8 or next.dot(motion) < 0.0 else Vector3.ZERO
+	return motion if next.length() < arena - 1.8 or next.dot(motion) < 0.0 else Vector3.ZERO
 
 func _host_move(delta: float) -> Vector3:
 	if _safe:
@@ -256,7 +260,7 @@ func _host_move(delta: float) -> Vector3:
 	var to := _to_target()
 	_face(to, delta, 4.0)
 	if _rest <= 0.0:
-		var moves: Array = data.get("moves", MOVES)[phase]
+		var moves: Array = data.get("moves", MOVES)[BossFinale.step(self)]
 		var move: String = moves[_next % moves.size()]
 		# He glides up to you for his baton, but not forever.
 		if move == "baton" and to.length() > 4.5 and _too_far < 2.5:
@@ -288,7 +292,7 @@ func _finish_move(rest: float) -> void:
 	_rest = rest * (1.0 - 0.15 * phase)
 
 func _clamped(pos: Vector3, margin: float) -> Vector3:
-	return home + ((pos - home) * Vector3(1, 0, 1)).limit_length(ARENA - margin)
+	return home + ((pos - home) * Vector3(1, 0, 1)).limit_length(arena - margin)
 
 # --- Host: moves -----------------------------------------------------------------------------
 
@@ -424,7 +428,7 @@ func _aim_slide(number: int, many: int, at: float) -> void:
 func _way_to_edge(from: Vector3, dir: Vector3) -> float:
 	var at := (from - home) * Vector3(1, 0, 1)
 	var along := at.dot(dir)
-	var edge := ARENA - 2.4
+	var edge := arena - 2.4
 	return maxf(-along + sqrt(maxf(along * along - at.length_squared() + edge * edge, 0.0)), 0.5)
 
 ## The whole stage plays along: every other wedge of the floor lights up, and on the first beat of the
@@ -443,12 +447,38 @@ func _do_stage() -> void:
 		var shown := 0.001 if i == 0 else at - every * FrozenBeat.BEAT + 0.02
 		steps.append([shown, func():
 			for yaw: float in yaws:
-				_mark("fan", home, yaw, WEDGE_REACH, 180.0 / WEDGES, at - shown)])
+				_mark("fan", home, yaw, arena - 0.8, 180.0 / WEDGES, at - shown)])
 		steps.append([at, func():
 			_show_state(State.ATTACK)
 			_tell("stage", [yaws])
 			for yaw: float in yaws:
-				_hurt_wedge(home, yaw, WEDGE_REACH, 180.0 / WEDGES, damage * 0.8, 3.0)])
+				_hurt_wedge(home, yaw, arena - 0.8, 180.0 / WEDGES, damage * 0.8, 3.0)])
+	steps.append([steps[-1][0] + 1.0, _finish_move.bind(0.6)])
+	_start_plan(steps)
+
+## The finale. Two spotlights are the only places on the stage without ice, and they walk on by one wedge with every bar,
+## always the same way around. Walk with yours.
+func _do_spotlight() -> void:
+	_show_state(State.WINDUP)
+	_tell("pose", ["up"])
+	_cry("boss_roar")
+	var first := _on_beat(1.7)
+	var turn := randf() * TAU
+	var way := 1 if randf() < 0.5 else -1
+	var many := WEDGES * 2
+	var steps := []
+	for i in 7:
+		var yaws := range(many).filter(func(k): return posmod(k - i * way, WEDGES) != 0).map(func(k): return turn + k * TAU / many)
+		var at := first + i * FrozenBeat.BAR
+		var shown := 0.001 if i == 0 else at - FrozenBeat.BAR + 0.02
+		steps.append([shown, func():
+			for yaw: float in yaws:
+				_mark("fan", home, yaw, arena - 0.8, 360.0 / many, at - shown)])
+		steps.append([at, func():
+			_show_state(State.ATTACK)
+			_tell("stage", [yaws])
+			for yaw: float in yaws:
+				_hurt_wedge(home, yaw, arena - 0.8, 360.0 / many, damage * 0.8, 3.0)])
 	steps.append([steps[-1][0] + 1.0, _finish_move.bind(0.6)])
 	_start_plan(steps)
 

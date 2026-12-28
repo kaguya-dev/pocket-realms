@@ -120,7 +120,7 @@ func _drop_books() -> void:
 		_add_book(spots, _clamped(t.pos, POP + 0.3))
 	for i in 24:
 		if spots.size() < 3 + phase:
-			_add_book(spots, home + BossBits.toward(randf() * TAU) * sqrt(randf()) * (ARENA - POP - 0.4))
+			_add_book(spots, home + BossBits.toward(randf() * TAU) * sqrt(randf()) * (arena - POP - 0.4))
 	for spot in spots:
 		_mark("circle", spot, 0.0, POP, 0.0, POP_WAIT)
 	var real := randi() % spots.size()
@@ -164,7 +164,7 @@ func _put_up(yaw: float, shift: float, set_number: int) -> void:
 	_show_state(State.WINDUP)
 	_cry("foe_windup")
 	for i in 5:
-		var line := BossBits.chord(home, ARENA - 0.5, yaw, (i - 2 + shift) * ROWS_APART)
+		var line := BossBits.chord(home, arena - 0.5, yaw, (i - 2 + shift) * ROWS_APART)
 		if line[1] < 5.0:
 			continue
 		var at := i * 0.13 + 0.001

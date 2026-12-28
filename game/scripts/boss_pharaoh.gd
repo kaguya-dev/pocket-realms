@@ -25,7 +25,7 @@ func _do_maze() -> void:
 	var steps := []
 	var start := 0.2
 	for round_ in 1 + int(phase == 2):
-		var corners: Array = WAY.map(func(c): return home + Vector3(c[0], 0, c[1]).rotated(Vector3.UP, turn))
+		var corners: Array = WAY.map(func(c): return home + (Vector3(c[0], 0, c[1]) * (arena / 14.0)).rotated(Vector3.UP, turn))
 		if round_ == 1 or randf() < 0.4:
 			corners.reverse()        # sometimes it grows from the inside
 		for i in corners.size() - 1:
@@ -43,6 +43,34 @@ func _do_maze() -> void:
 	steps.sort_custom(func(a, b): return a[0] < b[0])
 	steps.append([steps[-1][0] + 1.0, _finish_move.bind(0.6)])
 	_start_plan(steps)
+
+## The finale. His pyramid, seen from above: every other step of it shoots up, then the ones between. Each step is as wide
+## as a corridor, so the next free one is always the one beside you.
+func _do_pyramid() -> void:
+	_show_state(State.WINDUP)
+	_tell("act", ["Spellcast_Raise", 2.4])
+	_cry("boss_roar")
+	var turn := randf() * TAU
+	var steps := []
+	for i in 6:
+		steps.append([0.3 + i * 2.1, _raise_steps.bind(turn, i % 2)])
+	steps.append([steps[-1][0] + 2.6, _finish_move.bind(0.6)])
+	_start_plan(steps)
+
+func _raise_steps(turn: float, which: int) -> void:
+	_show_state(State.WINDUP)
+	_cry("foe_windup")
+	var lanes := []
+	for far: float in [[14.0, 8.0, 2.0], [11.0, 5.0]][which]:
+		for k in 4:
+			lanes.append(BossBits.short_chord(home, arena - 0.2, turn + k * PI / 2.0, far, far * 2.0 + WALL))
+	for lane in lanes:
+		_mark("lane", lane[0], lane[1], lane[2], WALL, 1.5)
+	_also(1.5, func():
+		_show_state(State.ATTACK)
+		for lane in lanes:
+			_tell("wall", lane)
+		_hurt_lanes(lanes, WALL, damage * 0.8, 5.0))
 
 func _aim_rise() -> void:
 	super()

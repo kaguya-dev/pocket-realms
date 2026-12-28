@@ -28,7 +28,7 @@ func _roll(yaw: float, between: bool) -> void:
 	for i in range(-4, 5):
 		if (absi(i) % 2 == 1) != between:
 			continue
-		var lane := BossBits.chord(home, ARENA - 0.5, yaw, i * LANE)
+		var lane := BossBits.chord(home, arena - 0.5, yaw, i * LANE)
 		if lane[1] > 6.0:
 			_mark("lane", lane[0], yaw, lane[1], BALE_WIDE, wait)
 			_tell("bale", [lane[0], yaw, lane[1], wait, damage * 0.9])
@@ -43,7 +43,7 @@ func _do_rake() -> void:
 	for pull in 1 + int(phase > 0):
 		for i in 8:
 			var start: float = 0.3 + pull * 3.9 + i * 0.27
-			var lane := BossBits.chord(home, ARENA, yaw + PI / 2.0 * pull, -11.9 + i * 3.4)
+			var lane := BossBits.chord(home, arena, yaw + PI / 2.0 * pull, -11.9 + i * 3.4)
 			steps.append([start, _mark.bind("lane", lane[0], yaw + PI / 2.0 * pull, lane[1], 2.5, 1.25)])
 			steps.append([start + 1.25, _pull.bind(lane, yaw + PI / 2.0 * pull)])
 	steps.sort_custom(func(a, b): return a[0] < b[0])

@@ -14,6 +14,7 @@ const PAGE_KEYS := {"keep": [KEY_F, JOY_BUTTON_Y], "tidy": [KEY_T, JOY_BUTTON_X]
 var stage := CraftLobby.stage()
 var difficulty := 0            ## the host's choice; guests are told
 var world_id := ""             ## the snow globe the host picked; guests are told
+var boss := ""                ## who waits: the host's choice among the beaten ones, "" for whose turn it is
 var hardcore := false          ## one life and double XP: the host's switch, guests are told
 var modifier := ""             ## the house rule the host picked (see Modifiers); guests are told
 var page := ""
@@ -302,7 +303,7 @@ func take_photo() -> void:
 func start() -> void:
 	Profile.data.difficulty = difficulty
 	Profile.save()
-	Net.start_mission(difficulty, world_id, modifier, hardcore)
+	Net.start_mission(difficulty, world_id, modifier, hardcore, boss)
 
 func choose_difficulty(value: int) -> void:
 	difficulty = value
@@ -312,9 +313,16 @@ func choose_world(id: String) -> void:
 	if not Net.is_host() or not Net.may_enter(id) or id == world_id:
 		return
 	world_id = id
+	boss = ""
 	Net.mission.world = id
 	Settings.set_value("world", id)
 	_tell_friends()
+
+## Only a beaten boss or whose turn it is, see Progress.may_fight().
+func choose_boss(id: String) -> void:
+	if Net.is_host() and (id == "" or Profile.progress.may_fight(world_id, id)):
+		boss = id
+		_tell_friends()
 
 func choose_hardcore(value: bool) -> void:
 	hardcore = value

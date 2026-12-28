@@ -1,7 +1,7 @@
 {
 	"name": "Sandbox Desert",
-	"text": "Cross the great sandbox, find Sir Sandalot and flatten his castle.",
-	"boss": "d_knight",
+	"text": "Cross the great sandbox, find the Pharaoh and wake him up. Nobody else dared.",
+	"boss": "d_pharaoh",
 	"music": "desert",
 	"boss_music": "boss",
 	"accent": "ffb03a",
@@ -393,7 +393,6 @@
 		}
 	},
 	"tier": 4,
-	"unlock": "secrets",
 	"rungs": [
 		{"light": {"name": "morning", "sun": ["fff0cc", 0.96], "from": [-50, 30], "back": ["ffc0a0", 1.0], "air": ["b6bce8", 1.02], "sky": ["ffe9c8", 0.4, 1.05], "haze": 0.0008},
 			"weather": {},

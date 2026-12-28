@@ -4,7 +4,7 @@ extends FutureToy
 
 const BODY := Color("f0415a")
 const SIDE := Color("3d58c9")
-const LIGHTS := [Color("46e8f0"), Color("ffc53d"), Color("ff4fd0")]     ## its lights
+const LIGHTS := [Color("46e8f0"), Color("ffc53d"), Color("ff4fd0"), Color("ff7a45")]     ## its lights, by phase
 const FIST_HOME := Vector3(2.35, 2.1, 0.75)
 
 var phases := LIGHTS
@@ -108,8 +108,8 @@ func _cuff(plastic: LevelKit, light: LevelKit, color: Color) -> void:
 
 func set_phase(phase: int) -> void:
 	_phase = phase
-	_light(phases[phase])
-	screen.color = phases[phase].lightened(0.25)
+	_light(phases[mini(phase, phases.size() - 1)])
+	screen.color = phases[mini(phase, phases.size() - 1)].lightened(0.25)
 	screen._face = ""
 	screen.show_face("angry" if phase else "happy")
 	_hearts(3 - phase)
@@ -203,7 +203,7 @@ func pose(what: String, seconds: float) -> void:
 			screen.show_face("hot")
 		"load":
 			_load = seconds
-			_light(phases[_phase])
+			_light(phases[mini(_phase, phases.size() - 1)])
 			_bow = -0.08
 		"cool":
 			hanging = false

@@ -99,24 +99,25 @@ func beat(island: int) -> void:
 
 func _locks() -> void:
 	Profile._path = "user://missions_check.json"
-	ok(not Net.may_enter("frozen") and not Net.may_enter("desert") and Net.may_enter("future"), "two worlds are locked at first")
+	Profile.account.medals = {}
+	ok(Net.may_enter("forest") and not Net.may_enter("desert") and not Net.may_enter("frozen"), "only the first world is open")
 	var lobby := get_tree().current_scene
 	lobby.choose_world("frozen")
 	ok(lobby.world_id != "frozen", "the lobby refuses a locked one")
 	Profile.begin_run()
-	for id in Progress.OPENERS:
+	Profile.won("forest", 0, "b_drum")
+	Profile.found_secret("forest")
+	ok(not Net.may_enter("desert") and Profile.run.opened == [], "its first boss and its secret open nothing")
+	lobby.choose_boss("b_pirate")
+	ok(lobby.boss == "", "nor can the lobby call whoever comes later")
+	lobby.choose_boss("b_drum")
+	ok(lobby.boss == "b_drum", "but a beaten one again")
+	lobby.choose_boss("")
+	Profile.won("forest", 0)
+	ok(Net.may_enter("desert") and not Net.may_enter("frozen") and Profile.run.opened == ["desert"], "its great boss opens the desert, and the results will say so")
+	for id in Progress.order().slice(1):
 		Profile.won(id, 0)
-	ok(Net.may_enter("frozen") and not Net.may_enter("desert") and Profile.run.opened == ["frozen"], "three bosses open the frozen one, and the results will say so")
-	for id in Progress.OPENERS:
-		Profile.found_secret(id)
-	ok(Net.may_enter("desert") and Profile.run.opened == ["frozen", "desert"], "three secrets open the desert")
-	ok(not Net.may_enter("table"), "the game table waits for both of them")
-	for id in ["frozen", "desert"]:
-		Profile.won(id, 0)
-	ok(Net.may_enter("table") and Profile.run.opened == ["frozen", "desert", "table"], "their bosses open it")
-	ok(not Net.may_enter("library"), "the library waits for the game table")
-	Profile.won("table", 0)
-	ok(Net.may_enter("library") and Profile.run.opened[-1] == "library", "its boss opens the library")
+	ok(Progress.order().all(Net.may_enter) and Profile.run.opened == Progress.order().slice(1), "and so on to the last world")
 	Profile._path = ""
 	DirAccess.remove_absolute("user://missions_check.json")
 	ok(Net._rule("nonsense") == "" and Net._rule(7) == "" and Net._rule("dark") == "dark", "only real house rules count")

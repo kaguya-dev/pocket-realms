@@ -394,7 +394,8 @@
 			"sure_items": 2,
 			"shouts": [
 				"NEW RULES!",
-				"MY TABLE, MY RULES!"
+				"MY TABLE, MY RULES!",
+				"CHECK!!!"
 			],
 			"tired": "SKIP A TURN!",
 			"moves": [
@@ -421,7 +422,8 @@
 					"recruit",
 					"squares",
 					"crumble"
-				]
+				],
+				["checkmate", "spade", "clock", "roll", "checkmate", "crumble"]
 			],
 			"fair": [
 				"spade",
@@ -455,11 +457,6 @@
 		}
 	},
 	"tier": 5,
-	"unlock": "bosses",
-	"needs": [
-		"frozen",
-		"desert"
-	],
 	"rungs": [
 		{"light": {"name": "morning", "sun": ["fff4dc", 1.04], "from": [-54, 30], "back": ["a8d8ff", 1.2], "air": ["b8b8e8", 1.05], "sky": ["cfe8f4", 0.5, 1.1], "haze": 0.001},
 			"weather": {},

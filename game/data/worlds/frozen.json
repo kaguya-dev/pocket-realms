@@ -371,7 +371,6 @@
 		}
 	},
 	"tier": 3,
-	"unlock": "bosses",
 	"rungs": [
 		{"light": {"name": "morning", "sun": ["ffe0d0", 1.1], "from": [-36, 34], "back": ["ff9ec0", 1.0], "air": ["b0a8ec", 1.05], "sky": ["ffc4d4", 0.5, 1.05], "haze": 0.001},
 			"weather": {},

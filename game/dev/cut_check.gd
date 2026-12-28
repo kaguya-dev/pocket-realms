@@ -301,6 +301,19 @@ func _signs(lobby: Node) -> void:
 ## Every other window. A new one belongs in this list: what is never opened here is never looked at.
 func _windows(lobby: Node) -> void:
 	lobby.open_page("play")
+	var medals: Dictionary = Profile.account.medals
+	var there: String = lobby.world_id
+	Profile.account.medals = {}
+	for id in GameData.WORLDS:      # every boss has been beaten: any of them can be chosen
+		for boss in GameData.bosses(id): Profile.account.medals[boss] = 1
+	for id in GameData.WORLDS:
+		lobby.choose_world(id)
+		for boss: String in [""] + GameData.bosses(id):
+			lobby.choose_boss(boss)
+			await see("boss_%s_%s" % [id, boss])
+	Profile.account.medals = medals
+	lobby.choose_world(there)
+	lobby.choose_boss("")
 	await _show(lobby, RulePopup.new("", func(_id): pass), "rules")
 	await _show(lobby, RulePopup.new("turbo", func(_id): pass), "rules_turbo")
 	await _show(lobby, RidePopup.new(), "rides")
@@ -313,7 +326,7 @@ func _windows(lobby: Node) -> void:
 	await _show(lobby, TelemetryPopup.new(), "play_data")
 	await _show(lobby, LobbyShop.Haul.new({"items": Profile.data.bag.slice(0, 10), "gold": 1200, "sold": 3}, func(): pass), "haul")
 	for id in GameData.WORLDS:
-		if GameData.world(id).get("unlock", "") != "":
+		if Progress.lock(id) != "":
 			lobby._pages.play.tell_locked(id)
 			await _shown(lobby, "locked_" + id)
 	lobby.open_page("build")

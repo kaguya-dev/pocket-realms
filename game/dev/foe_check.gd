@@ -127,7 +127,7 @@ func _reset(at := CENTER) -> void:
 	me().global_position = at + Vector3.UP * 0.1
 	me().velocity = Vector3.ZERO
 	await until(func(): return world.enemies.is_empty() and get_tree().get_nodes_in_group("foe_things").is_empty() and world._shots.is_empty(), 6.0)
-	sheet().merge({"hp": sheet().stats.max_hp, "down": false, "safe_until": 0.0}, true)
+	sheet().merge({"hp": sheet().stats.max_hp, "down": false, "safe_until": 0.0, "own": 0.0, "own_max": 0.0}, true)      # its own shield would hide a hit
 	await until(func(): return false, 0.3)
 
 func _hits_a_standing_player(kind: String) -> void:
@@ -196,6 +196,7 @@ func _boss() -> void:
 	await _reset(CENTER + Vector3(0, 0, 8))
 	sheet().safe_until = INF
 	var boss = world.spawn_enemy(world.realm.plan.world.boss, CENTER)
+	boss.arena = RADIUS         # the floor here
 	world.host_strike(boss, 500.0, 1, Vector3.ZERO)
 	check(boss.hp == boss.max_hp, "boss can't be hurt while he arrives")
 	var moves := {}
@@ -205,8 +206,9 @@ func _boss() -> void:
 		angle[0] += delta * 0.5
 		farthest[0] = maxf(farthest[0], ((boss.global_position - CENTER) * Vector3(1, 0, 1)).length())
 		return CENTER + Vector3(sin(angle[0]), 0, cos(angle[0])) * 8.0 * Vector3(1, 0, 1) - me().global_position * Vector3(1, 0, 1)
-	for phase in 3:
-		var ready := await until(func(): return not is_instance_valid(boss) or (boss.phase == phase and not boss._safe), 8.0)
+	var last: int = boss.marks.size()
+	for phase in last + 1:
+		var ready := await until(func(): return not is_instance_valid(boss) or (BossFinale.step(boss) == phase and not boss._safe), 8.0)
 		check(ready and is_instance_valid(boss), "boss reaches phase %d" % (phase + 1))
 		if failures and not is_instance_valid(boss):
 			_walk = Callable()
@@ -217,7 +219,7 @@ func _boss() -> void:
 			moves[boss.state] = true
 			return boss._next >= size and boss._plan.is_empty(), 80.0), "he plays all %d moves in %d s" % [size, _time - start])
 		world.host_strike(boss, 1e6, 1, Vector3.ZERO)
-		if phase < 2:
+		if phase < last:
 			check(boss.hp > 0.0 and boss._safe, "one huge hit only ends the phase")
 	check(boss.is_dead(), "boss dies")
 	check(farthest[0] < RADIUS - 1.0, "he stays in the arena (%.1f m out)" % farthest[0])
@@ -234,8 +236,9 @@ func _fair_boss() -> void:
 	for phase in 3:
 		await _reset(CENTER + Vector3(0, 0, 7))
 		var boss = world.spawn_enemy(kind, CENTER)
+		boss.arena = RADIUS
 		await until(func(): return not boss._safe, 6.0)
-		sheet().merge({"hp": sheet().stats.max_hp, "down": false, "safe_until": 0.0}, true)
+		sheet().merge({"hp": sheet().stats.max_hp, "down": false, "safe_until": 0.0, "own": 0.0, "own_max": 0.0}, true)      # its own shield would hide a hit
 		boss.phase = phase
 		for move: String in boss.data.get("fair", boss.FAIR):
 			for again in int(_option("times", "3")):

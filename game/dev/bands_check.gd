@@ -33,12 +33,12 @@ func _levels() -> void:
 			var plan: Dictionary = Profile.progress.plan_mission(one % 5, w, "", 30.0)
 			if plan.rung != Progress.rungs(w).find(plan.boss) or plan.level != Progress.foe_level(w, plan.rung, one % 5, 30.0) or plan.fights != one % 5 + 3 or Net.clean_mission(plan) != plan:
 				ok(false, "a mission in %s fits its boss: %s" % [w, plan])
-	Profile.account.beaten = {}
+	Profile.account.medals = {}
 	Net.host()
 	var first: Vector2i = Profile.progress.level_span("forest", 0, 1.0)
 	var plan: Dictionary = Profile.progress.plan_mission(0, "forest", "", 1.0)
 	ok(first == Vector2i(plan.level, plan.level + 1), "the lobby knows the first mission exactly: %s" % first)
-	Profile.account.beaten = {"desert": 1}
+	for boss in Progress.rungs("desert"): Profile.account.medals[boss] = 1
 	ok(Profile.progress.level_span("desert", 0, 1.0) == Vector2i(5, 9), "and afterwards the levels of the world")
 	ok(Profile.progress.level_span("desert", 4, 20.0) == Vector2i(20, 21), "or of the party, where foes follow it")
 

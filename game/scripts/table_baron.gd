@@ -7,6 +7,8 @@ extends "res://scripts/desert_knight.gd"
 const HIGH := 30.0               ## he drops in from up there
 const DICE := 6                  ## never more small dice than this at once
 const PATTERNS := 4
+const PIECES := ["ROOK!", "BISHOP!", "QUEEN!"]
+const GAME := [0, 1, 0, 1, 2]    ## the pieces of a checkmate, one after the other
 
 var _tip: Tween
 
@@ -34,7 +36,8 @@ func on_show(what: String, d: Array) -> void:
 					node.finish()
 		"squares": FoeFx.add(world, id, TableFlip.new(d[0], d[1], _board_colors()), Vector3.ZERO)
 		"flip": _show_flip(d)
-		"hands": FoeFx.add(world, id, TableHands.new(d[1], d[2], d[3], d[4]), d[0])
+		"piece": Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 4.2, tr(PIECES[d[0]]), Color("ffe08a"), 130)
+		"hands": FoeFx.add(world, id, TableHands.new(d[1], d[2], d[3], d[4], arena - 0.8), d[0])
 		"crumble":
 			_tilt(1.18, 0.55, Tween.TRANS_BOUNCE, Tween.EASE_OUT)
 			visual.squash(1.2)
@@ -137,7 +140,7 @@ func _throw_small(many: int) -> void:
 		_add_clod(spots, _clamped(t.pos, 1.0))
 	for i in 20:
 		if spots.size() < mini(many, DICE + 1):
-			_add_clod(spots, home + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * sqrt(randf()) * (ARENA - 2.0))
+			_add_clod(spots, home + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * sqrt(randf()) * (arena - 2.0))
 	_lob(spots)
 
 ## The squares turn over by a pattern, and then the others do. The next square is always free.
@@ -158,7 +161,9 @@ func _do_squares() -> void:
 
 func _warn_squares(pattern: int, other: int, seconds: float) -> void:
 	_show_state(State.WINDUP)
-	var spots := squares(home, pattern, other)
+	_warn(squares(home, pattern, other, arena), seconds)
+
+func _warn(spots: Array, seconds: float) -> void:
 	_tell("squares", [spots, seconds])
 	_cry("foe_windup")
 	_also(seconds, func():
@@ -169,15 +174,42 @@ func _warn_squares(pattern: int, other: int, seconds: float) -> void:
 				world.host_hurt_player(t.id, damage * 0.8, TableFlip.square_at(home, t.pos), 7.0))
 
 ## All squares of one half of a pattern: chessboard, rows, columns or rings.
-static func squares(middle: Vector3, pattern: int, other: int) -> Array:
+static func squares(middle: Vector3, pattern: int, other: int, reach := 14.0) -> Array:
 	var out := []
 	for x in range(-6, 6):
 		for z in range(-6, 6):
 			var at := Vector3(x + 0.5, 0, z + 0.5) * TableFlip.SIZE
 			var ring := maxi(absi(2 * x + 1), absi(2 * z + 1)) / 2
-			if at.length() < ARENA - 0.6 and posmod([x + z, z, x, ring][pattern], 2) == other:
+			if at.length() < reach - 0.6 and posmod([x + z, z, x, ring][pattern], 2) == other:
 				out.append(middle * Vector3(1, 0, 1) + at)
 	return out
+
+## The finale. He calls a piece, and it takes every square it could move to from where somebody stands: rows and columns,
+## then diagonals, then both. A knight's move away nothing can reach you.
+func _do_checkmate() -> void:
+	_show_state(State.WINDUP)
+	_tell("act", ["Spellcast_Raise", 2.0])
+	_cry("boss_roar")
+	var steps := []
+	for i in GAME.size():
+		steps.append([0.3 + i * 2.2, _call_piece.bind(GAME[i])])
+	steps.append([steps[-1][0] + 2.9, _finish_move.bind(0.6)])
+	_start_plan(steps)
+
+func _call_piece(piece: int) -> void:
+	_show_state(State.WINDUP)
+	_tell("piece", [piece])
+	var all: Array = world.host_targets()
+	all.shuffle()
+	# Two pieces for three friends and more, but never two queens: that would leave no room.
+	var from := all.slice(0, 2 if all.size() > 2 and piece < 2 else 1).map(func(t): return TableFlip.square_at(home, _clamped(t.pos, 2.0)))
+	_warn(taken(squares(home, 0, 0, arena) + squares(home, 0, 1, arena), from, piece), 1.7)
+
+## The squares that a piece on one of these places can take, its own among them.
+static func taken(board: Array, from: Array, piece: int) -> Array:
+	return board.filter(func(at): return from.any(func(f):
+		var way: Vector3 = ((at - f) / TableFlip.SIZE).round().abs()
+		return piece != 1 and (way.x == 0.0 or way.z == 0.0) or piece != 0 and way.x == way.z))
 
 ## His pawns drop in. One after the other: several new toys in a single frame make the game stutter.
 func _do_recruit() -> void:
@@ -211,7 +243,7 @@ func _do_clock() -> void:
 		var lanes := []
 		var at := TableHands.angles(start, way, i)
 		for k in 2:
-			lanes.append([home, at[k], TableHands.LONG if k == 0 else TableHands.SHORT])
+			lanes.append([home, at[k], arena - 0.8 if k == 0 else TableHands.SHORT])
 		steps.append([i * each + 0.001, func():
 			for lane in lanes:
 				_mark("lane", lane[0], lane[1], lane[2], TableHands.WIDE, each)])

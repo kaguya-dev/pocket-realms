@@ -4,7 +4,6 @@ extends FutureFoe
 ## them are about the floor: laser lanes, falling blocks, lasers that turn like a clock. At the end
 ## of the list it overheats and has to reboot: the big chance to hit it.
 
-const ARENA := 14.0
 const PHASE_AT := [0.66, 0.33]
 const PUNCH := 2.7
 const SCAN_WIDTH := 2.8
@@ -12,12 +11,16 @@ const MOVES := [
 	["punch", "scan", "blocks", "punch", "sweep", "overheat"],
 	["coins", "scan", "sweep", "punch", "blocks", "overheat"],
 	["blocks", "sweep", "coins", "scan", "punch", "overheat"],
+	["grid", "punch", "sweep", "blocks", "grid", "overheat"],
 ]
 
 const CENTRED := ["sweep", "bass"]
 
 var home := Vector3.ZERO
+var arena := 14.0            ## the floor it fights on; great bosses have more, see BossFinale
+var marks: Array = PHASE_AT
 var phase := 0
+var finale := false          ## the fourth phase of a great boss
 var _next := 0
 var _safe := true           ## can't be hurt: entrance and phase changes
 var _bubble: MeshInstance3D
@@ -30,6 +33,7 @@ func _init() -> void:
 
 func setup(enemy_id: int, enemy_kind: String, spawn: Vector3) -> void:
 	home = spawn * Vector3(1, 0, 1)
+	BossFinale.prepare(self, enemy_kind)
 	super(enemy_id, enemy_kind, spawn)
 	_ghost = true               # still up in the sky
 	_start_plan([[0.05, func(): _mark("circle", home, 0.0, 5.0, 0.0, 1.3)], [1.35, _arrive], [2.0, _greet], [3.6, _begin]])
@@ -46,9 +50,9 @@ func apply(pos: Vector3, yaw: float, new_state: int, new_hp: float) -> void:
 	super(pos, yaw, new_state, new_hp)
 	_bar.visible = false
 	# Someone who joins in the middle of the fight missed the earlier phases.
-	while not Net.is_host() and phase < 2 and hp <= max_hp * PHASE_AT[phase] + 0.5:
-		phase += 1
-		toy.set_phase(phase)
+	while not Net.is_host() and BossFinale.step(self) < marks.size() and hp <= max_hp * marks[BossFinale.step(self)] + 0.5:
+		BossFinale.climb(self)
+		toy.set_phase(BossFinale.step(self))
 
 ## Paler than other enemies' flash: four friends hit it all the time.
 func show_hit() -> void:
@@ -71,7 +75,7 @@ func on_show(what: String, d: Array) -> void:
 		"punch": toy.punch(d[0], d[1], d[2], d[3])
 		"sweep":
 			toy.screen.show_face("aim")
-			FoeFx.add(world, id, FutureSweep.new(home, ARENA - 0.4, d[1], d[2], d[3], d[4], d[5]), global_position * Vector3(1, 0, 1), d[0])
+			FoeFx.add(world, id, FutureSweep.new(home, arena - 0.4, d[1], d[2], d[3], d[4], d[5]), global_position * Vector3(1, 0, 1), d[0])
 		"block": FoeFx.add(world, id, FutureBlock.new(d[0], d[3], d[4], d[5]), d[1], d[2])
 		"overheat":
 			toy.pose("hot", d[0])
@@ -90,7 +94,8 @@ func on_show(what: String, d: Array) -> void:
 			Fx.star(world, world.bent(global_position) + Vector3.UP * 3.0, 11.0, toy.phases[d[0]])
 			Fx.ring(world, global_position, 11.0, toy.phases[d[0]])
 			world.camera.shake(0.4)
-			Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 4.5, ["LEVEL 2!", "FINAL LEVEL!"][d[0] - 1], Color("ffc53d"), 150)
+			Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 4.5, ["LEVEL 2!", "FINAL LEVEL!", "BONUS LEVEL!!!"][d[0] - 1], Color("ffc53d"), 150)
+			BossFinale.show(world, self, d[0])
 		_: super(what, d)
 
 func _process(delta: float) -> void:
@@ -136,12 +141,11 @@ func host_damage(amount: float, _push: Vector3) -> bool:
 	if _safe:
 		return false
 	hp -= amount
-	if phase < 2 and hp <= max_hp * PHASE_AT[phase]:
-		hp = max_hp * PHASE_AT[phase]       # one big hit can't skip a phase
+	if BossFinale.is_due(self):
 		_next_phase()
 	elif hp <= 0.0:
 		for other: Enemy in world.enemies.values():
-			if other != self and not other.is_dead() and other.global_position.distance_to(home) < ARENA + 3.0:
+			if other != self and not other.is_dead() and other.global_position.distance_to(home) < arena + 3.0:
 				other._host_die()           # its helpers switch off with it
 		_host_die()
 		return true
@@ -166,16 +170,16 @@ func _begin() -> void:
 
 func _next_phase() -> void:
 	_drop_plan()
-	phase += 1
+	BossFinale.climb(self)
 	_next = 0
 	_set_safe(true)
-	_tell("phase", [phase])
+	_tell("phase", [BossFinale.step(self)])
 	_cry("boss_phase")
 	for t in world.host_targets():
 		var away: Vector3 = (t.pos - global_position) * Vector3(1, 0, 1)
 		if away.length() < 8.0:
 			Net.world_event.rpc("push", [t.id, away.normalized() * 13.0])
-	_start_plan([[2.4, _begin]])
+	_start_plan([[BossFinale.PAUSE if finale else 2.4, _begin]])
 
 func _boom(spot: Vector3, radius: float, sound: String) -> void:
 	Net.world_event.rpc("boom", [spot * Vector3(1, 0, 1), radius, sound])
@@ -192,7 +196,7 @@ func _host_move(delta: float) -> Vector3:
 	var to := _to_target()
 	_face(to, delta, 5.0)
 	if _rest <= 0.0:
-		var moves: Array = data.get("moves", MOVES)[phase]
+		var moves: Array = data.get("moves", MOVES)[BossFinale.step(self)]
 		var move: String = moves[_next % moves.size()]
 		# The turning lasers start from the middle, so it walks back there first.
 		var back := (home - global_position) * Vector3(1, 0, 1)
@@ -222,7 +226,7 @@ func _finish_move(rest: float) -> void:
 	_rest = rest * (1.0 - 0.15 * phase)
 
 func _clamped(pos: Vector3, margin: float) -> Vector3:
-	return home + ((pos - home) * Vector3(1, 0, 1)).limit_length(ARENA - margin)
+	return home + ((pos - home) * Vector3(1, 0, 1)).limit_length(arena - margin)
 
 # --- Host: moves ---------------------------------------------------------------------
 
@@ -280,13 +284,44 @@ func _do_scan() -> void:
 	steps.append([0.1 + volleys * (windup + 0.45) + 0.4, _finish_move.bind(0.6)])
 	_start_plan(steps)
 
+## The finale. Lanes both ways at once: only small squares stay dark. The next ones are always right beside them, and they
+## go around in a square.
+func _do_grid() -> void:
+	_show_state(State.WINDUP)
+	_cry("boss_roar")
+	var way := randi() % 4
+	var steps := []
+	for i in 6:
+		steps.append([0.1 + i * 2.0, _light_grid.bind([[0, 0], [1, 0], [1, 1], [0, 1]][(i + way) % 4], 1.5)])
+	steps.append([steps[-1][0] + 2.3, _finish_move.bind(0.6)])
+	_start_plan(steps)
+
+func _light_grid(shift: Array, windup: float) -> void:
+	_show_state(State.WINDUP)
+	_tell("pose", ["raise", windup + 0.3])
+	var lanes := []
+	for way in 2:
+		var yaw := GameCamera.YAW + PI / 2.0 * way
+		for i in range(-3, 4):
+			var line := BossBits.chord(home, arena - 0.4, yaw, i * SCAN_WIDTH * 2.0 + shift[way] * SCAN_WIDTH)
+			if line[1] > 8.0:
+				lanes.append([line[0], yaw, line[1]])
+	for lane in lanes:
+		_mark("lane", lane[0], lane[1], lane[2], SCAN_WIDTH, windup)
+	_later(windup, func():
+		_show_state(State.ATTACK)
+		_cry("foe_shoot")
+		for lane in lanes:
+			_tell("beam", [lane[0], lane[1], lane[2], SCAN_WIDTH, FutureBeam.LIFE])
+		BossBits.hurt_lanes(world, lanes, SCAN_WIDTH, damage * 0.8, 5.0))
+
 func _scan(steps: Array, start: float, windup: float, yaw: float, shift: float) -> void:
 	var forward := Vector3(sin(yaw), 0, cos(yaw))
 	var across := Vector3(cos(yaw), 0, -sin(yaw))
 	var lanes := []
 	for i in 6:
 		var x := (i - 3) * SCAN_WIDTH * 2.0 + shift
-		var half := sqrt(maxf(pow(ARENA - 0.4, 2.0) - pow(absf(x), 2.0), 0.0))
+		var half := sqrt(maxf(pow(arena - 0.4, 2.0) - pow(absf(x), 2.0), 0.0))
 		if half > 4.0:
 			lanes.append([home + across * x - forward * half, half * 2.0])
 	steps.append([start, func(): _tell("pose", ["raise", windup + 0.3])])
@@ -334,7 +369,7 @@ func _drop_blocks() -> void:
 
 func _free_cell(cell: Vector3, used: Dictionary) -> bool:
 	var at := cell * Vector3(1, 0, 1) * FutureBlock.CELL
-	if at.length() > ARENA - 1.6 or (home + at).distance_to(global_position * Vector3(1, 0, 1)) < 2.6:
+	if at.length() > arena - 1.6 or (home + at).distance_to(global_position * Vector3(1, 0, 1)) < 2.6:
 		return false
 	for x in 3:
 		for z in 3:

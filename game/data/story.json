@@ -52,8 +52,8 @@
 			"before": {"title": "Sand in the Gears", "lines": [
 				["Snatchet", "Sand in my feet, sand in my beak. He never said it was sandy.", "jump"],
 				["Tic", "Who never said that?", "*can"],
-				["Snatchet", "Nobody! Look, a castle!", "sneak"],
-				["boss", "Who goes there? No shoes in my castle!", "*rumble"]]},
+				["Snatchet", "Nobody! Look, somebody is asleep!", "sneak"],
+				["boss", "Who rings at this hour? Come back in a thousand years!", "*rumble"]]},
 			"after": {"title": "The Heart", "lines": [
 				["Tic", "It's still warm. After all this time. Hoo.", "*can"],
 				["Snatchet", "I would drop that, if I were you. I'm not joking. For once.", "back"]]}},

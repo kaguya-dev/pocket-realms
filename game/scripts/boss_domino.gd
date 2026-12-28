@@ -39,7 +39,7 @@ func _row(yaw: float) -> Array:
 	_choose_target()
 	var side := Vector3(cos(yaw), 0, -sin(yaw))
 	var off := 0.0 if _target.is_empty() else side.dot(_clamped(_target.pos, 4.0) - home)
-	var line := BossBits.chord(home, ARENA - 1.2, yaw, off)
+	var line := BossBits.chord(home, arena - 1.2, yaw, off)
 	var middle := 0.0 if _target.is_empty() else BossBits.toward(yaw).dot((_target.pos - line[0]) * Vector3(1, 0, 1))
 	var bend := randf_range(1.2, 2.2) * (1.0 if randf() < 0.5 else -1.0)
 	var out := []

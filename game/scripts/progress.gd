@@ -3,11 +3,8 @@ extends RefCounted
 ## The road through the worlds: which are open, what a win brings, medals and secrets, and what the next mission is
 ## like. It reads and writes the account of the profile and keeps nothing of its own.
 ##
-## data/progress.json holds the road of 0.8.0: the order of the worlds, their levels, the gears they ask for, their
-## four bosses and the fights of each difficulty. Levels and fights are in force. The order of the worlds, the gears and
-## who waits next are not yet: for those see "The road today" and GameData.pick_boss().
-
-const OPENERS := ["forest", "haunted", "future"]      ## the worlds whose bosses or secrets open the others
+## data/progress.json holds the road: the order of the worlds, their levels, the gears they ask for, their four bosses
+## from the first to the great one, the fights of each difficulty, and how each boss is trimmed (see trim() and great()).
 
 var profile: Node
 
@@ -18,14 +15,12 @@ func _init(of: Node) -> void: profile = of
 ## Host only: everything the party has to know about a mission before it starts. `rule` is a checked house rule.
 ## level: of its common foes, the boss is one above. rung: which of the world's four bosses, from 0. lift: the level that
 ## weaker friends are lifted to, 0 for nobody. hardcore and resume (what a mission goes on from) travel along, but
-## nothing asks for them yet. `strongest`: the highest level in the party.
-func plan_mission(difficulty: int, world_id: String, rule: String, party_level: float, strongest := 0) -> Dictionary:
+## nothing asks for them yet. `strongest`: the highest level in the party. `wish`: the boss the host has chosen.
+func plan_mission(difficulty: int, world_id: String, rule: String, party_level: float, strongest := 0, wish := "") -> Dictionary:
 	var out := {"seed": randi() % 100000, "difficulty": clampi(difficulty, 0, GameData.DIFFICULTIES.size() - 1),
 		"world": Autopilot.world_id if Autopilot.world_id != "" else world_id if may_enter(world_id) else "forest", "modifier": rule, "run": randi_range(1, 1 << 30),
 		"hardcore": false, "rung": 0, "fights": fights_for(difficulty), "resume": ""}
-	out.boss = GameData.pick_boss(out.world, out.seed, int(profile.account.beaten.get(out.world, 0)) > 0 and not Story.needs_main_boss(out.world))
-	if ladder() and next_boss(out.world) != "":
-		out.boss = next_boss(out.world)
+	out.boss = boss_for(out.world, wish, out.seed)
 	if Autopilot.boss_id != "":
 		out.boss = GameData.known_boss(out.world, Autopilot.boss_id)
 	out.rung = rung_of(out.world, out.boss)
@@ -37,40 +32,53 @@ func plan_mission(difficulty: int, world_id: String, rule: String, party_level: 
 func may_enter(world_id: String) -> bool:
 	return world_id in GameData.WORLDS and (is_unlocked(world_id) or profile._path == "")
 
-# --- The road today ---
+# --- The ladder of bosses ---
 
-## Private test versions already climb the ladder of 0.8.0: a world's four bosses in their order, and the great one
-## opens the next world. Its gears are still missing; packages P5 and P6 put the whole road in force and end this.
-static func ladder() -> bool: return ProjectSettings.get_setting("application/config/alpha", false)
-
-## The first boss of a world this account has not beaten, or "" when all four are.
+## A world's four bosses come in their order, and the great one waits until the other three are beaten. A beaten boss
+## can be chosen again. This is the first one this account has not beaten, or "" when all four are.
 func next_boss(world_id: String) -> String:
 	for id: String in rungs(world_id):
-		if int(profile.account.medals.get(id, 0)) == 0:
+		if not has_beaten(id):
 			return id
 	return ""
 
-## What opens a world: "bosses", "secrets", or "" for one that is always open.
-static func lock(world_id: String) -> String:
-	if ladder():
-		return "bosses" if order().find(world_id) > 0 else ""
-	return GameData.world(world_id).get("unlock", "")
+func has_beaten(boss: String) -> bool: return int(profile.account.medals.get(boss, 0)) > 0
 
-## Has this world done its part to open others?
-func is_done(world_id: String, by: String) -> bool:
-	if ladder():
-		return int(profile.account.medals.get(rungs(world_id)[3], 0)) > 0
-	return world_id in profile.account.secrets if by == "secrets" else int(profile.account.beaten.get(world_id, 0)) > 0
+## Whether the host may choose this boss: a beaten one, or whose turn it is.
+func may_fight(world_id: String, boss: String) -> bool:
+	return boss in rungs(world_id) and (has_beaten(boss) or boss == next_boss(world_id))
 
-## A world may name others that open it ("needs").
+## Who can be chosen here, from the first rung up.
+func choices(world_id: String) -> Array: return rungs(world_id).filter(func(b): return may_fight(world_id, b))
+
+## Who waits at the end: the host's wish, else whose turn it is. Where all four are beaten, any of them, by the seed;
+## only an account that missed the story of this world meets the great one first.
+func boss_for(world_id: String, wish: String, the_seed: int) -> String:
+	if may_fight(world_id, wish):
+		return wish
+	if next_boss(world_id) != "":
+		return next_boss(world_id)
+	return rungs(world_id)[3] if Story.needs_main_boss(world_id) else GameData.pick_boss(world_id, the_seed)
+
+# --- Which worlds are open ---
+
+## What opens a world: "bosses", or "" for the first one, which is always open.
+static func lock(world_id: String) -> String: return "bosses" if order().find(world_id) > 0 else ""
+
+## Has this world done its part to open the next one?
+func is_done(world_id: String, _by := "bosses") -> bool: return has_beaten(rungs(world_id)[3])
+
+## The world that opens this one: the one before it on the road.
 static func openers(world_id: String) -> Array:
-	if ladder():
-		return order().slice(maxi(order().find(world_id) - 1, 0), order().find(world_id))
-	return GameData.world(world_id).get("needs", OPENERS)
+	var at := order().find(world_id)
+	return order().slice(at - 1, at) if at > 0 else []
+
+## The gears a world asks for besides (gears_needed). NOT IN FORCE: package P6 counts them and switches it on here.
+func has_gears(_world_id: String) -> bool: return true
 
 func is_unlocked(world_id: String) -> bool:
 	var by := lock(world_id)
-	return by == "" or openers(world_id).all(func(w): return is_done(w, by))
+	return by == "" or has_gears(world_id) and openers(world_id).all(func(w): return is_done(w, by))
 
 func _shut_worlds() -> Array: return GameData.WORLDS.filter(func(w): return not is_unlocked(w))
 
@@ -129,14 +137,11 @@ static func foe_level(world_id: String, rung: int, difficulty: int, party_level:
 	var party := roundi(party_level)
 	return clampi(maxi(own, party) if Balance.FOLLOWS[difficulty] and party > band(world_id).y else own, 1, 55)
 
-## From the lowest foe to the boss, as far as the lobby can know: once the host has beaten a world, any of its bosses may wait.
-func level_span(world_id: String, difficulty: int, party_level: float) -> Vector2i:
-	var sure := Net.is_host() and (int(profile.account.beaten.get(world_id, 0)) == 0 or Story.needs_main_boss(world_id))
-	var first := rung_of(world_id, GameData.world(world_id).boss) if sure else 0
-	if Net.is_host() and ladder() and next_boss(world_id) != "":
-		sure = true
-		first = rung_of(world_id, next_boss(world_id))
-	return Vector2i(foe_level(world_id, first, difficulty, party_level), foe_level(world_id, first if sure else 3, difficulty, party_level) + 1)
+## From the lowest foe to the boss, as far as the lobby can know. A guest doesn't know whose turn it is for the host.
+func level_span(world_id: String, difficulty: int, party_level: float, wish := "") -> Vector2i:
+	var waits := boss_for(world_id, wish, 0) if Net.is_host() and (next_boss(world_id) != "" or may_fight(world_id, wish)) else ""
+	var first := rung_of(world_id, waits) if waits else 0
+	return Vector2i(foe_level(world_id, first, difficulty, party_level), foe_level(world_id, first if waits else 3, difficulty, party_level) + 1)
 
 ## Experience from a world this toy has outgrown.
 func still_worth(xp: int) -> int:
@@ -148,7 +153,7 @@ static func rung_of(world_id: String, boss: String) -> int: return maxi(rungs(wo
 ## strongest of the party: alone, or all of them too young, nobody is lifted.
 static func lift_to(world_id: String, strongest: int) -> int: return mini(band(world_id).x - 1, strongest)
 
-# --- The road of 0.8.0, not in use yet: order and gears ---
+# --- The road: data/progress.json ---
 
 ## The worlds in the order they are travelled.
 static func order() -> Array: return _road().worlds.map(func(w): return w.id)
@@ -162,7 +167,7 @@ static func band(world_id: String) -> Vector2i:
 static func rung_level(world_id: String, rung: int, boss := false) -> int:
 	return band(world_id).x + clampi(rung, 0, 3) + int(boss)
 
-## Gears that open a world, together with the great boss of the one before it.
+## Gears that open a world, together with the great boss of the one before it. See has_gears().
 static func gears_needed(world_id: String) -> int: return int(_entry(world_id).gears)
 
 ## The four bosses of a world from the first to the last, who is the great one.
@@ -172,6 +177,16 @@ static func rungs(world_id: String) -> Array: return _entry(world_id).bosses
 static func is_great(world_id: String, boss: String) -> bool: return rungs(world_id)[3] == boss
 
 static func fights_for(difficulty: int) -> int: return int(_road().fights[clampi(difficulty, 0, _road().fights.size() - 1)])
+
+## Is this the great boss of any world?
+static func is_a_great_one(boss: String) -> bool: return _road().worlds.any(func(w): return w.bosses[3] == boss)
+
+## What all great bosses share: "marks" (the parts of its health where a phase ends), "floor" (how far from the middle
+## it fights, 14 for others) and "island" (the radius of its island, 17.5 for others). See BossFinale.
+static func great() -> Dictionary: return _road().great
+
+## Multiplies a boss's health and damage: {hp, damage}. For the ladder to rise; measured with tools/sim/ladder.
+static func trim(boss: String) -> Dictionary: return _road().trim.get(boss, {})
 
 static func _road() -> Dictionary: return GameData.progress()
 

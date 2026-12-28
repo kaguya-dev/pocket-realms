@@ -70,7 +70,7 @@ func _messages() -> void:
 	var junk := Loadout.clean({"level": INF, "equip": {"weapon": {"id": "tin_sword", "uid": "u".repeat(9999), "level": NAN, "affixes": [{"stat": "power", "value": NAN}]}}})
 	ok(junk.level == 1 and junk.equip.weapon.uid.length() == 40 and junk.equip.weapon.affixes.is_empty(), "numbers that aren't numbers are dropped")
 
-## data/progress.json, which the game doesn't use yet.
+## data/progress.json.
 func _road() -> void:
 	var order := Progress.order()
 	ok(order.size() == GameData.WORLDS.size() and order.all(func(w): return w in GameData.WORLDS) and order[0] == "forest", "the road leads through every world once")
@@ -234,23 +234,16 @@ func _growing() -> void:
 	a.trades = 0
 	a.gems = 0
 	ok(not Profile.swap(d.bag[-2].uid, Loot.make("loaded_die", 1, 7)), "no trades left")
-	ok(not Profile.is_unlocked("frozen") and not Profile.is_unlocked("desert") and Profile.is_unlocked("future"), "two worlds start locked")
+	ok(Progress.order().filter(Profile.is_unlocked) == ["forest"], "all worlds but the first start locked")
 	Profile.won("forest", 1)
 	ok(a.gems == 7 and a.trades == 2, "a first win pays gems and brings trades back")
 	Profile.won("forest", 0)
 	ok(a.gems == 7, "the same win pays only once")
-	Profile.won("haunted", 0)
-	Profile.won("future", 0)
-	for w in ["forest", "haunted", "future"]: Profile.found_secret(w)
-	ok(Profile.is_unlocked("frozen") and Profile.is_unlocked("desert"), "all bosses open the frozen world, all secrets the desert")
-	ok(not Profile.is_unlocked("table"), "the game table is still locked")
-	Profile.won("frozen", 0)
-	ok(not Profile.is_unlocked("table"), "one of its two keys is not enough")
-	Profile.won("desert", 0)
-	ok(Profile.is_unlocked("table"), "the bosses of the frozen world and the desert open the game table")
-	ok(not Profile.is_unlocked("library"), "the library is still locked")
-	Profile.won("table", 0)
-	ok(Profile.is_unlocked("library"), "the boss of the game table opens it")
+	ok(Profile.is_unlocked("desert") and not Profile.is_unlocked("frozen"), "its great boss opens the next world, and only that")
+	Profile.won("desert", 0, "d_knight")
+	ok(not Profile.is_unlocked("frozen"), "any other boss opens nothing")
+	Profile.won("desert", 0, "d_pharaoh")
+	ok(Profile.is_unlocked("frozen") and not Profile.is_unlocked("haunted"), "and so on along the road")
 	Profile.flush()
 	Profile._load()
 	ok(Profile.is_unlocked("desert") and Profile.account.gems == a.gems and Profile.build().ult == "guard_parade" and Profile.talent("tempo") == 1 and Profile.data.specs["10"] == "bulwark", "all of it survives a restart")

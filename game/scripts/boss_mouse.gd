@@ -6,7 +6,7 @@ const SQUARE := 4.4
 
 func on_show(what: String, d: Array) -> void:
 	match what:
-		"traps": FoeFx.add(world, id, BossTraps.new(SQUARE, ARENA, d[1], d[2]), d[3], d[0])      # a guest who came late has another `home`
+		"traps": FoeFx.add(world, id, BossTraps.new(SQUARE, arena, d[1], d[2]), d[3], d[0])      # a guest who came late has another `home`
 		_: super(what, d)
 
 func _do_traps() -> void:
@@ -33,7 +33,7 @@ func _snap(yaw: float, which: int) -> void:
 	Net.world_event.rpc("foe_cry", ["frost_pipe", home])
 	for t in world.host_targets():
 		var at: Vector3 = ((t.pos - home) * Vector3(1, 0, 1)).rotated(Vector3.UP, -yaw)
-		if BossTraps.armed(at, SQUARE, ARENA, which) and t.pos.y < global_position.y + 1.5:
+		if BossTraps.armed(at, SQUARE, arena, which) and t.pos.y < global_position.y + 1.5:
 			world.host_hurt_player(t.id, damage * 0.85)      # no push: that could throw you onto the next one
 
 func _do_squeak() -> void:
