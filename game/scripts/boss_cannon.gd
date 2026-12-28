@@ -7,6 +7,8 @@ const SPEED := 24.0
 const BOMB := 2.1
 const ALLEY := 3.1
 
+var _roll: Tween
+
 func _init() -> void:
 	super()
 	grit = Color("d9cde8")
@@ -17,14 +19,24 @@ func on_show(what: String, d: Array) -> void:
 		"fly":
 			visual.squash(-1.6)
 			visual.once("Jump_Full_Long", 0.8)
-			create_tween().tween_property(visual, "rotation:x", TAU, d[0]).from(0.0)
+			_roll = create_tween()
+			_roll.tween_property(visual, "rotation:x", TAU, d[0]).from(0.0)
 			Fx.dust(world, global_position, Color("fff0d2"), 22, 0.8)
 			Sound.play("explode", global_position)
-		"land": visual.rotation.x = 0.0
+		"land": _stand_up()
+		"ghost":
+			super(what, d)
+			if not d[0]: _stand_up()
 		"alleys":
 			for lane in d: FoeFx.add(world, id, CircusBowl.new(lane[2]), lane[0], lane[1])
 		"big": FoeFx.add(world, id, CircusBigBomb.new(d[1]), d[0])
 		_: super(what, d)
+
+## Wherever his somersault was broken off.
+func _stand_up() -> void:
+	if _roll and _roll.is_valid():
+		_roll.kill()
+		visual.rotation.x = 0.0
 
 ## In with a bang: from over there.
 func _come_in() -> void:

@@ -41,7 +41,7 @@ func _come_in() -> void:
 	visual.rotation.y = GameCamera.YAW - TAU
 	create_tween().tween_property(visual, "rotation:y", GameCamera.YAW, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
-func _driver() -> Array: return [HauntedKit.once("c_rabbit", CircusCartolaLook.rabbit), "She pulled me out of the hat. I only pulled back."]
+func _driver() -> Array: return [HauntedKit.once("c_rabbit", CircusCartolaLook.rabbit), "She pulled me out. I pulled back."]
 
 # --- Everyone --------------------------------------------------------------------------------
 

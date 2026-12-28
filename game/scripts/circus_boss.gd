@@ -66,6 +66,7 @@ func _tilt(angle: float, seconds: float, how: Tween.TransitionType, ease: Tween.
 
 func _drop_plan() -> void:
 	if not _plan.is_empty() and visual.rotation.x < -0.1 and hp > 0.0: _tell("rebuild")
+	velocity = Vector3(0, velocity.y, 0)      # stopped in the middle of a flight they would slide out of the ring
 	super()
 
 ## Who sat inside: [mesh, what they say].

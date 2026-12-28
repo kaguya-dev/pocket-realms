@@ -485,7 +485,7 @@
 	"last_words": [
 		"Don't stop the music... please.",
 		"So that is... how it ends. Beautiful.",
-		"The hat. Somebody has to... wear the hat."
+		"Turn off the lights... would you?"
 	],
 	"rungs": [
 		{
@@ -561,24 +561,24 @@
 			"light": {
 				"name": "evening show",
 				"sun": [
-					"ffb478",
-					1.05
+					"ffd2a0",
+					1.0
 				],
 				"from": [
 					-30,
 					-50
 				],
 				"back": [
-					"ff7a8a",
-					1.6
+					"ff8f9a",
+					1.3
 				],
 				"air": [
-					"a886cc",
+					"a890d0",
 					1.02
 				],
 				"sky": [
-					"c8506a",
-					0.45,
+					"8a4478",
+					0.4,
 					0.95
 				],
 				"haze": 0.0018
