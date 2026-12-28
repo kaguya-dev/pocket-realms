@@ -116,6 +116,7 @@ func _make_sky() -> void:
 func add_atmosphere(with_clouds := true) -> void:
 	_make_sky()
 	sky.light_up(with_clouds)
+	if with_clouds: sky.fill_up()
 
 ## Tiny islands floating lower down beside the path, so the sky never looks empty.
 func _add_islets(dressing: LevelDressing) -> void:

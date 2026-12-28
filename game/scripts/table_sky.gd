@@ -79,6 +79,8 @@ func light_up(with_clouds := true) -> void:
 	lights[1].light_color = Color("ff9ab4")
 	lights[1].light_energy = 0.34
 
+func tones() -> Array: return [Color("5b2446"), Color("9a3f58"), 0.1, 0.62]
+
 ## The steam of somebody's cocoa.
 func _add_clouds() -> void:
 	super()
