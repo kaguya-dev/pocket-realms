@@ -45,7 +45,7 @@
     "bow": {"name": "Fan Shot", "text": "Five darts at once, spread like a fan.", "charge": 1.15, "pose": ["2H_Ranged_Aiming", 0.5], "anim": "2H_Ranged_Shoot", "damage": 20, "time": 0.4, "windup": 0.03, "range": 11.0, "knockback": 9.0, "lunge": 0.0, "bolt": 22.0, "darts": 5, "spread": 60}
   },
   "base_hp": 100,
-  "shield": {"part": 0.3, "wait": 4.0, "fill": 3.0, "on_top": 0.15},
+  "shield": {"part": 0.22, "wait": 4.0, "fill": 3.0, "on_top": 0.15},
   "cans": 3,
   "fall_damage": 20,
   "revive_seconds": [6.0, 4.0, 3.0],
