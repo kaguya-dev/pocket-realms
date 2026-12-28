@@ -66,6 +66,7 @@ var _run := 0
 var _bots: Array = []             ## what the bots have done so far, in case the mission is left
 var _running := false
 var _room := ""
+var _own := 0.0               ## the own shield, when it was last looked at
 var _hp := 0.0
 var _hurts: Array = []           ## [amount, health before, fell down]
 var _lately: Array = []          ## [when, amount], for the last five seconds before a death
@@ -621,13 +622,14 @@ func _begin() -> void:
 	var body := {}
 	for part in ["height", "shape", "head_size"]:
 		body[part] = d.look.get(part, "regular")
-	_run_part()["is"] = {"t": int(_clock), "world": m.world, "difficulty": int(m.difficulty), "rule": m.get("modifier", ""), "boss": m.get("boss", ""), "seed": int(m.seed), "foes": int(m.get("level", 0)), "party": Bots.people().size(), "bots": Bots.ids().size(),
+	_run_part()["is"] = {"t": int(_clock), "world": m.world, "difficulty": int(m.difficulty), "rule": m.get("modifier", ""), "boss": m.get("boss", ""), "hard": bool(m.get("hardcore", false)), "rung": int(m.get("rung", 0)), "fights": int(m.get("fights", 4)), "seed": int(m.seed), "foes": int(m.get("level", 0)), "party": Bots.people().size(), "bots": Bots.ids().size(),
 		"host": Net.is_host(), "class": d["class"], "level": int(d.level), "gear": gear, "body": body, "perks": build.talents.duplicate(), "paths": d.specs.duplicate(), "gadgets": build.abilities.duplicate(), "ult": build.ult,
 		"gold": d.gold, "input": InputMode.Kind.keys()[InputMode.now], "load_s": (Time.get_ticks_msec() - _phase_at) / 1000.0}
 
 func _on_over(victory: bool) -> void:
 	if is_on() and _running:
 		_run_part()["end"] = "won" if victory else "lost"
+		_note_road()
 		add_bots(_bot_rows())
 		_bots = []
 		_record(OVER, [int(victory)])
@@ -636,6 +638,15 @@ func _on_over(victory: bool) -> void:
 			alpha.write_rows()
 			alpha.over(victory)
 		_running = false
+
+## What 0.8.0 brought: what the stall sold, what was paid and found on the way.
+func _note_road() -> void:
+	var sold := {}
+	for spot in _world.mission.state.spots if is_instance_valid(_world) else []:
+		if spot.kind == "stall" and int(spot.sold) > 0:
+			var what: String = spot.what if spot.who == "" else spot.who
+			sold[what] = int(sold.get(what, 0)) + int(spot.sold)
+	_run_part()["road"] = {"stall": sold, "spent": int(Profile.run.spent), "coins": int(Profile.run.gold), "springs": int(Profile.run.springs), "hard_xp": int(Profile.run.get("hardcore", 0)), "masterworks": Profile.run.items.filter(func(i): return i.rarity == 3).size(), "dry": int(Profile.data.dry)}
 
 ## Twice a second: the room, who is near, how far you stand. Returns whether it is quiet.
 func _look_around(me: Player) -> bool:
@@ -653,6 +664,14 @@ func _look_around(me: Player) -> bool:
 	_bump(run.get_or_add("rooms", {}).get_or_add(room, {}), "s", LOOK)
 	_bump(run, "secs", LOOK)
 	run["max_hp"] = roundi(me.max_hp)
+	var glass: Dictionary = run.get_or_add("shield", {})      # the own shield: how often it broke, how long it was gone
+	glass["most"] = roundi(me.own_max)
+	if fighting and me.own_max > 0.0:
+		_bump(glass, "fight_s", LOOK)
+		if me.own <= 0.5:
+			_bump(glass, "gone_s", LOOK)
+			if _own > 0.5: _bump(glass, "broke")
+	_own = me.own
 	var close := 0
 	var nearest := INF
 	for foe: Enemy in _world.enemies.values():

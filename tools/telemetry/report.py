@@ -261,6 +261,14 @@ def summary(sessions, runs, broken):
     print("%d sessions ended without a goodbye (crash, power, or closed by force)%s." % (len(cut), "; %d broken spots in the files were skipped" % broken if broken else ""))
     order = sorted(groups(runs, lambda r: (r["world"], r["difficulty"])).items())
     table("Missions", ["world"] + OUTCOME, [outcome("%s, %s" % (k[0], named(k[1])), rs) for k, rs in order], 40)
+    new = [r for r in runs if "rung" in r["is"]]      # 0.8.0 and later
+    table("By boss of the world", ["world, boss"] + OUTCOME, [outcome("%s, %d %s%s" % (k[0], k[1] + 1, k[2], ", Hardcore" if k[3] else ""), rs) for k, rs in sorted(groups(new, lambda r: (r["world"], int(num(r["is"].get("rung"))), str(r["is"].get("boss", "?")), bool(r["is"].get("hard")))).items())], 40)
+    def road(rs):
+        roads = [dic(r["r"].get("road")) for r in rs]; glass = [dic(r["r"].get("shield")) for r in rs]; sold = collections.Counter()
+        for q in roads: sold.update({str(k): num(v) for k, v in dic(q.get("stall")).items()})
+        return [len(rs), "%.0f" % mean([num(q.get("coins")) for q in roads if q]), "%.0f" % mean([num(q.get("spent")) for q in roads if q]), "%.2f" % mean([num(q.get("masterworks")) for q in roads if q]), int(sum(num(q.get("springs")) for q in roads)),
+                "%.1f" % mean([num(g.get("broke")) for g in glass if g]), pct(sum(num(g.get("gone_s")) for g in glass), sum(num(g.get("fight_s")) for g in glass)), " ".join("%s %d" % (plain(k), v) for k, v in sold.most_common(5)) or "-"]
+    table("Coins, stall and own shield", ["difficulty", "runs", "coins", "spent", "masterworks", "springs", "shield broke", "without it", "sold"], [[named(k)] + road(rs) for k, rs in sorted(groups(new, lambda r: r["difficulty"]).items())])
     table("By class", ["class"] + OUTCOME, [outcome(k, rs) for k, rs in sorted(groups(runs, lambda r: r["class"]).items())])
     table("By party", ["size"] + OUTCOME, [outcome(k, rs) for k, rs in sorted(groups(runs, lambda r: int(num(r["is"].get("party")))).items())])
     table("By level", ["level"] + OUTCOME, [outcome("%d-%d" % (k * 5 + 1, k * 5 + 5), rs) for k, rs in sorted(groups(runs, lambda r: int(num(r["is"].get("level"), 1) - 1) // 5).items())])

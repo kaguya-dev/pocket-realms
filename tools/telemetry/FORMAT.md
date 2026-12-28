@@ -56,6 +56,9 @@ New keys may appear at any time; readers skip what they don't know and must live
 
 A guest's file and a host's file tell only of their own player. Of friends there is just the size of the party.
 
+- From 0.8.0, in a run: `is` also has `hard` (Hardcore), `rung` (0 to 3) and `fights`. `shield`: {most, fight_s, gone_s (of those, without own shield), broke (times)}.
+  `road`, at the end: {stall: {what: how many sold}, spent, coins, springs, hard_xp, masterworks, dry (bosses since the last one)}.
+
 ## Detail: chunks
 All numbers are zigzag varints (as in Protocol Buffers `sint64`): `[length][seconds since the start][mission][words: how many, then length and UTF-8 each][records]`.
 A record is `[number][tenths of a second since the chunk began][length][fields]`. Its fields are in the session's `is.schema`
