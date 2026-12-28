@@ -140,7 +140,7 @@ func _choose(cls: String) -> void:
 	if not _own_look and not only_class:
 		_look = Loadout.look(STARTS[cls])
 	_tray.add_theme_stylebox_override("panel", UiKit.block(Color(GameData.classes()[cls].color).darkened(0.5), 16, 14, 4))
-	_go.text = LobbyKit.t("Be a %s") % LobbyKit.t(GameData.classes()[cls].name)
+	_go.text = LobbyKit.t("Be an %s" if GameData.classes()[cls].name.left(1) in "AEIOU" else "Be a %s") % LobbyKit.t(GameData.classes()[cls].name)
 	framed.emit("whole", false)
 	_tell()
 
