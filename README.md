@@ -52,7 +52,7 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 - `tools/looks/bake.py`: rebuild the character parts
 - `tools/craft/`: the handmade look. `STYLE.md` has the rules, `WORLDS.md` the way to a new world, `PACKING.md` how pieces get into the game. Needs Blender
 - `tools/sim/`: test players and bots in many missions at once, `tools/sim/playtest` builds a private test version with saves of its own
-- `tools/make_audio.py`: regenerates the synthesised sounds and tunes
+- `tools/make_audio.py`: regenerates the synthesised sounds
 - `tools/music/`: the tunes played by recorded instruments (CC0, kept outside git): `render.py forest` makes one, with the layer that a fight adds
 - Headless checks: `tools/run --headless res://dev/<name>.tscn -- --autopilot=none` with
   `rules_check` (combat, classes, saving), `look_check` (every outfit), `looks_check` (cosmetics), `build_check` (Build and Look pages on every screen)

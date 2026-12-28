@@ -14,6 +14,7 @@ const TRACKS := ["menu", "forest", "haunted", "future", "desert", "boss", "froze
 ## "boss" is for every world without a boss tune of its own.
 const LAYERS := {"forest": "forest_fight", "desert": "desert_fight", "frozen": "frozen_fight", "haunted": "haunted_fight",
 	"future": "future_fight", "table": "table_fight", "library": "library_fight", "circus": "circus_fight", "circus_boss": "circus_boss_fury",
+	"table_boss": "table_boss_fury", "library_boss": "library_boss_fury",
 	"boss": "boss_fury", "frozen_boss": "frozen_boss_fury"}
 const HEAT_UP := 1.2          ## seconds from calm to full: a fight is there at once
 const HEAT_DOWN := 5.0        ## and lets go slowly

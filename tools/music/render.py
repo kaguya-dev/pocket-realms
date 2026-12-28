@@ -1,7 +1,7 @@
 """The one renderer: puts notes of recorded instruments into a ring (whatever rings past the end lands on the start,
 so a loop has no seam), adds the shared room, sets loudness, writes files.
 
-    python3 render.py forest boss         # -> build/music-try/082 to listen to, and the files of the game
+    python3 render.py forest boss         # -> build/music-try/083 to listen to, and the files of the game
     python3 render.py check forest boss   # the written notes against their chords, no sound"""
 import importlib, os, pathlib, subprocess, sys, zlib
 import numpy as np
@@ -9,8 +9,8 @@ import score
 from sampler import SHELF, SR, Drum, decode, instrument
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-OUT = pathlib.Path(os.environ.get("MUSIC_OUT", ROOT.parents[1] / "build/music-try/082"))
-WORK = pathlib.Path(os.environ.get("MUSIC_WORK", ROOT.parent / "music_try/082"))      # wavs and note lists for measuring
+OUT = pathlib.Path(os.environ.get("MUSIC_OUT", ROOT.parents[1] / "build/music-try/083"))
+WORK = pathlib.Path(os.environ.get("MUSIC_WORK", ROOT.parent / "music_try/083"))      # wavs and note lists for measuring
 LOUDNESS, CEILING = -18.0, -1.5
 IN_GAME, IN_GAME_BOSS = -28.0, -26.5      # as loud as the tunes that were there before, so that the effects still fit
 GAME = ROOT / "game/assets/audio"
@@ -210,15 +210,24 @@ def world(m, name, file, tag):
     save(file, journey(calm, wild, 30, 60, 75), tag)
 
 
-def alone(m, name, file, tag):
+def boss(m, name, file, tag):
+    """A boss: his tune, and what his last phase adds."""
+    first = master(glue(master(m.mixed("all")), -20, 1.6))
+    last = master(glue(master(m.mixed("all") + m.mixed("fury")), -20, 1.8), -16.5)
+    for part, y in (("first", first), ("last", last)): np.save(WORK / f"{name}_{part}.npy", y.astype("f4"))
+    for_game(name, name + "_fury", first, last, IN_GAME_BOSS)
+    save(file, journey(first, last, 30, 80, 70), tag)
+
+
+def alone(m, name, file, tag, loop=True):
     """A tune without a layer: one recording for the game, once round (and the first bars again) to listen to."""
-    y = master(m.mixed("all"))
+    y = m.mixed("all")
+    y = master(y if loop else m.cut(y))
     np.save(WORK / f"{name}.npy", y.astype("f4"))
     made = write(GAME / f"music_{name}.ogg", y * 10 ** ((IN_GAME - loudness(y)[0]) / 20))
     assert made.shape == y.shape, "the file is not as long as the tune"
     print(f"game {name}: {loudness(made)}; {y.shape[1]} samples; MB {os.path.getsize(GAME / f'music_{name}.ogg') / 1e6:.2f}", flush=True)
-    end = y.shape[1] / SR + 8
-    save(file, journey(y, y, 0, 1, end), tag)
+    save(file, journey(y, y, 0, 1, y.shape[1] / SR + 8) if loop else y, tag)
 
 
 if __name__ == "__main__":

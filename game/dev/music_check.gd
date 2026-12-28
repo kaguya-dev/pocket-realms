@@ -34,7 +34,7 @@ func _files() -> void:
 	for file in DirAccess.get_files_at(Sound.FOLDER):
 		if file.begins_with("music_") and file.ends_with(".ogg"):
 			bytes += FileAccess.get_file_as_bytes(Sound.FOLDER + file).size()
-	ok(bytes > 0 and bytes <= 26_000_000, "all the music: %.1f MB, at most 26" % (bytes / 1e6))
+	ok(bytes > 0 and bytes <= 27_000_000, "all the music: %.1f MB, at most 27" % (bytes / 1e6))
 
 func _ready() -> void:
 	await get_tree().process_frame
@@ -65,6 +65,8 @@ func _ready() -> void:
 		if track != "orla" and not Sound.LAYERS.has(track):      # she sings it once
 			ok(Sound._tune_stream(track).loop, "%s goes round" % track)
 	_files()
+	var song := Sound._tune_stream("orla")
+	ok(not song.loop and song.get_length() > EggProp.SONG and near(song.get_length() * EggModels.BEAT, 48.0), "Orla's song goes once, as long and as fast as she moves (%.2f s)" % song.get_length())
 	note("fight")
 	m._arrive(1)
 	await wait(1.6, 11.0)

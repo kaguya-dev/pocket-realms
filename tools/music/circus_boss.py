@@ -2,9 +2,8 @@
 
 The idea: one tune that changes its clothes every eight bars, as she changes the rules: a gallop, a tango, the gallop again,
 tiptoes under a hat, a grand parade in E flat, and the gallop home."""
-import numpy as np
 import score
-from render import IN_GAME_BOSS, WORK, Tune, for_game, glue, journey, master, save
+from render import Tune, boss
 
 BPM, BARS = 150, 48
 GALLOP = "Cm Cm/Eb Fm G7 Cm Ab Fm,G7 Cm"
@@ -135,8 +134,4 @@ def fury(m):
 
 
 def finish(m):
-    first = master(glue(master(m.mixed("all")), -20, 1.6))
-    last = master(glue(master(m.mixed("all") + m.mixed("fury")), -20, 1.8), -16.5)
-    for name, y in (("circus_boss_first", first), ("circus_boss_last", last)): np.save(WORK / f"{name}.npy", y.astype("f4"))
-    for_game("circus_boss", "circus_boss_fury", first, last, IN_GAME_BOSS)
-    save("5-chefe-do-circo", journey(first, last, 30, 80, 70), "Dona Cartola, da primeira para a ultima fase")
+    boss(m, "circus_boss", "5-chefe-do-circo", "Dona Cartola, da primeira para a ultima fase")

@@ -13,7 +13,7 @@ const DARK_WOOD := Color("8a5a3c")
 const CARD := Color("d9a866")
 const STEEL := Color("c9d6e2")
 const PLUM := Color("8a3f74")
-const BEAT := 1.4              ## beats of Orla's song per second, as in tools/make_audio.py
+const BEAT := 1.4              ## beats of Orla's song per second, as in tools/music/orla.py
 const DIE := 0.95              ## how high the middle of the die is
 
 static func build(kind: String, prop: EggProp) -> Dictionary:

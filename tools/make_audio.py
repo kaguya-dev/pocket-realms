@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Synthesises the sounds and some tunes of the game into game/assets/audio. Needs numpy and ffmpeg.
-The Forest, Desert, Frozen, Haunted and boss tunes are played by recorded instruments: see tools/music/render.py.
+"""Synthesises the sounds of the game into game/assets/audio. Needs numpy and ffmpeg.
+The music is played by recorded instruments: see tools/music/render.py.
 
     tools/make_audio.py              make everything
     tools/make_audio.py hit coin     make only these
@@ -8,8 +8,8 @@ The Forest, Desert, Frozen, Haunted and boss tunes are played by recorded instru
 
 The style is tiny, dry and light: soft wooden taps, felt and plucks. No noise, no metal, no sub bass,
 no echo, nothing much above 6 kHz, because many of these play every second. Tuned effects only use
-G A B D E: those notes fit all synthesised tunes (menu C major, future D major without its C#), and of the
-recorded ones Desert (G with F), Frozen (D, its boss B minor) and Haunted (E minor). Forest (F) and the boss (D minor) have Bb.
+G A B D E: those notes fit Desert (G with F), Frozen (D, its boss B minor), Haunted (E minor), the Library (A minor), the menu,
+the shop and Orla (C, D, C). Forest (F), the table (B flat), the circus (E flat) and some bosses have Bb.
 """
 import pathlib
 import subprocess
@@ -493,241 +493,6 @@ def frost_pipe(k):
     return mix((0, 0.5, felt(196, 0.03)), (0.01, 0.6, bend(330, 392, 0.24)))
 
 
-# --- The toy box: music --------------------------------------------------------------
-
-def ring(f):
-    """High notes die away sooner, like on real tines."""
-    return (440.0 / f) ** 0.5
-
-
-def kalimba(f, _hold):
-    r = ring(f)
-    return modes([(f, 1, 0.5 * r), (2 * f, 0.10, 0.25 * r), (3 * f, 0.02, 0.1 * r)], 0.014)
-
-
-def marimba(f, _hold):
-    r = ring(f)
-    return modes([(f, 1, 0.2 * r), (3.93 * f, 0.03, 0.04)], 0.012)
-
-
-def bass(f, hold):
-    dur = hold + 0.15
-    t = secs(dur)
-    s = sum(level * np.sin(2 * np.pi * f * n * t) * np.exp(-t / decay) for n, level, decay in ((1, 1, 0.6), (2, 0.4, 0.35), (3, 0.12, 0.2)))
-    return s * soft_start(t, 0.012) * soft_start(dur - t, 0.15)
-
-
-def held(f, hold, harmonics, attack, release, vibrato=0.0):
-    dur = hold + release
-    t = secs(dur)
-    phase = 2 * np.pi * np.cumsum(f * (1 + vibrato * np.sin(2 * np.pi * 4.6 * t) * np.clip((t - 0.3) / 0.5, 0, 1))) / SR
-    tone = sum(level * np.sin(phase * (i + 1)) for i, level in enumerate(harmonics))
-    return tone * soft_start(t, attack) * soft_start(dur - t, release)
-
-
-def whistle(f, hold):
-    """Little wooden flute."""
-    return held(f, hold * 0.92, (1, 0.10, 0.04), 0.09, 0.16, 0.0025)
-
-
-def pad(f, hold):
-    """Quiet warm bed under the plucks."""
-    return held(f, hold, (1, 0.2, 0.06), 0.5, 0.6)
-
-
-def music_box(f, _hold):
-    """Two tines a hair apart, so every note shimmers slowly."""
-    r = ring(f)
-    return modes([(f * 0.999, 0.6, 0.6 * r), (f * 1.001, 0.4, 0.7 * r), (2 * f, 0.07, 0.25 * r), (3 * f, 0.015, 0.08 * r)], 0.018)
-
-
-def ghost(f, hold):
-    """A shy little hum that slides in and out."""
-    return held(f, hold * 0.9, (1, 0.07, 0.02), 0.22, 0.4, 0.004)
-
-
-def glass(f, hold):
-    """A wet finger on the rim of a glass."""
-    return held(f, hold * 0.95, (1, 0.03, 0.05), 0.2, 0.55, 0.0022)
-
-
-# --- Music ---------------------------------------------------------------------------
-
-CHORDS = {"": (0, 4, 7), "m": (0, 3, 7), "7": (0, 4, 7, 10)}
-
-
-def chord_tones(name):
-    root = name[:2] if name[1:2] == "#" else name[:1]
-    return NAMES[root[0]] + ("#" in root), CHORDS[name[len(root):]]
-
-
-class Tune:
-    """Notes are written into a ring buffer: whatever rings past the end lands on the start,
-    so the loop has no seam."""
-
-    def __init__(self, bpm, beats_per_bar, bars, swing=0.0):
-        self.beat, self.meter, self.bars, self.swing = 60.0 / bpm, beats_per_bar, bars, swing
-        self.size = round(bars * beats_per_bar * self.beat * SR)
-        self.dry, self.wet = np.zeros((2, self.size)), np.zeros((2, self.size))
-        self.melody = []     # (seconds, midi note) of every lead note, for the tuning check
-        self.cache = {}
-
-    def add(self, at, sound, level, pan=0.0, echo=0.25):
-        """at is in beats; off-beats arrive a little late when the tune swings."""
-        beat = int(at + 1e-6)
-        part = at - beat
-        late = self.swing * 0.5 * (1 - abs(part - 0.5) * 2)
-        start = int((at + late) * self.beat * SR + rng.normal(0, 0.003) * SR)
-        where = np.arange(start, start + len(sound)) % self.size
-        level *= rng.uniform(0.9, 1.08)
-        for side, gain in enumerate((np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4))):
-            np.add.at(self.dry[side], where, sound * level * gain)
-            np.add.at(self.wet[side], where, sound * level * gain * echo)
-        return start / SR
-
-    def note(self, at, voice, pitch, level, pan=0.0, beats=1.0, echo=0.25):
-        key = (voice.__name__, pitch, beats)
-        if key not in self.cache:
-            self.cache[key] = voice(hz(pitch), beats * self.beat)
-        return self.add(at, self.cache[key], level, pan, echo)
-
-    def line(self, first_bar, text, voice, level, pan=0.0, shift=0, lead=False):
-        """'G5:.5 r:1 | ...': note:beats, bars split by |. Every bar has to add up."""
-        for i, bar in enumerate(text.split("|")):
-            at = 0.0
-            for token in bar.split():
-                name, beats = token.split(":")
-                if name != "r":
-                    pitch = midi(name) + shift
-                    accent = 1.0 if at == int(at) else 0.86
-                    start = self.note((first_bar + i) * self.meter + at, voice, pitch, level * accent, pan, float(beats), 0.35)
-                    if lead:
-                        self.melody.append((start, pitch))
-                at += float(beats)
-            assert at == self.meter, f"bar {first_bar + i + 1} has {at} beats: {bar}"
-
-    def master(self, loudness):
-        # Circular reverb: the tail of the last bar is already in the first one.
-        n = self.size
-        t = secs(1.6)
-        spec = np.fft.rfft(self.wet, axis=1)
-        for side in range(2):
-            echo = np.zeros(n)
-            echo[:len(t)] = rng.standard_normal(len(t)) * np.exp(-t / 0.3) * soft_start(t, 0.02)
-            echo /= np.sqrt(np.sum(echo ** 2))
-            spec[side] *= np.fft.rfft(echo)
-        spec = (spec * mellow(n, 2500) + np.fft.rfft(self.dry, axis=1)) * mellow(n, 5000)
-        out = np.fft.irfft(spec, n, axis=1)
-        out *= 10 ** ((loudness - weighted_level(out.mean(0), None)) / 20)
-        return limit(out)
-
-
-def voicing(name, low):
-    """Chord tones packed upward from a given note."""
-    root, tones = chord_tones(name)
-    return sorted(low + (root + t - low) % 12 for t in tones)
-
-
-def root_of(name, low):
-    return low + (chord_tones(name)[0] - low) % 12
-
-
-# Eight bars that everything in the frozen world is built on. Both of its tunes tick at exactly 90 beats
-# a minute, three to a bar, because the enemies there keep time with them (see frozen_beat.gd).
-def oud(f, _hold):
-    """A soft gut string on a small wooden box: rounder than a guitar, with a short warm body."""
-    r = ring(f)
-    return modes([(f, 1, 0.42 * r), (2 * f, 0.26, 0.24 * r), (3 * f, 0.09, 0.14 * r), (4 * f, 0.025, 0.07 * r), (f * 0.5, 0.05, 0.08)], 0.011)
-
-
-def music_table_boss():
-    """The Baron's tango, 43 s, in A minor: stiff, vain, and one step too early."""
-    m = Tune(112, 4, 20)
-    chords = "Am Am E Am  Am Dm E Am  F C E Am  Dm Am E E  Am Dm E Am".split()
-    theme = "A4:1.5 B4:0.5 C5:1 A4:1 | E5:2 C5:2 | B4:1.5 C5:0.5 D5:1 B4:1 | C5:2 A4:2"
-    again = "A4:1.5 B4:0.5 C5:1 E5:1 | F5:2 D5:2 | E5:1 D5:1 B4:1 G#4:1 | A4:3 r:1"
-    middle = "C5:2 A4:1 F4:1 | G4:2 E4:2 | B4:1 E5:1 D5:1 B4:1 | C5:3 r:1 | D5:2 F5:1 D5:1 | C5:2 A4:2 | B4:1 C5:1 B4:1 G#4:1 | E4:3 r:1"
-    m.line(0, theme, kalimba, 0.42, 0.1, lead=True)
-    m.line(4, again, kalimba, 0.42, 0.1, lead=True)
-    m.line(8, middle, whistle, 0.24, 0, lead=True)
-    m.line(16, again, kalimba, 0.42, 0.1, lead=True)
-    m.line(16, again, whistle, 0.08, -0.2)
-    for bar, name in enumerate(chords):
-        at = bar * 4
-        root = root_of(name, 40)
-        tones = voicing(name, 55)
-        # Long, short, step, step.
-        for beat, step, loud in ((0, 0, 0.36), (1.5, 7, 0.2), (2, 12, 0.24), (3, 7, 0.22)):
-            m.note(at + beat, bass, root + step, loud, 0, 0.8, 0.05)
-        for beat, k in ((1.5, 1), (2, 2), (3, 1)):
-            m.note(at + beat, marimba, tones[k], 0.13, 0.3)
-        if 8 <= bar < 16:
-            for p in tones:
-                m.note(at, pad, p, 0.04, -0.2, 3.8, 0.3)
-        m.add(at, felt(110, 0.04), 0.2, 0, 0.05)
-    return m, -33
-
-
-def ooh(f, hold):
-    """A small voice that sings with its mouth nearly shut."""
-    return held(f, hold * 0.94, (1, 0.18, 0.05), 0.07, 0.16, 0.0035)
-
-
-def music_orla():
-    """Orla's song, 34 s in C: she sings it once, softly, over her own music box, and lets it rest."""
-    m = Tune(84, 4, 12)
-    chords = "C Em F C  Dm C G G  C G F C".split()
-    song = """E4:1.5 G4:.5 C5:2 | B4:1 G4:1 A4:2 | F4:1.5 A4:.5 G4:2 | E4:3 r:1 | D4:1 E4:1 F4:1 A4:1 | G4:2 E4:2 |
-        D4:1.5 F4:.5 E4:1 D4:1 | D4:3 r:1 | E4:1.5 G4:.5 C5:2 | D5:1 B4:1 C5:2 | A4:1 F4:1 E4:1 D4:1 | C4:3 r:1"""
-    m.line(0, song, ooh, 0.34, 0.0, lead=True)
-    for bar, name in enumerate(chords):
-        tones = voicing(name, 55)
-        m.note(bar * 4, bass, root_of(name, 40), 0.28, 0, 3.0, 0.1)
-        for beat, k in ((0, 0), (1, 1), (2, 2), (3, 1)):
-            m.note(bar * 4 + beat + 0.5, music_box, tones[k] + 12, 0.07, 0.3 if beat % 2 else -0.3)
-        if bar >= 4:
-            for p in tones:
-                m.note(bar * 4, pad, p, 0.04, -0.15, 3.6, 0.3)
-    return m, -36
-
-
-def felted(f, _hold):
-    """An old piano with a blanket over its strings, played late, when others sleep."""
-    r = ring(f)
-    return modes([(f, 1, 0.62 * r), (2 * f, 0.20, 0.34 * r), (3 * f, 0.045, 0.16 * r), (4 * f, 0.010, 0.08 * r)], 0.022)
-
-
-def music_library_boss():
-    """Something moves between the shelves, 46 s: the same sentence on tiptoe, over a walking gut string."""
-    m = Tune(104, 4, 20, swing=0.08)
-    chords = "Dm Dm Am Am  Dm F G Am  F C G Am  Dm G Am Dm  Dm F G Am".split()
-    sneak = """A4:.5 G4:.5 F4:1 A4:1 D4:1 | F4:1 E4:1 D4:2 | E4:.5 F4:.5 G4:1 C5:1 A4:1 | E4:3 r:1 |
-        A4:.5 G4:.5 F4:1 A4:1 D5:1 | C5:1 A4:1 F4:2 | G4:1 B4:1 D5:1 B4:1 | A4:3 r:1"""
-    wide = "C5:2 A4:2 | G4:2 E4:2 | B4:1 D5:1 B4:1 G4:1 | C5:3 r:1 | A4:2 F4:2 | B4:1 G4:1 D5:2 | C5:1 B4:1 A4:1 E4:1 | D4:3 r:1"
-    last = "A4:.5 G4:.5 F4:1 A4:1 D5:1 | C5:1 A4:1 F4:2 | G4:1 B4:1 D5:1 B4:1 | A4:3 r:1"
-    m.line(0, sneak, felted, 0.42, 0.1, lead=True)
-    m.line(8, wide, whistle, 0.22, -0.05, lead=True)
-    m.line(16, last, felted, 0.42, 0.1, lead=True)
-    m.line(16, last, ghost, 0.07, -0.25)
-    for bar, name in enumerate(chords):
-        at = bar * 4
-        root = root_of(name, 38)
-        tones = voicing(name, 55)
-        for beat, step, loud in ((0, 0, 0.34), (1, 7, 0.18), (2, 12, 0.24), (3, 7, 0.18)):
-            m.note(at + beat, oud, root + step, loud, 0, 0.8, 0.06)
-        m.note(at, bass, root, 0.22, 0, 1.4, 0.06)
-        for beat, k in ((1.5, 1), (2.5, 2)) if bar % 2 == 0 else ((1.5, 2),):
-            m.note(at + beat, marimba, tones[k], 0.13, 0.3)
-        if 8 <= bar < 16:
-            for p in tones:
-                m.note(at, pad, p, 0.040, -0.2, 3.8, 0.3)
-        m.add(at, felt(110, 0.04), 0.17, 0, 0.05)
-    return m, -33.5
-
-
-MUSIC = {"table_boss": music_table_boss, "orla": music_orla, "library_boss": music_library_boss}
-
-
 # --- Levels and files ----------------------------------------------------------------
 
 def ear(f):
@@ -805,11 +570,6 @@ def make(wanted):
             # Short sounds stay wav: instant to start, and vorbis smears hard attacks.
             kind = "wav" if len(s) < 0.3 * SR else "ogg"
             write(OUT / (f"{name}_{k + 1}.{kind}" if takes > 1 else f"{name}.{kind}"), s, 4)
-    for name, build in MUSIC.items():
-        if not wanted or "music_" + name in wanted:
-            rng = np.random.default_rng(zlib.crc32(name.encode()))
-            m, loudness = build()
-            write(OUT / f"music_{name}.ogg", m.master(loudness), 3)
 
 
 # --- Measuring -----------------------------------------------------------------------
@@ -817,15 +577,6 @@ def make(wanted):
 def read(path, channels):
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ac", str(channels), "-ar", str(SR), "-"], capture_output=True, check=True).stdout
     return np.frombuffer(raw, "<f4").astype(float).reshape(-1, channels).T
-
-
-def strongest(s, f, cents=60):
-    """Exact frequency near f, as cents away from it."""
-    n = 1 << 18
-    spec = np.abs(np.fft.rfft(s * np.hanning(len(s)), n))
-    freqs = np.fft.rfftfreq(n, 1 / SR)
-    near = (freqs > f * 2 ** (-cents / 1200)) & (freqs < f * 2 ** (cents / 1200))
-    return 1200 * np.log2(freqs[near][np.argmax(spec[near])] / f)
 
 
 def measure(x):
@@ -846,12 +597,11 @@ def check():
     bad = []
     print(f"{'file':26}{'sec':>7}{'peak dB':>9}{'rms dB':>8}{'loud dB':>9}{'centre Hz':>11}{'>4k %':>8}{'flat':>8}")
     for path in sorted(OUT.glob("*.wav")) + sorted(OUT.glob("*.ogg")):
-        is_music = path.name.startswith("music_")
-        if is_music and path.stem[6:] not in MUSIC: continue      # recorded instruments: tools/music measures those
-        x = read(path, 2 if is_music else 1)
+        if path.name.startswith("music_"): continue      # recorded instruments: tools/music measures those
+        x = read(path, 1)
         s = x.mean(0)
         length, peak, rms, centre, high, flat = measure(x)
-        loud = weighted_level(s, None if is_music else 0.1)
+        loud = weighted_level(s)
         print(f"{path.name:26}{length:7.2f}{peak:9.1f}{rms:8.1f}{loud:9.1f}{centre:11.0f}{high:8.2f}{flat:8.4f}")
         fail = lambda why: bad.append(f"{path.name}: {why}")
         if peak > -14: fail("peak over -14 dB")
@@ -859,54 +609,15 @@ def check():
         if high > 0.5: fail("over 0.5 % above 4 kHz")
         if flat > 0.05: fail("noisy")
         if abs(np.mean(s)) > 0.002: fail("dc offset")
-        if is_music:
-            check_music(path.stem[6:], x, fail)
-        else:
-            target, longest, _, _ = SFX[path.stem if path.stem in SFX else path.stem[:-2]]
-            if max(abs(s[0]), abs(s[-1])) > 0.002: fail("clicks at an end")
-            if length > longest + 0.005: fail(f"longer than {longest} s")
-            if abs(loud - target) > 1.0: fail("loudness off target")
-    size = sum(p.stat().st_size for p in OUT.iterdir() if p.suffix in (".wav", ".ogg"))
+        target, longest, _, _ = SFX[path.stem if path.stem in SFX else path.stem[:-2]]
+        if max(abs(s[0]), abs(s[-1])) > 0.002: fail("clicks at an end")
+        if length > longest + 0.005: fail(f"longer than {longest} s")
+        if abs(loud - target) > 1.0: fail("loudness off target")
+    size = sum(p.stat().st_size for p in OUT.iterdir() if p.suffix in (".wav", ".ogg") and not p.name.startswith("music_"))
     print(f"total {size / 1e6:.2f} MB")
-    if size > 18e6: bad.append("folder over 18 MB")
+    if size > 4e6: bad.append("sounds over 4 MB")
     print("\n".join(bad) or "all good")
     return 1 if bad else 0
-
-
-def check_music(name, x, fail):
-    global rng
-    rng = np.random.default_rng(zlib.crc32(name.encode()))
-    m, _ = MUSIC[name]()
-    if x.shape[1] != m.size: fail(f"length {x.shape[1]} is not {m.size}")
-    # Loop seam: the jump and the fizz across it must look like any other moment of the tune.
-    jumps = np.abs(np.diff(x, axis=1))
-    seam = np.max(np.abs(x[:, 0] - x[:, -1]))
-    print(f"    seam step {seam:.4f}, 99.9 % of all steps are under {np.quantile(jumps, 0.999):.4f}")
-    if seam > np.quantile(jumps, 0.999): fail("loop seam clicks")
-    around = np.concatenate([x[0, -2048:], x[0, :2048]])
-    fizz = lambda s: np.sqrt(np.mean(np.diff(s, 3)[1000:-1000] ** 2))
-    usual = [fizz(x[0, i:i + 4096]) for i in range(0, x.shape[1] - 4096, 2048)]
-    print(f"    seam fizz is louder than {np.mean(np.array(usual) < fizz(around)) * 100:.0f} % of the tune")
-    if fizz(around) > max(usual): fail("loop seam fizz")
-    # Every lead note should be found at its pitch in the finished file.
-    s = np.concatenate([x.mean(0), x.mean(0)[:SR]])
-    off = [abs(strongest(s[int((at + 0.02) * SR):int((at + 0.24) * SR)], hz(p))) for at, p in m.melody if at >= 0]
-    if off: print(f"    {len(off)} lead notes, median {np.median(off):.1f} cents off, {np.mean(np.array(off) < 15) * 100:.0f} % within 15 cents")
-    if off and np.mean(np.array(off) < 15) < 0.9: fail("melody out of tune")
-    # Energy per pitch class, from the bass up to the top of the melody's fundamentals.
-    spec = np.abs(np.fft.rfft(x.mean(0))) ** 2
-    freqs = np.fft.rfftfreq(x.shape[1], 1 / SR)
-    use = (freqs > 120) & (freqs < 1000)
-    pitch = 69 + 12 * np.log2(freqs[use] / 440)
-    share = np.bincount(np.round(pitch).astype(int) % 12, spec[use], 12)
-    scale = {"menu": "CDEFGAB", "future": "DEGAB", "table": "CDEFGAB", "table_boss": "ABCDEFG", "orla": "CDEFGAB", "library": "DEFGABC", "library_boss": "DEFGABC"}[name]
-    # The Neon tune has F#.
-    inside = [NAMES[n] for n in scale] + ([] if name in ("menu", "table", "orla", "library", "library_boss") else [8] if name == "table_boss" else [6])
-    print(f"    {share[inside].sum() / share.sum() * 100:.1f} % of the energy is in key")
-    if share[inside].sum() / share.sum() < 0.9: fail("out of key")
-    # Rough check that sections differ and nothing drops out.
-    parts = np.array_split(x.mean(0), m.bars // 4)
-    print("    level every 4 bars:", " ".join(f"{weighted_level(p, None):.0f}" for p in parts))
 
 
 if __name__ == "__main__":
