@@ -15,13 +15,15 @@ const STANDARD := {
 	"belt_1": {"desk": ["key:49"], "pad": ["pad:11"]}, "belt_2": {"desk": ["key:50"], "pad": ["pad:14"]},
 	"belt_3": {"desk": ["key:51"], "pad": ["pad:12"]}, "belt_4": {"desk": ["key:52"], "pad": ["pad:13"]},
 	"map": {"desk": ["key:77", "key:4194306"], "pad": ["pad:4"]}, "emote": {"desk": ["key:71"], "pad": ["pad:9"]}, "vote": {"desk": ["key:86"], "pad": ["pad:8"]},      # see SkipVote
+	"mark": {"desk": ["mouse:3", "key:84"], "pad": ["pad:7"]},      # see HudPointers.mark
 	"pause": {"desk": ["key:4194305"], "pad": ["pad:6"]}}
 ## What they are called, in the order of the list. "pause" can't be changed, or nobody would find back.
 const NAMES := {"move_up": "Walk up", "move_left": "Walk left", "move_down": "Walk down", "move_right": "Walk right",
 	"attack": "Attack", "dodge": "Dodge", "ability_1": "First gadget", "ability_2": "Second gadget", "ultimate": "Ultimate", "together": "Big Wind-Up",
-	"belt_1": "Oil Can", "belt_2": "Firecracker", "belt_3": "Sour Candy", "belt_4": "Spare Key", "map": "Map", "emote": "Emotes", "vote": "Vote to skip"}
+	"belt_1": "Oil Can", "belt_2": "Firecracker", "belt_3": "Sour Candy", "belt_4": "Spare Key", "map": "Map", "emote": "Emotes", "vote": "Vote to skip", "mark": "Point at something"}
 ## Where a key that came with an update goes if somebody already uses its place for something else.
-const SPARE := {"vote": {"desk": ["key:66", "key:78", "key:72", "key:74"], "pad": ["pad:7", "axis:4"]}}
+const SPARE := {"vote": {"desk": ["key:66", "key:78", "key:72", "key:74"], "pad": ["pad:7", "axis:4"]},
+	"mark": {"desk": ["key:84", "key:88", "key:67", "key:66"], "pad": ["axis:4"]}}
 const STICKS := {"move_left": [JOY_AXIS_LEFT_X, -1.0], "move_right": [JOY_AXIS_LEFT_X, 1.0], "move_up": [JOY_AXIS_LEFT_Y, -1.0], "move_down": [JOY_AXIS_LEFT_Y, 1.0],
 	"aim_left": [JOY_AXIS_RIGHT_X, -1.0], "aim_right": [JOY_AXIS_RIGHT_X, 1.0], "aim_up": [JOY_AXIS_RIGHT_Y, -1.0], "aim_down": [JOY_AXIS_RIGHT_Y, 1.0]}
 const RESERVED := ["key:4194305", "pad:5", "pad:6"]      ## Esc, the maker's button and Start

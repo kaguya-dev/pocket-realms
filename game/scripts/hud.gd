@@ -525,6 +525,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("map"):
 		_toggle_map(not big.unrolled)
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("mark") and not has_menu() and not Cinema.is_on():
+		_pointers.point()
 	elif event.is_action_pressed("pause"):
 		if big.unrolled:
 			_toggle_map(false)

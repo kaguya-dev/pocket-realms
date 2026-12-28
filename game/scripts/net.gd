@@ -46,6 +46,7 @@ var _searcher: PacketPeerUDP    # menu: searches
 var _search_timer := 0.0
 var _join_timer := 0.0
 var _joining_ip := ""
+var _last_marks := {}           # host: the same for marks on the ground, see HudPointers
 var _last_emotes := {}          # host: peer id -> when, in ms
 var _asker: PacketPeerUDP       # guest: asks the host for its version while joining
 var _ask_timer := 0.0
@@ -582,6 +583,20 @@ func submit_vote(n: int, say: int) -> void:
 	var id := _sender()
 	if _accepts(id):
 		world.mission.vote.host_heard(id, n, say)
+
+@rpc("any_peer", "call_local", "reliable")
+func submit_mark(pos: Vector3, foe: int) -> void:
+	var id := _sender()
+	var now := Time.get_ticks_msec()
+	if not is_host() or world == null or not world.sheets.has(id) or world.over or not pos.is_finite() or now - int(_last_marks.get(id, -9999)) < 500 or not _is_spot(pos) or world.sheets[id].pos.distance_to(pos) > 40.0:
+		return
+	_last_marks[id] = now
+	show_mark.rpc(id, pos, foe if world.enemies.has(foe) else 0)
+
+@rpc("authority", "call_local", "reliable")
+func show_mark(id: int, pos: Vector3, foe: int) -> void:
+	if world and world.hud and players.has(id):
+		world.hud._pointers.mark(id, pos, foe)
 
 @rpc("any_peer", "call_local", "reliable")
 func submit_emote(which: int) -> void:

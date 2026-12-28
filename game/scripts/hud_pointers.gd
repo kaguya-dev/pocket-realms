@@ -14,12 +14,58 @@ func _init(the_world: Node) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 
+# --- Pointing at something: one press marks a foe or a place for everybody, in your colour ---
+
+const MARK_STAYS := 5.0
+const MARK_REACH := 1.9        ## this close to a foe means the foe
+
+var _marks := {}               ## player id -> {pos, foe, left}
+
+## One press: what is under the pointer, or a little ahead of the toy without a mouse.
+func point() -> void:
+	var me: Player = world.local_player()
+	if me == null or world.over:
+		return
+	var at: Vector3 = me.global_position + me._pointed_at("mark").limit_length(24.0)
+	at.y = me.global_position.y
+	var best := MARK_REACH if InputMode.is_mouse() else 6.0
+	var foe := 0
+	for id in world.enemies:
+		var enemy: Enemy = world.enemies[id]
+		var far: float = Vector2(enemy.global_position.x - at.x, enemy.global_position.z - at.z).length() - enemy.body_radius
+		if not enemy.is_dead() and far < best:
+			best = far
+			foe = id
+	Net.submit_mark.rpc_id(1, at, foe)
+
+func mark(id: int, pos: Vector3, foe: int) -> void:
+	_marks[id] = {"pos": pos, "foe": foe, "left": MARK_STAYS}
+	Sound.play("ui_click", null, 0.5)
+
+func _draw_mark(id: int) -> void:
+	var m: Dictionary = _marks[id]
+	var foe: Enemy = world.enemies.get(m.foe)
+	var pos: Vector3 = foe.global_position + Vector3.UP * (2.0 + foe.body_radius) if foe else m.pos + Vector3.UP * 0.4
+	var at := _spot(pos)
+	var fresh := clampf((m.left - MARK_STAYS + 0.35) / 0.35, 0.0, 1.0)      # it drops in
+	var s := clampf(m.left / 0.4, 0.0, 1.0) * (0.8 + 0.5 * fresh)
+	var color: Color = GameData.SLOT_COLORS[int(Net.players[id].slot)]
+	if _on_screen(at):
+		_arrow(at - Vector2(0, 34 + 60 * fresh + absf(sin(Time.get_ticks_msec() * 0.005)) * 6.0), PI / 2.0, color, 0.62 * s)
+	else:
+		var dir := (at - size / 2.0).normalized()
+		_arrow(_edge(dir), dir.angle(), color, 0.7 * s)
+
 func _process(delta: float) -> void:
 	var me: Player = world.local_player()
 	var goal: Variant = world.mission.state.get("goal")
 	var wanted: bool = me != null and goal is Vector3 and not me.is_down() and not world.over and calm(world, me) and (me.global_position.distance_to(goal) > FAR_GOAL or not _on_screen(_spot(goal)))
 	_goal_seen = move_toward(_goal_seen, 1.0 if wanted else 0.0, delta * (1.5 if wanted else 5.0))
-	var busy: bool = _goal_seen > 0.0 or world.players.values().any(func(p): return _calls(p))
+	for id in _marks.keys():
+		_marks[id].left -= delta
+		if _marks[id].left <= 0.0 or not Net.players.has(id) or _marks[id].foe and (not world.enemies.has(_marks[id].foe) or world.enemies[_marks[id].foe].is_dead()):
+			_marks.erase(id)
+	var busy: bool = not _marks.is_empty() or _goal_seen > 0.0 or world.players.values().any(func(p): return _calls(p))
 	if busy or _drawn:
 		queue_redraw()
 	_drawn = busy
@@ -58,6 +104,8 @@ func _draw() -> void:
 	var goal: Variant = world.mission.state.get("goal")
 	if goal is Vector3 and _goal_seen > 0.0 and taken.is_empty():      # friends come first
 		_draw_goal(goal)
+	for id in _marks:
+		_draw_mark(id)
 	HudArt.end()
 
 func _draw_goal(goal: Vector3) -> void:
