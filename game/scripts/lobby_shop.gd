@@ -113,6 +113,7 @@ func _bubble_under() -> void:
 
 func opened() -> void:
 	lobby.stage.visible = false
+	Sound.music("shop")
 	stall.open(true)
 	_tabs.chosen = "goods"
 	_picked = ""
@@ -126,6 +127,7 @@ func opened() -> void:
 func closed() -> void:
 	stall.hurry()
 	stall.open(false)
+	Sound.music("menu")
 	lobby.stage.visible = true
 	lobby.stage.cam.current = true
 	_greeted = false
