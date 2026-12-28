@@ -410,9 +410,9 @@
 			"twist": 1.6,
 			"palettes": ["midnight", "witchmoss", "harvest", "moonstone"],
 			"marks": ["clock", "cauldron", "carousel", "dollhouse", "jack", "graveyard"],
-			"guard": "wrrdd",
+			"guard": "wrrd",
 			"arena": 1.06,
-			"champions": 0.5,
+			"champions": 0.35,
 			"rival": 0.5,
 			"surprise": 0.6}
 	]

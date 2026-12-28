@@ -428,9 +428,9 @@
 			"twist": 1.6,
 			"palettes": ["dune", "terracotta", "shore", "rosesand"],
 			"marks": ["pyramid", "dino", "mill", "castle", "spade", "truck", "duck"],
-			"guard": "wrrdd",
+			"guard": "wrrd",
 			"arena": 1.06,
-			"champions": 0.5,
+			"champions": 0.35,
 			"rival": 0.5,
 			"surprise": 0.6}
 	]

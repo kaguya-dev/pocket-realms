@@ -9,7 +9,7 @@ const GADGETS := [150, 400, 900]      ## per step; what each changes is in data/
 const FUSE := [60, 180, 500]          ## by the rarity of the two items, at their level
 const RAISE := [11, 21, 36, 64]       ## per level, by rarity
 const PATH := 110                     ## times 1, 2 or 3: choosing another class path later
-const MISSION := 500                  ## what a mission at level 1 brings, about
+const MISSION := 700                  ## what a mission at level 1 brings, measured with simulated players (28 Dec 2026)
 const RESET := 3                      ## missions to save for before all points of a build come back
 
 static func rise(level: int) -> float: return 1.0 + 0.2 * (maxi(level, 1) - 1)

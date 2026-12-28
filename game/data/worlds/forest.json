@@ -254,9 +254,9 @@
 			"cast": "mrdw",
 			"palettes": ["meadow", "honey", "mint", "blossom"],
 			"marks": ["tower", "top", "blocks", "windmill", "mushrooms", "camp"],
-			"guard": "wrrdd",
+			"guard": "wrrd",
 			"arena": 1.06,
-			"champions": 0.5,
+			"champions": 0.35,
 			"rival": 0.5,
 			"surprise": 0.6}
 	]
