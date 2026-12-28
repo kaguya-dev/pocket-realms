@@ -342,6 +342,9 @@ func _choose() -> Array:
 	elif _streak <= -2:
 		_hard = maxi(_hard - 1, 0)
 		_streak = 0
+	var goal := Profile.progress.next_goal()
+	if goal:      # like the arrow on the map says
+		return [goal.world, maxi(_hard, Progress.WINS.get(goal.gear, 1) - 1)]
 	var open := GameData.WORLDS.filter(func(w): return Profile.is_unlocked(w))
 	var road := _road_order()
 	if road:

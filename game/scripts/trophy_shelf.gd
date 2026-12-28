@@ -37,17 +37,7 @@ static func size() -> Vector2: return Vector2(_worlds().size() * CELL.x + 0.3, r
 
 ## 0 = still to beat, 1 to 5 = the hardest difficulty it fell on.
 static func medal(boss: String) -> int:
-	return clampi(maxi(int(Profile.account.medals.get(boss, 0)), _before_the_shelf(boss)), 0, GameData.DIFFICULTIES.size())
-
-## Wins from before there was a shelf, as far as an old save can tell for certain.
-static func _before_the_shelf(boss: String) -> int:
-	var known: Array = Profile.account.bosses
-	if boss in known:
-		return 1
-	for world in GameData.WORLDS:
-		if GameData.world(world).boss == boss and not GameData.bosses(world).any(func(b): return b in known):
-			return int(Profile.account.beaten.get(world, 0))      # nobody else was ever beaten there
-	return 0
+	return clampi(int(Profile.account.medals.get(boss, 0)), 0, GameData.DIFFICULTIES.size())
 
 static func is_gold(boss: String) -> bool: return medal(boss) >= GameData.DIFFICULTIES.size()
 

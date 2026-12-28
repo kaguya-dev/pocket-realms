@@ -31,7 +31,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	_floor = size.y - 12.0
-	_unit = size.y * 0.2
+	_unit = minf(size.y * 0.2, size.x * 0.078)      # on a tall card everybody still fits side by side
 	draw_style_box(_box(_color.lerp(Color("4a3a68"), 0.62)), Rect2(Vector2.ZERO, size))
 	for i in 5:      # paper hills
 		draw_circle(Vector2(size.x * (0.1 + i * 0.22), _floor + size.y * 0.34), size.y * (0.46 + 0.08 * (i % 2)), Color(_color, 0.16), true, -1, true)

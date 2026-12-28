@@ -99,7 +99,7 @@ func beat(island: int) -> void:
 
 func _locks() -> void:
 	Profile._path = "user://missions_check.json"
-	Profile.account.medals = {}
+	Profile.account.merge({"medals": {}, "beaten": {}, "secrets": [], "kept_open": []}, true)
 	ok(Net.may_enter("forest") and not Net.may_enter("desert") and not Net.may_enter("frozen"), "only the first world is open")
 	var lobby := get_tree().current_scene
 	lobby.choose_world("frozen")
@@ -113,10 +113,11 @@ func _locks() -> void:
 	lobby.choose_boss("b_drum")
 	ok(lobby.boss == "b_drum", "but a beaten one again")
 	lobby.choose_boss("")
+	Profile.won("forest", 0, "b_chef")
 	Profile.won("forest", 0)
-	ok(Net.may_enter("desert") and not Net.may_enter("frozen") and Profile.run.opened == ["desert"], "its great boss opens the desert, and the results will say so")
+	ok(Net.may_enter("desert") and not Net.may_enter("frozen") and Profile.run.opened == ["desert"], "its great boss opens the desert with four gears, and the results will say so")
 	for id in Progress.order().slice(1):
-		Profile.won(id, 0)
+		for boss in Progress.rungs(id): Profile.won(id, 2, boss)
 	ok(Progress.order().all(Net.may_enter) and Profile.run.opened == Progress.order().slice(1), "and so on to the last world")
 	Profile._path = ""
 	DirAccess.remove_absolute("user://missions_check.json")

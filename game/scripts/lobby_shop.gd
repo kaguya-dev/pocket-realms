@@ -25,6 +25,7 @@ var _why: Label
 var _buy: Button
 var _tidy: Button
 var _mirror := LobbyMirror.new()
+var _new_looks: LobbyKit.Badge
 var _bubble := ShopTalk.new()
 var _skip: Button
 var _shown_offers := ""
@@ -69,6 +70,7 @@ func build_page() -> void:
 	_side.offset_right = -14.0
 	_tabs = LobbyKit.Chips.new([["goods", "Toys"], ["mirror", "Mirror"]], "goods", 20, true)
 	_tabs.picked.connect(_show_tab)
+	_new_looks = LobbyKit.badge(_tabs.buttons.mirror)
 	_side.add_child(_tabs)
 	_card = LobbyKit.paper(LobbyKit.PAPER, 11)
 	_side.add_child(_card)
@@ -315,6 +317,7 @@ func refresh() -> void:
 		return
 	_fill_shelves()
 	_mirror.refresh()
+	_new_looks.count = Profile.new_looks().size()
 	if stall.at_mirror:
 		_dress()
 	_fill_card()

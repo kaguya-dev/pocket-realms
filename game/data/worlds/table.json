@@ -492,9 +492,9 @@
 			"twist": 1.6,
 			"palettes": ["felt", "walnut", "parchment", "velvet"],
 			"marks": ["dicetower", "dragon", "box", "cards", "glass", "scores", "puzzle"],
-			"guard": "wrrdd",
+			"guard": "wrrd",
 			"arena": 1.06,
-			"champions": 0.5,
+			"champions": 0.35,
 			"rival": 0.5,
 			"surprise": 0.6}
 	]

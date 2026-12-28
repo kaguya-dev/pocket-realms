@@ -76,6 +76,10 @@ func _tell_all() -> void:
 		if not is_inside_tree():
 			return
 	UpdateFilm.seen()            # somebody new has nothing to catch up on
+	if Profile.left_aside():
+		await _ask_aside()
+		if not is_inside_tree():
+			return
 	if Telemetry.should_ask():
 		await _ask_playtest()
 		if not is_inside_tree():
@@ -98,6 +102,25 @@ func _ask_playtest() -> void:
 	_popup = TelemetryPopup.new(true)
 	_popup.open(_root, _page)
 	await _popup.closed
+
+## A save that an older version put aside. Asked until it is answered.
+func _ask_aside() -> void:
+	if _shelf:      # it opened because the save here has no toy yet
+		_shelf.queue_free()
+		_shelf = null
+		for node in [_globe, _sky, _hero_spot, _page]:
+			node.visible = true
+	var box := AsidePopup.new(Profile.left_aside())
+	_popup = box
+	box.open(_root, _page)
+	await box.closed
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	if AsidePopup.taken:
+		get_tree().reload_current_scene()
+	else:
+		_ask_for_toy()
 
 func _open_story() -> void:
 	await StoryScenes.tell(self, "opening", [_globe, _sky, _hero_spot, _page])

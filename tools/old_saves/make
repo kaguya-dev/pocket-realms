@@ -1,0 +1,15 @@
+#!/bin/bash
+# Made-up saves, written by the code of old versions, for dev/old_saves_check:   tools/old_saves/make v0.5.0 v0.6.1 ...
+# Needs build/old-saves-src/<version>.tgz (git archive of game/ without assets) or a git copy. Writes build/old-saves/<version>.<name>.json
+cd "$(dirname "$0")/../.." || exit 1
+ROOT=$PWD; mkdir -p build/old-saves
+for v in "$@"; do
+  D=$ROOT/build/old-game/$v; mkdir -p "$D/game" "$D/tools"
+  if [ -f "build/old-saves-src/$v.tgz" ]; then tar xzf "build/old-saves-src/$v.tgz" -C "$D"; else git archive "refs/tags/$v" game | tar x -C "$D" --exclude='game/assets'; fi
+  for f in game/assets game/.godot; do [ -e "$D/$f" ] || cp -a --reflink=auto "$f" "$D/$f"; done
+  cp -a tools/. "$D/tools/"; ln -sfn "$ROOT/.tools" "$D/.tools"; mkdir -p "$D/build/test-home"
+  cp tools/old_saves/old_saves_make.* "$D/game/dev/"
+  ( cd "$D" && LIMIT=170 tools/run --headless --import >/dev/null 2>&1; XDG_DATA_HOME_TEST="$D/build/home" LIMIT=120 tools/run --headless res://dev/old_saves_make.tscn -- --autopilot= --port=51090 2>&1 | grep -E 'MADE|promised|SCRIPT ERROR|Parse' | head -20 )
+  find "$D/build" -path '*made/*.json' | while read -r f; do cp "$f" "build/old-saves/$v.$(basename "$f")"; done
+done
+ls build/old-saves | wc -l

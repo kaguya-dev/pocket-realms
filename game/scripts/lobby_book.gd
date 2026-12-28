@@ -29,7 +29,7 @@ static func on_page(page: String) -> Array:
 	var world := GameData.world(page)
 	var out := []
 	for kind: String in world.kinds.values() + world.foes.keys():
-		if not kind in out and kind != world.boss:
+		if not kind in out and not kind in GameData.bosses(page):
 			out.append(kind)
 	return out + GameData.bosses(page)
 

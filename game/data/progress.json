@@ -19,6 +19,6 @@
   "f_juke": {"hp": 1.2, "damage": 1.2}, "f_claw": {"hp": 1.16, "damage": 1.16}, "f_toast": {"hp": 0.89, "damage": 0.89}, "f_boss": {"hp": 1.16, "damage": 1.06},
   "t_domino": {"hp": 1.18, "damage": 1.18}, "t_shuffle": {"hp": 1.09, "damage": 1.09}, "t_dragon": {"hp": 0.88, "damage": 0.88}, "t_baron": {"hp": 1.1, "damage": 1.0},
   "l_overdue": {"hp": 1.03, "damage": 1.03}, "l_blotch": {"hp": 1.01, "damage": 1.01}, "l_foldington": {"hp": 1.25, "damage": 1.25}, "l_keeper": {"hp": 1.15, "damage": 1.04},
-  "c_twins": {"hp": 1.0, "damage": 1.0}, "c_cannon": {"hp": 1.0, "damage": 1.0}, "c_lion": {"hp": 1.0, "damage": 1.0}, "c_cartola": {"hp": 1.1, "damage": 1.0}
+  "c_twins": {"hp": 1.3, "damage": 1.25}, "c_cannon": {"hp": 0.93, "damage": 0.92}, "c_lion": {"hp": 1.03, "damage": 1.02}, "c_cartola": {"hp": 1.15, "damage": 1.05}
  }
 }

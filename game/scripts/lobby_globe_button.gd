@@ -21,6 +21,11 @@ var locked := false:
 		if locked != value:
 			locked = value
 			queue_redraw()
+var fresh := false:        ## something new came with this world
+	set(value):
+		if fresh != value:
+			fresh = value
+			queue_redraw()
 var _grown := 0.0          ## 0 = waiting on the shelf, 1 = picked
 
 func _init(id: String) -> void:
@@ -88,6 +93,14 @@ func _draw() -> void:
 	elif disabled and not chosen:
 		HudArt.fill(ci, HudArt.grown(ball, 3.5), Color(UiKit.INK, 0.4))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if fresh:
+		var font := UiKit.title_font()
+		var word := tr("New")
+		var long := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SMALL).x
+		var slip := Rect2(size.x / 2.0 - long / 2.0 - 6.0, 0, long + 12.0, 22)
+		draw_style_box(UiKit.block(UiKit.CORAL, 9, 0, 3), slip)
+		draw_string_outline(font, Vector2(slip.position.x + 6.0, 16), word, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SMALL, 5, UiKit.INK)
+		draw_string(font, Vector2(slip.position.x + 6.0, 16), word, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SMALL, Color.WHITE)
 
 func _shape(ci: RID, points: Array, color: String) -> void:
 	HudArt.fill(ci, PackedVector2Array(points), Color(color))

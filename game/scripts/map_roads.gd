@@ -151,6 +151,9 @@ func toward(id: String, way: Vector2) -> String:
 		if fits > most + 0.001:
 			most = fits
 			best = other
+	if best == "" and way.x > 0.7:      # it is one road, and to the right is on along it, wherever it turns
+		var order := stops.keys()
+		best = order.get(order.find(id) + 1) if id != order[-1] else ""
 	return best
 
 ## The worlds on the way from one to another, both included. [] if there is none.

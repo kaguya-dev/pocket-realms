@@ -232,4 +232,4 @@ static func simplify(model: Dictionary, far: Array = FAR) -> void:
 			var fewer := whole.get_surface_lod_indices(0, k)
 			if whole.get_surface_lod_size(0, k) <= far[level] and fewer.size() < best.size():
 				best = fewer
-		model["i%d" % (level + 1)] = best
+		model["i%d" % (level + 1)] = best.duplicate()      # or a piece that has no lighter shape shares one list three times

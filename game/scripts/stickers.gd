@@ -14,7 +14,7 @@ static func has(id: String) -> bool: return id in Profile.account.stickers
 
 ## Pages of the album. A world that isn't in the game yet has none.
 static func pages() -> Array:
-	return GameData.eggs().pages.keys().filter(func(p): return p == "rest" or p in GameData.WORLDS)
+	return Array(GameData.WORLDS).filter(func(w): return GameData.eggs().pages.has(w)) + ["rest"]
 
 static func on_page(page: String) -> Array:
 	return all().keys().filter(func(id): return all()[id].page == page)

@@ -9,13 +9,14 @@ func _ready() -> void:
 		if arg.begins_with("--from="): from = arg.get_slice("=", 1)
 	var error := OK
 	var add := "--add" in OS.get_cmdline_user_args()      # only new things, the rest stays
-	for file: String in (["things"] if add else ["worn", "things"]):
+	for file: String in ["worn", "things"]:
 		error = maxi(error, _pack(from.path_join(file + ".raw"), FOLDER + file + ".res", add))
 	get_tree().quit(error)
 
 func _pack(from: String, into: String, add := false) -> int:
 	var file := FileAccess.open(from, FileAccess.READ)
 	var head: Dictionary = JSON.parse_string(file.get_buffer(file.get_32()).get_string_from_utf8())
+	if add and head.models.is_empty(): return OK
 	var start := file.get_position()
 	var out := LookParts.new()
 	out.bones = PackedStringArray(head.bones)

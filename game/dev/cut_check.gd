@@ -459,6 +459,22 @@ func _map(lobby: Node) -> void:
 		lobby.map.press(world)
 		await wait(1.2)
 		await see("map_" + world)
+	await _show(lobby, GearsPopup.new("forest"), "gears")
+	var path: String = Profile._path      # with an account that counts, the road is not all open
+	Profile._path = "user://cut_check.json"
+	lobby.map.refresh(lobby.open_worlds())
+	for world in ["desert", "library"]:
+		lobby.map.press(world)
+		await _shown(lobby, "closed_" + world)
+	for wide in [0.3, 0.6, 1.0]:
+		lobby.map.eye.wide = wide
+		await wait(0.6)
+		await see("map_closed_%.1f" % wide)
+	Profile._path = path
+	lobby.map.refresh(lobby.open_worlds())
+	Profile.account.pioneer = {"since": "0.7", "shut": ["haunted", "future", "desert"], "gems": 45, "told": false}
+	await _show(lobby, RoadLetter.new(), "letter")
+	await _show(lobby, AsidePopup.new({"file": "", "toys": 5, "level": 50, "date": {"day": 27, "month": 12, "year": 2026}}), "aside")
 	lobby._pages.play.fold(true)      # its panel waits beside the screen
 	await wait(0.6)
 	var panel: Control = lobby._pages.play

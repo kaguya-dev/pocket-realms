@@ -14,7 +14,10 @@ static var forced := false
 static func data() -> Dictionary: return GameData._load("story.json")
 
 ## The entries of worlds this version of the game has.
-static func worlds() -> Array: return data().worlds.filter(func(w): return w.world in GameData.WORLDS)
+static func worlds() -> Array:
+	var out: Array = data().worlds.filter(func(w): return w.world in GameData.WORLDS)
+	out.sort_custom(func(a, b): return GameData.WORLDS.find(a.world) < GameData.WORLDS.find(b.world))
+	return out
 
 static func of(world_id: String) -> Dictionary:
 	for entry in worlds():

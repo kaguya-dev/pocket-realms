@@ -167,7 +167,7 @@ func _frame(part: String, back: bool) -> void:
 
 func _created(cls: String, called: String, look: Dictionary, slot: int) -> void:
 	if _create.only_class:
-		var box := LobbyPopup.new(LobbyKit.t("Be a %s for good?") % LobbyKit.t(GameData.classes()[cls].name), 480)
+		var box := LobbyPopup.new(LobbyKit.t("Be an %s for good?" if GameData.classes()[cls].name.left(1) in "AEIOU" else "Be a %s for good?") % LobbyKit.t(GameData.classes()[cls].name), 480)
 		var text := LobbyKit.wrapped(UiKit.label("A class can't be changed later.", 20))
 		text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.body.add_child(text)

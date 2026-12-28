@@ -417,8 +417,8 @@
 			"twist": 1.5,
 			"palettes": ["aqua", "lilac", "mint", "lemon"],
 			"marks": ["claw", "rocket", "dish", "globe", "arcade", "charger"],
-			"guard": "wrrdd",
-			"champions": 0.5,
+			"guard": "wrrd",
+			"champions": 0.35,
 			"rival": 0.5,
 			"surprise": 0.6}
 	]

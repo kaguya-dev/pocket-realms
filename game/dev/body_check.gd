@@ -132,9 +132,9 @@ func _rides() -> void:
 	Profile.set_look("ride", "beetle")
 	ok(Profile.data.look.ride == "beetle" and not Profile.owns("ride", "batcoach"), "the main boss does")
 	Profile.account = Profile._blank()
-	Profile.account.beaten = {"haunted": 1}      # from before trophies were kept
+	Profile.account = OldSaves.to_road(Profile.account.merged({"beaten": {"haunted": 1}, "medals": {}}, true))      # from before trophies were kept
 	ok(Profile.owns("ride", "batcoach") and not Profile.owns("ride", "starship"), "a boss beaten in an old save counts")
-	Profile.account.medals = {"boss": 1}
+	Profile.account.medals.boss = 1
 	ok(Profile.rides() == ["beetle", "batcoach"] and Profile.loadout().rides == Profile.rides(), "the party is told which rides are owned")
 	var liar := Loadout.clean(Profile.loadout().merged({"rides": ["rocket", 4, "beetle", "beetle", {}], "look": {"ride": "starship"}}, true))
 	ok(liar.rides == ["beetle"] and liar.look.ride == "wagon" and Loadout.clean({"rides": "beetle"}).rides == [], "the host keeps only known rides, and only a favourite that is owned")
