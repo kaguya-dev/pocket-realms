@@ -85,11 +85,11 @@ func setup(the_world: Node) -> void:
 	state.pro = {"step": "", "springs": [], "did": [], "lost": 0, "wind": 0.0, "down": false}
 	state.stages = 0
 	hands._told = true      # his hands need no words
-	for part: Node in [scenes, hands, vote]:
+	for part: Node in [goals, spots, surprises, hands, weather, scenes, rival, films, eggs, vote]:      # the display asks some of them things
 		part.set("mission", self)
 		part.set("world", world)
+	for part: Node in [scenes, hands, vote]:
 		add_child(part)
-	films.mission = self
 
 ## Those parts of a mission that have nothing to do here never came into the tree.
 func _notification(what: int) -> void:

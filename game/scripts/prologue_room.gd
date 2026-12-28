@@ -12,7 +12,7 @@ func build(realm_seed: int, _only_main := false, the_world := "forest", _fights 
 	plan = LevelPlan.new(realm_seed, true, the_world)
 	plan.world = plan.world.merged({"name": "The Toy Shop", "music": "menu", "gate": {}, "scripts": plan.world.scripts.merged({"twist": ""}, true)}, true)
 	var rug: Dictionary = plan.islands[0]
-	var middle := PrologueSet.spot(Vector3.ZERO)
+	var middle: Vector3 = PrologueSet.spot(Vector3.ZERO)
 	rug.merge({"center": middle, "radius": RADIUS, "fill": RADIUS, "shape": "arena", "turn": 0.0, "solids": [], "loose": [], "keep": [], "paths": [], "arrivals": []}, true)
 	for i in 6:
 		rug.arrivals.append(PrologueSet.spot(Vector3((i % 3 - 1) * 1.9, 0, 2.6 + i / 3 * 1.8)))

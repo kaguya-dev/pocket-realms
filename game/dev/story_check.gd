@@ -46,6 +46,7 @@ func _script() -> void:
 	var pt: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/pt/story.json"))
 	pt.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/pt/libextra.json")))
 	pt.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/pt/bosses08.json")))
+	pt.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/pt/prologue08.json")))
 	var good := true
 	var shop := StoryShop.new("opening")
 	for page in Story.pages():
@@ -69,6 +70,22 @@ func _script() -> void:
 	shop._thief.free()
 	shop.tic.free()
 	shop.free()
+	var evening := true
+	var set_ := PrologueSet.new()
+	for page: String in PrologueSet.pages():
+		var long := 0.0
+		for line in PrologueSet.lines(page, "full"):
+			var act: String = line[2].trim_prefix("*")
+			evening = evening and set_.has_method("_act_" + act) and (PrologueSet.SHOTS.has(act) or StoryShop.VIEWS.has(act)) and (line[1] == "" or pt.has(line[1]) and line[1].length() < 75)
+			long += Story.seconds(line[1]) if line[1] != "" else 2.6
+		ok(long < StoryScenes.SLOW - 3.0 and not PrologueSet.lines(page, "short").is_empty(), "the picture %s of the prologue takes %.1f s" % [page, long])
+	for step: String in Story.data().prologue.say:
+		evening = evening and pt.has(Story.data().prologue.say[step][1]) and PrologueSign.ASKS.has(step) and step in Prologue.STEPS
+	set_._thief.free()
+	set_.tic.free()
+	set_.free()
+	ok(evening and Story.data().prologue.say.size() == PrologueSign.ASKS.size(), "and so has everything in the prologue")
+	ok(range(1, 6).all(func(n): return pt.has(Story.data().count[n][1]) and StoryFilm.VIEWS.has(Story.data().count[n][2])), "he counts in Portuguese, too")
 	ok(good, "every line has its picture, its Portuguese, and is short")
 	ok(Story.key_worlds().size() == StoryProps.PIECES.size(), "as many worlds with a piece as pieces")
 	ok(Story.data().count.size() == Story.key_worlds().size() + 1, "and as many ways to count them")
@@ -94,7 +111,15 @@ func _progress() -> void:
 	ok(not Story.is_told() and Story.mode() == "off" and not Story.opening_due(), "a save that is thrown away hears no stories")
 	Story.forced = true
 	forget()
-	ok(Story.opening_due() and not Story.cliffhanger_due() and Story.pieces() == 0, "a new account starts with the opening")
+	var toys: Array = Profile.account.characters.duplicate()
+	Profile.account.characters.fill(null)
+	ok(Story.prologue_due() and not Story.opening_due() and not Story.prologue_offer_due(), "a new account starts with the prologue")
+	Settings._data.scenes = "off"
+	ok(not Story.prologue_due() and not Story.prologue_offer_due(), "but not with scenes off")
+	Settings._data.scenes = "full"
+	Profile.account.characters[0] = Profile.data      # level 10
+	ok(Story.opening_due() and not Story.prologue_due() and Story.prologue_offer_due() and not Story.cliffhanger_due() and Story.pieces() == 0, "an old one is only offered it")
+	Profile.account.characters = toys
 	forget(["opening"] + Story.key_worlds().slice(0, 3).map(func(id): return "after_" + id))
 	ok(Story.pieces() == 3 and Story.duel_due() and not Story.opening_due(), "with three pieces he wants his duel")
 	forget(Story.key_worlds().map(func(id): return "after_" + id))

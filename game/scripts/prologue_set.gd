@@ -109,20 +109,19 @@ func _build_border() -> void:
 		for i in 30:
 			var angle := TAU * i / 30.0
 			var way := LevelPlan.toward(angle)
-			var at := way * (PrologueRoom.RADIUS + 1.35)
+			var at: Vector3 = way * (PrologueRoom.RADIUS + 1.35)
 			var back := way.z < 0.25
 			var paint: Color = paints[(i * 7) % 6]
-			match i % 3:
-				0:
-					kit.box(Vector3.ONE * (1.15 if back else 0.7), paint, at + Vector3.UP * (0.57 if back else 0.35), Vector3(0, angle + 0.3, 0))
-					if back and i % 2 == 0:
-						kit.box(Vector3.ONE * 0.95, paints[(i + 2) % 6], at + Vector3.UP * 1.62, Vector3(0, angle - 0.4, 0))
-				1:      # a book lying down
-					kit.box(Vector3(1.9, 0.36, 1.2), paint, at + Vector3.UP * 0.18, Vector3(0, angle, 0))
-					kit.box(Vector3(1.8, 0.24, 1.22), StoryProps.CREAM, at + Vector3.UP * 0.18, Vector3(0, angle, 0))
-				2:      # a pencil
-					kit.tube(0.17, 0.17, 2.0, paint, at + Vector3.UP * 0.17, Vector3(PI / 2, angle + PI / 2, 0), Vector3.ONE)
-					kit.tube(0.17, 0.02, 0.4, StoryProps.CREAM, at + Vector3.UP * 0.17 + way.cross(Vector3.UP) * -1.2, Vector3(PI / 2, angle - PI / 2, 0)), RUG)
+			if i % 3 == 0:
+				kit.box(Vector3.ONE * (1.15 if back else 0.7), paint, at + Vector3.UP * (0.57 if back else 0.35), Vector3(0, angle + 0.3, 0))
+				if back and i % 2 == 0:
+					kit.box(Vector3.ONE * 0.95, paints[(i + 2) % 6], at + Vector3.UP * 1.62, Vector3(0, angle - 0.4, 0))
+			elif i % 3 == 1:      # a book lying down
+				kit.box(Vector3(1.9, 0.36, 1.2), paint, at + Vector3.UP * 0.18, Vector3(0, angle, 0))
+				kit.box(Vector3(1.8, 0.24, 1.22), StoryProps.CREAM, at + Vector3.UP * 0.18, Vector3(0, angle, 0))
+			else:      # a pencil
+				kit.tube(0.17, 0.17, 2.0, paint, at + Vector3.UP * 0.17, Vector3(PI / 2, angle + PI / 2, 0))
+				kit.tube(0.17, 0.02, 0.4, StoryProps.CREAM, at + Vector3.UP * 0.17 + way.cross(Vector3.UP) * -1.2, Vector3(PI / 2, angle - PI / 2, 0)), RUG)
 
 # --- The clock and the light ---------------------------------------------------------------------------------
 
