@@ -56,18 +56,21 @@ func build_page() -> void:
 	_about.custom_minimum_size.y = 0 if is_short() else 44
 	for l: Label in [_name, _about]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var line := LobbyKit.row(8)
-	line.add_child(LobbyKit.grow(LobbyKit.trimmed(_name)))
-	line.add_child(_gear_button())
+	words.add_child(LobbyKit.trimmed(_name))
+	var line := LobbyKit.row(8)      # beside the boss, where it takes no height of its own
 	words.add_child(line)
-	words.add_child(_about)
+	var said := LobbyKit.grow(LobbyKit.column(0))
+	said.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_child(said)
+	line.add_child(LobbyKit.centered(_gear_button()))
+	said.add_child(_about)
 	_waits = LobbyKit.button("", UiKit.SAND, 17)
 	_waits.custom_minimum_size.y = LobbyKit.tap(40)
 	_waits.clip_text = true
 	_waits.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_waits.tooltip_text = "Choose who waits at the end"
 	_waits.pressed.connect(_next_choice)
-	words.add_child(_waits)
+	said.add_child(_waits)
 	stack.add_child(LobbyKit.space())
 	stack.add_child(_difficulty())
 	stack.add_child(_house_rule())

@@ -7,7 +7,8 @@ const PICTURES := ["hat", "cape"]
 static func due() -> bool: return Profile.account.pioneer.get("told") == false and Profile.has_character()
 
 func _init() -> void:
-	super("The worlds are in line!", 560)
+	super("The worlds are in line!", 680)
+	body.add_theme_constant_override("separation", 9)
 	var news: Dictionary = Profile.account.pioneer
 	_say("They now lie on one road, each a little harder than the one before. Whatever you have beaten stays open.")
 	var shut: Array = news.get("shut", []).filter(func(w): return w in GameData.WORLDS)
@@ -20,11 +21,12 @@ func _init() -> void:
 		pay.add_child(LobbyKit.title("+%d" % int(news.gems), 24))
 		body.add_child(pay)
 	var set := LobbyKit.row(14)
-	set.alignment = BoxContainer.ALIGNMENT_CENTER
 	for part in PICTURES:
 		set.add_child(Picture.new(part, OldSaves.PARTS[part]))
 	body.add_child(set)
-	_say("The Pioneer set is yours: a hat, a cape and a colour for your key. Only those who played before 1.0 have it.")
+	var yours := LobbyKit.wrapped(UiKit.label("The Pioneer set is yours: a hat, a cape and a colour for your key. Only those who played before 1.0 have it.", 19))
+	yours.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	set.add_child(yours)
 	buttons([["Later", UiKit.SAND, "ui_back", null], ["Wear it", UiKit.TEAL, "ui_equip", _wear]])
 	closed.connect(func():
 		Profile.account.pioneer.told = true
@@ -44,7 +46,7 @@ class Picture extends Control:
 
 	func _init(part: String, choice: String) -> void:
 		_key = [part, choice]
-		custom_minimum_size = Vector2(130, 130)
+		custom_minimum_size = Vector2(112, 112)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _ready() -> void:
@@ -54,7 +56,7 @@ class Picture extends Control:
 			studio.photo_taken.connect(func(key): if key == "%s:%s" % _key: queue_redraw())
 
 	func _draw() -> void:
-		draw_circle(size / 2.0, 62.0, Color("f0895a", 0.55), true, -1, true)
+		draw_circle(size / 2.0, 54.0, Color("f0895a", 0.55), true, -1, true)
 		var picture := LookPhotos.photo(_key[0], _key[1])
 		if picture:
-			draw_texture_rect(picture, Rect2(Vector2(5, 5), Vector2(120, 120)), false)
+			draw_texture_rect(picture, Rect2(Vector2(4, 4), Vector2(104, 104)), false)

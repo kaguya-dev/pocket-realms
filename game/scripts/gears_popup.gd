@@ -3,8 +3,8 @@ extends LobbyPopup
 ## The seven gears of a world: what each asks for, and which are found. With `shut`, what opens a closed world.
 
 func _init(world_id: String, shut := false) -> void:
-	super("Still locked" if shut else "Gears", 480)
-	body.add_theme_constant_override("separation", 10)
+	super("Still locked" if shut else "Gears", 580)
+	body.add_theme_constant_override("separation", 5 if _low() else 10)
 	body.add_child(LobbyKit.centered(LobbyKit.title(GameData.world(world_id).name, 26)))
 	if shut:
 		_what_opens(world_id)
@@ -16,9 +16,11 @@ func _init(world_id: String, shut := false) -> void:
 			_note(LobbyKit.t("%s opens with %d gears, once %s is beaten. You have %d.") % [LobbyKit.t(GameData.world(next).name), Progress.gears_needed(next), _great_before(next), Profile.progress.gears()])
 	buttons([["OK", UiKit.TEAL, "ui_back", null]])
 
+static func _low() -> bool: return (Engine.get_main_loop() as SceneTree).root.get_visible_rect().size.y <= 640.0
+
 func _what_opens(world_id: String) -> void:
 	for need: String in Progress.openers(world_id):
-		body.add_child(line(words(Progress.great_of(need)) + " · " + LobbyKit.t(GameData.world(need).name), Profile.progress.is_done(need)))
+		body.add_child(line(words(Progress.great_of(need)), Profile.progress.is_done(need)))
 	var have: int = Profile.progress.gears()
 	var need := Progress.gears_needed(world_id)
 	body.add_child(line(LobbyKit.t("Gears: %d of %d") % [have, need], have >= need))
@@ -26,7 +28,7 @@ func _what_opens(world_id: String) -> void:
 		_note("It was open before the worlds got their new order. You got Ultra Gems for it.")
 	if have < need:
 		_note("Gears still waiting for you:")
-		for one: Array in waiting(4):
+		for one: Array in waiting(3):
 			body.add_child(line(LobbyKit.t(GameData.world(one[0]).name) + ": " + words(one[1]), false))
 
 func _note(text: String) -> void:
