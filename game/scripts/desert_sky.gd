@@ -97,6 +97,8 @@ func light_up(with_clouds := true) -> void:
 	lights[1].light_color = Color("7fe6da")
 	lights[1].light_energy = 0.32
 
+func tones() -> Array: return [Color("a8e0c8"), Color("e8a880"), 0.46, 0.6]
+
 func _add_clouds() -> void:
 	super()
 	for layer in find_children("*", "MultiMeshInstance3D", false, false):

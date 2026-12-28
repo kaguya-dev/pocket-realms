@@ -84,6 +84,8 @@ func light_up(with_clouds := true) -> void:
 	lights[1].light_color = Color("ff9a5c")
 	lights[1].light_energy = 0.45
 
+func tones() -> Array: return [Color("5c4a9c"), Color("231d54"), 0.25, 0.9]
+
 func _add_clouds() -> void:
 	super()
 	if LookParts.crafted and realm.plan and realm.plan.world.scripts.has("craft"): return      # sculpted in the night's colours
