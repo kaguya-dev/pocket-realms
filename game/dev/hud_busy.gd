@@ -52,7 +52,7 @@ func open(by: Node) -> void:
 		var info: Dictionary = Net.players[1].duplicate(true)
 		info.name = ["Maximiliana WW", "Rui", "Bartholomew Gw", "Bia", "Wilhelminnaaaa"][i]
 		info.slot = i + 1
-		info.loadout["class"] = ["puppet", "tinker", "maker", "guard", "archer"][i]
+		info.loadout["class"] = ["puppet", "tinker", "engineer", "guard", "archer"][i]
 		info.loadout.look.top = ["rogue", "mage", "barbarian", "knight", "mage"][i]
 		info.loadout.look.hat = ["none", "mage", "barbarian", "none", "mage"][i]
 		Net.players[i + 2] = info

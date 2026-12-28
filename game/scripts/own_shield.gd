@@ -42,14 +42,14 @@ func tick(delta: float) -> void:
 func is_coming(s: Dictionary) -> bool: return not s.down and s.own < s.own_max and world.now() - s.own_at >= float(rules().wait)
 
 ## Fills the own shield, and what is left over lies on top like a trick's, up to a point. Returns what was really given.
-func give(id: int, amount: float, on_top := true, more_on_top := 0.0) -> float:
+func give(id: int, amount: float, on_top := true) -> float:
 	var s: Dictionary = world.sheets[id]
 	if s.down or amount <= 0.0:
 		return 0.0
 	var gets := minf(amount, s.own_max - s.own)
 	s.own += gets
 	if on_top:
-		var room: float = maxf(s.stats.max_hp * float(rules().on_top) + more_on_top - s.shield, 0.0)
+		var room: float = maxf(s.stats.max_hp * float(rules().on_top) - s.shield, 0.0)
 		var extra := minf(amount - gets, room)
 		s.shield += extra
 		gets += extra

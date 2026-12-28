@@ -266,7 +266,7 @@ func _frozen() -> void:
 	await _portrait("n_frozen_foes", f[1], ["i_dancer", "i_penguin", "i_cracker"], 2.0)
 	await _foe_shot("n_yeti", "i_yeti", "snowball")
 	# The big moment: everything at once, and then hardly anything moves.
-	await _ult_shot("n_hold", -1, ["i_penguin", "i_dancer", "i_penguin", "i_snowman"], [[0.1, 1, "guard"], [0.55, 3, "tinker_coil"], [0.8, 5, "maker_march"]], 5.4, 14.0, [1.0, 0.06, 3.7])
+	await _ult_shot("n_hold", -1, ["i_penguin", "i_dancer", "i_penguin", "i_snowman"], [[0.1, 1, "guard"], [0.55, 3, "tinker_coil"], [0.8, 5, "engineer_line"]], 5.4, 14.0, [1.0, 0.06, 3.7])
 
 func _desert() -> void:
 	var f := fights()
@@ -283,7 +283,7 @@ func _faces(after: float, lasts: float) -> void:
 	await _pictures(after)
 	for i in 3:
 		var hero: int = [1, 3, 5][i]
-		var which: String = ["guard", "tinker_coil", "maker_march"][i]
+		var which: String = ["guard", "tinker_coil", "engineer_line"][i]
 		var frame := Control.new()
 		sheet.add_child(frame)
 		frame.size = Vector2(1280, 520)

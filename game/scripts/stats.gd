@@ -34,15 +34,15 @@ static func perks(cls: String) -> Dictionary:
 	out.merge(SHARED)
 	return out
 
-## Rows of perk ids of one branch. The class branch: two at a time, and its two extra ultimates last.
+## Rows of perk ids of one branch. The class branch: two at a time, a third in its last row of perks if there is one, and its
+## two extra ultimates below them.
 static func rows(cls: String, branch: String) -> Array:
 	if branch != "class":
 		return BRANCHES[branch].rows
 	var own: Array = GameData.classes().get(cls, {}).get("perks", {}).keys()
-	var out := []
-	for i in range(0, own.size(), 2):
-		out.append(own.slice(i, i + 2))
-	return out
+	if own.is_empty():
+		return []
+	return [own.slice(0, 2), own.slice(2, 4), own.slice(4, -2), own.slice(-2)]
 
 ## Where a perk stands: [branch, row], or [] when this class can't have it.
 static func place(cls: String, perk: String) -> Array:
@@ -98,14 +98,19 @@ static func might(stats: Dictionary, type: String) -> float:
 	return (1.0 + stats.power + stats[type]) * stats.get("grip", 1.0) * (1.0 if type in stats.own else float(GameData.combat().wrong_type))
 
 static func likes(cls: String, item: Dictionary) -> bool:
-	return not item.is_empty() and GameData.items()[item.id].get("moves", "") == GameData.classes().get(cls, {}).get("favorite", "-")
+	return not item.is_empty() and favors(cls, GameData.items()[item.id].get("moves", ""))
+
+## Its favourite kind of weapon, or the other one ("also") it is as good with.
+static func favors(cls: String, moves: String) -> bool:
+	var info: Dictionary = GameData.classes().get(cls, {})
+	return moves != "" and moves in [info.get("favorite", "-"), info.get("also", "-")]
 
 ## Made for this class: its favourite weapon, or something with a strength the class is known for.
 static func suits(cls: String, id: String) -> bool:
 	var kind: Dictionary = GameData.items()[id]
 	var info: Dictionary = GameData.classes().get(cls, {})
 	if kind.slot == "weapon":
-		return kind.get("moves", "") == info.get("favorite", "-")
+		return favors(cls, kind.get("moves", ""))
 	return kind.base.has(info.get("damage", "phys")) or info.get("stats", {}).keys().any(func(stat): return kind.base.get(stat, 0.0) > 0.0)
 
 ## How much of itself an item gives to a toy of this level.
@@ -166,6 +171,8 @@ static func compute(loadout: Dictionary) -> Dictionary:
 	total.own = own_types(loadout)
 	total.cls = cls
 	total.level = int(loadout.get("level", MAX_LEVEL))
+	total.building = Engineer.strength(loadout)
+	total.standing = Engineer.longer(loadout)
 	total.grip = 0.5 + 0.5 * strain(loadout.equip.get("weapon", {}), total.level)      # swings themselves get weaker, too
 	total.type = GameData.damage_type(loadout.equip.get("weapon", {}))
 	return total

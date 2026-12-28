@@ -52,5 +52,32 @@
       {"name": "Soapy Floor", "text": "Popping leaves a puddle for {puddle} s. Small enemies slip on it.", "gives": {"puddle": 4}},
       {"name": "Fresh Soap", "text": "Popping makes the next bubble ready {back} s sooner.", "gives": {"back": 4}},
       [{"name": "Chain Pop", "text": "Friends' bubbles push, too, and they keep their shield.", "gives": {"friends": 1}},
-       {"name": "Bubble in a Bubble", "text": "After popping, {stays}% of the shield stays.", "gives": {"stays": 60}}]]}
+       {"name": "Bubble in a Bubble", "text": "After popping, {stays}% of the shield stays.", "gives": {"stays": 60}}]]},
+  "turret": {"name": "Turret", "class": "engineer", "stands": 15.0, "cooldown": 12.0, "level": 1, "color": "2fc3c9",
+    "short": "Shoots corks for {cork} on its own. Stands {stands} s.",
+    "text": "Put it down: for {stands} s it shoots the nearest enemy within {range} m for {cork}. Hit it with a wrench and it shoots faster for 4 s.",
+    "numbers": {"stands": 15, "range": 9.0, "cork": 13, "every": 0.95, "fast": 1.6, "corks": 1, "nth": 0, "daze": 0, "splash": 0},
+    "steps": [
+      {"name": "Long Barrel", "text": "Sees enemies from {range} m.", "gives": {"range": 11.5}},
+      {"name": "Thick Cork", "text": "Every {nth}th cork throws a small enemy back and stuns {daze} s.", "gives": {"nth": 4, "daze": 0.7}},
+      [{"name": "Twin Corks", "text": "Shoots two corks of {cork} at two enemies.", "gives": {"corks": 2, "cork": 8}},
+       {"name": "Popcorn", "text": "Corks burst and hit everyone within {splash} m.", "gives": {"splash": 1.7}}]]},
+  "spring_wall": {"name": "Spring Wall", "class": "engineer", "stands": 8.0, "cooldown": 12.0, "level": 1, "color": "7fd65a",
+    "short": "Holds a gap for {stands} s. Whoever touches it is thrown back: {boing}.",
+    "text": "A wall of springs, {wide} m wide, for {stands} s. Enemies that touch it take {boing} damage, and small ones are thrown back.",
+    "numbers": {"stands": 8, "wide": 4.5, "boing": 15, "push": 15, "again": 0.8, "stops": 0, "daze": 0},
+    "steps": [
+      {"name": "More Springs", "text": "The wall is {wide} m wide.", "gives": {"wide": 6.0}},
+      {"name": "Mattress", "text": "Enemy bolts get stuck in it.", "gives": {"stops": 1}},
+      [{"name": "Hard Springs", "text": "Touching it hurts for {boing}.", "gives": {"boing": 28}},
+       {"name": "Seeing Stars", "text": "Small enemies thrown back are stunned for {daze} s.", "gives": {"daze": 1.0}}]]},
+  "oil_post": {"name": "Oil Post", "class": "engineer", "stands": 12.0, "cooldown": 14.0, "level": 3, "color": "ffc53d",
+    "short": "Fills the shields around it, {fills}% a second, for {stands} s.",
+    "text": "For {stands} s it fills the own shield of everybody within {radius} m, {fills}% a second, even in a fight. It mends no health.",
+    "numbers": {"stands": 12, "radius": 4.0, "fills": 6, "slip": 0, "first": 0},
+    "steps": [
+      {"name": "Long Spout", "text": "Reaches {radius} m.", "gives": {"radius": 5.5}},
+      {"name": "Fine Oil", "text": "Fills {fills}% a second.", "gives": {"fills": 8}},
+      [{"name": "Top-up", "text": "Fills {first}% at once when you put it down.", "gives": {"first": 25}},
+       {"name": "Slippery Floor", "text": "Small enemies that come near slip for {slip} s, once each.", "gives": {"slip": 1.2}}]]}
 }

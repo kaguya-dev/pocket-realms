@@ -1,6 +1,6 @@
 class_name LobbyGadgets
 extends GridContainer
-## Six gadgets, each with a little play that shows what it does, a button for either of your two keys,
+## The gadgets, first what only this class can carry, each with a little play that shows what it does, a button for either of your two keys,
 ## and its three steps, see LobbyGadgetSteps.
 
 var cards := {}               ## id -> {card, play, lock, bar, keys: [Button, Button], up, pips, text}
@@ -13,8 +13,11 @@ func setup(page: LobbyBuild, short: bool) -> void:
 	add_theme_constant_override("v_separation", 10)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	LobbyKit.grow(self)
-	for id in GameData.abilities():
-		add_child(_card(id, GameData.abilities()[id], short))
+	var all: Array = GameData.abilities().keys()
+	for own: bool in [true, false]:
+		for id: String in all:
+			if GameData.abilities()[id].has("class") == own:
+				add_child(_card(id, GameData.abilities()[id], short))
 
 func _card(id: String, kind: Dictionary, short: bool) -> Control:
 	var sheet := LobbyKit.paper(LobbyKit.PAPER, 8)
@@ -83,6 +86,7 @@ func refresh() -> void:
 	var stats := Stats.compute(Loadout.clean(Profile.loadout()))
 	for id in cards:
 		var c: Dictionary = cards[id]
+		c.card.visible = Engineer.may_carry(Profile.data["class"], id)
 		var locked: bool = GameData.abilities()[id].level > Profile.data.level
 		var worn: int = Profile.build().abilities.find(id)
 		c.lock.visible = locked

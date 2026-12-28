@@ -20,7 +20,7 @@ func _one_mission() -> void:
 	await super()
 
 func _lobby() -> void:
-	Profile.account.characters[1] = Profile.fresh("maker", "Mimi")
+	Profile.account.characters[1] = Profile.fresh("engineer", "Mimi")
 	var lobby := get_tree().current_scene
 	await Autopilot.wait(2.0)
 	await _snap("lobby_alone")
@@ -28,7 +28,7 @@ func _lobby() -> void:
 	await Autopilot.wait(1.0)
 	await _snap("picker")
 	lobby._popup.close()
-	Bots.add({"class": "maker", "level": 1})
+	Bots.add({"class": "engineer", "level": 1})
 	Bots.add({"class": "guard", "level": 2})
 	await Autopilot.wait(1.5)
 	await _snap("lobby_two")

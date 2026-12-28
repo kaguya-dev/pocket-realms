@@ -232,7 +232,7 @@ func _presses() -> void:
 	var life: Pokes = menu._life
 	await _point(life.cam.unproject_position(menu._hero_spot.global_position + Vector3.UP) if Profile.has_character() else life.cam.unproject_position(menu._globe.global_position), true)
 	ok(menu._whirl > 0.0 or life._last_sound > 0.0, "the title screen answers a press")
-	BuildPeek.dress("maker", 12)
+	BuildPeek.dress("engineer", 12)
 	Net.host()
 	await wait(2.0)
 	var lobby: Node = get_tree().current_scene

@@ -20,6 +20,7 @@ var camera := GameCamera.new()
 var hud := Hud.new()
 var ults := Ultimates.new()      ## the ultimates
 var gadgets := Gadgets.new()     ## what the six gadgets do
+var engineer := Engineer.new()   ## what Engineers build
 var combos := Combos.new()       ## two friends' moves together
 var finisher := PartyFinisher.new()      ## everybody's ultimates as one
 var close_calls := CloseCall.new()      ## rolling away in the last moment
@@ -61,6 +62,8 @@ func _ready() -> void:
 	add_child(ults)
 	gadgets.world = self
 	add_child(gadgets)
+	engineer.world = self
+	add_child(engineer)
 	combos.world = self
 	add_child(combos)
 	finisher.world = self
@@ -75,6 +78,7 @@ func _ready() -> void:
 	skills.world = self
 	archers.world = self
 	ults.archer.world = self
+	ults.engineer.world = self
 	crew.world = self
 	mission.setup(self)
 	add_child(mission)
@@ -151,7 +155,7 @@ func _new_sheet(player: Player) -> Dictionary:
 		"hp": player.stats.max_hp, "down": false, "revive": 0.0, "bleed": 0.0, "shield": 0.0, "safe_until": 0.0,
 		"quick_since": INF, "next_attack": 0.0, "charge_since": INF, "ready_at": [0.0, 0.0], "overwind_until": 0.0, "candy_until": 0.0, "next_item": 0.0, "item_ready": {}, "oil": 0.0,
 		"class": Net.players[player.id].loadout["class"], "talents": Net.players[player.id].loadout.talents, "specs": Stats.specs(Net.players[player.id].loadout),
-		"ult_id": Net.players[player.id].loadout.ult, "revived": 0, "hit_at": -9.0, "ult": 0.5 if Net.players[player.id].loadout.level >= 15 else 0.0, "ult_rest": 0.0, "concert_until": 0.0, "puppets_until": 0.0, "perk": {}, "cans": Healing.cans()}.merged(OwnShield.fresh(player.stats.max_hp))
+		"ult_id": Net.players[player.id].loadout.ult, "revived": 0, "hit_at": -9.0, "ult": 0.5 if Net.players[player.id].loadout.level >= 15 else 0.0, "ult_rest": 0.0, "puppets_until": 0.0, "perk": {}, "cans": Healing.cans()}.merged(OwnShield.fresh(player.stats.max_hp))
 
 ## Ids of those with a person behind them. Bots help, but goals, chests and secrets are for people.
 func people() -> Array: return sheets.keys().filter(func(id): return not Bots.is_id(id))
@@ -293,7 +297,7 @@ func host_player_state(id: int, pos: Vector3, yaw: float, state: int) -> void:
 		sheets[id].state = Player.State.IDLE if state == Player.State.DOWN else state
 
 func _haste(s: Dictionary) -> float:
-	return (1.0 + s.stats.haste + (Gadgets.overwound("haste") if now() < s.overwind_until else 0.0) + (0.2 if now() < s.concert_until else 0.0) + (0.25 if now() < s.perk.get("overclock", 0.0) else 0.0) + (0.2 if now() < s.perk.get("march", 0.0) else 0.0) + ArcherRules.RHYTHM * archers.rhythm(s)) * (1.0 - Gadgets.overwound("slower") if gadgets.is_slack(s) else 1.0)
+	return (1.0 + s.stats.haste + (Gadgets.overwound("haste") if now() < s.overwind_until else 0.0) + (0.25 if now() < s.perk.get("shared_spring", 0.0) else 0.0) + (0.25 if now() < s.perk.get("overclock", 0.0) else 0.0) + (0.2 if now() < s.perk.get("march", 0.0) else 0.0) + ArcherRules.RHYTHM * archers.rhythm(s)) * (1.0 - Gadgets.overwound("slower") if gadgets.is_slack(s) else 1.0)
 
 func host_attack(id: int, step: int, pos: Vector3, yaw: float) -> void:
 	if not sheets.has(id) or over:
@@ -320,12 +324,17 @@ func host_attack(id: int, step: int, pos: Vector3, yaw: float) -> void:
 	if Charge.is_bow(players[id].weapon):
 		skills.host_shoot(id, step, move, facing, amount * (archers.perfect(id) if step == Charge.PERFECT else 1.0), type)
 		return
+	if move.has("fan"):
+		skills.host_fan(id, move, facing, amount, type)
+		return
 	if move.has("bolt"):
 		spawn_shot({"from": s.pos + Vector3.UP * 1.1 + facing * 0.7, "dir": facing, "speed": move.bolt, "life": move.range * (1.0 + s.stats.range) / move.bolt,
 			"radius": 0.95 if heavy else 0.7, "damage": amount, "team": "player", "owner": id, "push": move.knockback,
 			"heavy": heavy, "look": "spark_big" if heavy else "spark", "splash": 2.4 if heavy else 0.0,
 			"spark": true, "type": type, "pierce": 1 if perks.has(id, "piercing") else 0})
 		return
+	if players[id].weapon == "wrench":
+		engineer.struck(id, s.pos, facing, move.range * (1.0 + s.stats.range), move.arc)
 	for enemy: Enemy in enemies.values():
 		if enemy.is_dead():
 			continue
@@ -449,7 +458,7 @@ func _send_snapshot() -> void:
 	for id in sheets:
 		var s: Dictionary = sheets[id]
 		var buffs := (1 if now() < s.overwind_until else 0) + (2 if now() < s.candy_until else 0) + (4 if perks.momentum(id) > 0 else 0) \
-			+ (8 if now() < s.puppets_until else 0) + (16 if now() < s.concert_until else 0) + (32 if now() < s.perk.get("march", 0.0) else 0) + Player.RHYTHM * archers.rhythm(s) \
+			+ (8 if now() < s.puppets_until else 0) + (Player.SPRING if now() < s.perk.get("shared_spring", 0.0) else 0) + (32 if now() < s.perk.get("march", 0.0) else 0) + Player.RHYTHM * archers.rhythm(s) \
 			+ (Player.SLACK if gadgets.is_slack(s) else 0) + (Player.COMING if guard.is_coming(s) else 0)
 		player_rows.append_array([players[id].slot, s.pos.x, s.pos.y, s.pos.z, s.yaw, Player.State.DOWN if s.down else s.state, s.hp, s.stats.max_hp, s.shield, buffs, s.revive, s.ult, s.own, s.own_max, s.cans])
 	player_rows.append_array(mission.helper_row())
@@ -531,9 +540,13 @@ func on_event(kind: String, d: Array) -> void:
 	if kind.begins_with("bot_"):
 		crew.on_event(kind, d)
 	elif kind.begins_with("mission_"):
+		if kind == "mission_clear" and Net.is_host():
+			engineer.fold_all()
 		mission.on_event(kind, d)
 	elif kind.begins_with("gad_"):
 		gadgets.on_event(kind, d)
+	elif kind.begins_with("eng_"):
+		engineer.on_event(kind, d)
 	elif kind.begins_with("archer_"):
 		ArcherFx.on_event(self, kind, d)
 	elif kind.begins_with("foe_"):
@@ -549,6 +562,8 @@ func on_event(kind: String, d: Array) -> void:
 		shot.setup(self, d[0], d[1], d[2], d[3], d[4], d[5], d[6])
 		_shots[d[0]] = shot
 		add_child(shot)
+		if d[1] == "cork":
+			engineer.shot(d[2], d[3])
 	elif kind == "shot_end":
 		if _shots.has(d[0]):
 			_shots[d[0]].burst(d[1], d[2])

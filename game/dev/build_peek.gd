@@ -2,9 +2,9 @@ class_name BuildPeek
 extends Node
 ## Development only: photographs every tab of the Build page, the Look page and the class choice.
 ##   LIMIT=60 tools/peek res://dev/build_peek.tscn -- --autopilot=none --port=43020 --dir=/abs/dir
-## Options: --only=perks,paths,gadgets,sum,look,classes,more,parts  --class=guard,maker  --level=1,12,30  --locale=pt_BR  --large
+## Options: --only=perks,paths,gadgets,sum,look,classes,more,parts  --class=guard,engineer  --level=1,12,30  --locale=pt_BR  --large
 
-const HATS := {"guard": "tin_helmet", "brawler": "bear_hood", "tinker": "star_hat", "puppet": "sun_hat", "maker": "chef_hat", "archer": "propeller_cap"}
+const HATS := {"guard": "tin_helmet", "brawler": "bear_hood", "tinker": "star_hat", "puppet": "sun_hat", "engineer": "chef_hat", "archer": "propeller_cap"}
 
 var _dir := "/tmp"
 var _only: PackedStringArray

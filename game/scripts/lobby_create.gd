@@ -13,7 +13,7 @@ const STARTS := {
 	"brawler": {"hair": "mohawk", "hair_color": "ginger", "eyes": "sharp", "mood": "grumpy", "beard": "stubble", "top": "barbarian", "legs": "barbarian"},
 	"tinker": {"hair": "curly", "hair_color": "auburn", "eyes": "round", "mood": "happy", "top": "mage", "legs": "mage", "face": "round_glasses", "back": "backpack"},
 	"puppet": {"hair": "long", "hair_color": "violet", "eyes": "sleepy", "mood": "cheeky", "top": "rogue", "legs": "rogue", "top_color": "charcoal", "face": "mask", "cape": "rogue", "cape_color": "grape"},
-	"maker": {"hair": "bob", "hair_color": "pink", "eyes": "sparkle", "mood": "happy", "top": "mage", "legs": "rogue", "top_color": "rose", "hat": "top_hat", "neck": "bow_tie"},
+	"engineer": {"hair": "bun", "hair_color": "ginger", "eyes": "round", "mood": "happy", "skin": "honey", "top": "rogue", "legs": "barbarian", "top_color": "teal", "legs_color": "navy", "face": "square_glasses", "neck": "scarf", "neck_color": "honey", "back": "backpack"},
 	"archer": {"hair": "ponytail", "hair_color": "auburn", "eyes": "round", "mood": "calm", "top": "rogue", "legs": "rogue", "top_color": "forest", "neck": "scarf", "back": "quiver"},
 }
 const NAMES := ["Bolt", "Pip", "Button", "Biscuit", "Tock", "Juno", "Marble", "Ziggy", "Olive", "Rusty", "Pogo", "Mabel", "Noodle", "Figaro", "Clover", "Tuba"]

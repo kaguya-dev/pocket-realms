@@ -25,8 +25,8 @@
    "look": {"hair": "curly", "eyes": "sparkle", "mood": "surprised", "top": "mage", "legs": "rogue", "face": "round_glasses", "horns": "antenna", "key": "bolt", "pet": "none", "height": "tall", "skin": "sky", "hair_color": "ginger", "top_color": "grape"}},
   "puppet": {"name": "Tiptoe", "mood": "careful", "abilities": ["leap", "bomb"], "early": ["whirl", "leap"], "perks": ["light_feet", "smoke_step", "loose_strings", "quick_roll"],
    "look": {"hair": "bob", "eyes": "sleepy", "mood": "calm", "top": "rogue", "legs": "rogue", "cape": "rogue", "face": "mask", "key": "moon", "pet": "none", "shape": "slim", "skin": "lilac", "hair_color": "white", "cape_color": "navy"}},
-  "maker": {"name": "Trill", "mood": "helpful", "abilities": ["music_box", "bubble"], "early": ["music_box", "whirl"], "perks": ["soothing", "quick_tune", "soft_landing", "encore", "mending"],
-   "look": {"hair": "puffs", "eyes": "round", "mood": "happy", "top": "mage", "legs": "mage", "neck": "bow_tie", "key": "heart", "pet": "none", "skin": "cocoa", "hair_color": "pink", "top_color": "rose"}},
+  "engineer": {"name": "Rivet", "mood": "helpful", "abilities": ["turret", "oil_post"], "early": ["turret", "leap"], "perks": ["fine_tuning", "hard_hat", "built_to_last", "quick_hands", "handy"],
+   "look": {"hair": "swept", "beard": "moustache", "eyes": "round", "mood": "happy", "top": "rogue", "legs": "barbarian", "neck": "scarf", "face": "square_glasses", "back": "battery", "key": "cog", "pet": "none", "skin": "cocoa", "hair_color": "ginger", "top_color": "teal", "neck_color": "honey"}},
   "archer": {"name": "Twanglet", "mood": "brave", "abilities": ["bomb", "leap"], "early": ["whirl", "leap"], "perks": ["steady_hand", "sticky_cups", "in_rhythm", "quick_roll"],
    "look": {"hair": "ponytail", "eyes": "dots", "mood": "cheeky", "top": "rogue", "legs": "knight", "back": "quiver", "key": "clover", "pet": "none", "skin": "mint", "hair_color": "auburn", "top_color": "forest"}}
  },
