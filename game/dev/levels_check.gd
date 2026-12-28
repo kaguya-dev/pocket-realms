@@ -60,7 +60,7 @@ func _ready() -> void:
 		var kind: Dictionary = GameData.classes()[cls]
 		for at in ["40", "50"]:
 			for id in kind.specs.get(at, {}):
-				ok((HudPathArt.new().has_method("_draw_path_" + id) or HudArcherArt.new().has_method("_draw_path_" + id)) and TranslationServer.get_translation_object("pt_BR").get_message(kind.specs[at][id].text) != "", "%s has a drawing and Portuguese" % id)
+				ok((HudPathArt.new().has_method("_draw_path_" + id) or HudEngineerArt.new().has_method("_draw_path_" + id)) and TranslationServer.get_translation_object("pt_BR").get_message(kind.specs[at][id].text) != "", "%s has a drawing and Portuguese" % id)
 	d.level = 10
 	d.gold = 100000
 	d.bag = d.bag.slice(0, 6)

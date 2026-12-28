@@ -6,7 +6,7 @@ signal chosen(cls: String)
 
 const SIGNS := {"guard": "shield", "brawler": "spring", "tinker": "bolt", "puppet": "mask", "engineer": "wrench", "archer": "bow"}
 const WEAPONS := {"sword": "Swords and hatchets", "heavy": "Big two-handed weapons", "daggers": "Small, quick blades", "wand": "Wands and staves", "bow": "Bows of all kinds",
-	"wrench": "Wrenches and cork guns"}
+	"wrench": "Wrenches and cork guns", "cork": "Cork guns"}
 
 var cls := "guard"
 var _tabs := {}

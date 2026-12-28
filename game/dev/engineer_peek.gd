@@ -45,14 +45,14 @@ func _ready() -> void:
 			await call("_" + what)
 	get_tree().quit()
 
-func _shot(file: String, near := 0.0) -> void:
+func _shot(file: String, near := 0.0, at := Vector3.ZERO) -> void:
 	if near > 0.0:
 		w.camera.set_process(false)
-		w.camera.global_position = me.global_position + Vector3.UP * 0.9 + w.camera.global_basis.z * near
+		w.camera.global_position = me.global_position + at + Vector3.UP * 0.9 + w.camera.global_basis.z * near
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(dir.path_join("eng_" + file + ".png"))
-	w.camera.set_process(true) if w else null
+	if near > 0.0: w.camera.set_process(true)
 
 func _stage() -> void:
 	for e: Enemy in w.enemies.values(): w._remove_enemy(e.id)
@@ -81,8 +81,7 @@ func _turret() -> void:
 	w.host_ability(1, 0, home, 0.0, Vector3(2.4, 0, 0.8))
 	await wait(1.2)
 	await _shot("turret")
-	w.camera.set_process(false)
-	await _shot("turret_near", 7.0)
+	await _shot("turret_near", 7.0, Vector3(1.4, 0, 0.5))
 	me.global_position = home + Vector3(1.0, 0, 0.2)
 	me.visual.rotation.y = 1.2
 	await wait(0.3)
@@ -100,7 +99,7 @@ func _wall() -> void:
 	e._stun = 0.0
 	await wait(0.25)
 	await _shot("wall")
-	await _shot("wall_near", 8.0)
+	await _shot("wall_near", 9.0, Vector3(1.6, 0, 1.6))
 
 func _post() -> void:
 	_carry("oil_post")
@@ -109,7 +108,7 @@ func _post() -> void:
 	w.host_ability(1, 0, home, 0.0, Vector3(1.8, 0, 1.2))
 	await wait(1.6)
 	await _shot("post")
-	await _shot("post_near", 7.0)
+	await _shot("post_near", 7.0, Vector3(1.2, 0, 0.8))
 	s.own_at = 0.0
 
 func _hold(id: String, rarity: int) -> void:
@@ -128,6 +127,10 @@ func _cork() -> void:
 	me._start_attack(0)
 	await wait(0.14)
 	await _shot("cork_shot")
+	await wait(1.0)
+	me._start_attack(0)
+	await wait(0.1)
+	await _shot("cork_shot_near", 8.0, Vector3(1.0, 0, 0.3))
 	await wait(0.6)
 	s.charge_since = -9.0
 	me._start_attack(Charge.SKILL)

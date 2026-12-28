@@ -3,10 +3,11 @@ class_name EngineerTools
 ## they grow with their rarity (_1, _2, _3 are added), and take its colours: GEAR, TRIM and WRAP in LookPlan.
 ## LookParts asks for them by name. The grip is at 0,0,0; a wrench goes up from there, a gun forward along +y.
 
-## Colours that stand for a dye: slot 10 changes with the item, 9 is its trim, 8 what is wrapped around the grip.
-const GEAR := Color("ff00f0")
-const TRIM := Color("ff00c0")
-const WRAP := Color("ff0090")
+## Colours that stand for a dye, told apart by their hue alone, for LevelKit lightens some corners: slot 10 changes
+## with the item, 9 is its trim, 8 what is wrapped around the grip.
+const GEAR := Color(1, 0, 1)
+const TRIM := Color(0, 1, 0)
+const WRAP := Color(0, 0, 1)
 const SLOTS := {GEAR: 10, TRIM: 9, WRAP: 8}
 const WOOD := Color("b57f4a")
 const CREAM := Color("fff4dc")
@@ -34,7 +35,7 @@ static func _model(raw: Mesh) -> Dictionary:
 	var k: PackedByteArray = a[Mesh.ARRAY_CUSTOM1]
 	for i in c.size():
 		for mark: Color in SLOTS:
-			if absf(c[i].r - mark.r) + absf(c[i].g - mark.g) + absf(c[i].b - mark.b) < 0.05:
+			if c[i].s > 0.6 and absf(c[i].h - mark.h) < 0.02:
 				c[i] = Color(1, 1, 1, SLOTS[mark] / 255.0)
 				# The thickness of the ink line sits beside the kind of stuff, and the top bit says "second side".
 				var kind: int = {10: CraftThings.Stuff.PLASTIC, 9: CraftThings.Stuff.TIN, 8: CraftThings.Stuff.KNIT}[SLOTS[mark]]

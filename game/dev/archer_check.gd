@@ -51,9 +51,9 @@ func _data() -> void:
 		var ids: Array = ["class_" + cls] + kind.ultimates.keys().map(func(i): return "ultimate_" + i) + kind.perks.keys().filter(func(i): return not kind.perks[i].has("ult")).map(func(i): return "perk_" + i)
 		for step in kind.specs.values():
 			ids += step.keys().map(func(i): return "path_" + i)
-		bare += ids.filter(func(i): return not HudPathArt.new().has_method("_draw_" + i) and not HudArcherArt.new().has_method("_draw_" + i))
+		bare += ids.filter(func(i): return not HudPathArt.new().has_method("_draw_" + i) and not HudEngineerArt.new().has_method("_draw_" + i))
 	for id in GameData.items():
-		if GameData.items()[id].slot != "weapon" and not HudArcherArt.new().has_method("_draw_" + id):
+		if GameData.items()[id].slot != "weapon" and not HudEngineerArt.new().has_method("_draw_" + id):
 			bare.append(id)
 	ok(bare.is_empty() and unknown > 0, "everything has a drawing of its own %s" % [bare])
 	for kind in GameData.combat().moves:

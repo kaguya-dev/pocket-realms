@@ -18,7 +18,7 @@ static func show(id: String, world: Node, player: Player, pos: Vector3, aim: Vec
 		"engineer_crane":
 			player.visual.once("Cheer", 1.0)
 			var spot := EngineerUlts.crane_spot(player, pos, aim)
-			UltProp.put(Crane.new(), world, player, "engineer", spot, 3.2)
+			UltProp.put(Crane.new(), world, player, "engineer", spot, 3.0)
 			FriendMark.ring(world, spot, EngineerUlts.WIDE, "engineer", EngineerUlts.LIFTS, strength)
 			FriendMark.ring(world, spot, EngineerUlts.HEAP, "engineer", EngineerUlts.DROPS + 0.3, strength)
 
@@ -193,8 +193,8 @@ class Crane extends UltProp:
 			kit.ball(0.1, LevelPlan.toward(TAU * i / 6.0) * 0.98 + Vector3.UP * 0.18, GOLD, 8)
 	func act(delta: float) -> void:
 		var come := snap(0.0, 0.4)
-		var go := part(2.55, 3.15)
-		var drops := part(EngineerUlts.DROPS, EngineerUlts.DROPS + 0.12) * (1.0 - part(EngineerUlts.DROPS + 0.3, 2.6))
+		var go := part(2.35, 2.95)
+		var drops := part(EngineerUlts.DROPS, EngineerUlts.DROPS + 0.12) * (1.0 - part(EngineerUlts.DROPS + 0.3, 2.4))
 		_arm.scale = size_of(come * (1.0 - go * go))
 		_arm.rotation.x = (1.0 - come) * -0.7 - go * 0.5
 		var low := lerpf(TOP - 0.6, EngineerUlts.HIGH + 1.9, smoothstep(0.0, 1.0, part(0.2, EngineerUlts.LIFTS)))

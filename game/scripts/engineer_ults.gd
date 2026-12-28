@@ -14,7 +14,7 @@ const SEES := 13.0
 const THROW := 9.0           ## how far away the crane can work
 const WIDE := 6.5            ## from how far it pulls
 const LIFTS := 0.55          ## when it begins to pull, and when it lets go
-const DROPS := 2.0
+const DROPS := 1.8
 const HIGH := 3.4
 const HEAP := 4.6
 

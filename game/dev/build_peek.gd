@@ -137,11 +137,11 @@ static func dress(cls: String, level: int) -> void:
 		hero.branches = ["body"] if level < 20 else ["body", "tricks"]
 		hero.gadgets = {"whirl": 3, "leap": 1} if level < 20 else {"whirl": 3, "bomb": 3, "bubble": 2}
 		var own: Array = GameData.classes()[cls].perks.keys()
-		var wanted := {own[0]: 3, own[1]: 2, own[2]: 2, "might": 2} if level < 20 else {own[0]: 3, own[1]: 3, own[2]: 3, own[3]: 1, own[6]: 1, "might": 4, "vigor": 3, "tempo": 2, "quick_roll": 2, "handy": 2, "warm_up": 2}
+		var wanted := {own[0]: 3, own[1]: 2, own[2]: 2, "might": 2} if level < 20 else {own[0]: 3, own[1]: 3, own[2]: 3, own[3]: 1, own[-2]: 1, "might": 4, "vigor": 3, "tempo": 2, "quick_roll": 2, "handy": 2, "warm_up": 2}
 		hero.builds[0].talents = Stats.legal_talents(cls, wanted, level - 1, hero.branches)
 		if level >= 20:
-			hero.builds[0].ult = own[6]
-			hero.builds[0].abilities = ["whirl", "bomb"]
+			hero.builds[0].ult = own[-2]
+			hero.builds[0].abilities = ["turret" if cls == "engineer" else "whirl", "bomb"]
 			for at in ["10", "20", "30"].slice(0, 3 if level >= 40 else 2):
 				hero.specs[at] = GameData.classes()[cls].specs[at].keys()[0]
 	Profile.changed.emit()

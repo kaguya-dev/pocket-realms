@@ -352,7 +352,7 @@ func _combat() -> void:
 		await wait(0.75)
 		ok(foe.hp < 1000.0, "%s hits" % moves)
 		w._remove_enemy(foe.id)
-	for ability in GameData.abilities():
+	for ability in GameData.abilities().keys().filter(func(id): return not Engineer.is_piece(id)):      # for those see engineer_check
 		Net.players[1].loadout.abilities[0] = ability
 		s.ready_at[0] = 0.0
 		s.hp = 40.0

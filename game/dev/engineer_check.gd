@@ -217,6 +217,7 @@ func _turret() -> void:
 	p.rest = 0.0
 	e.struck(1, p.pos - Vector3(0, 0, 1.5), Vector3.BACK, 2.8, 120.0)
 	ok(e._is_wound(p), "after a rest it can be wound up again")
+	p.until += 60.0
 	foe.hp = 1.0
 	await until("what falls to it counts", func(): return w.tally.of(1, "built_kills") >= 1.0, 4.0)
 	for pick in 2:
@@ -239,9 +240,13 @@ func _wall() -> void:
 	var giant := _foe(p.pos - here + Vector3(-1.5, 0, 0.9), "warrior")
 	giant.data = giant.data.duplicate()
 	giant.data.knockback = 0.0
+	p.next = 0.0
 	foe.set_physics_process(true)
-	await wait(0.95)
-	ok(foe.hp < 90000.0 and foe.global_position.z > p.pos.z + 1.2, "it throws a small one back: %.1f m" % (foe.global_position.z - p.pos.z))
+	var most := 0.0
+	for i in 60:
+		await get_tree().physics_frame
+		most = maxf(most, foe.global_position.z - p.pos.z)
+	ok(foe.hp < 90000.0 and most > 2.0, "it throws a small one back: %.1f m" % most)
 	ok(giant.hp < 90000.0 and absf(giant.global_position.z - p.pos.z - 0.9) < 0.3, "a big one is only hurt")
 	ok(giant.hp > 90000.0 - 15.0 * Gadgets.power(s.stats) * 1.2 * 1.35, "once, not on every frame")
 	p.n = p.n.merged({"stops": 1}, true)
@@ -410,6 +415,10 @@ func _crowd() -> void:
 	ok(w.sheets.size() == 6, "six Engineers")
 	for i in 14: _foe(LevelPlan.toward(i * 0.45) * 6.0)
 	await wait(1.0)
+	var stage := Node3D.new()
+	w.add_child(stage)
+	EngineerPiece.warm(stage)      # as behind the iris
+	stage.queue_free()
 	var empty := await _cost(120)
 	for id in w.sheets:
 		_put(id, here + LevelPlan.toward(id) * 2.0)
@@ -426,12 +435,11 @@ func _crowd() -> void:
 	ok(nodes <= 12 * 4, "%d meshes" % nodes)
 
 func _cost(frames: int) -> float:
-	var began := Time.get_ticks_usec()
-	var sum := 0.0
+	var began := Lean.busy()      # what this program itself worked, however busy the PC is
+	var first := Engine.get_physics_frames()
 	for i in frames:
-		await get_tree().process_frame
-		sum += Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
-	return sum * 1000.0 / frames if began else 0.0
+		await get_tree().physics_frame
+	return (Lean.busy() - began) / maxi(Engine.get_physics_frames() - first, 1)
 
 # --- Over a real line ----------------------------------------------------------------------------------------------
 

@@ -23,16 +23,17 @@ func _ready() -> void:
 			print("%s  toy %d was a Music Maker: points and paths are back, looks stay, feats are a memory %s, equipped %s" % ["PASS" if gone else "FAIL", i, toy.feats_old, build.equip])
 			if i == int(now.current):
 				var asked := Profile.needs_class()
+				var as_it_was: Dictionary = toy.duplicate(true)
 				Profile.choose_class("engineer")
 				var fine: bool = asked and toy["class"] == "engineer" and Profile.build().ult == "engineer" and Profile.build().abilities == ["turret", "leap"] and Profile.talent_points_free() == int(toy.level) - 1 and not Loadout.clean(Profile.loadout()).is_empty()
 				bad += int(not fine)
 				print("%s  it is asked for a new class, and an Engineer gets the first things to build" % ["PASS" if fine else "FAIL"])
-				toy["class"] = ""
+				toy.merge(as_it_was, true)
 		print("      points free %d, paths waiting %s" % [Profile.talent_points_free() if i == int(now.current) else -1, Profile.paths_waiting() if i == int(now.current) else []])
 	var kept: bool = int(now.gems) == int(before.get("gems", 0)) and now.beaten.size() == before.get("beaten", {}).size() and now.cosmetics.size() >= before.get("cosmetics", []).size()
 	print("%s  gems, worlds and cosmetics are there (%d, %s, %d)" % ["PASS" if kept else "FAIL", now.gems, now.beaten, now.cosmetics.size()])
 	var all_kept := true
-	var says := "FAIL " if before and int(before.v) >= 4 else "older"      # what the older steps change is no mistake
+	var says := "FAIL " if before and int(before.v) >= Profile.VERSION else "older"      # what the older steps change is no mistake
 	for key in before:      # everything the file held, as it was; numbers come back from JSON as decimals
 		var same: bool = key in ["v", "characters"] or key == "token" and before.token == "" or JSON.parse_string(JSON.stringify(now.get(key))) == JSON.parse_string(JSON.stringify(before[key]))
 		all_kept = all_kept and same
