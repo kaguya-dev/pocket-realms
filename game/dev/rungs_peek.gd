@@ -1,7 +1,7 @@
 extends Node
 ## Development only: the four missions of a world side by side, one column each. Rows: by a landmark in clear weather,
 ## a fight with warnings beside the way out in this rung's weather, and the boss's island.
-##   SIZE=1280x720 LIMIT=150 tools/peek res://dev/rungs_peek.tscn -- --autopilot=none --port=N --dir=/abs --world=desert [--hard=1] [--seed=5] [--wide=640]
+##   SIZE=1280x720 LIMIT=150 tools/peek res://dev/rungs_peek.tscn -- --autopilot= --port=N --dir=/abs --world=desert [--hard=1] [--seed=5] [--wide=640]
 
 func _arg(called: String, normal: String) -> String:
 	for arg in OS.get_cmdline_user_args():
