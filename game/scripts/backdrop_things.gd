@@ -12,7 +12,8 @@ const VEIL := {
 	"desert": [[0.46, 0.32, 0.05], [0.42, 0.3, 0.05], [0.34, 0.3, 0.05]],
 	"frozen": [[0.6, 0.3, 0.2], [0.48, 0.3, 0.12], [0.36, 0.3, 0.08]],
 	"table": [[0.52, 0.32, 0.1], [0.46, 0.3, 0.1], [0.36, 0.3, 0.08]],
-	"library": [[0.56, 0.32, 0.08], [0.48, 0.3, 0.12], [0.38, 0.3, 0.08]]}
+	"library": [[0.56, 0.32, 0.08], [0.48, 0.3, 0.12], [0.38, 0.3, 0.08]],
+	"circus": [[0.52, 0.32, 0.1], [0.46, 0.3, 0.1], [0.36, 0.3, 0.08]]}
 const FLOOR := 46.0                   ## metres down to what everything of "far" stands on
 const BRASS := Color("e8b44a")
 const CREAM := Color("fff0d8")
@@ -34,6 +35,7 @@ func fill(world_id: String) -> void:
 		"frozen": _frozen()
 		"table": _table()
 		"library": _library()
+		"circus": BackdropCircus.fill(self)
 		_: _forest()
 
 # --- Putting down ----------------------------------------------------------------------

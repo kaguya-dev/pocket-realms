@@ -71,7 +71,7 @@ func _throw_big(yaw: float) -> void:
 	var lane := _lane_through(yaw)
 	var dir := BossBits.toward(yaw)
 	# One bounce is right where they stand.
-	var along := 1.5 if _target.is_empty() else ((_target.pos - lane[0]) * Vector3(1, 0, 1)).dot(dir)
+	var along: float = 1.5 if _target.is_empty() else ((_target.pos - lane[0]) * Vector3(1, 0, 1)).dot(dir)
 	var on := fposmod(along - 1.5, HOP) + 1.5
 	var spots := []
 	while on < lane[2] - 1.0:

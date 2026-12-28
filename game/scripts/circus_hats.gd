@@ -69,7 +69,7 @@ func _process(delta: float) -> void:
 		if done < _swaps.size() and at[k] in _swaps[done]:
 			var to: int = _swaps[done][1] if at[k] == _swaps[done][0] else _swaps[done][0]
 			var part := smoothstep(0.0, 1.0, t - done)
-			var from_angle := _turn + at[k] * TAU / 3.0
+			var from_angle: float = _turn + at[k] * TAU / 3.0
 			var way := angle_difference(from_angle, _turn + to * TAU / 3.0)
 			here = LevelPlan.toward(from_angle + way * part) * (_far + sin(part * PI) * (2.2 if at[k] == _swaps[done][0] else -2.6))
 		_hats[k].position = here

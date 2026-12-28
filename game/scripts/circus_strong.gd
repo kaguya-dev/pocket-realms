@@ -3,7 +3,7 @@ extends "res://scripts/foe_brute.gd"
 ## has had enough. From further away he only throws it. Without it he has to rest his arms.
 
 const BLOW := 2.7
-const AHEAD := 2.3
+const FRONT := 2.3
 const ROLL := 7.5
 const WIDE := 2.3
 const WAIT := 1.25
@@ -62,8 +62,8 @@ func _slam(to: Vector3) -> void:
 	var yaw := atan2(to.x, to.z)
 	visual.rotation.y = yaw
 	var way := LevelPlan.toward(yaw)
-	var spot := global_position + way * AHEAD
-	var length := HauntedKit.free_way(self, way * (AHEAD + ROLL), AHEAD + ROLL).length() - AHEAD
+	var spot := global_position + way * FRONT
+	var length := HauntedKit.free_way(self, way * (FRONT + ROLL), FRONT + ROLL).length() - FRONT
 	_show_state(State.WINDUP)
 	_mark("circle", spot, 0.0, BLOW, 0.0, WAIT)
 	if length > 1.5:

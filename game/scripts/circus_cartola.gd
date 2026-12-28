@@ -24,10 +24,10 @@ var _watching := false
 var _hidden := false             ## host: she is in one of the hats
 
 static func warm(stage: Node3D) -> void:
-	super(stage)
+	CircusBoss.warm(stage)
 	Warmup.stand_still(stage, [CircusGold.new([Vector3.ZERO], 2.0, 1.0, 4.0), CircusHats.new([[0, 1]], 0.0, 4.0, 1.0, 0.5, 1.0), CircusStill.new(1.0, 1.0, 5.0)])
 	HauntedKit.put(stage, HauntedKit.once("c_rabbit", CircusCartolaLook.rabbit), DesertKit.clay())
-	for text in RULES: Fx.pop_text(stage, stage.global_position, tr(text), Color.WHITE, 130)
+	for text in RULES: Fx.pop_text(stage, stage.global_position, str(TranslationServer.translate(text)), Color.WHITE, 130)
 
 ## Down with an open umbrella, slowly, because everybody should have the time to look.
 func _come_in() -> void:

@@ -2,7 +2,7 @@ class_name EggCircus
 ## The small finds of the Wind-Up Circus. Everything faces +Z, the camera, as in EggModels.
 
 const KINDS := ["frontrow", "vanisher", "tinycar"]
-const K := CircusKit
+const K = preload("res://scripts/circus_kit.gd")
 
 static func build(kind: String, prop: EggProp) -> Dictionary: return Callable(EggCircus, "_" + kind).call(prop.thing, prop)
 

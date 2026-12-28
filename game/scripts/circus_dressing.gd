@@ -3,7 +3,7 @@ extends LevelDressing
 ## The Wind-Up Circus: the show has left the ground. Balloons grow like trees, candy floss like bushes, red carpets lead from ring to ring,
 ## and on every ring stands something that the circus could not fit into its wagons.
 
-const K := CircusKit
+const K = preload("res://scripts/circus_kit.gd")
 const RED_ := CircusKit.RED
 const LIGHT := CircusKit.CREAM
 const SUN := CircusKit.GOLD
