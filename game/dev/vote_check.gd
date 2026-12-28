@@ -415,6 +415,7 @@ func _three() -> void:
 	start(["--role=guest", "--token=" + tokens[a]])
 	await until("comes back in the middle", func(): return Net.players.size() == 3 and seen(a).get("vote", {}).get("of", 0) == 3 and vote().is_shared(), 30.0)
 	ok(Cinema.is_on() and vote().now.who.is_empty() and not seen(a).mine, "and counts without a vote")
+	await wait(0.6)      # a press right after a film appears never counts, see SkipVote.GRACE
 	key("vote")
 	await count("the host votes", 1, 3)
 	tell_one(a, "key", ["vote"])
