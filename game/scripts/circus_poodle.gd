@@ -3,8 +3,8 @@ extends CircusFoe
 ## again, because nobody stops at one. After the second leap she waits for applause.
 
 const FAR := 7.0
-const LAND := 1.75
-const WAIT := [0.95, 0.85]
+const LAND := [1.75, 1.5]
+const WAIT := [0.95, 0.9]
 const FLY := 0.42
 
 func on_show(what: String, d: Array) -> void:
@@ -32,11 +32,12 @@ func _aim(now: float, number: int) -> void:
 		return
 	var to := _to_target()
 	var wait: float = WAIT[number]
+	var wide: float = LAND[number]
 	var way := HauntedKit.free_way(self, to, FAR)
 	var spot := global_position + way
 	visual.rotation.y = atan2(to.x, to.z)
 	_show_state(State.WINDUP)
-	_mark("circle", spot, 0.0, LAND, 0.0, wait)
+	_mark("circle", spot, 0.0, wide, 0.0, wait)
 	_tell("leap", [wait - FLY])
 	var land := now + wait
 	_plan = [
@@ -47,8 +48,8 @@ func _aim(now: float, number: int) -> void:
 			_motion = Vector3.ZERO
 			_tell("ghost", [false])
 			_show_state(State.ATTACK)
-			Net.world_event.rpc("boom", [spot, LAND, "land"])
-			world.host_hurt_area(spot, LAND, damage * (1.0 if number == 0 else 0.8), 6.0)],
+			Net.world_event.rpc("boom", [spot, wide, "land"])
+			world.host_hurt_area(spot, wide, damage * (1.0 if number == 0 else 0.8), 6.0)],
 		[land + 0.2, _aim.bind(land + 0.2, 1)] if number == 0 else [land + 0.25, func():
 			_show_state(State.STAGGER)
 			_tell("bow", [1.5])],

@@ -53,11 +53,11 @@ func rest() -> void:
 	if _free(): super()
 
 static func _wool(kit: HauntedKit, r: float, pos: Vector3) -> void:
-	kit.ball(r * 0.82, WOOL, pos)
-	for i in 9:
+	puff(kit, r * 0.82, WOOL, pos)
+	for i in 8:
 		var y := 1.0 - i / 4.0
 		var a := i * 2.4
-		kit.ball(r * 0.42, WOOL.lightened(0.05 + 0.1 * maxf(y, 0.0)), pos + Vector3(sin(a) * sqrt(1.0 - y * y), y, cos(a) * sqrt(1.0 - y * y)) * r * 0.66)
+		puff(kit, r * 0.42, WOOL.lightened(0.05 + 0.1 * maxf(y, 0.0)), pos + Vector3(sin(a) * sqrt(1.0 - y * y), y, cos(a) * sqrt(1.0 - y * y)) * r * 0.66)
 
 static func _body() -> Mesh:
 	var kit := HauntedKit.new()

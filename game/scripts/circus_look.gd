@@ -32,11 +32,20 @@ static func brow(kit: HauntedKit, apart: float, wide: float, pos: Vector3, tilt 
 		kit.ball(wide * 0.5, color, pos + Vector3(side * apart, 0, 0), Vector3(1.0, 0.3, 0.45), Vector3(0, side * 0.25, side * tilt))
 	return kit
 
+## A small ball with few corners, for wool and frills: there are many of them.
+static func puff(kit: HauntedKit, r: float, color: Color, pos: Vector3, stretch := Vector3.ONE, turn := Vector3.ZERO) -> void:
+	var m := SphereMesh.new()
+	m.radius = r
+	m.height = r * 2.0
+	m.radial_segments = 8
+	m.rings = 3
+	kit.add(m, color, pos, turn, stretch)
+
 ## A pleated collar all the way round.
 static func ruff(kit: HauntedKit, r: float, pos: Vector3, one: Color, two: Color, folds := 12) -> HauntedKit:
 	for i in folds:
 		var a := TAU * i / folds
-		kit.ball(r * 0.36, one if i % 2 else two, pos + Vector3(sin(a), 0, cos(a)) * r, Vector3(0.8, 0.5, 1.1), Vector3(0, a, 0))
+		puff(kit, r * 0.36, one if i % 2 else two, pos + Vector3(sin(a), 0, cos(a)) * r, Vector3(0.8, 0.5, 1.1), Vector3(0, a, 0))
 	return kit
 
 static func legs(color: Color, apart := 0.2, shoe := 0.14) -> Mesh:
