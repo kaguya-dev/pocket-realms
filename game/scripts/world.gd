@@ -151,7 +151,7 @@ func _new_sheet(player: Player) -> Dictionary:
 		"hp": player.stats.max_hp, "down": false, "revive": 0.0, "bleed": 0.0, "shield": 0.0, "safe_until": 0.0,
 		"quick_since": INF, "next_attack": 0.0, "charge_since": INF, "ready_at": [0.0, 0.0], "overwind_until": 0.0, "candy_until": 0.0, "next_item": 0.0, "item_ready": {}, "oil": 0.0,
 		"class": Net.players[player.id].loadout["class"], "talents": Net.players[player.id].loadout.talents, "specs": Stats.specs(Net.players[player.id].loadout),
-		"ult_id": Net.players[player.id].loadout.ult, "revived": 0, "hit_at": -9.0, "ult": 0.5 if Net.players[player.id].loadout.level >= 15 else 0.0, "ult_rest": 0.0, "concert_until": 0.0, "puppets_until": 0.0, "perk": {}, "cans": Healing.cans()}.merged(OwnShield.fresh(player.stats.max_hp))
+		"ult_id": Net.players[player.id].loadout.ult, "revived": 0, "hit_at": -9.0, "ult": 0.5 if Net.players[player.id].loadout.level >= 15 else 0.0, "ult_rest": 0.0, "concert_until": 0.0, "puppets_until": 0.0, "perk": {}, "cans": Healing.cans()}.merged(OwnShield.fresh(player.stats.max_hp * (mission.boon("thick", CoinSpots.THICK) if mission else 1.0)))
 
 ## Ids of those with a person behind them. Bots help, but goals, chests and secrets are for people.
 func people() -> Array: return sheets.keys().filter(func(id): return not Bots.is_id(id))
@@ -358,7 +358,7 @@ func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heav
 		var s: Dictionary = sheets[owner_id]
 		crit = randf() < s.stats.crit or perks.sure_crit(owner_id)
 		amount *= randf_range(0.9, 1.1) * gadgets.dealt(owner_id) * perks.dealt(owner_id, enemy, heavy, spark) * ((2.0 + 0.2 * perks.points(owner_id, "deep_cuts") + (0.3 if perks.path(owner_id, "cutthroat") else 0.0)) if crit else 1.0)
-	amount = crew.host_measure(owner_id, enemy, amount * Modifiers.value("dealt") * Balance.dealt(enemy.level, sheets[owner_id].stats.get("lifted", sheets[owner_id].level) if sheets.has(owner_id) else enemy.level))
+	amount = crew.host_measure(owner_id, enemy, amount * Modifiers.value("dealt") * mission.boon("sharp", CoinSpots.SHARP) * Balance.dealt(enemy.level, sheets[owner_id].stats.get("lifted", sheets[owner_id].level) if sheets.has(owner_id) else enemy.level))
 	if enemy.champion:
 		amount = enemy.champion.host_soak(amount)
 	var before := enemy.hp

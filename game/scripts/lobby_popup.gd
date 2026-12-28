@@ -86,6 +86,9 @@ func _fit_list(list: ScrollContainer, most: float) -> void:
 
 ## Opens over `behind`, which can't be focused until the popup closes.
 func open(root: Control, behind: Control) -> void:
+	if not root.is_inside_tree():      # the lobby is being left
+		queue_free()
+		return
 	_behind = behind
 	_had_focus = root.get_viewport().gui_get_focus_owner()
 	_behind.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED

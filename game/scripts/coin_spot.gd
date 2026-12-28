@@ -20,6 +20,9 @@ func _ready() -> void:
 		"chest": _build_chest()
 		"pad": _build_pad()
 		"helper": _build_helper()
+		"stall": _build_stall()
+	if _spot.kind == "stall":
+		_circle.scale = Vector3.ONE * 0.62
 	_circle.position = stand_at() - global_position + Vector3.UP * 0.07
 	add_child(_circle)
 	for part in [[1.7, Color("3b2140", 0.55)], [1.58, Color("ffc53d", 0.8)], [1.36, Color("fff0d2", 0.92)]]:
@@ -63,9 +66,14 @@ static func _disc(radius: float, color: Color) -> Mesh:
 
 ## Where you stand to pay: in front of the chest and the helper, on the spring itself.
 func stand_at() -> Vector3:
+	if _spot.has("stand"):
+		return _spot.stand
 	return _spot.pos + (LevelPlan.toward(_spot.yaw) * 1.9 if _spot.kind != "pad" else Vector3.ZERO)
 
 func refresh(spot: Dictionary, open: bool, instant: bool) -> void:
+	if spot.kind == "stall" and int(spot.sold) > int(_spot.sold) and not instant:
+		Sound.play("wave_start", stand_at(), 0.4)
+		Fx.ring(get_parent(), stand_at(), 1.6, UiKit.GOLD)
 	_spot = spot
 	_open = open
 	_circle.visible = not spot.done and spot.kind != "pad"
@@ -77,10 +85,13 @@ func refresh(spot: Dictionary, open: bool, instant: bool) -> void:
 func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d() as GameCamera
 	var me: Player = _mission.world.local_player()
-	var near := me != null and me.global_position.distance_to(global_position) < 11.0
+	var near := me != null and me.global_position.distance_to(global_position) < (7.0 if _spot.kind == "stall" else 11.0)
 	_tag.visible = near and _open and not _spot.done
 	if _tag.visible:
 		_tag.text = str(int(_spot.price) - int(_spot.paid))
+		if _spot.kind == "stall":
+			_tag.position = _circle.position + Vector3.UP * 0.75
+			return
 		_tag.position.y = {"chest": 2.5, "pad": 2.2, "helper": 2.9}[_spot.kind] - (Toy.drop(global_position, cam._focus) if cam else 0.0)
 
 func take_coin(from: Vector3) -> void:
@@ -97,7 +108,7 @@ func take_coin(from: Vector3) -> void:
 		coin.material_override = null
 		coin.scale = Vector3.ONE * 0.34
 	_mission.world.add_child(coin)
-	var to := global_position + Vector3.UP * 0.9
+	var to := (stand_at() if _spot.kind == "stall" else global_position) + Vector3.UP * 0.9
 	var tw := coin.create_tween()
 	tw.tween_method(func(t: float):
 		coin.global_position = (from + Vector3.UP * 1.1).lerp(to, t) + Vector3.UP * sin(t * PI) * 1.3
@@ -107,6 +118,7 @@ func take_coin(from: Vector3) -> void:
 ## It has been paid for.
 func _give(instant: bool) -> void:
 	match _spot.kind:
+		"stall": if _thing: _thing.visible = false
 		"chest": (_thing as LevelChest).open(instant)
 		"pad":
 			if not instant:
@@ -167,15 +179,51 @@ func _build_helper() -> void:
 	visual._body.rotation.x = 0.22
 	_thing = visual
 
-func _solid(radius: float) -> void:
+## One third of Tic's travelling stall: what is for sale on the counter. The middle one brings the counter and Tic.
+func _build_stall() -> void:
+	var across := LevelPlan.toward(_spot.yaw).cross(Vector3.UP)
+	var n: int = CoinSpots.STALL.find(_spot.what)
+	rotation.y = 0.0
+	_thing = Node3D.new()
+	add_child(_thing)
+	_thing.position = across * (n - 1) * 1.35 + Vector3.UP * 1.12 + LevelPlan.toward(_spot.yaw) * 0.45
+	_thing.rotation.y = _spot.yaw
+	var good: Node3D = ShopGoods.make("consumable", "oil_can") if _spot.what == "oil" else ShopGoods.crate(true) if _spot.what == "luck" else ShopGoods.make("consumable", "candy" if _spot.who == "sharp" else "spare_key" if _spot.who == "wound" else "firecracker")
+	good.scale = Vector3.ONE * (0.62 if _spot.what == "luck" else 0.85)
+	_thing.add_child(good)
+	if n != 1:
+		return
+	var stall := Node3D.new()
+	stall.rotation.y = _spot.yaw
+	add_child(stall)
+	Inked.put(stall, "mission_stall", func(kit: LevelKit):
+		var wood := Color("c98243")
+		kit.box(Vector3(4.3, 0.14, 1.1), Vector3(0, 1.05, 0.35), wood.lightened(0.12), 0.04)
+		kit.box(Vector3(4.0, 0.98, 0.8), Vector3(0, 0.49, 0.3), wood.darkened(0.22), 0.03)
+		for i in 9:
+			var x := -1.92 + i * 0.48
+			kit.box(Vector3(0.48, 0.34, 0.05), Vector3(x, 0.86, 0.92), Color("c8463f") if i % 2 else Color("f0dcae"), 0.01)
+			kit.at(Vector3(x, 2.95, 0.05), Basis(Vector3.RIGHT, 0.42)).box(Vector3(0.48, 0.07, 1.7), Vector3.ZERO, Color("2f9e8a") if i % 2 else Color("f3e2bd"), 0.01)
+			kit.at(Vector3.ZERO).box(Vector3(0.48, 0.24, 0.05), Vector3(x, 2.52, 0.86), Color("2f9e8a") if i % 2 else Color("f3e2bd"), 0.01)
+		for x: float in [-2.05, 2.05]:
+			kit.box(Vector3(0.13, 3.1, 0.13), Vector3(x, 1.55, -0.55), wood, 0.02).box(Vector3(0.1, 2.5, 0.1), Vector3(x, 1.25, 0.82), wood, 0.02)
+			kit.ball(0.16, Vector3(x, 3.2, -0.55), Color("ffc53d"), 10))
+	var tic := CraftLobby.tic()
+	stall.add_child(tic)
+	tic.position = Vector3(0, 1.12, -0.35)
+	tic.scale = Vector3.ONE * 0.62
+	for side: float in [-1.4, 0.0, 1.4]:
+		_solid(1.0, across * side)
+
+func _solid(radius: float, off := Vector3.ZERO) -> void:
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var tub := CylinderShape3D.new()
 	tub.radius = radius
 	tub.height = 2.0
 	shape.shape = tub
-	shape.position.y = 1.0
+	shape.position = off + Vector3.UP
 	body.add_child(shape)
 	add_child(body)
 	var island: Dictionary = _mission.plan.islands[_spot.island]
-	island.solids.append(Vector3(_spot.pos.x - island.center.x, _spot.pos.z - island.center.z, radius))
+	island.solids.append(Vector3(_spot.pos.x + off.x - island.center.x, _spot.pos.z + off.z - island.center.z, radius))
