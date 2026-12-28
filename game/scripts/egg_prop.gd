@@ -48,6 +48,8 @@ func _process(delta: float) -> void:
 	_time += delta
 	if egg.kind in EggLibrary.KINDS:
 		EggLibrary.animate(self, _time, delta)
+	elif egg.kind in EggCircus.KINDS:
+		EggCircus.animate(self, _time, delta)
 	match egg.kind:
 		"tea":
 			for i in parts.flames.size():
@@ -156,6 +158,9 @@ func step(by: int) -> void:
 			_shake()
 			thing.create_tween().tween_property(thing, "position:y", by * 0.1, 0.2)
 			Fx.dust(get_parent(), global_position, Color("e8c98a") if egg.kind == "bottle" else Color("fff0d2"), 8, 0.3)
+		"tinycar":
+			_shake(0.08)
+			Sound.play("bubble", global_position)
 		"screen", "shortcut":
 			_shake(0.12 if egg.kind == "screen" else 0.03)
 			Fx.star(get_parent(), world.bent(global_position) + Vector3.UP * 1.5, 1.2, UiKit.CREAM)
@@ -190,6 +195,7 @@ func finish(instant: bool) -> void:
 	if not instant and egg.kind not in ["stage", "die"]:
 		Fx.sparkle(get_parent(), at + Vector3.UP * 0.5, UiKit.GOLD)
 	EggLibrary.finish(self, instant, world.bent(at) + Vector3.UP * 2.4)
+	EggCircus.finish(self, instant)
 	match egg.kind:
 		"spoon":
 			if instant:

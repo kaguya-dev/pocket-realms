@@ -17,6 +17,7 @@ const BEAT := 1.4              ## beats of Orla's song per second, as in tools/m
 const DIE := 0.95              ## how high the middle of the die is
 
 static func build(kind: String, prop: EggProp) -> Dictionary:
+	if kind in EggCircus.KINDS: return EggCircus.build(kind, prop)
 	return EggLibrary.build(kind, prop) if kind in EggLibrary.KINDS else Callable(EggModels, "_" + kind).call(prop.thing, prop)
 
 ## Flat letters, never wider than `wide`.

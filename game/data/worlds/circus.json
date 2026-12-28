@@ -283,7 +283,7 @@
 			"weak": ""
 		},
 		"c_poodle": {
-			"name": "Encore",
+			"name": "Madame Encore",
 			"scene": "res://assets/enemies/Skeleton_Rogue.glb",
 			"hp": 31,
 			"damage": 12,

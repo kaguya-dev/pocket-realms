@@ -424,3 +424,43 @@ func _draw_l_quiet() -> void:
 	for side: float in [-1.0, 1.0]:
 		_solid(_oval(side * 0.76 - 0.06, -0.3, 0.1, 0.08), TEAL, 0.05, 0.0)
 		_stroke([Vector2(side * 0.76 + 0.03, -0.3), Vector2(side * 0.76 + 0.03, -0.62)], 0.05, TEAL, 0.03)
+
+# --- The circus ---
+
+func _draw_c_frontrow() -> void:
+	_solid(_box(-0.5, -0.78, 1.0, 1.0, 0.16), PLUM, 0.08, 0.05)
+	_star(0, -0.4, 0.24)
+	_solid(_box(-0.66, -0.02, 0.24, 0.74, 0.08), DARK, 0.07, 0.03)
+	_solid(_box(0.42, -0.02, 0.24, 0.74, 0.08), DARK, 0.07, 0.03)
+	_solid(_box(-0.46, 0.14, 0.92, 0.3, 0.1), Color("a83a58"), 0.07, 0.03)
+	for side: float in [-1.0, 1.0]:
+		_solid(_box(side * 0.86 - 0.05, 0.1, 0.1, 0.8, 0.03), BRASS, 0.06, 0.0)
+		_solid(_oval(side * 0.86, 0.06, 0.1, 0.1), BRASS, 0.06, 0.0)
+	_stroke([Vector2(-0.84, 0.22), Vector2(-0.4, 0.62), Vector2(0.4, 0.62), Vector2(0.84, 0.22)], 0.1, CORAL, 0.05)
+	_solid(_box(-0.36, 0.5, 0.72, 0.34, 0.03), CREAM, 0.06, 0.0)
+	_flat(_box(-0.26, 0.62, 0.52, 0.11, 0.02), INK)
+
+func _draw_c_vanisher() -> void:
+	_solid(PackedVector2Array([Vector2(-0.6, 0.36), Vector2(0.6, 0.36), Vector2(0.74, 0.92), Vector2(-0.74, 0.92)]), Color("33458f"), 0.08, 0.05)
+	_star(0, 0.64, 0.2)
+	_solid(_box(-0.3, -0.16, 0.6, 0.5, 0.04), Color("4a3866"), 0.08, 0.0)
+	_flat(_box(-0.3, 0.02, 0.6, 0.13, 0.0), CORAL)
+	_solid(_oval(0, -0.18, 0.52, 0.11), Color("5d4a7a"), 0.07, 0.0)
+	_solid(_oval(0, -0.62, 0.22, 0.17), Color.WHITE, 0.07, 0.03)
+	for side: float in [-1.0, 1.0]:
+		_solid(_soft([Vector2(side * 0.12, -0.6), Vector2(side * 0.4, -0.92), Vector2(side * 0.72, -0.82), Vector2(side * 0.42, -0.5)]), Color.WHITE, 0.07, 0.03)
+	_eyes(0, -0.66, 0.08, 0.03)
+	_flat(PackedVector2Array([Vector2(-0.05, -0.6), Vector2(0.05, -0.6), Vector2(0, -0.5)]), BRASS)
+
+func _draw_c_tinycar() -> void:
+	_solid(_soft([Vector2(-0.44, -0.02), Vector2(-0.34, -0.52), Vector2(0.3, -0.52), Vector2(0.44, -0.02)]), CREAM, 0.08, 0.05)
+	_flat(_box(-0.3, -0.38, 0.58, 0.3, 0.06), INK)
+	for i in 4:
+		_flat(_oval(-0.2 + i * 0.13, -0.25 + 0.05 * (i % 2), 0.055, 0.065), Color.WHITE)
+		_flat(_oval(-0.19 + i * 0.13, -0.24 + 0.05 * (i % 2), 0.025, 0.032), INK)
+	_solid(_box(-0.84, -0.06, 1.68, 0.56, 0.2), CORAL, 0.08, 0.05)
+	for x: float in [-0.46, 0.46]:
+		_solid(_oval(x, 0.54, 0.25, 0.25), INK, 0.07, 0.0)
+		_flat(_oval(x, 0.54, 0.11, 0.11), BRASS)
+	_solid(_oval(0.8, 0.16, 0.1, 0.12), Color("ffe6a0"), 0.06, 0.0)
+	_solid(_soft([Vector2(-0.1, 0.3), Vector2(0.24, 0.3), Vector2(0.36, 0.5), Vector2(-0.12, 0.5)]), BRASS, 0.06, 0.0)
