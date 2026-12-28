@@ -8,6 +8,11 @@ const SEA := CircusKit.TEAL
 const SKIN := Color("f7cfa6")
 const CURL := Color("f08a3c")
 
+func _init(visual: CharacterVisual) -> void:
+	super(visual)
+	visual.key.scale = Vector3.ONE * 0.95
+	visual.key.position = Vector3(0, -0.02, -0.72)
+
 func _shape(part: String) -> Mesh:
 	return HauntedKit.once("twins_" + part, {"keep": _pom, "chest": _shirt, "tower1": _ball.bind(CircusKit.GOLD), "tower-1": _ball.bind(CircusKit.PINK), "helmet": _pim,
 		"eyes": _stare, "arm": _sleeve, "fist": _glove, "spade": _club, "shield": _hoop}[part])

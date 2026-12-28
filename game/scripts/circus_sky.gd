@@ -44,11 +44,11 @@ func light_up(with_clouds := true) -> void:
 		sky_mat.set_shader_parameter(paint[0], Color(paint[1]))
 	env.sky.sky_material = sky_mat
 	env.ambient_light_color = Color("a898e0")
-	env.ambient_light_energy = 0.78
-	env.glow_intensity = 0.5
+	env.ambient_light_energy = 0.7
+	env.glow_intensity = 0.42
 	var lights := find_children("*", "DirectionalLight3D", false, false)
 	lights[0].light_color = Color("ffe0ae")
-	lights[0].light_energy = 1.02
+	lights[0].light_energy = 0.96
 	lights[0].rotation_degrees = Vector3(-48, -34, 0)
 	lights[1].light_color = Color("ff8fc0")
 	lights[1].light_energy = 0.4

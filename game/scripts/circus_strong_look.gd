@@ -3,7 +3,7 @@ extends CircusLook
 ## All chest, hardly any legs, a leopard suit and a moustache that he lifts weights with.
 
 const SKIN := Color("e8b083")
-const SUIT := Color("f2b84a")
+const SUIT := Color("2f8a86")
 
 var _arms: MeshInstance3D
 var _bar: MeshInstance3D

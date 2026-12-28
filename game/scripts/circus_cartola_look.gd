@@ -9,6 +9,11 @@ const COAT := Color("d23a4c")
 const FACE := Color("fff3e6")
 const HAIR := Color("5b2a55")
 
+func _init(visual: CharacterVisual) -> void:
+	super(visual)
+	visual.key.scale = Vector3.ONE * 0.95
+	visual.key.position = Vector3(0, 0.0, -0.62)
+
 func _shape(part: String) -> Mesh:
 	return HauntedKit.once("cartola_" + part, {"keep": _hat_below, "chest": _tailcoat, "tower1": _epaulette, "tower-1": _epaulette, "helmet": _head,
 		"eyes": _looks, "arm": _sleeve, "fist": _glove, "spade": _cane, "shield": _umbrella}[part])

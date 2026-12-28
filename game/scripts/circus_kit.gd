@@ -99,6 +99,24 @@ static func corn(kit: LevelKit, r: float, pos: Vector3) -> LevelKit:
 		kit.ball(r * 0.72, pos + LevelPlan.toward(i * TAU / 3.0 + pos.x * 9.0) * r * 0.45 + Vector3.UP * r * 0.12 * i, Color("fff3cf") if i else Color("ffe39a"), 6)
 	return kit
 
+## Rounds the light over balls and lathes, so that nothing handmade shows its corners; the edges of boxes stay.
+static func soft(kit: LevelKit) -> LevelKit:
+	var spots := {}
+	var flat: PackedVector3Array = kit._normals
+	for i in flat.size():
+		var at := Vector3i((kit._verts[i] * 500.0).round())
+		if spots.has(at): spots[at].append(i)
+		else: spots[at] = PackedInt32Array([i])
+	var out := flat.duplicate()
+	for here: PackedInt32Array in spots.values():
+		for i in here:
+			var sum := Vector3.ZERO
+			for k in here:
+				if flat[i].dot(flat[k]) > 0.72: sum += flat[k]
+			out[i] = sum.normalized()
+	kit._normals = out
+	return kit
+
 static func toy(from: LevelKit) -> Mesh: return TableKit.pour(from, HauntedKit.new()).mesh()
 
 ## A tomato that has seen better days; 0.5 m wide, for throwing.

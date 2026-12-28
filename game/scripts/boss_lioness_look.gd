@@ -7,6 +7,11 @@ const FUR := Color("e9a24c")
 const PALE := Color("ffe2ae")
 const DARK := Color("7a3f34")
 
+func _init(visual: CharacterVisual) -> void:
+	super(visual)
+	visual.key.scale = Vector3.ONE * 1.05
+	visual.key.position = Vector3(0, -0.1, -0.8)
+
 func _shape(part: String) -> Mesh:
 	return HauntedKit.once("lioness_" + part, {"keep": _drum, "chest": _chest_fur, "tower1": _plume.bind(1.0), "tower-1": _plume.bind(-1.0), "helmet": _head,
 		"eyes": _glare, "arm": _leg, "fist": _paw, "spade": _torch, "shield": _tassel}[part])

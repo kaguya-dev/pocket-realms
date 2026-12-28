@@ -8,6 +8,11 @@ const SUIT := CircusKit.RED
 const SKIN := Color("edb98c")
 const HAIR := Color("8a4a34")
 
+func _init(visual: CharacterVisual) -> void:
+	super(visual)
+	visual.key.scale = Vector3.ONE * 1.1
+	visual.key.position = Vector3(0, 0.05, -0.78)
+
 func _shape(part: String) -> Mesh:
 	return HauntedKit.once("cannon_" + part, {"keep": _barrel, "chest": _jacket, "tower1": _rocket, "tower-1": _rocket, "helmet": _head,
 		"eyes": _looks, "arm": _sleeve, "fist": _glove, "spade": _ram, "shield": _shot}[part])

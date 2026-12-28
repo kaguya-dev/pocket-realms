@@ -14,6 +14,7 @@ const WINE := CircusKit.WINE
 const PINE := CircusKit.WOOD
 const OAK := CircusKit.DARK
 const INK := CircusKit.INK
+const CARPET := Color("8f3550")          ## wine, not red: only warnings are bright red on the floor
 
 func dress(island: Dictionary) -> void:
 	for thing in island.trees + island.bushes:
@@ -46,7 +47,7 @@ func _front(pos: Vector3, turn := 0.0) -> Node3D:
 	realm.add_child(root)
 	return root
 
-func _solid(kit: LevelKit, root: Node3D, pos := Vector3.ZERO) -> MeshInstance3D: return kit.node(root, pos, LevelKit.tinted(true))
+func _solid(kit: LevelKit, root: Node3D, pos := Vector3.ZERO) -> MeshInstance3D: return K.soft(kit).node(root, pos, LevelKit.tinted(true))
 
 func _glow(kit: LevelKit, root: Node3D, pos := Vector3.ZERO) -> MeshInstance3D:
 	var node := kit.node(root, pos, LevelKit.tinted(false, 0.0, 1.0))
@@ -55,7 +56,10 @@ func _glow(kit: LevelKit, root: Node3D, pos := Vector3.ZERO) -> MeshInstance3D:
 
 func _rod(kit: LevelKit, a: Vector3, b: Vector3, thick: float, color: Variant, sides := 8) -> void:
 	var way := b - a
-	kit.at(a, Basis(Quaternion(Vector3.UP, way.normalized())) if absf(way.normalized().y) < 0.999 else Basis.IDENTITY)
+	if way.y < 0.0:          # always built upward
+		a = b
+		way = -way
+	kit.at(a, Basis(Quaternion(Vector3.UP, way.normalized())))
 	kit.lathe([[thick, 0.0, color], [thick, way.length(), color]], sides)
 	kit.at(Vector3.ZERO)
 
@@ -79,7 +83,7 @@ func _tree_mesh(look: int, leaves: Color) -> Mesh:
 			1: _floss(kit, leaves)
 			2: _topiary(kit, leaves)
 			_: _pole(kit, leaves)
-		return kit.mesh(LevelKit.tinted(true, 0.07 if look == 0 else 0.02)))
+		return K.soft(kit).mesh(LevelKit.tinted(true, 0.07 if look == 0 else 0.02)))
 
 ## Five balloons that would like to leave, held down by a sandbag.
 func _balloons(kit: LevelKit, color: Color) -> void:
@@ -123,7 +127,7 @@ func _bush_mesh(leaves: Color) -> Mesh:
 			kit.ball(ball[0], ball[1], leaves.lightened(ball[2]), 9, Vector3(1, 0.85, 1))
 		for i in 4:
 			K.star(kit, 0.1, Vector3(sin(i * 1.6 - 1.2) * 0.42, 0.34 + 0.12 * (i % 2), cos(i * 1.6 - 1.2) * 0.38 + 0.12), Basis(Vector3.UP, i * 1.6 - 1.2), SUN if i % 2 else LIGHT)
-		return kit.mesh(LevelKit.tinted(true, 0.15)))
+		return K.soft(kit).mesh(LevelKit.tinted(true, 0.15)))
 
 ## Four things that somebody was juggling a moment ago; one unit is a big ball.
 func _prop_mesh(look: int) -> Mesh:
@@ -140,7 +144,7 @@ func _prop_mesh(look: int) -> Mesh:
 			_:         # somebody trained here yesterday
 				_rod(kit, Vector3(-0.4, 0.34, 0), Vector3(0.4, 0.34, 0), 0.07, INK.lightened(0.2))
 				for side: float in [-1.0, 1.0]: kit.ball(0.34, Vector3(side * 0.52, 0.34, 0), INK.lightened(0.12), 12)
-		return kit.mesh(LevelKit.tinted(true)))
+		return K.soft(kit).mesh(LevelKit.tinted(true)))
 
 ## Straw near the edge, confetti from last night. The ring itself stays swept.
 func _grass(island: Dictionary, colors: Dictionary) -> void:
@@ -168,7 +172,7 @@ func _bit_mesh(look: int, color: Color) -> Mesh:
 			2: K.corn(kit, 0.16, Vector3(0, 0.1, 0))
 			3: K.star(kit, 0.17, Vector3(0, 0.03, 0), Basis(Vector3.RIGHT, -PI / 2.0), color)
 			_: kit.ball(0.12, Vector3(0, 0.11, 0), color, 8)
-		return kit.at(Vector3.ZERO).mesh())
+		return K.soft(kit).mesh())
 
 # --- What people made -------------------------------------------------------------------------------
 
@@ -189,7 +193,7 @@ func _stepping_stones(island: Dictionary) -> void:
 
 func _carpet_mesh(starred: bool) -> Mesh:
 	return _once(["carpet", starred], func():
-		var kit := LevelKit.new().box(Vector3(1.9, 0.08, 1.26), Vector3.ZERO, SUN.darkened(0.06), 0.02).box(Vector3(1.6, 0.08, 1.27), Vector3(0, 0.014, 0), RED_.darkened(0.1), 0.01)
+		var kit := LevelKit.new().box(Vector3(1.9, 0.08, 1.26), Vector3.ZERO, SUN.darkened(0.06), 0.02).box(Vector3(1.6, 0.08, 1.27), Vector3(0, 0.014, 0), CARPET, 0.01)
 		if starred: K.star(kit, 0.34, Vector3(0, 0.055, 0), Basis(Vector3.RIGHT, -PI / 2.0), SUN, 0.06)
 		return kit.mesh())
 
@@ -213,7 +217,7 @@ static func crate_mesh(look: int) -> Mesh:
 				K.star(kit, 0.17, Vector3(0, 0.36, 0.35), Basis.IDENTITY, K.CREAM)
 				kit.ball(0.12, Vector3(0.42, 0.52, 0.32), K.PINK, 7, Vector3(1.4, 0.6, 1)).ball(0.1, Vector3(-0.1, 0.5, 0.36), K.RED, 7, Vector3(1.6, 0.5, 1))
 			_: K.popcorn(kit, 0.86, 0.68)
-		return kit.at(Vector3.ZERO).mesh())
+		return K.soft(kit).mesh())
 
 ## A post with a round marquee sign, bulbs all around.
 func _lamp_mesh() -> Mesh:
@@ -256,7 +260,7 @@ func bridge(info: Dictionary) -> void:
 	for i in planks:
 		var z := -length / 2.0 + (i + 0.5) * length / planks
 		kit.at(Vector3(0, -0.07, z), Basis(Vector3.UP, rng.randf_range(-0.03, 0.03))).box(Vector3(3.3, 0.16, length / planks - 0.05), Vector3.ZERO, PINE.lightened(rng.randf_range(0.0, 0.14)), 0.03)
-	kit.at(Vector3.ZERO).box(Vector3(2.0, 0.05, length + 0.3), Vector3(0, 0.02, 0), SUN.darkened(0.06), 0.01).box(Vector3(1.7, 0.05, length + 0.32), Vector3(0, 0.032, 0), RED_.darkened(0.1), 0.01)
+	kit.at(Vector3.ZERO).box(Vector3(2.0, 0.05, length + 0.3), Vector3(0, 0.02, 0), SUN.darkened(0.06), 0.01).box(Vector3(1.7, 0.05, length + 0.32), Vector3(0, 0.032, 0), CARPET, 0.01)
 	var lights := LevelKit.new()
 	for side: float in [-1.6, 1.6]:
 		_block(body, Vector3(0.2, 3.0, length - 1.6), Vector3(side, 1.5, 0))
@@ -351,7 +355,7 @@ func _stray_mesh(look: int) -> Mesh:
 					kit.ball(0.075, Vector3(sin(a) * 0.5, 0.56 + cos(a) * 0.5, -0.04), RED_ if i % 2 else SUN, 6)
 					if i % 3: kit.tri(Vector3(sin(a), cos(a), 0) * 0.48 + Vector3(0, 0.56, 0), Vector3(sin(a + 0.44), cos(a + 0.44), 0) * 0.48 + Vector3(0, 0.56, 0), Vector3(sin(a + 0.2) * 0.26, 0.56 + cos(a + 0.2) * 0.26, 0.1), LIGHT, Vector3.BACK)
 			_: K.play_ball(kit, 0.24, Vector3(0, 0.24, 0), ROSE, LIGHT, 12)
-		return kit.at(Vector3.ZERO).mesh(LevelKit.tinted(true)))
+		return K.soft(kit).mesh(LevelKit.tinted(true)))
 
 ## A clown's shoe, `long` from heel to toe.
 func _shoe(kit: LevelKit, long: float, color: Color, pos := Vector3.ZERO) -> void:
