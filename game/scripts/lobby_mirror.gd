@@ -27,7 +27,7 @@ static func all() -> Array:
 	var out := []
 	for part in GameData.looks().parts:
 		for entry in GameData.looks().parts[part]:
-			if entry.size() > 2:
+			if entry.size() > 2 and entry[2].has("gems"):
 				out.append({"part": part, "choice": entry[0], "name": entry[1], "world": entry[2].world, "gems": int(entry[2].gems)})
 	out.sort_custom(func(a, b): return [GameData.WORLDS.find(a.world), a.gems, a.name] < [GameData.WORLDS.find(b.world), b.gems, b.name])
 	return out
@@ -117,6 +117,8 @@ func _empty_box() -> Control:
 func _show_world(id: String) -> void:
 	for key in _globes:
 		_globes[key].chosen = key == id
+	if is_visible_in_tree():
+		Profile.saw_looks(id)
 	_place.text = GameData.world(id).name
 	LobbyKit.clear(_grid)
 	_cells.clear()
@@ -152,6 +154,10 @@ func _wears(one: Dictionary) -> bool: return Profile.data.look.get(one.part) == 
 func refresh() -> void:
 	if _none.visible:
 		return
+	var fresh := Profile.new_looks()
+	for id: String in _globes:
+		_globes[id].locked = not Profile.progress.may_enter(id)
+		_globes[id].fresh = id in fresh
 	for cell in _cells:
 		cell.chosen = _picked == [cell.look.part, cell.look.choice]
 		cell.show_state(Profile.owns(cell.look.part, cell.look.choice), _wears(cell.look))
@@ -173,6 +179,12 @@ func refresh() -> void:
 		_about.text = "Yours, for all your toys." if over.is_empty() else LobbyKit.t("Covered by your %s. Hide it in Gear.") % LobbyKit.t(GameData.items()[over.id].name)
 		LobbyKit.recolor(_go, UiKit.SAND if worn else UiKit.TEAL)
 		_label("In use" if fixed else "Take off" if worn else "Wear it", 0, not worn)
+		return
+	if Profile.look_waits(one.part, one.choice) != "":
+		_about.text = LobbyKit.t("Can be bought once %s is open.") % LobbyKit.t(GameData.world(one.world).name)
+		_about.visible = true
+		LobbyKit.recolor(_go, UiKit.SAND)
+		_label("Still locked", 0, false)
 		return
 	var missing: int = one.gems - int(Profile.account.gems)
 	_about.text = LobbyKit.t("You need %d more Ultra Gems. The first win in each world and difficulty brings some.") % missing if missing > 0 else "For all your toys, for good."
@@ -208,7 +220,8 @@ func _press() -> void:
 			bought.emit()
 		else:
 			LobbyKit.wiggle(_go)
-			too_dear.emit()
+			if Profile.look_waits(one.part, one.choice) == "":
+				too_dear.emit()
 	elif not _wears(one):
 		Profile.set_look(one.part, one.choice)
 	elif _bare(one.part) != "":
@@ -231,6 +244,7 @@ class LookCell extends Button:
 		set(value): chosen = value; queue_redraw()
 	var _owned := false
 	var _worn := false
+	var _waits := false              ## its world is still shut: only a shadow of it
 
 	func _init(one: Dictionary) -> void:
 		look = one
@@ -255,6 +269,7 @@ class LookCell extends Button:
 	func show_state(owned: bool, worn: bool) -> void:
 		_owned = owned
 		_worn = worn
+		_waits = Profile.look_waits(look.part, look.choice) != ""
 		queue_redraw()
 
 	func _draw() -> void:
@@ -266,7 +281,7 @@ class LookCell extends Button:
 		draw_circle(box.get_center(), side * 0.46, Color(COLORS.get(look.world, "9fc4c0"), 0.75), true, -1, true)
 		var picture := LookPhotos.photo(look.part, look.choice)
 		if picture:
-			draw_texture_rect(picture, box, false)
+			draw_texture_rect(picture, box, false, Color(0.22, 0.16, 0.24, 0.62) if _waits else Color.WHITE)
 		var font := UiKit.title_font()
 		var foot := size.y - 17.0
 		if _owned:
@@ -275,6 +290,9 @@ class LookCell extends Button:
 			var left := (size.x - long - 22.0) / 2.0
 			LobbyGlyph.paint(self, "check", Rect2(left, foot - 14, 17, 17), UiKit.INK if _worn else LobbyKit.GOOD)
 			draw_string(font, Vector2(left + 22, foot), word, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.BODY, UiKit.INK if _worn else LobbyKit.GOOD)
+			return
+		if _waits:
+			LobbyGlyph.paint(self, "lock", Rect2(size.x / 2.0 - 10.0, foot - 16.0, 20, 20), UiKit.INK)
 			return
 		var text := str(look.gems)
 		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x

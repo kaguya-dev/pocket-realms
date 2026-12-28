@@ -6,8 +6,6 @@ extends LobbyPage
 const WORDS := ["Gentle toys. Lovely for a first trip.", "A fair fight with a few surprises.", "Bring a build you trust.",
 	"Stick together, or else.", "Every spring wound far too tight."]
 
-const LOCKS := {"bosses": "Beat the great boss of the world before it first."}
-
 var _heading: Label
 var _map: Button               ## to the map and back
 var _map_words: Label
@@ -15,6 +13,8 @@ var _map_sign: Control
 var _globe: LobbyGlobeButton
 var _name: Label
 var _about: Label
+var _gears: Button
+var _gears_found: Label
 var _waits: Button            ## who waits at the end, where the host has a choice: a beaten boss can be met again
 var _level: Label
 var _stars: Array[LobbyGlyph] = []
@@ -56,7 +56,11 @@ func build_page() -> void:
 	_about.custom_minimum_size.y = 0 if is_short() else 44
 	for l: Label in [_name, _about]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		words.add_child(l)
+	var line := LobbyKit.row(8)
+	line.add_child(LobbyKit.grow(LobbyKit.trimmed(_name)))
+	line.add_child(_gear_button())
+	words.add_child(line)
+	words.add_child(_about)
 	_waits = LobbyKit.button("", UiKit.SAND, 17)
 	_waits.custom_minimum_size.y = LobbyKit.tap(40)
 	_waits.clip_text = true
@@ -81,6 +85,21 @@ func build_page() -> void:
 	_big.pressed.connect(_pressed)
 	stack.add_child(_big)
 	_make_ribbon()
+
+## How many of this world's seven gears are found; a press lists them.
+func _gear_button() -> Button:
+	_gears = LobbyKit.button("", UiKit.SAND)
+	_gears.tooltip_text = "Gears"
+	_gears.custom_minimum_size = Vector2(84, LobbyKit.tap(40))
+	_gears.pressed.connect(func(): lobby.popup(GearsPopup.new(lobby.world_id)))
+	var inside := LobbyKit.row(4)
+	inside.alignment = BoxContainer.ALIGNMENT_CENTER
+	inside.add_child(LobbyGlyph.new("cog", 22))
+	_gears_found = LobbyKit.title("", 19)
+	_gears_found.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	inside.add_child(_gears_found)
+	LobbyKit.fill(_gears, inside, Vector4(6, 2, 6, 7))
+	return _gears
 
 # --- Folded away on the map ---------------------------------------------------------------------------
 
@@ -238,23 +257,7 @@ static func _draw_cart(on: Control) -> void:
 		on.draw_circle(at + Vector2(x, 8), 2.2, UiKit.SAND, true, -1, true)
 
 ## What a locked globe still needs, one line for each.
-func tell_locked(id: String) -> void:
-	var box := LobbyPopup.new("Still locked")
-	var by := Progress.lock(id)
-	box.body.add_child(LobbyKit.centered(LobbyKit.title(GameData.world(id).name, 26)))
-	var why := LobbyKit.wrapped(UiKit.label(LOCKS[by], 20))
-	why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.body.add_child(why)
-	var list := LobbyKit.column(6)
-	box.body.add_child(LobbyKit.centered(list))
-	for need: String in Progress.openers(id):
-		var done: bool = Profile.progress.is_done(need, by)
-		var line := LobbyKit.row(10)
-		line.add_child(LobbyKit.centered(HudGoals.Box.new("check" if done else "", LobbyKit.GOOD, 26)))
-		line.add_child(UiKit.label(GameData.world(need).name, 20))
-		list.add_child(line)
-	box.buttons([["OK", UiKit.TEAL, "ui_back", null]])
-	lobby.popup(box)
+func tell_locked(id: String) -> void: lobby.popup(GearsPopup.new(id, true))
 
 func _step(by: int) -> void:
 	lobby.choose_difficulty(clampi(lobby.difficulty + by, 0, GameData.DIFFICULTIES.size() - 1))
@@ -339,6 +342,7 @@ func refresh() -> void:
 	_globe.queue_redraw()
 	_map_words.text = "Back to the bench" if lobby.map.is_open else "Open the map" if host else "Look at the map"
 	_name.text = world.name
+	_gears_found.text = "%d/%d" % [Profile.progress.gears(lobby.world_id), Progress.gears_of(lobby.world_id).size()]
 	var next: String = Profile.progress.next_boss(lobby.world_id) if host else ""
 	var waits: String = lobby.boss if lobby.boss and host else next
 	var line: String = LobbyKit.t("Next boss: %s" if waits == next else "Boss again: %s") % LobbyKit.t(GameData.enemies()[waits].name) if waits else LobbyKit.t("Any boss may wait")

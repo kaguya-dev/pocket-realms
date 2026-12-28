@@ -112,11 +112,12 @@ func _ladder() -> void:
 			for wish: String in rungs.slice(0, rung):
 				good = good and _plan(id, wish).boss == wish and _plan(id, wish).rung == rungs.find(wish)
 			Profile.run.opened = []
+			if rung == 3:      # gears for two worlds, so that he is all that is missing
+				Profile.found_secret(id)
+				Profile.account.beaten[id] = 3
 			Profile.progress.won(id, 1, rungs[rung])
 			good = good and Profile.run.opened == (order.slice(i + 1, i + 2) if rung == 3 else [])
 		check(good, "%s: one after the other, the great one last, and he alone opens the next world" % id)
-		if i < 2:
-			Profile.found_secret(id)
 	check(Profile.progress.next_boss(order[-1]) == "" and order.all(func(id): return Profile.progress.choices(id).size() == 4), "then everybody can be chosen everywhere")
 	Profile._path = ""
 

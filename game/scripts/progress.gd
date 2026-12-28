@@ -42,7 +42,7 @@ func next_boss(world_id: String) -> String:
 			return id
 	return ""
 
-func has_beaten(boss: String) -> bool: return int(profile.account.medals.get(boss, 0)) > 0
+func has_beaten(boss: String) -> bool: return beat_in(profile.account, boss)
 
 ## Whether the host may choose this boss: a beaten one, or whose turn it is.
 func may_fight(world_id: String, boss: String) -> bool:
@@ -66,19 +66,64 @@ func boss_for(world_id: String, wish: String, the_seed: int) -> String:
 static func lock(world_id: String) -> String: return "bosses" if order().find(world_id) > 0 else ""
 
 ## Has this world done its part to open the next one?
-func is_done(world_id: String, _by := "bosses") -> bool: return has_beaten(rungs(world_id)[3])
+func is_done(world_id: String) -> bool: return has_beaten(great_of(world_id))
 
 ## The world that opens this one: the one before it on the road.
 static func openers(world_id: String) -> Array:
 	var at := order().find(world_id)
 	return order().slice(at - 1, at) if at > 0 else []
 
-## The gears a world asks for besides (gears_needed). NOT IN FORCE: package P6 counts them and switches it on here.
-func has_gears(_world_id: String) -> bool: return true
+## The gears a world asks for besides: gears_needed().
+func has_gears(world_id: String) -> bool: return gears() >= gears_needed(world_id)
 
-func is_unlocked(world_id: String) -> bool:
-	var by := lock(world_id)
-	return by == "" or has_gears(world_id) and openers(world_id).all(func(w): return is_done(w, by))
+func is_unlocked(world_id: String) -> bool: return open_in(profile.account, world_id)
+
+# --- Gears ---
+
+## Seven in every world: one for each of its four bosses, one for its secret room, one for a win on Tricky or harder and
+## one for a win on Fierce or harder. They are never saved, only counted from what the account did: a mistake in here is
+## mended for everybody by mending it here. These work on any account, see OldSaves.
+const WINS := {"tricky": 3, "fierce": 4}      ## account.beaten counts difficulties from 1
+
+static func gears_of(world_id: String) -> Array: return rungs(world_id) + ["secret", "tricky", "fierce"]
+
+static func gear_in(account: Dictionary, world_id: String, gear: String) -> bool:
+	if gear == "secret":
+		return world_id in account.secrets
+	return int(account.beaten.get(world_id, 0)) >= WINS[gear] if WINS.has(gear) else beat_in(account, gear)
+
+## A world that was won before there was a ladder ("crowned") counts as its great boss beaten.
+static func beat_in(account: Dictionary, boss: String) -> bool:
+	return int(account.medals.get(boss, 0)) > 0 or account.crowned.any(func(w): return w in order() and great_of(w) == boss)
+
+static func gears_in(account: Dictionary, world_id: String) -> int:
+	return gears_of(world_id).filter(func(g): return gear_in(account, world_id, g)).size()
+
+static func all_gears_in(account: Dictionary) -> int:
+	return order().reduce(func(sum, w): return sum + gears_in(account, w), 0)
+
+## The first world, whatever was won before the road was laid ("kept_open"), and what the great boss before it and enough gears open.
+static func open_in(account: Dictionary, world_id: String) -> bool:
+	return lock(world_id) == "" or world_id in account.kept_open or all_gears_in(account) >= gears_needed(world_id) and openers(world_id).all(func(w): return beat_in(account, great_of(w)))
+
+func has_gear(world_id: String, gear: String) -> bool: return gear_in(profile.account, world_id, gear)
+
+## All of them, or those of one world.
+func gears(world_id := "") -> int: return gears_in(profile.account, world_id) if world_id else all_gears_in(profile.account)
+
+## Where the road goes on: {world, gear}, or {} when nothing is left. First the great boss of an open world, then the
+## gears that the next one still asks for: bosses before secrets, and those before hard wins.
+func next_goal() -> Dictionary:
+	var open := order().filter(is_unlocked)
+	for world_id: String in open:
+		if not is_done(world_id):
+			return {"world": world_id, "gear": next_boss(world_id)}
+	for kinds in [[0, 4], [4, 5], [5, 6], [6, 7]]:
+		for world_id: String in open:
+			for gear: String in gears_of(world_id).slice(kinds[0], kinds[1]):
+				if not has_gear(world_id, gear):
+					return {"world": world_id, "gear": gear}
+	return {}
 
 func _shut_worlds() -> Array: return GameData.WORLDS.filter(func(w): return not is_unlocked(w))
 
@@ -107,7 +152,7 @@ func won(world_id: String, difficulty: int, boss := "") -> void:
 ## Now and then the pet of a world follows you home. The harder the mission, the likelier.
 func _meet_pet(world_id: String, difficulty: int) -> void:
 	for entry in GameData.looks().parts.pet:
-		if entry.size() > 2 and entry[2].world == world_id and not entry[0] in profile.account.pets and randf() < 0.10 + 0.05 * difficulty:
+		if entry.size() > 2 and entry[2].get("world", "") == world_id and not entry[0] in profile.account.pets and randf() < 0.10 + 0.05 * difficulty:
 			profile.account.pets.append(entry[0])
 			profile.run.pet = entry[0]
 
@@ -167,14 +212,16 @@ static func band(world_id: String) -> Vector2i:
 static func rung_level(world_id: String, rung: int, boss := false) -> int:
 	return band(world_id).x + clampi(rung, 0, 3) + int(boss)
 
-## Gears that open a world, together with the great boss of the one before it. See has_gears().
+## Gears that open a world, together with the great boss of the one before it. See open_in().
 static func gears_needed(world_id: String) -> int: return int(_entry(world_id).gears)
 
 ## The four bosses of a world from the first to the last, who is the great one.
 static func rungs(world_id: String) -> Array: return _entry(world_id).bosses
 
+static func great_of(world_id: String) -> String: return rungs(world_id)[3]
+
 ## The last boss of a world.
-static func is_great(world_id: String, boss: String) -> bool: return rungs(world_id)[3] == boss
+static func is_great(world_id: String, boss: String) -> bool: return great_of(world_id) == boss
 
 static func fights_for(difficulty: int) -> int: return int(_road().fights[clampi(difficulty, 0, _road().fights.size() - 1)])
 

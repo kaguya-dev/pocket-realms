@@ -99,7 +99,8 @@ func delete_character(slot: int) -> void:
 func _blank() -> Dictionary:
 	return {"v": VERSION, "current": 0, "characters": [null, null, null, null, null], "last_host": {}, "volume": {"music": 0.7, "sfx": 0.9},
 		"gems": 0, "cosmetics": [], "beaten": {}, "secrets": [], "bosses": [], "trades": TRADES, "token": "", "trading": {}, "trade_log": {},
-		"stickers": [], "scenes": [], "met": {}, "medals": {}, "pets": [], "hardcore": {}}
+		"stickers": [], "scenes": [], "met": {}, "medals": {}, "pets": [], "hardcore": {},
+		"crowned": [], "kept_open": [], "pioneer": {}, "looks_seen": [], "left_aside": []}
 
 func _load() -> void:
 	account = _blank()
@@ -149,15 +150,39 @@ func _read_spare() -> Dictionary:
 	return saved
 
 ## The newest save among those put aside that this game can read, or "".
-func _set_aside() -> String:
+func _set_aside(but := []) -> String:
 	var folder := _path.get_base_dir()
 	var out := ""
 	for file in DirAccess.get_files_at(folder):
 		var path := folder.path_join(file)
-		if file.begins_with(_path.get_file().trim_suffix(".json") + ".unreadable.") and not _read(path).is_empty() \
+		if file.begins_with(_path.get_file().trim_suffix(".json") + ".unreadable.") and not file in but and not _read(path).is_empty() \
 				and (out == "" or FileAccess.get_modified_time(path) > FileAccess.get_modified_time(out)):
 			out = path
 	return out
+
+## A save that an older version of the game couldn't read and put aside, while it began one of its own that is here now.
+## {file, toys, level, date} of the newest one nobody has said no to yet, or {}.
+func left_aside() -> Dictionary:
+	var path := _set_aside(account.left_aside) if _path != "" else ""
+	if path == "" or FileAccess.get_file_as_string(path) == FileAccess.get_file_as_string(_path):
+		return {}
+	var toys: Array = _read(path).get("characters", []).filter(func(c): return c is Dictionary)
+	return {"file": path, "toys": toys.size(), "level": toys.reduce(func(most, toy): return maxi(most, Loadout._int(toy.get("level"), 1, Stats.MAX_LEVEL)), 1),
+		"date": Time.get_date_dict_from_unix_time(FileAccess.get_modified_time(path))}
+
+## Takes it instead of the one that is here, which is kept beside it.
+func bring_back(file: String) -> bool:
+	if _read(file).is_empty():
+		return false
+	flush()
+	if DirAccess.copy_absolute(_path, _aside("before-return")) != OK or DirAccess.rename_absolute(file, _path) != OK:
+		return false
+	_load()
+	begin_run()
+	save(true)
+	return true
+
+func leave_aside(file: String) -> void: _once("left_aside", file.get_file())
 
 func _take(saved: Dictionary) -> void:
 	if saved.is_empty():
@@ -166,6 +191,9 @@ func _take(saved: Dictionary) -> void:
 		_keep_copy("before-v%d" % VERSION)
 		for step in range(int(saved.v), VERSION):
 			saved = _upgrade(saved, step)
+	elif not saved.has("crowned"):      # from a test version of 0.8.0
+		_keep_copy("before-road")
+		saved = OldSaves.to_road(saved)
 	_fill(account, saved)
 	account.v = VERSION
 
@@ -207,8 +235,9 @@ func _upgrade(old: Dictionary, from: int) -> Dictionary:
 			return out
 		3:      # stickers, scenes, the collector's book, trophies and pets start empty
 			return old
-		4:      # 0.8.0: one free reset for every toy. Whatever the new road changes in a save goes here, and only here, before 0.8.0 is out
-			var out: Dictionary = old.duplicate(true)
+		4:      # 0.8.0: the road, and one free reset for every toy
+			var out := OldSaves.to_road(old)
+			# The Engineer's own call goes here (toys that were Music Makers): out = Engineers.from_makers(out)
 			for hero in out.get("characters", []):
 				if hero is Dictionary:
 					hero.free_resets = 1      # the tricks are not what they were
@@ -226,7 +255,7 @@ func _whole_account() -> void:
 	account.cosmetics = account.cosmetics.filter(func(c): return c is String)
 	account.secrets = account.secrets.filter(func(w): return w is String)
 	account.bosses = account.bosses.filter(func(b): return b is String)
-	for list in ["stickers", "scenes", "pets"]:
+	for list in ["stickers", "scenes", "pets", "crowned", "kept_open", "looks_seen", "left_aside"]:
 		account[list] = account[list].filter(func(x): return x is String)
 	for counts in ["met", "medals"]:
 		for id in account[counts].keys():
@@ -239,6 +268,8 @@ func _whole_account() -> void:
 			account.trading.erase(ticket)
 	for id in account.beaten.keys():
 		account.beaten[id] = Loadout._int(account.beaten[id], 0, GameData.DIFFICULTIES.size())
+	if OldSaves.is_early() and not account.pioneer.has("since"):
+		account.pioneer = {"since": str(ProjectSettings.get_setting("application/config/version")), "told": true}
 	if account.token.length() != 32:
 		account.token = Crypto.new().generate_random_bytes(16).hex_encode()      # says "it's me again" to a host after a crash
 
@@ -817,7 +848,7 @@ static func gem_price(part: String, choice: String) -> int: return Prices.look(p
 func ride(id: String) -> Dictionary:
 	var world: String = GameData.looks().ride_worlds.get(id, "")
 	var boss: String = GameData.world(world).boss if world != "" else ""
-	return {"owned": id == "wagon" or boss != "" and TrophyShelf.medal(boss) > 0, "world": world, "boss": boss}
+	return {"owned": id == "wagon" or boss != "" and progress.has_beaten(boss), "world": world, "boss": boss}
 
 ## The rides this profile has won. The wagon isn't among them: everybody has it.
 func rides() -> Array: return GameData.looks().ride_worlds.keys().filter(func(id): return ride(id).owned)
@@ -825,11 +856,29 @@ func rides() -> Array: return GameData.looks().ride_worlds.keys().filter(func(id
 func owns(part: String, choice: String) -> bool:
 	if part == "ride":
 		return ride(choice).owned
+	if Prices.look_info(part, choice).get("pioneer", false):
+		return is_pioneer()
 	return gem_price(part, choice) == 0 or (choice in account.pets if part == "pet" else "%s:%s" % [part, choice] in account.cosmetics)
+
+## Somebody who played before 1.0. The Pioneer set is theirs, and nobody else can ever get it.
+func is_pioneer() -> bool: return account.pioneer.has("since")
+
+## The world that has to open before this look can be bought, or "". What is owned stays owned.
+func look_waits(part: String, choice: String) -> String:
+	var world: String = Prices.look_info(part, choice).get("world", "")
+	return world if world != "" and not owns(part, choice) and not progress.may_enter(world) else ""
+
+## Worlds whose looks came to the mirror and nobody has looked at yet.
+func new_looks() -> Array:
+	return Progress.order().slice(1).filter(func(w): return is_unlocked(w) and not w in account.looks_seen and Prices.sells(w))
+
+func saw_looks(world_id: String) -> void:
+	if world_id in new_looks():
+		_once("looks_seen", world_id)
 
 func buy_cosmetic(part: String, choice: String) -> bool:
 	var price := gem_price(part, choice)
-	if part == "ride" or owns(part, choice) or account.gems < price:
+	if part == "ride" or owns(part, choice) or look_waits(part, choice) != "" or account.gems < price:
 		return false
 	account.gems -= price
 	if part == "pet":

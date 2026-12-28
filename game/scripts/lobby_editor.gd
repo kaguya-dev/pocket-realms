@@ -162,7 +162,7 @@ func _show_part() -> void:
 		if _trying.is_empty():
 			_bring_into_view.call_deferred(part)
 	_choice.text = "Body" if sizes else _name_of(part, _trying[1] if _trying else _look[part])
-	_note.text = "Every step gives and takes something." if sizes else "Just trying it on" if _trying else _covered()
+	_note.text = "Every step gives and takes something." if sizes else _only_trying() if _trying else _covered()
 	_note.visible = _note.text != ""
 	_deal.visible = not _trying.is_empty()
 	var slots: Array = _entry()[2]
@@ -172,6 +172,10 @@ func _show_part() -> void:
 		_paints[slot].visible = slot in slots and not bare and _trying.is_empty()
 		_paints[slot].show_thing(part, _look.get(part, ""))
 	_paint_box.visible = _trying.is_empty() and not slots.is_empty() and not bare
+
+func _only_trying() -> String:
+	var world := Profile.look_waits(_trying[0], _trying[1])
+	return "Just trying it on" if world == "" else LobbyKit.t("Can be bought once %s is open.") % LobbyKit.t(GameData.world(world).name)
 
 func _covered() -> String:
 	return notes.get("hat" if part == "hat" else "armor", "") if part in ["hat", "top", "cape"] else ""
@@ -204,7 +208,7 @@ func _lay_out() -> void:
 func _hang(of: String) -> void:
 	_pictures[of] = {}
 	for c in choices(of):
-		if sells or Profile.owns(of, c[0]):
+		if Profile.owns(of, c[0]) or sells and not c[-1] is Dictionary or sells and c[-1].has("gems"):
 			var tile := Tile.new(of, c[0], c[1], c[2] if of == "skin" else "")
 			tile.pressed.connect(_take.bind(of, c[0]))
 			_shelf.add_child(tile)
@@ -220,7 +224,8 @@ func _take(of: String, id: String) -> void:
 	LobbyKit.clear(_to_shop)
 	var line := LobbyKit.row(8)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	for piece in [UiKit.sign_text("To the shop", UiKit.BUTTON, Color.WHITE), IconView.new("gem", "", 28), UiKit.sign_text(str(Profile.gem_price(of, id)), UiKit.BUTTON, Color.WHITE)]:
+	var waits := Profile.look_waits(of, id) != ""
+	for piece in [LobbyGlyph.new("lock", 26, Color.WHITE), UiKit.sign_text("To the shop", UiKit.BUTTON, Color.WHITE)] if waits else [UiKit.sign_text("To the shop", UiKit.BUTTON, Color.WHITE), IconView.new("gem", "", 28), UiKit.sign_text(str(Profile.gem_price(of, id)), UiKit.BUTTON, Color.WHITE)]:
 		piece.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(piece)
 	LobbyKit.fill(_to_shop, line, Vector4(6, 3, 6, 9))
@@ -492,10 +497,12 @@ class Tile extends Button:
 			draw_arc(box.get_center(), side * 0.26, 0, TAU, 40, Color(UiKit.INK, 0.45), 6.0, true)
 			draw_line(box.get_center() + Vector2(-1, 1) * side * 0.18, box.get_center() + Vector2(1, -1) * side * 0.18, Color(UiKit.INK, 0.45), 6.0, true)
 		else:
-			LobbyEditor._draw_photo(self, _part, _id, box)
+			LobbyEditor._draw_photo(self, _part, _id, box, Color(0.22, 0.16, 0.24, 0.62) if not _owned and not _tried and Profile.look_waits(_part, _id) != "" else Color.WHITE)
 		_write_name(lines)
 		if _tried or _worn:
 			_badge("eye" if _tried else "check")
+		elif not _owned and Profile.look_waits(_part, _id) != "":
+			_badge("lock")
 		elif not _owned:
 			_price()
 
@@ -581,7 +588,7 @@ class Paints extends PanelContainer:
 		LobbyKit.grow(grid)
 		for gap in ["h_separation", "v_separation"]:
 			grid.add_theme_constant_override(gap, 0)
-		for c in list:
+		for c in list.filter(func(c): return Profile.owns(slot, c[0])):
 			var dot := Dot.new(c[2], c[1])
 			dot.pressed.connect(func(): picked.emit(_slot, c[0]))
 			grid.add_child(dot)

@@ -15,6 +15,7 @@ var night_paint: ShaderMaterial
 var things: Array = []         ## what can be pressed, as in MapRoom
 var _posts: PackedVector3Array
 var _post_light := PackedFloat32Array()
+var _way_lit := PackedFloat32Array()     ## the way that was travelled keeps its lamps on
 var _lights: MultiMeshInstance3D       ## first the lamps of the roads, then five lanterns for every world
 var _pools: MultiMeshInstance3D        ## the light each of them throws on the ground
 var _pool_paint: ShaderMaterial
@@ -58,6 +59,7 @@ static func posts(the_roads: MapRoads) -> PackedVector3Array:
 func _lamps() -> void:
 	_posts = posts(roads)
 	_post_light.resize(_posts.size())
+	_way_lit.resize(_posts.size())
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.use_colors = true
@@ -130,7 +132,7 @@ func _shine(delta: float, night: float) -> void:
 	for i in _posts.size():
 		var near := party.is_riding() and at.distance_squared_to(_posts[i]) < REACH * REACH
 		_post_light[i] = move_toward(_post_light[i], 1.0 if near else 0.0, delta * (6.0 if near else 0.45))
-		_set_light(i, GLOW_OFF.lerp(Color("ffcf70"), maxf(_post_light[i], 0.9 * night)))
+		_set_light(i, GLOW_OFF.lerp(Color("ffcf70"), maxf(maxf(_post_light[i], _way_lit[i]), 0.9 * night)))
 	for i in _burning.size():
 		var now := _burning[i]
 		var fire := now * (0.93 + 0.07 * sin(_time * 7.0 + i * 1.7)) if now >= 1.0 else now
@@ -379,7 +381,9 @@ func _trophies() -> void:
 
 func refresh() -> void:
 	for id: String in _won:
-		_won[id].visible = roads.is_open(id) and TrophyShelf.medal(GameData.world(id).get("boss", "")) > 0
+		_won[id].visible = roads.is_open(id) and Profile.progress.is_done(id)
+	for i in _posts.size():      # two lamps for every road
+		_way_lit[i] = 0.5 if _won[roads.roads[i / 2].from].visible and roads.is_road_open(roads.roads[i / 2]) else 0.0
 
 # --- Every frame ------------------------------------------------------------------------------------------------------
 

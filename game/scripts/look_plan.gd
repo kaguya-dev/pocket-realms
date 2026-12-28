@@ -42,7 +42,7 @@ const ARMOR_BACK := {"felt_vest": 0.05, "button_mail": 0.05, "acorn_plate": 0.10
 const CAPE_ROOM := {"felt_vest": Vector2(1.08, 1.22), "button_mail": Vector2(1.12, 1.36), "acorn_plate": Vector2(1.16, 1.42), "patchwork_robe": Vector2(1.22, 1.46)}
 ## The shape of the glass in front of the eyes (see look_face.gdshaderinc), and its tint while nobody chose another.
 const GLASS := {"round_glasses": [1, ""], "square_glasses": [2, ""], "monocle": [3, ""], "bat_glasses": [4, "ffb03d"], "snorkel": [5, "8fe0f0"]}
-const WIDE_HATS := ["mage", "top_hat", "straw", "chef", "mushroom", "pumpkin", "igloo", "sandcastle", "dish", "acorn", "cauldron", "penguin", "die", "book"]     ## no room for a tube beside them
+const WIDE_HATS := ["mage", "top_hat", "straw", "chef", "mushroom", "pumpkin", "igloo", "sandcastle", "dish", "acorn", "cauldron", "penguin", "die", "book", "pioneer"]     ## no room for a tube beside them
 ## Things on the back: how far they push the key out, the strap that holds them ("" for what floats), and how much lower the key sits.
 const BACKS := {"backpack": [0.30, "backpack"], "quiver": [0.0, "quiver"], "wings": [0.0, "wings"], "balloon": [0.0, ""], "snail": [0.50, "backpack", 0.14], "ghost": [0.0, ""],
 	"jetpack": [0.28, "backpack"], "music_box": [0.34, "backpack", 0.27], "spade": [0.17, "quiver"],

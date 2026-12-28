@@ -101,9 +101,13 @@ func _plan() -> void:
 	ok(bad.is_empty(), "every thing on the bench can be made (%d) %s" % [props.size(), bad])
 	_ways(plan)
 	plan.open = Array(GameData.WORLDS)
-	ok(plan.toward("forest", Vector2.RIGHT) == "haunted" and plan.toward("haunted", Vector2.LEFT) == "forest", "right and left go along the road")
-	ok(plan.toward("future", Vector2.UP) == "frozen" and plan.toward("future", Vector2.DOWN) == "desert", "a fork goes up and down")
+	ok(plan.toward("forest", Vector2.RIGHT) == "desert" and plan.toward("desert", Vector2.LEFT) == "forest", "right and left go along the road")
+	ok(plan.toward("frozen", Vector2.DOWN) == "haunted" and plan.toward("haunted", Vector2.UP) == "frozen", "and where it turns, up and down")
 	ok(plan.toward("forest", Vector2.LEFT) == "", "and nothing lies where nothing is")
+	var travelled := ["forest"]
+	for i in GameData.WORLDS.size() - 1: travelled.append(plan.toward(travelled[-1], Vector2.RIGHT))
+	ok(travelled == Array(GameData.WORLDS), "always to the right leads through all of them in their order: %s" % [travelled])
+	ok(plan.roads.map(func(r): return [r.from, r.to]) == range(1, GameData.WORLDS.size()).map(func(i): return [GameData.WORLDS[i - 1], GameData.WORLDS[i]]), "it is one road")
 	for w in GameData.WORLDS:
 		for next in plan.next_to(w):
 			var to: Vector3 = plan.stops[next].at - plan.stops[w].at
@@ -153,18 +157,18 @@ func _alone() -> void:
 	ok(lobby().stage.toy(0).get_parent() == here.party.toy_at(0), "your own toy stands on it")
 	var from: String = lobby().world_id
 	await _press(KEY_RIGHT)
-	ok(from == "forest" and lobby().world_id == "haunted" and Net.mission.world == "haunted", "a key goes one stop further")
+	ok(from == "forest" and lobby().world_id == "desert" and Net.mission.world == "desert", "a key goes one stop further")
 	ok(get_viewport().gui_get_focus_owner() == lobby()._pages.play._big, "and leaves the start button alone")
 	ok(here.party.is_riding(), "the toy rides")
 	await until("and arrives", func(): return not here.party.is_riding(), 5.0)
 	await wait(0.4)
-	ok(here.party.is_at("haunted"), "at the globe")
+	ok(here.party.is_at("desert"), "at the globe")
 	await _press(KEY_D)
 	await wait(0.15)
 	await _press(KEY_A)
-	ok(lobby().world_id == "haunted" and here.party.is_riding(), "it can turn round halfway")
+	ok(lobby().world_id == "desert" and here.party.is_riding(), "it can turn round halfway")
 	await until("and comes back", func(): return not here.party.is_riding(), 5.0)
-	ok(here.party.is_at("haunted"), "to where it was")
+	ok(here.party.is_at("desert"), "to where it was")
 	here.press("table")
 	var began := Time.get_ticks_msec()
 	ok(lobby().world_id == "table", "a press on a globe goes all the way")
@@ -180,7 +184,7 @@ func _alone() -> void:
 	stick = stick.duplicate()
 	stick.axis_value = 0.0
 	Input.parse_input_event(stick)
-	ok(lobby().world_id in ["frozen", "desert"], "a stick steers, too (%s)" % lobby().world_id)
+	ok(lobby().world_id in ["future", "haunted"], "a stick steers, too (%s)" % lobby().world_id)
 	var hard: int = lobby().difficulty
 	await _press(KEY_F)
 	ok(lobby().difficulty == (hard + 1) % 5, "a key changes how hard it is")
@@ -569,7 +573,10 @@ func _locks() -> void:
 	lobby().open_map()
 	await wait(0.2)
 	ok(here._stops.keys().all(func(id): return here._stops[id].is_covered() == (id != "forest")), "locked globes wait under a cloth")
-	ok(here._signs.desert._why.text != "" and not here._signs.forest._lock.visible, "and say why: %s" % here._signs.desert._why.text)
+	ok(here._signs.desert._why.text.count("\n") == 1 and here._signs.desert._many.text == "0/4" and not here._signs.forest._lock.visible, "the next one says why: %s, %s" % [here._signs.desert._why.text.c_escape(), here._signs.desert._many.text])
+	ok(here._signs.frozen._lock.visible and here._signs.frozen._why.text.strip_edges() == "", "those behind it are only locked")
+	ok(here.goal.goal == {"world": "forest", "gear": "b_drum"} and here.goal._reel.visible and not here.goal.points(), "the boss that waits stands beside its globe")
+	ok("Rattatat" in here._signs.forest._why.text, "and the sign says who it is: %s" % here._signs.forest._why.text)
 	here.press("forest")
 	await wait(0.1)
 	here.step(Vector2.UP)
@@ -583,7 +590,7 @@ func _locks() -> void:
 	lobby().choose_world("table")
 	ok(lobby().world_id == "forest", "no way round it")
 	lobby().close_map()
-	Profile.account.medals["boss"] = 1
+	for boss in Progress.rungs("forest"): Profile.account.medals[boss] = 1
 	lobby().open_map()
 	ok(here.is_showing() and here._stops.desert.is_covered(), "a world that opens gets a small scene")
 	await until("the road rolls out and the cloth is gone", func(): return not here.is_showing(), 6.0)
@@ -591,8 +598,18 @@ func _locks() -> void:
 	lobby().close_map()
 	lobby().open_map()
 	ok(not here.is_showing(), "only once")
+	ok(here.goal.points() and here.goal.goal.world == "desert", "an arrow shows where the road goes on")
+	lobby().choose_world("desert")
+	ok(not here.goal.points(), "until the party goes there")
+	lobby().choose_world("forest")
+	lobby()._pages.play._gears.pressed.emit()
+	await wait(0.2)
+	ok(lobby()._popup is GearsPopup and lobby()._pages.play._gears_found.text == "4/7", "the card counts the gears and lists them")
+	lobby()._popup.close()
+	await wait(0.2)
 	lobby().close_map()
 	Profile.account.medals["d_pharaoh"] = 1
+	Profile.account.beaten = {"forest": 4, "desert": 4}
 	lobby().open_map()
 	await wait(0.7)
 	ok(here.is_showing(), "the next one")
@@ -601,7 +618,7 @@ func _locks() -> void:
 	lobby().close_map()
 
 func _friends() -> void:
-	for boss in ["boss", "d_pharaoh", "i_maestro", "h_count"]: Profile.account.medals[boss] = 1      # open as far as the future
+	Profile.account.kept_open = ["forest", "desert", "frozen", "haunted", "future"]      # open as far as the future
 	var ana := bring(ANA)
 	await until("a friend joins", func(): return at(ANA) and seen(ANA).get("scene") == "Lobby", 30.0)
 	lobby().open_map()

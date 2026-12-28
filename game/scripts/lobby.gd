@@ -82,6 +82,8 @@ func _ready() -> void:
 	_show_gains()
 	add_child(TradeDesk.new(self))
 	_end_act()
+	if RoadLetter.due():
+		popup(RoadLetter.new())
 	if _popup == null:
 		NextMission.ask(self)
 	NextMission.wish = {}
@@ -549,6 +551,7 @@ func _brief(many: int) -> String:
 ## Numbers on the tags: something waits for you there.
 func _refresh_badges() -> void:
 	_tags.gear.count = LobbyItems.slots_to_improve()
+	_tags.shop.count = Profile.new_looks().size()
 	_tags.build.count = maxi(Profile.talent_points_free(), 0) + Profile.paths_waiting().size()
 
 ## Too narrow for everything: signs have to do where there were words.

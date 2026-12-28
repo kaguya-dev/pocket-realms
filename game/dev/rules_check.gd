@@ -239,16 +239,48 @@ func _growing() -> void:
 	ok(a.gems == 7 and a.trades == 2, "a first win pays gems and brings trades back")
 	Profile.won("forest", 0)
 	ok(a.gems == 7, "the same win pays only once")
-	ok(Profile.is_unlocked("desert") and not Profile.is_unlocked("frozen"), "its great boss opens the next world, and only that")
-	Profile.won("desert", 0, "d_knight")
-	ok(not Profile.is_unlocked("frozen"), "any other boss opens nothing")
-	Profile.won("desert", 0, "d_pharaoh")
-	ok(Profile.is_unlocked("frozen") and not Profile.is_unlocked("haunted"), "and so on along the road")
+	_gears()
 	Profile.flush()
 	Profile._load()
 	ok(Profile.is_unlocked("desert") and Profile.account.gems == a.gems and Profile.build().ult == "guard_parade" and Profile.talent("tempo") == 1 and Profile.data.specs["10"] == "bulwark", "all of it survives a restart")
 	Profile.data.level = 2
 	Profile.data.builds[Profile.data.build].talents = {}
+
+## Seven gears in every world, counted and never saved. The next world asks for the great boss and for enough of them.
+func _gears() -> void:
+	var a: Dictionary = Profile.account
+	var road: Progress = Profile.progress
+	ok(road.gears() == 1 and road.has_gear("forest", "boss") and not Profile.is_unlocked("desert"), "a great boss alone opens nothing")
+	ok(road.next_goal() == {"world": "forest", "gear": "b_drum"}, "the arrow shows where the next gear is")
+	Profile.won("forest", 0, "b_drum")
+	Profile.won("forest", 0, "b_chef")
+	Profile.begin_run()
+	Profile.found_secret("forest")
+	ok(road.gears() == 4 and Profile.is_unlocked("desert") and not Profile.is_unlocked("frozen") and Profile.run.opened == ["desert"], "the fourth gear opens the next world, and a secret is one")
+	ok(road.next_goal() == {"world": "desert", "gear": "d_digger"}, "and the arrow goes on")
+	Profile.won("forest", 3, "b_drum")
+	ok(road.gears() == 6 and road.has_gear("forest", "tricky") and road.has_gear("forest", "fierce"), "a win on Fierce is one on Tricky, too")
+	for boss in Progress.rungs("desert").slice(0, 3): Profile.won("desert", 0, boss)
+	ok(road.gears() == 9 and not Profile.is_unlocked("frozen"), "enough gears are not enough without the great boss")
+	Profile.won("desert", 0, "d_pharaoh")
+	ok(Profile.is_unlocked("frozen") and not Profile.is_unlocked("haunted"), "and so on along the road")
+	var saved := JSON.stringify(a)
+	ok(not "gear" in saved, "gears are not in the save")
+	ok(Profile.look_waits("hat", "penguin") == "" and Profile.look_waits("hat", "pumpkin") == "haunted" and Profile.new_looks() == ["desert", "frozen"], "looks come with their world, and say that they are new")
+	var gems: int = a.gems
+	a.gems = 99
+	ok(not Profile.buy_cosmetic("hat", "pumpkin") and a.gems == 99 and Profile.buy_cosmetic("hat", "penguin"), "those of a closed world can't be bought")
+	a.cosmetics.append("cape:bat")
+	ok(Profile.owns("cape", "bat") and Profile.look_waits("cape", "bat") == "", "but what was bought is worn")
+	Profile.saw_looks("desert")
+	ok(Profile.new_looks() == ["frozen"], "nothing is new for long")
+	ok(Profile.is_pioneer() and Profile.owns("hat", "pioneer") and Profile.owns("cape", "pioneer") and Profile.owns("key_color", "pioneer") and not Profile.owns("hat", "pumpkin"), "whoever plays before 1.0 has the Pioneer set")
+	var mark: Dictionary = a.pioneer
+	a.pioneer = {}
+	ok(not Profile.owns("hat", "pioneer") and not Profile.buy_cosmetic("hat", "pioneer") and not Profile.owns("key_color", "pioneer"), "and nobody else, not for gems either")
+	a.pioneer = mark
+	a.gems = gems
+	ok(Array(GameData.WORLDS) == Progress.order(), "everything that lists the worlds has the order of the road")
 
 ## Two types of damage, and enemies that keep up.
 ## Golden Toys and team combos.
