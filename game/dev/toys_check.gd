@@ -319,7 +319,7 @@ func _lobby() -> void:
 	Profile.account.bosses = ["b_drum"]
 	Profile.account.beaten = {"forest": 4, "frozen": 3}
 	Profile.account = OldSaves.to_road(Profile.account)
-	ok(TrophyShelf.medal("b_drum") == 1 and TrophyShelf.medal(GameData.world("forest").boss) == 0 and TrophyShelf.medal(GameData.world("frozen").boss) == 3, "wins from an older version count as far as they are certain")
+	ok(TrophyShelf.medal("b_drum") == 1 and TrophyShelf.medal(GameData.world("forest").boss) == 4 and TrophyShelf.medal(GameData.world("frozen").boss) == 3, "a world won in an older version counts as its great boss")
 	Profile.account.merge({"bosses": [], "beaten": {}, "medals": {}, "kept_open": [], "pioneer": {"told": true}}, true)
 	get_window().size = Vector2i(1280, 720)
 	Net.host()
