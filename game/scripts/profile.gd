@@ -434,7 +434,7 @@ func old_saves() -> Array:
 	return out
 
 ## Undoes start_over(). What was played since then is put aside the same way, so this can be undone, too.
-func bring_back(path: String) -> bool:
+func undo_start_over(path: String) -> bool:
 	var saved := _read(path)
 	if Net.active or saved.is_empty() or has_character() and not _keep_old():
 		return false

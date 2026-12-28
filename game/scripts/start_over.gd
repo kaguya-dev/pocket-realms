@@ -90,7 +90,7 @@ class Back extends LobbyPopup:
 		LobbyKit.fill(b, line, Vector4(12, 4, 12, 9))
 		b.pressed.connect(func():
 			var tree := get_tree()
-			Net.last_message = "Your old save is back." if Profile.bring_back(old.path) else "That save couldn't be read. Nothing was changed."
+			Net.last_message = "Your old save is back." if Profile.undo_start_over(old.path) else "That save couldn't be read. Nothing was changed."
 			close()
 			StartOver._again(tree))
 		return b

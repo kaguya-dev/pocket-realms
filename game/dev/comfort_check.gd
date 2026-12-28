@@ -93,11 +93,11 @@ func _saves() -> void:
 	var old := Profile.old_saves()
 	ok(old.size() == 1 and old[0].toys == [["Rosa", "archer", 17]], "the copy says who is in it: %s" % str(old))
 	Profile.create_character(0, "guard", "Tim", {})
-	ok(old.size() == 1 and Profile.bring_back(old[0].path), "the old save comes back")
+	ok(old.size() == 1 and Profile.undo_start_over(old[0].path), "the old save comes back")
 	Profile._load()
 	ok(Profile.data.name == "Rosa" and Profile.data.gold == 4321 and Profile.account.gems == 77 and JSON.stringify(Profile._read(FILE).characters) == before, "just as it was")
 	ok(Profile.old_saves().size() == 2 and Profile.old_saves().any(func(s): return s.toys[0][0] == "Tim"), "and what was played since is kept, too")
-	ok(not Profile.bring_back("user://comfort_check.nothing.json") and Profile.data.name == "Rosa", "a missing copy changes nothing")
+	ok(not Profile.undo_start_over("user://comfort_check.nothing.json") and Profile.data.name == "Rosa", "a missing copy changes nothing")
 	Profile.data.gold = 100000
 	while Profile.buy_build(): pass
 	Profile.rename_build("Só de Chefe")
