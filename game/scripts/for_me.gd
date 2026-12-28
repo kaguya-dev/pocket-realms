@@ -89,6 +89,9 @@ class Ribbon extends Control:
 
 	func _wide(text: String, letters: int) -> float: return UiKit.title_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
 
+	func _line_wide(words: String, letters: int) -> float:
+		return 26.0 + _wide(words, letters) + _answer.numbers.reduce(func(sum, n): return sum + 12.0 + PICTURE + _wide(n[1], letters), 0.0)
+
 	func _draw() -> void:
 		var ci := get_canvas_item()
 		var box := Rect2(-10, 2, size.x + 20, 30)
@@ -98,12 +101,11 @@ class Ribbon extends Control:
 		var room := size.x - 6.0
 		var letters := LETTERS
 		var words: String = _answer.words[0]
-		var all := func() -> float: return 26.0 + _wide(words, letters) + _answer.numbers.reduce(func(sum, n): return sum + 12.0 + PICTURE + _wide(n[1], letters), 0.0)
-		if all.call() > room:
+		if _line_wide(words, letters) > room:
 			words = _answer.words[1]
-		while all.call() > room and letters > 13:
+		while _line_wide(words, letters) > room and letters > 13:
 			letters -= 1
-		var x: float = (size.x - all.call()) / 2.0
+		var x := (size.x - _line_wide(words, letters)) / 2.0
 		LobbyGlyph.paint(self, ForMe.GLYPHS[_answer.kind], Rect2(x, 8, 19, 19), Color.WHITE)
 		_write(words, x + 26.0, letters)
 		x += 26.0 + _wide(words, letters)

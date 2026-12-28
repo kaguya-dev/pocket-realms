@@ -72,12 +72,12 @@ func _build_card(i: int) -> Control:
 	b.pressed.connect(func(): _press_card(_half * Profile.BUILDS + i))
 	var inside := LobbyKit.column(-1 if is_short() else 1)
 	inside.alignment = BoxContainer.ALIGNMENT_CENTER
-	LobbyKit.fill(b, inside, Vector4(12, 3, 10, 9))
+	LobbyKit.fill(b, inside, Vector4(11, 3, 8, 9))
 	var first := LobbyKit.row(6)
 	inside.add_child(first)
 	var label := LobbyKit.as_is(LobbyKit.trimmed(LobbyKit.title("", 19)))
 	first.add_child(label)
-	var change := LobbyKit.row(5)
+	var change := LobbyKit.row(3)
 	first.add_child(change)
 	var icons := LobbyKit.row(1)
 	inside.add_child(icons)
@@ -301,7 +301,7 @@ func _refresh_card(place: int) -> void:
 	LobbyKit.recolor(card.button, UiKit.GOLD if i == Profile.data.build else UiKit.SAND)
 	card.name.text = shown_name(i)
 	LobbyKit.clear(card.icons)
-	var side := 26 if is_short() else 28      # four worn things, two gadgets and an ultimate
+	var side := 25      # four worn things, two gadgets and an ultimate
 	for slot in Profile.SLOTS:
 		card.icons.add_child(LobbyItems.icon(Profile.find(build.equip.get(slot, "")), side))
 	for id in build.abilities:
@@ -340,10 +340,11 @@ func _compare(card: Dictionary, i: int) -> void:
 		if not change.has(what[0]):
 			continue
 		var by: float = change[what[0]]
-		var pair := LobbyKit.row(0)
-		pair.add_child(LobbyKit.centered(IconView.new("stat", what[1], 22)))
-		pair.add_child(LobbyGlyph.new("up" if by > 0.0 else "down", 14, LobbyKit.GOOD if by > 0.0 else LobbyKit.BAD))
-		card.change.add_child(pair)
+		if told.size() < 2:      # the name needs the room more than a third one
+			var pair := LobbyKit.row(0)
+			pair.add_child(LobbyKit.centered(IconView.new("stat", what[1], 19)))
+			pair.add_child(LobbyGlyph.new("up" if by > 0.0 else "down", 12, LobbyKit.GOOD if by > 0.0 else LobbyKit.BAD))
+			card.change.add_child(pair)
 		told.append("%s %s" % [LobbyKit.t(what[2]), "%+d" % roundi(by) if what[0] == "max_hp" else "%+d%%" % roundi(by * 100.0)])
 	card.button.tooltip_text = "\n".join(told)
 

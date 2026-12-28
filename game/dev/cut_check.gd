@@ -118,6 +118,9 @@ func _menu(menu: Node) -> void:
 	for page in SettingsPopup.TABS:
 		menu._popup.show_page(page[0])
 		await see("settings_" + page[0])
+		if page[0] == "game":
+			menu._popup._scroll.scroll_vertical = 9999
+			await see("settings_game_end")
 	menu._popup.close()
 	await wait(0.2)
 	menu._open_about()
@@ -176,7 +179,6 @@ func _gear(lobby: Node) -> void:
 	await see("gear_fuse")
 	gear.bench.pick(GearBench.groups().keys()[0])
 	gear.bench._go.pressed.emit()
-	await see("gear_knocks")
 	await wait(2.0)
 	await see("gear_next_pair")
 	await _party(lobby, 3)

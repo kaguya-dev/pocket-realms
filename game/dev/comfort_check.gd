@@ -21,11 +21,14 @@ func start(extra: Array) -> int:
 	return pid
 
 func _my_view() -> Dictionary:
-	var out := super()
-	if Net.world and Net.world.hud:
+	var out := {"scene": scene(), "awake": false, "results": false, "world": ""}      # little, so nothing gets lost on the way
+	if Net.world and Net.world.local_player():
+		out.awake = Net.world.local_player().controls_enabled
+		out.results = Net.world.hud._results != null
+	if Net.world and Net.world.hud and Net.world.hud._pointers:
 		out.marks = Net.world.hud._pointers._marks.duplicate(true)
 		out.boss = Net.mission.boss
-		out.ids = Net.world.enemies.keys()
+		out.ids = Net.world.enemies.values().map(func(e): return [e.id, e.state])
 	return out
 
 @rpc("authority", "call_remote", "reliable")
@@ -242,7 +245,7 @@ func _marks() -> void:
 	var pointers: HudPointers = w.hud._pointers
 	await until("a friend's mark is seen by the host", func(): return pointers._marks.get(other(), {}).get("foe") == foe.id, 3.0)
 	await until("and by the friend", func(): return view.get("marks", {}).get(other(), {}).get("foe") == foe.id, 3.0)
-	if failures: print("friend sees ", view.get("marks"), " foes ", view.get("ids"), ", wanted ", other(), " on ", foe.id, " dead ", foe.is_dead())
+	if failures: print("friend sees ", view.get("marks"), " foes ", view.get("ids"), ", heard ", Time.get_ticks_msec() - heard, " ms ago, wanted ", other(), " on ", foe.id, " dead ", foe.is_dead())
 	ok(w.crew.brains.values().all(func(b): return b.order == "attack" and b.order_foe == foe.id), "the bots heard it")
 	await until("and go for it", func(): return w.crew.brains.values().any(func(b): return b.foe == foe), 4.0)
 	await wait(0.6)
