@@ -67,5 +67,17 @@
 	"l_overdue": {"of": "l_keeper", "name": "Inspector Overdue", "text": "Your book is three days late. He brought a hammer.", "hp": 2100, "damage": 21, "speed": 3.1,
 		"script": "res://scripts/boss_overdue.gd", "dress": "res://scripts/boss_overdue_look.gd", "look": {"size": 2.0, "key": "ffc53d", "cloth": "3f7d8c"}, "resist": "magic", "weak": "",
 		"shouts": ["TIME IS UP!", "FINAL NOTICE!"], "tired": "RETURNS FULL!",
-		"film": {"tall": 7.0}, "moves": [["cart", "stamps", "spade", "ladder", "crumble"], ["stamps", "cart", "returns", "spade", "word", "crumble"], ["cart", "stamps", "ladder", "spade", "stamps", "returns", "crumble"]], "fair": ["stamps", "cart"]}
+		"film": {"tall": 7.0}, "moves": [["cart", "stamps", "spade", "ladder", "crumble"], ["stamps", "cart", "returns", "spade", "word", "crumble"], ["cart", "stamps", "ladder", "spade", "stamps", "returns", "crumble"]], "fair": ["stamps", "cart"]},
+	"c_twins": {"of": "c_cartola", "name": "The Juggling Twins", "text": "Pim stands on Pom. Neither has ever let go.", "hp": 2350, "damage": 21, "speed": 3.2,
+		"script": "res://scripts/boss_twins.gd", "dress": "res://scripts/boss_twins_look.gd", "look": {"size": 1.85, "key": "ffc53d", "cloth": "2ca59c"}, "resist": "", "weak": "phys",
+		"shouts": ["FASTER, POM!", "HIGHER, PIM!"], "tired": "WE DROPPED ONE!",
+		"moves": [["juggle", "spade", "bounce", "spade", "crumble"], ["bounce", "leap", "juggle", "extras", "spade", "crumble"], ["juggle", "leap", "bounce", "spade", "extras", "juggle", "crumble"]], "fair": ["spade", "juggle", "bounce", "leap"]},
+	"c_cannon": {"of": "c_cartola", "name": "The Cannonball Man", "text": "Barnaby Boom. He flies every night. He has yet to land.", "hp": 2400, "damage": 22, "speed": 2.7,
+		"script": "res://scripts/boss_cannon.gd", "dress": "res://scripts/boss_cannon_look.gd", "look": {"size": 1.95, "key": "ffc53d", "cloth": "dc4640"}, "resist": "phys", "weak": "magic",
+		"shouts": ["MORE POWDER!", "LIGHT THEM ALL!"], "tired": "OUT OF POWDER!",
+		"moves": [["shoot", "barrage", "spade", "alleys", "crumble"], ["alleys", "shoot", "big", "spade", "barrage", "crumble"], ["big", "shoot", "alleys", "extras", "barrage", "shoot", "crumble"]], "fair": ["shoot", "barrage", "alleys", "big"]},
+	"c_lion": {"of": "c_cartola", "name": "The Wind-up Lioness", "text": "Leona jumped when they told her to. Not any more.", "hp": 2300, "damage": 22, "speed": 3.9,
+		"script": "res://scripts/boss_lioness.gd", "dress": "res://scripts/boss_lioness_look.gd", "look": {"size": 2.0, "key": "ffc53d", "cloth": "e9a24c"}, "resist": "magic", "weak": "phys",
+		"shouts": ["NO MORE TRICKS!", "NOW YOU JUMP!"], "tired": "JUST ONE NAP...",
+		"moves": [["claws", "hoops", "claws", "roar", "crumble"], ["roar", "hoops", "ring", "claws", "extras", "crumble"], ["hoops", "roar", "claws", "ring", "hoops", "claws", "crumble"]], "fair": ["claws", "hoops", "roar"]}
 }

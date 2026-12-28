@@ -33,7 +33,10 @@
 		"library": {"at": [20.8, 3.3, -8.6], "felt": "a8553f", "base": "drawers", "props": [
 			["row", -2.38, -3.46, 1.0, "3f6f9e", 0.0], ["row", 1.51, -3.46, 1.1, "b04f78", 0.0], ["stack", -3.89, -0.86, 0.8, "2f9e6a", 0.3], ["ink", 3.89, -1.08, 1.0, "27365f"],
 			["candle", 3.78, 0.97, 0.75, "fff0d2"], ["steps", -3.9, 2.2, 0.8, "3f6f9e", 0.5], ["readlamp", 4.0, -2.8, 1.1, "4fae8c"], ["book", 3.9, 2.6, 0.8, "2f8088", 0.4],
-			["pencil", -1.0, 4.15, 0.6, "ffc53d", 0.05]]}
+			["pencil", -1.0, 4.15, 0.6, "ffc53d", 0.05]]},
+		"circus": {"at": [29.6, 1.2, -3.4], "felt": "b8424a", "base": "felt", "props": [
+			["pom", -3.6, -2.4, 1.2, "f5b83c"], ["pom", -2.6, -3.3, 0.9, "2ca59c"], ["spool", 3.5, -2.3, 1.1, "dc4640"], ["button", -3.9, 1.6, 0.9, "ffc53d"],
+			["button", 3.7, 2.8, 0.8, "f083ab"], ["cards", -3.5, 3.2, 0.8, "33458f", 0.3], ["yarn", 4.2, 0.6, 0.9, "f083ab"]]}
 	},
 	"roads": [
 		{"from": "forest", "to": "haunted", "kind": "ribbon", "bend": [[-14.0, -0.2]]},
@@ -42,7 +45,8 @@
 		{"from": "future", "to": "desert", "kind": "tape", "bend": [[4.5, 7.5]]},
 		{"from": "frozen", "to": "table", "kind": "ribbon", "bend": [[8.6, -5.6]]},
 		{"from": "desert", "to": "table", "kind": "tape", "bend": [[13.1, 5.0]]},
-		{"from": "table", "to": "library", "kind": "ribbon", "bend": [[18.5, -2.9]]}
+		{"from": "table", "to": "library", "kind": "ribbon", "bend": [[18.5, -2.9]]},
+		{"from": "library", "to": "circus", "kind": "ribbon", "bend": [[25.4, -7.2]]}
 	],
 	"between": [
 		["mug", 10.82, -8.46, 1.1, "e2574c", -2.232], ["tin", -17.18, -4.07, 1.2, "22b5ad"], ["spool", -18.76, -1.13, 1.2, "ff7eb0"], ["spool", -16.5, -1.47, 0.8, "ffc53d"],

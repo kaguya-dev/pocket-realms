@@ -7,6 +7,7 @@
 		"desert": {"short": "Desert", "gems": 3},
 		"table": {"short": "Tabletop", "gems": 3},
 		"library": {"short": "Library", "gems": 3},
+		"circus": {"short": "Circus", "gems": 3},
 		"rest": {"short": "More", "name": "Found all over the place", "gems": 6}
 	},
 	"stickers": {

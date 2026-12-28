@@ -43,6 +43,8 @@ func way_out(at: Vector3) -> Vector3:
 				return inward(at, at - node.global_position)
 			if node is DesertGlare and node.is_hot() and ((at - node.global_position) * Vector3(1, 0, 1)).length() < DesertGlare.RADIUS + 1.0 and knows(node, now):
 				return inward(at, at - node.global_position)
+			if node is CircusGold and node.covers(at) and knows(node, now):       # the only good places are the ones that are left
+				return inward(at, node.refuge(at) - at)
 			continue
 		if mark._done or not _covers(mark, at) or not knows(mark, now):
 			continue
@@ -65,7 +67,12 @@ func is_warned(at: Vector3) -> bool:
 		var mark := mark_of(node)
 		if mark and not mark._done and _covers(mark, at) and world.now() >= _due.get(mark.get_instance_id(), INF):
 			return true
+		if node is CircusGold and node.covers(at) and world.now() >= _due.get(node.get_instance_id(), INF):
+			return true
 	return false
+
+## "Not one step!" Whoever has understood it stands where they are.
+func holds_still() -> bool: return things().any(func(node): return node is CircusStill and node.is_on() and knows(node, world.now()))
 
 ## Never over the edge.
 func inward(at: Vector3, way: Vector3) -> Vector3:

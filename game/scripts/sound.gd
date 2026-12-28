@@ -7,12 +7,14 @@ extends Node
 ## Every button clicks by itself. Give it the meta "sfx" to use another sound, or "" for silence.
 
 const FOLDER := "res://assets/audio/"
-const TRACKS := ["menu", "forest", "haunted", "future", "desert", "boss", "frozen", "frozen_boss", "table", "table_boss", "orla", "library", "library_boss"]
+const TRACKS := ["menu", "forest", "haunted", "future", "desert", "boss", "frozen", "frozen_boss", "table", "table_boss", "orla", "library", "library_boss", "circus", "circus_boss"]
 ## tune: a second recording of the same length and chords. Both always run in step; a fight turns this one up.
 ## Fully up, the two together are exactly the wild mix; halfway they are a crossfade (see for_game in tools/music/render.py).
 ## "boss" is for every world without a boss tune of its own.
 const LAYERS := {"forest": "forest_fight", "desert": "desert_fight", "frozen": "frozen_fight", "haunted": "haunted_fight",
-	"boss": "boss_fury", "frozen_boss": "frozen_boss_fury"}
+	"boss": "boss_fury", "frozen_boss": "frozen_boss_fury", "circus": "circus_fight", "circus_boss": "circus_boss_fury"}
+## Who plays for a tune that isn't recorded yet.
+const STAND_INS := {"circus": "table", "circus_boss": "boss"}
 const HEAT_UP := 1.2          ## seconds from calm to full: a fight is there at once
 const HEAT_DOWN := 5.0        ## and lets go slowly
 ## name: [seconds before it may start again, how many may overlap, random pitch, versions]
@@ -251,6 +253,7 @@ func _process(delta: float) -> void:
 # --- Music ---------------------------------------------------------------------------
 
 func music(track: String) -> void:
+	track = there(track)
 	if track == _track:
 		return
 	if track != "" and not track in TRACKS:
@@ -268,8 +271,13 @@ func music(track: String) -> void:
 	_decks[_deck].play()
 	_fade(_deck, 0.0, 2.0)
 
+## The tune itself, or its stand-in while the game has no recording of it.
+static func there(track: String) -> String:
+	return STAND_INS[track] if STAND_INS.has(track) and not ResourceLoader.exists(FOLDER + "music_%s.ogg" % track) else track
+
 ## Reads a tune while the level loads, so that it can start in the middle of a fight.
 func prepare_music(track: String) -> void:
+	track = there(track)
 	if track in TRACKS:
 		_tune_stream(track)
 

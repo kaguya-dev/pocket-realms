@@ -44,10 +44,12 @@ func _ready() -> void:
 	await wait(3.0, 16.0)
 	ok(Sound.tune() == "forest" and Sound.heat_now() == 0.0 and layer() < 0.01, "a walk is calm")
 	for track: String in Sound.LAYERS:
+		if Sound.there(track) != track: continue      # not recorded yet
 		var parts: AudioStreamSynchronized = Sound._tune_stream(track)
 		ok(near(parts.get_sync_stream(0).get_length(), parts.get_sync_stream(1).get_length()), "%s: both recordings are equally long" % track)
 		ok(parts.get_sync_stream(0).loop and parts.get_sync_stream(1).loop, "%s: both go round" % track)
 	for track: String in Sound.TRACKS:
+		if Sound.there(track) != track: continue
 		if track != "orla" and not Sound.LAYERS.has(track):      # she sings it once
 			ok(Sound._tune_stream(track).loop, "%s goes round" % track)
 	note("fight")

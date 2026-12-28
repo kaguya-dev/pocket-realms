@@ -20,6 +20,7 @@ var _edges := PackedFloat32Array()
 var _panels := false       ## ground.style "panels": smooth plates with seams and lit circuit lines
 var _ripples := false      ## ground.style "sand": the wind has drawn waves in it
 var _board := false        ## ground.style "board": squares in two tones inside a painted frame
+var _tent := false         ## ground.style "tent": canvas in wedges that run together in the middle, with a ring around it
 var _books := false        ## ground.style "books": the cover of the topmost of a stack of giant books
 
 func _init(the_island: Dictionary, the_seed: int) -> void:
@@ -31,6 +32,7 @@ func _init(the_island: Dictionary, the_seed: int) -> void:
 	_ripples = island.ground.get("style", "") == "sand"
 	_board = island.ground.get("style", "") == "board"
 	_books = island.ground.get("style", "") == "books"
+	_tent = island.ground.get("style", "") == "tent"
 
 static var painted := true  ## off only in tests without a screen: painting takes seconds and nobody would see it
 
@@ -249,7 +251,7 @@ func _paint() -> void:
 	data.fill(128)
 	var neon := Color(colors.get("neon", "ffffff")).srgb_to_linear()
 	var trail := Color(colors.path).srgb_to_linear()
-	var rough := 0.0 if _panels else 0.1 if _board or _books else 0.12 if island.kind == "arena" else 0.55      # the stage was painted with care
+	var rough := 0.0 if _panels else 0.1 if _board or _books or _tent else 0.12 if island.kind == "arena" else 0.55      # the stage was painted with care
 	for y in size:
 		for x in size:
 			var i := y * size + x
@@ -272,6 +274,8 @@ func _paint() -> void:
 				light = light * (1.0 - 0.17 * _seam(px, pz) * (1.0 - worn * 0.45))
 			if _board:
 				dab = dab * 0.2 + _square_tone(px, pz, r - (1.0 - out) * r) * (1.0 - worn)
+			if _tent:
+				dab = dab * 0.18 + _canvas_tone(px, pz, out) * (1.0 - worn)
 			if _books:
 				dab = _land(px, pz) if colors.has("map") else dab * 0.5
 				dab *= 1.0 - worn
@@ -334,6 +338,18 @@ func _square_tone(x: float, z: float, from_middle: float) -> float:
 	if from_middle > edge:
 		return line
 	return maxf(0.8 if posmod(floori(x / SQUARE) + floori(z / SQUARE), 2) == 0 else 0.0, line)
+
+const WEDGES := 9          ## pairs of stripes around an island of the "tent" style; the great ring has two more
+
+## Two tones of canvas like the roof of a tent seen from above: wedges, a swept ring in the middle, a seam near the rim.
+func _canvas_tone(x: float, z: float, out: float) -> float:
+	var many := WEDGES + (2 if island.kind == "arena" else 0)
+	var along := fposmod((atan2(x, z) - island.turn) / TAU * many, 1.0)
+	var soft := 0.05 / maxf(out, 0.12)
+	var wedge := smoothstep(0.25 - soft * 0.5, 0.25 + soft * 0.5, absf(along - 0.5))
+	var seam := smoothstep(0.022, 0.01, absf(out - 0.9))
+	var middle := 0.34 if island.kind == "arena" else 0.2
+	return maxf(maxf(wedge * 0.8 * smoothstep(middle, middle + 0.015, out), seam), 0.9 * smoothstep(0.016, 0.006, absf(out - middle)))
 
 const PLATE := 2.8         ## width of one floor plate, for the "panels" style
 
