@@ -20,7 +20,7 @@ var _band := IconView.new("path", "trapper", 34)      ## Archer: the next roll l
 func _init(info: Dictionary) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var color := GameData.SLOT_COLORS[info.slot]
-	_portrait = HudGlobe.new(info.loadout, color, Profile.data.level)
+	_portrait = HudGlobe.new(info.loadout, color, int(info.loadout.level) if Prologue.on() else Profile.data.level)
 	_portrait.position = Vector2(8, -136)
 	_life = LifeBar.new(color, 214.0, 22.0)
 	var col := VBoxContainer.new()

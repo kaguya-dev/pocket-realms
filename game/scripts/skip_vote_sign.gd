@@ -36,7 +36,7 @@ func what_is_at(spot: Vector2) -> String:
 	return "vote" if _plate.grow_individual(more.x, more.y, more.x, more.y).has_point(spot) else ""
 
 func _process(delta: float) -> void:
-	visible = vote.is_shared() and vote.now.kind != "results" and not vote.world.hud.pause_menu.visible and not vote.world.hud.big.unrolled
+	visible = (vote.is_shared() or _alone()) and vote.now.kind != "results" and not vote.world.hud.pause_menu.visible and not vote.world.hud.big.unrolled
 	if not visible:
 		_seen = 0
 		return
@@ -48,9 +48,14 @@ func _process(delta: float) -> void:
 	_arrange()
 	queue_redraw()
 
+## The prologue shows its sign also to somebody who has nobody to ask.
+func _alone() -> bool: return vote.now.kind == "prologue" and not vote.is_shared()
+
 func words() -> String:
+	if _alone():
+		return tr("Skip the prologue")
 	var count := "%d/%d" % [vote.voters().size(), vote.now.of]
-	var said := tr("Fetch the others") if vote.now.kind == "door" else tr("Skip")
+	var said := tr("Fetch the others") if vote.now.kind == "door" else tr("Skip the prologue") if vote.now.kind == "prologue" else tr("Skip")
 	var left := vote.left()
 	return "%s %s" % [said, count] if left < 0.0 else "%s %s · %d" % [said, count, ceili(left)]
 
@@ -58,7 +63,7 @@ func _arrange() -> void:
 	_words = words()
 	var font := UiKit.title_font()
 	var keys := InputMode.is_touch()
-	var wide := PAD * 2.0 + font.get_string_size(_words, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 8.0 + _heads_wide(vote.now.of)
+	var wide := PAD * 2.0 + font.get_string_size(_words, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + (0.0 if _alone() else 8.0 + _heads_wide(vote.now.of))
 	_key.visible = not keys
 	if not keys:
 		wide += _key.size.x + 8.0
@@ -67,6 +72,8 @@ func _arrange() -> void:
 		var screen := get_viewport_rect().size
 		at = Vector2(size.x - 24.0 - wide, screen.y - screen.y * Cinema.BAR / 2.0 - HIGH / 2.0 - position.y - 3.0)
 		at.y = minf(at.y, size.y - HIGH - 4.0)      # some phones keep the lower edge for themselves
+	elif vote.now.kind == "prologue":      # where the purse and the map would be
+		at = Vector2(size.x - wide - (104.0 if keys else 20.0), 16.0)
 	else:
 		at = Vector2((size.x - wide) / 2.0 + vote.world.hud.sign_shift(), vote.world.hud.below_signs())
 	_plate = Rect2(at, Vector2(wide, HIGH))
@@ -84,7 +91,8 @@ func _draw() -> void:
 	var ci := get_canvas_item()
 	HudArt.enamel(ci, HudArt.rounded(_plate, 13), UiKit.TEAL.darkened(0.25) if vote.is_mine() else HudArt.PLUM, 3.0, 3.0)
 	_write(_plate, _key, _words)
-	heads(self, vote.voters(), vote.now.of, Vector2(_plate.end.x - PAD - _heads_wide(vote.now.of), _plate.get_center().y), _bump)
+	if not _alone():
+		heads(self, vote.voters(), vote.now.of, Vector2(_plate.end.x - PAD - _heads_wide(vote.now.of), _plate.get_center().y), _bump)
 	if _keep.has_area():
 		HudArt.enamel(ci, HudArt.rounded(_keep, 13), UiKit.CORAL.darkened(0.2), 3.0, 3.0)
 		_write(_keep, _keep_key, tr("Keep watching"))

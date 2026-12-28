@@ -22,11 +22,12 @@ const VIEWS := {
 	"snip": [[Vector3(2.2, 1.7, 5.2), Vector3(1.4, 1.5, 0.0), 32.0], [Vector3(2.0, 1.6, 4.3), Vector3(1.4, 1.5, 0.0), 32.0]],
 	"sit": [[Vector3(3.0, 1.9, 5.8), Vector3(1.5, 0.9, 0.2), 32.0], [Vector3(2.7, 1.6, 4.9), Vector3(1.5, 0.95, 0.2), 30.0]],
 	"drop": [[Vector3(1.6, 2.2, 6.4), Vector3(0, 2.4, 0), 38.0], [Vector3(0.9, 1.9, 4.6), Vector3(0, 1.35, 0), 32.0]],
+	"count": [[Vector3(1.0, 2.0, 5.2), Vector3(0, 1.6, 0), 32.0], [Vector3(0.6, 1.8, 4.2), Vector3(0, 1.7, 0), 32.0]],
 	"take": [[Vector3(1.2, 1.9, 5.4), Vector3(0, 1.5, 0), 32.0], [Vector3(1.6, 2.4, 6.4), Vector3(0, 2.2, 0), 34.0]]}
 
 ## Who must be whole in the picture meanwhile, see FilmBody. "face" is a close-up, "lands" comes from above.
 const SUBJECTS := {"can": ["can", ""], "crackle": ["can", ""], "piece": ["prize", ""], "sneak": ["thief", ""], "jump": ["thief", "lands"], "flee": ["thief", ""],
-	"rumble": ["thief", ""], "peek": ["thief", ""], "back": ["thief", "face"], "land": ["thief", "lands"], "snip": ["thief", ""], "sit": ["thief", ""], "drop": ["prize", ""], "take": ["prize", ""]}
+	"rumble": ["thief", ""], "peek": ["thief", ""], "back": ["thief", "face"], "land": ["thief", "lands"], "snip": ["thief", ""], "sit": ["thief", ""], "drop": ["prize", ""], "take": ["prize", ""], "count": ["prize", ""]}
 
 ## Where that thing comes to rest, or was before it left: only these axes count.
 const REST := {"can": Vector3(INF, PHONE.y, INF), "crackle": Vector3(INF, PHONE.y, INF), "drop": Vector3(INF, 1.7, INF), "peek": Vector3(2.4, INF, 0.4)}
@@ -96,7 +97,8 @@ func _shots(how: String) -> Array:
 	for line in Story.lines(_page, how):
 		out.append(_shot(line[2].trim_prefix("*"), line[0], line[1]))
 	if _page.begins_with("after_") and how == "full" and Story.of(_world_id).key and _count > 0:
-		out.append(_shot("take", "Tic", Story.data().count[mini(_count, Story.data().count.size() - 1)]))
+		var said: Array = Story.data().count[mini(_count, Story.data().count.size() - 1)]
+		out.append(_shot(said[2], said[0], said[1]))
 	if out.size() > 1:
 		out[1]["do"] = _then_hide(out[1]["do"])
 	# The first picture comes from behind the party, so everybody knows where they are.
@@ -192,6 +194,18 @@ func _act_take() -> void:
 	_act_can()
 	Fx.star(get_parent(), _piece.global_position, 2.2, StoryProps.BRASS)
 	_tween().tween_property(_piece, "position:y", 3.0, 2.2).set_trans(Tween.TRANS_SINE)
+
+## The light goes, and somebody counts along. He is one further every time.
+func _act_count() -> void:
+	Sound.play("gate_close")
+	var tw := create_tween()
+	for dark: float in [0.75, 0.3, 0.86]:
+		tw.tween_property(_film, "dim", dark, 0.12)
+	tw.tween_interval(1.5)
+	tw.tween_property(_film, "dim", 0.0, 0.5)
+	var home := _piece.position
+	for i in 6:
+		tw.parallel().tween_property(_piece, "position:x", home.x + 0.05 * (1 if i % 2 else -1), 0.07).set_delay(i * 0.07)
 
 func _get_rival(at: Vector3, face: Vector3) -> CharacterVisual:
 	_came = true

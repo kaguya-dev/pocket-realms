@@ -50,6 +50,7 @@ var _map_wait := 0.0
 var _help: HudHelp
 var _sticker: StickerNote
 var _words: HudWords
+var top_taken := 0.0       ## what already hangs along the top, see PrologueSign
 var _fight_left := 0.0      # seconds until things count as calm again
 ## Where the maps get their rooms. A dev scene may put a made-up map here.
 var map_source := func() -> Dictionary: return world.mission.map() if world.mission.world else {}
@@ -282,6 +283,8 @@ func showing_results() -> bool:
 
 ## The controls on a paper note, until each was used once. The settings list the keys, too.
 func _build_hints() -> void:
+	if Prologue.on():      # it asks for everything itself
+		return
 	if InputMode.is_touch():
 		_build_touch_hints()
 	elif HudHelp.wanted():
@@ -378,7 +381,7 @@ func _process(delta: float) -> void:
 
 func _speak(busy: bool) -> void:
 	news.busy = busy
-	news.under = 84.0 if _boss.active or _narrow else 0.0
+	news.under = maxf(84.0 if _boss.active or _narrow else 0.0, top_taken)
 	news.held = world.now() < OPENING or world.mission.state.get("waiting") != null or pause_menu.visible or is_instance_valid(_words) or is_instance_valid(_sticker._slip) or together != null and together.sign_box.visible or Cinema.is_on()
 
 ## Fades in at once and out slowly.

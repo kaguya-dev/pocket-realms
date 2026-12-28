@@ -533,7 +533,7 @@ func _physics_process(delta: float) -> void:
 			_leave_run()
 			_running = false
 		_world = Net.world
-	if not _running and is_instance_valid(_world) and not _world.over and _world.local_player() and (_world.hud.root.modulate.a > 0.0 or DisplayServer.get_name() == "headless"):      # the way in is over
+	if not _running and is_instance_valid(_world) and not Prologue.on() and not _world.over and _world.local_player() and (_world.hud.root.modulate.a > 0.0 or DisplayServer.get_name() == "headless"):      # the way in is over
 		_begin()
 	var me := _me()
 	if me:
