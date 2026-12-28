@@ -259,6 +259,8 @@ func _gear_page() -> void:
 	await wait(0.2)
 	ok(GearBench.groups()["star_hat:1"].size() == 2 and gear.bench._rows.has("tin_helmet:1"), "worn things stay off the bench, hats can be fused")
 	gear.bench.pick("tin_helmet:1")
+	var helmets := func() -> int: return Profile.data.bag.filter(func(i): return i.id == "tin_helmet" and i.rarity == 1).size()
+	var before_them: int = helmets.call()
 	var gold: int = Profile.data.gold
 	var price: int = Prices.fuse(gear.bench._two[0], gear.bench._two[1])
 	gear.bench._go.pressed.emit()
@@ -267,7 +269,7 @@ func _gear_page() -> void:
 	await wait(2.2)
 	var made: Dictionary = gear.bench._made
 	ok(made.id == "tin_helmet" and made.rarity == 2 and made.level == 11 and Profile.data.gold == gold - price and not Profile.find(made.uid).is_empty(), "two helmets become one, paid once")
-	ok(Profile.data.bag.filter(func(i): return i.id == "tin_helmet" and i.rarity == 1).size() == 1, "and only two are gone")
+	ok(helmets.call() == before_them - 2, "and only two are gone")
 	Profile.data.gold = 0
 	gear.bench.pick("star_hat:1")
 	ok(gear.bench._go.disabled and gear.bench._why.visible, "without coins the bench says so")
