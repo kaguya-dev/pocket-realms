@@ -17,13 +17,15 @@ static func offer(victory: bool) -> Dictionary:
 	if not Net.is_host():
 		return {}
 	var world: String = Net.mission.world
-	var out := {"world": world, "difficulty": int(Net.mission.difficulty), "modifier": Net.mission.get("modifier", ""), "hardcore": Net.mission.get("hardcore", false), "text": "Once more"}
+	var out := {"world": world, "difficulty": int(Net.mission.difficulty), "modifier": Net.mission.get("modifier", ""), "hardcore": Net.mission.get("hardcore", false), "boss": Net.mission.boss, "text": "Once more"}
 	if victory and Profile.progress.next_boss(world) != "":
+		out.boss = ""
 		out.text = "Next boss"
 	elif victory:
 		var fresh: Array = Profile.run.opened.filter(func(w): return Net.may_enter(w))
 		if fresh:
 			out.world = fresh[0]
+			out.boss = ""
 			out.text = "Next world"
 	return out
 
@@ -37,6 +39,7 @@ static func ask(lobby: Node) -> void:
 	lobby.choose_difficulty(it.difficulty)
 	lobby.choose_hardcore(it.hardcore)
 	lobby.choose_modifier(it.modifier)
+	lobby.choose_boss(it.boss)
 	lobby.popup(NextMission.new(lobby))
 
 func _init(lobby: Node) -> void:
@@ -50,7 +53,7 @@ func _init(lobby: Node) -> void:
 
 func _say() -> void:
 	var world: String = _lobby.world_id
-	var boss: String = Profile.progress.next_boss(world)
+	var boss: String = _lobby.boss if _lobby.boss != "" else Profile.progress.next_boss(world)
 	var where := tr(GameData.world(world).name)
 	_words.text = (where + (": " + tr(GameData.enemies()[boss].name) if boss != "" else "")) + "\n" + tr("It begins in %d") % ceili(_left)
 

@@ -160,7 +160,7 @@ func play(moment: String) -> void:
 		"calm":
 			await wait(14.0)
 		"coin":
-			world.sheets[1].pos = mission.spots.view(0).stand_at()
+			world.sheets[1].pos = mission.spots.view(mission.state.spots.find_custom(func(one): return one.kind != "stall")).stand_at()
 			me.global_position = world.sheets[1].pos + Vector3.UP * 0.1
 			state.waiting = {"here": 3, "need": 6}
 			mission._write_text()
