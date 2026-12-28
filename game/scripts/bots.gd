@@ -150,7 +150,7 @@ static func _info(pick: Dictionary) -> Dictionary:
 
 ## Your own toys always behave the same way.
 static func _mood_of(hero: Dictionary) -> String:
-	return "helpful" if hero["class"] == "maker" else data().moods.keys()[absi(hash(hero.name)) % data().moods.size()]
+	return "helpful" if hero["class"] == "engineer" else data().moods.keys()[absi(hash(hero.name)) % data().moods.size()]
 
 ## A copy of one of the host's toys, at the level of the one that plays: neither a burden nor a giant.
 static func borrowed(hero: Dictionary, at_level: int) -> Dictionary:

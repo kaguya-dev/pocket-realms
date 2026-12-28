@@ -21,6 +21,14 @@
       {"anim": "Spellcast_Shoot", "damage": 11, "time": 0.42, "windup": 0.16, "range": 13.0, "arc": 0, "knockback": 4.0, "lunge": 0.0, "bolt": 17.0},
       {"anim": "Spellcast_Raise", "damage": 24, "time": 0.6, "windup": 0.26, "range": 14.0, "arc": 0, "knockback": 12.0, "lunge": 0.0, "bolt": 14.0, "heavy": true}
     ],
+    "wrench": [
+      {"anim": "1H_Melee_Attack_Slice_Diagonal", "damage": 12, "time": 0.42, "windup": 0.14, "range": 2.8, "arc": 125, "knockback": 6.0, "lunge": 5.0},
+      {"anim": "1H_Melee_Attack_Slice_Horizontal", "damage": 12, "time": 0.42, "windup": 0.14, "range": 2.8, "arc": 145, "knockback": 6.0, "lunge": 5.0},
+      {"anim": "1H_Melee_Attack_Chop", "damage": 27, "time": 0.6, "windup": 0.22, "range": 3.1, "arc": 120, "knockback": 15.0, "lunge": 7.0, "heavy": true}
+    ],
+    "cork": [
+      {"anim": "Spellcast_Shoot", "damage": 26, "time": 0.66, "windup": 0.05, "range": 8.0, "arc": 34, "knockback": 7.0, "lunge": 0.0, "bolt": 26.0, "fan": 5, "far": 0.4}
+    ],
     "bow": [
       {"anim": "2H_Ranged_Shoot", "damage": 28, "time": 0.26, "windup": 0.03, "range": 15.0, "arc": 0, "knockback": 4.0, "lunge": 0.0, "bolt": 24.0},
       {"anim": "2H_Ranged_Shoot", "damage": 40, "time": 0.26, "windup": 0.03, "range": 17.0, "arc": 0, "knockback": 8.0, "lunge": 0.0, "bolt": 30.0}
@@ -32,6 +40,8 @@
     "heavy": {"name": "Big Bonk", "text": "A slam that sends a wave along the floor.", "charge": 1.1, "pose": ["2H_Melee_Attack_Chop", 0.3], "anim": "2H_Melee_Attack_Chop", "damage": 70, "time": 0.8, "windup": 0.34, "range": 6.5, "arc": 75, "knockback": 18.0, "lunge": 4.0},
     "daggers": {"name": "There and Back", "text": "Throw your blades. They come back and hit twice.", "charge": 0.7, "pose": ["Throw", 0.2], "anim": "Throw", "damage": 19, "time": 0.5, "windup": 0.12, "range": 7.5, "wide": 2.0, "knockback": 3.0, "lunge": 0.0},
     "wand": {"name": "Rolling Spark", "text": "A slow ball of sparks that rolls through everyone.", "charge": 0.9, "pose": ["Spellcast_Raise", 0.45], "anim": "Spellcast_Shoot", "damage": 32, "time": 0.5, "windup": 0.14, "range": 12.0, "knockback": 6.0, "lunge": 0.0, "bolt": 9.0},
+    "wrench": {"name": "Full Turn", "text": "One big turn that throws everyone around you back and winds up what you built.", "charge": 0.95, "pose": ["2H_Melee_Attack_Chop", 0.25], "anim": "2H_Melee_Attack_Spin", "damage": 52, "time": 0.65, "windup": 0.1, "range": 3.9, "knockback": 16.0, "lunge": 0.0},
+    "cork": {"name": "Big Cork", "text": "One giant cork that rolls everyone over in a straight line.", "charge": 1.0, "pose": ["Spellcast_Shoot", 0.4], "anim": "Spellcast_Shoot", "damage": 46, "time": 0.6, "windup": 0.06, "range": 11.0, "knockback": 16.0, "lunge": -5.0, "bolt": 16.0},
     "bow": {"name": "Fan Shot", "text": "Five darts at once, spread like a fan.", "charge": 1.15, "pose": ["2H_Ranged_Aiming", 0.5], "anim": "2H_Ranged_Shoot", "damage": 20, "time": 0.4, "windup": 0.03, "range": 11.0, "knockback": 9.0, "lunge": 0.0, "bolt": 22.0, "darts": 5, "spread": 60}
   },
   "base_hp": 100,

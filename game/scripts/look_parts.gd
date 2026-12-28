@@ -62,7 +62,7 @@ static func handmade() -> LookParts:
 	return _new
 
 static func has(name: String) -> bool:
-	return handmade().has_piece(name) or _borrowed.has(name) if crafted else all().models.has(name)
+	return handmade().has_piece(name) or _borrowed.has(name) or EngineerTools.knows(name) if crafted else all().models.has(name)
 
 ## Is this one really handmade, not borrowed?
 static func is_new(name: String) -> bool:
@@ -75,7 +75,7 @@ static func part(name: String) -> Dictionary:
 	if handmade().has_piece(name):
 		return handmade().piece(name)
 	if not _borrowed.has(name):
-		_borrowed[name] = dressed(all().models[name])
+		_borrowed[name] = EngineerTools.make(name) if EngineerTools.knows(name) else dressed(all().models[name])
 	return _borrowed[name]
 
 ## Adds a piece made while playing.

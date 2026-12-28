@@ -7,7 +7,7 @@ extends RefCounted
 ## The numbers are in Balance.
 
 const MENDS := ["oil_can", "checkpoint"]
-const EXACT := ["second_wind", "kills"]      ## their texts say how much
+const EXACT := ["second_wind", "kills", "oil_post", "shared"]      ## their texts say how much
 const OIL_STEPS := 6
 const OIL_STEP := 0.5        ## seconds
 

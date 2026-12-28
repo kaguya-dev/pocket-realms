@@ -55,6 +55,7 @@ var _join := 0
 var _lowest := 1.0
 var _foes := 0                ## --foes: their level, whatever the world and the difficulty say
 var _rule := ""
+var _rung := -1             ## --rung: the mission of this boss of the world, 0 to 3
 var _boss := ""              ## --boss: straight to this boss
 var _seen_hp := {}            ## player id -> {half, up, low}: seconds below half health and seconds standing, in fights
 var _hardcore := false
@@ -66,6 +67,7 @@ var _turn := 1.0              ## which way round an edge
 var _backs := 0
 var _oil_till := 0.0
 var _back_secs := 0.0
+var _wound_at := {}            ## something an Engineer built -> when it was last wound up
 
 func _ready() -> void:
 	var cls := "guard"
@@ -92,6 +94,7 @@ func _ready() -> void:
 		elif arg == "--fit": fit = true
 		elif arg.begins_with("--cans="): cans = int(value)
 		elif arg.begins_with("--foes="): _foes = int(value)
+		elif arg.begins_with("--rung="): _rung = int(value)
 		elif arg.begins_with("--rule="): _rule = value
 		elif arg.begins_with("--boss="): _boss = value
 		elif arg == "--hard": _hardcore = true
@@ -123,8 +126,8 @@ func _ready() -> void:
 			Profile.build().equip.charm = worn.uid
 		if fit:
 			_wear_well(rarity)
-	if cls == "maker" and Profile.data.level >= 3:
-		Profile.build().abilities = ["music_box", "whirl"]
+	if cls == "engineer":      # with two pieces the post is worth a place; before that the wall
+		Profile.build().abilities = ["turret", "oil_post" if Profile.data.level >= Engineer.SECOND else "spring_wall"]
 	if world != "":
 		_fixed = [world, difficulty]
 		Profile.account.beaten = {"forest": 1, "haunted": 1, "future": 1, "frozen": 1, "desert": 1, "table": 1}
@@ -154,6 +157,9 @@ func _one_mission() -> void:
 	await Autopilot.wait(1.0 if _party > 1 else 0.0)
 	var where := _choose()
 	var loading := Lean.busy()
+	if _rung >= 0:      # as if the ones before were beaten
+		for i in 4:
+			Profile.account.medals[Progress.rungs(where[0])[i]] = int(i < _rung)
 	Net.start_mission(where[1], where[0], _rule, _hardcore)
 	if _foes > 0:
 		Net.mission.level = _foes
@@ -388,13 +394,16 @@ func _help_up() -> bool:
 		return true
 	return false
 
-## A Music Maker puts the box down when somebody close needs it.
-func _play_music() -> void:
-	if _me.cls != "maker" or not "music_box" in _me.abilities or _me.ability_wait[_me.abilities.find("music_box")] > 0.0:
+## An Engineer builds what the moment asks for, as soon as somebody would think of it: the turret early in a fight, the
+## wall against what comes close, the post when a shield near by is low. Nothing that still stands is given up for it.
+func _build(to: Vector3) -> void:
+	if _mine().size() >= Engineer.most(_me.stats.level):
 		return
-	for one: Player in _world.players.values():
-		if not one.is_down() and one.hp < one.max_hp * 0.7 and one.global_position.distance_to(_me.global_position) < 4.0:
-			_press("ability_%d" % (_me.abilities.find("music_box") + 1))
+	var low: bool = _world.players.values().any(func(one): return not one.is_down() and one.own < one.own_max * 0.5 and one.global_position.distance_to(_me.global_position) < 5.0)
+	for one in [["oil_post", low], ["spring_wall", to.length() < 4.5], ["turret", to.length() < 11.0]]:
+		var slot: int = _me.abilities.find(one[0])
+		if one[1] and slot != -1 and _me.ability_wait[slot] <= 0.0:
+			_press("ability_%d" % (slot + 1))
 			return
 
 ## Stands on the coins of Tic's stall as long as something there is worth it: cans first, when they are needed.
@@ -419,6 +428,17 @@ func _shop(delta: float) -> bool:
 	var to: Vector3 = (spots.view(best).stand_at() - _me.global_position) * Vector3(1, 0, 1)
 	_steer(to.normalized() if to.length() > 0.5 else Vector3.ZERO)
 	return true
+
+func _mine() -> Array: return _world.engineer.pieces.values().filter(func(p): return p.owner_id == _me.id)
+
+## Where something of theirs could be wound up with the wrench right now, or INF. Judged by looking at it, as a person does.
+func _to_wind(at: Vector3) -> Vector3:
+	if _me.weapon != "wrench":
+		return Vector3.INF
+	for p: EngineerPiece in _mine():
+		if _world.now() > _wound_at.get(p.get_instance_id(), -9.0) + Engineer.WOUND + Engineer.AGAIN + 0.3 and p.position.distance_to(at) < 4.5 and _closest(at) > 1.0:
+			return p.position
+	return Vector3.INF
 
 ## To the goal on foot, straight ahead. Whoever gets nowhere for a while is set there, and it is noted.
 func _walk_on(delta: float) -> void:
@@ -488,6 +508,17 @@ func _think(delta: float) -> void:
 	else:
 		var circling := fmod(now, 2.0) < 2.0 * float(_p.get("weave", 0.0))
 		_steer(_inward(at, to.cross(Vector3.UP) * (1.0 if int(now / 3.0) % 2 == 0 else -1.0)) if circling else Vector3.ZERO)
+	var piece := _to_wind(at) if not backing else Vector3.INF
+	if piece.is_finite():
+		var there := (piece - at) * Vector3(1, 0, 1)
+		_steer(there.normalized())
+		if there.length() < 2.2:
+			_me.aim_override = there
+			_press("attack")
+			_tap = _p.tap[1]
+			for p: EngineerPiece in _mine():
+				if p.position == piece: _wound_at[p.get_instance_id()] = _world.now()
+			return
 	var near := to.length() < reach + (0.0 if backing and not shoots else 1.2)      # backing away, only what is right there is hit
 	if Charge.is_bow(_me.weapon):
 		_draw(near)
@@ -496,9 +527,10 @@ func _think(delta: float) -> void:
 		_tap = randf_range(_p.tap[0], _p.tap[1])
 		if near and not Charge.is_bow(_me.weapon):
 			_press("attack")
-	if randf() < delta * 2.0:
-		_play_music()
-	if near and randf() < delta * _p.gadget:
+	if _me.cls == "engineer":
+		if randf() < delta * _p.gadget * 7.0:
+			_build(to)
+	elif near and randf() < delta * _p.gadget:
 		_press(["ability_1", "ability_2"].pick_random())
 	if _hp < _me.max_hp * _p.heals and _me.cans_left > 0 and now >= _oil_till and randf() < delta * 2.0:
 		_oil_till = now + Healing.OIL_STEPS * Healing.OIL_STEP      # one at a time: the last one is still working

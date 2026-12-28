@@ -98,6 +98,8 @@ func light_up(with_clouds := true) -> void:
 		_seeds.mesh = Fx.ball(0.035, Toy.flat(Color("bff2ff")))
 		_seeds.amount = 45
 
+func tones() -> Array: return [Color(0.50, 0.42, 0.86), Color(0.17, 0.20, 0.53), 0.3, 0.8]
+
 ## Fewer and bluer clouds than over the forest, so the night shows between them.
 func _add_clouds() -> void:
 	super()

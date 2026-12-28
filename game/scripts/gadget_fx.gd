@@ -88,6 +88,8 @@ static func gather(world: Node, player: Player, n: Dictionary) -> void:
 
 ## One of each, for the warm-up.
 static func warm(stage: Node3D) -> void:
+	if Net.players.values().any(func(p): return p.loadout["class"] == "engineer" or GameData.items()[p.loadout.equip.weapon.id].moves == "cork"):
+		EngineerPiece.warm(stage)
 	for node: Node3D in [Trap.new(-1, Vector3.ZERO, 9.0, Color.WHITE), Puddle.new(Vector3.ZERO, 9.0), Burst.new(Vector3.ZERO, 2.0, 1.0), Note.new(Vector3.ZERO, Color.WHITE)]:
 		node.process_mode = Node.PROCESS_MODE_DISABLED
 		stage.add_child(node)

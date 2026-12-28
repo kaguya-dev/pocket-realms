@@ -1,10 +1,9 @@
 class_name FrozenSky
 extends LevelSky
-## Inside the velvet-blue lid: northern lights, falling snow, robins, and deep below the islands the
-## brass wheels and the pinned drum that keep the whole world playing.
+## Inside the velvet-blue lid: northern lights, falling snow and robins. The brass wheels deep below, which keep the
+## whole world playing, are in BackdropThings.
 
 var _notes: Array = []                  ## [node, home, phase]
-var _wheels: Array = []                 ## [node, speed]
 
 func _process(delta: float) -> void:
 	super(delta)
@@ -12,8 +11,6 @@ func _process(delta: float) -> void:
 		var t: float = _time * 0.45 + n[2]
 		n[0].position = n[1] + Vector3(sin(t) * 0.9, 1.5 + sin(t * 1.9) * 0.4, cos(t * 0.8) * 0.9)
 		n[0].rotation.z = sin(t * 2.3) * 0.25
-	for w in _wheels:
-		w[0].rotate_object_local(Vector3.UP, w[1] * delta)
 
 # --- Small life ----------------------------------------------------------------------
 
@@ -72,8 +69,8 @@ func light_up(with_clouds := true) -> void:
 	lights[0].light_energy = 0.86
 	lights[1].light_color = Color("ffb070")
 	lights[1].light_energy = 0.42
-	if with_clouds:
-		_works_below()
+
+func tones() -> Array: return [Color(0.30, 0.52, 0.78), Color(0.07, 0.13, 0.36), 0.18, 0.85]
 
 func _add_clouds() -> void:
 	super()
@@ -94,25 +91,3 @@ func _floating_seeds() -> void:
 	_seeds.initial_velocity_max = 0.35
 	_seeds.position.y = 4.0
 	_seeds.mesh = Fx.ball(0.05, Toy.flat(Color("ffffff", 0.9)))
-
-## Three great wheels and a drum with pins, dim and far down.
-func _works_below() -> void:
-	var middle := Vector3.ZERO
-	for island in realm.islands:
-		middle += island.center / realm.islands.size()
-	var along := LevelPlan.toward(LevelPlan.UP)
-	var across := along.cross(Vector3.UP)
-	var mat: ShaderMaterial = LevelKit.tinted(false, 0.0, 0.22, 0.9).duplicate()
-	mat.set_shader_parameter("bend", 0.0)
-	mat.set_shader_parameter("tint", Color("9c8fb8"))
-	for info in [[-26.0, 14.0, 24.0, 22, 0.05], [22.0, -10.0, 17.0, 16, -0.07], [30.0, 42.0, 21.0, 20, 0.06], [-34.0, -36.0, 18.0, 18, -0.06]]:
-		var kit := LevelKit.new()
-		FrozenDressing._cog(kit, info[2], 2.2, info[3], Color("ffc861"))
-		for i in 5:
-			var way := LevelPlan.toward(TAU * i / 5.0)
-			kit.ball(info[2] * 0.09, way * info[2] * 0.52 + Vector3.UP * 0.6, Color("d08a3a"), 9, Vector3(1, 0.5, 1))
-		var node := kit.node(self, middle + across * info[0] + along * info[1] + Vector3.DOWN * 38.0, mat)
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.extra_cull_margin = 60.0
-		node.rotation.x = 0.12
-		_wheels.append([node, info[4]])

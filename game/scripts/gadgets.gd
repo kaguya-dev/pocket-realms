@@ -1,6 +1,6 @@
 class_name Gadgets
 extends Node
-## What the six gadgets do. Every number is in data/abilities.json: "numbers" is what a gadget does as it
+## What the six gadgets everybody can carry do; what an Engineer builds is in Engineer. Every number is in data/abilities.json: "numbers" is what a gadget does as it
 ## comes, each step you buy "gives" others in their place, and the third step is a choice of two.
 ## The host runs the rules; everybody shows GadgetFx. Nobody needs the twist of a gadget (a second press, a
 ## kick, a roll in the last second): without it, it is a plain and useful one.
@@ -11,7 +11,7 @@ const KICK := 1.15           ## how near a toy has to run past a bomb
 const TOUCH := 0.75          ## and how near a bomb has to come to an enemy, besides its own width
 const PUDDLE := 3.2
 ## What grows with your gadget power, so the lobby can show the real number.
-const GROWS := ["damage", "returned", "throw", "trap", "piece", "chord", "snap", "pop", "shield"]
+const GROWS := ["damage", "returned", "throw", "trap", "piece", "chord", "snap", "pop", "shield", "boing"]
 
 var world: Node
 var bombs := {}              ## everybody: number -> GadgetBomb
@@ -46,7 +46,12 @@ static func words(text: String, n: Dictionary, stats := {}) -> String:
 	var shown := {}
 	for key: String in n:
 		var value: float = n[key] * (power(stats) if stats and key in GROWS else 1.0)
-		var said := str(roundi(value)) if key in GROWS or is_equal_approx(value, roundf(value)) else str(snappedf(value, 0.1))
+		if stats:
+			match key:      # what is built has strengths of its own
+				"cork": value *= Engineer.might(stats)
+				"boing": value *= stats.building
+				"stands": value += stats.standing
+		var said := str(roundi(value)) if key == "cork" or key in GROWS or is_equal_approx(value, roundf(value)) else str(snappedf(value, 0.1))
 		shown[key] = _local(said)
 	return str(TranslationServer.translate(text)).format(shown)
 
@@ -77,7 +82,7 @@ func host_use(id: int, slot: int, pos: Vector3, yaw: float, aim: Vector3) -> voi
 	var s: Dictionary = world.sheets[id]
 	var gadget: String = Net.players[id].loadout.abilities[slot]
 	var kind: Dictionary = GameData.abilities()[gadget]
-	if s.down or pos.distance_to(s.pos) > 4.0 or s.level < kind.level:
+	if s.down or pos.distance_to(s.pos) > 4.0 or s.level < kind.level or not Engineer.may_carry(s["class"], gadget):
 		return
 	var n := of_player(id, gadget)
 	var might: float = power(s.stats) * (1.3 if world.now() < s.candy_until else 1.0)
@@ -97,6 +102,9 @@ func host_use(id: int, slot: int, pos: Vector3, yaw: float, aim: Vector3) -> voi
 	Net.world_event.rpc("ability", [id, gadget, pos, yaw, aim])
 	world.perks.used_gadget(id, slot)
 	world.tally.add(id, "gadgets")
+	if Engineer.is_piece(gadget):
+		world.engineer.build(id, slot, gadget, n, kind.cooldown * (1.0 - s.stats.cooldown) * Weather.value("gadgets"), pos, yaw, aim)
+		return
 	world.combos.host_note(id, gadget, pos + aim if gadget in ["bomb", "leap"] else pos, gadget in ["bomb", "leap", "music_box"])
 	match gadget:
 		"whirl": _whirl(id, n, might)

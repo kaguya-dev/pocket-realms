@@ -85,12 +85,6 @@ func _draw_class_puppet() -> void:
 	_stroke([Vector2(-0.72, -0.82), Vector2(0.72, -0.82)], 0.16, WOOD)
 	_mask(0, 0.16, 0.9, DARK)
 
-func _draw_class_maker() -> void:
-	_stroke([Vector2(-0.34, 0.46), Vector2(-0.34, -0.58), Vector2(0.58, -0.78), Vector2(0.58, 0.26)], 0.17, CREAM)
-	_stroke([Vector2(-0.34, -0.36), Vector2(0.58, -0.56)], 0.15, CREAM, 0.0)
-	for spot in [Vector2(-0.54, 0.5), Vector2(0.38, 0.3)]:
-		_solid(HudArt.moved(HudArt.heart(), spot, 0.66), RUBY)
-
 # --- Ultimates ------------------------------------------------------------------------
 
 func _draw_ultimate_guard() -> void:
@@ -135,16 +129,6 @@ func _draw_ultimate_puppet() -> void:
 	_mask(-0.5, -0.12, 0.56, Color("8a6fc0"))
 	_mask(0.5, -0.12, 0.56, Color("8a6fc0"))
 	_mask(0, 0.2, 0.78, DARK)
-
-func _draw_ultimate_maker() -> void:
-	_solid(_oval(-0.56, 0.26, 0.3), BRASS)
-	_stroke([Vector2(-0.8, 0.26), Vector2(-0.3, 0.02)], 0.15, BRASS)
-	_solid(PackedVector2Array([Vector2(-0.44, 0.0), Vector2(0.2, -0.62), Vector2(0.58, 0.12), Vector2(-0.34, 0.2)]), BRASS)
-	_solid(Transform2D(0.48, Vector2(0.38, -0.26)) * _oval(0, 0, 0.18, 0.46), Color("fff0a0"), 0.09, 0.0)
-	_stroke([Vector2(0.72, -0.56), Vector2(0.9, -0.7)], 0.09, CREAM, 0.06)
-	_stroke([Vector2(0.84, -0.26), Vector2(1.0, -0.26)], 0.09, CREAM, 0.06)
-	_tune(-0.36, -0.56, 0.42)
-	_solid(HudArt.moved(HudArt.heart(), Vector2(0.48, 0.62), 0.5), RUBY)
 
 # The two that are learned in the tree. Every one has an outline of its own, so they tell apart when small.
 
@@ -238,29 +222,6 @@ func _draw_ultimate_puppet_strings() -> void:
 		_flat(_oval(side * 0.2, 0.08, 0.1, 0.13), INK)
 	for i in 3:
 		_on(Transform2D(-0.3 + i * 0.3, Vector2(0, 0.36 + i * 0.13)) * _box(-1, -0.05, 2, 0.1, 0.01), foe, CREAM)
-
-func _draw_ultimate_maker_march() -> void:
-	for side: float in [-1.0, 1.0]:
-		_stroke([Vector2(side * 0.9, -0.84), Vector2(side * 0.24, -0.26)], 0.1, WOOD, 0.07)
-		_solid(_oval(side * 0.22, -0.24, 0.13), CREAM, 0.07, 0.0)
-	var drum := _box(-0.72, -0.06, 1.44, 0.86, 0.14)
-	_solid(drum, Color("e8433f"))
-	for i in 4:
-		_on(PackedVector2Array([Vector2(-0.72 + i * 0.36, 0.1), Vector2(-0.66 + i * 0.36, 0.1), Vector2(-0.48 + i * 0.36, 0.7), Vector2(-0.3 + i * 0.36, 0.1), Vector2(-0.36 + i * 0.36, 0.1), Vector2(-0.51 + i * 0.36, 0.56)]), drum, CREAM)
-	_solid(_box(-0.78, 0.64, 1.56, 0.2, 0.08), BRASS, 0.07, 0.0)
-	_solid(_oval(0, -0.04, 0.78, 0.2), CREAM, 0.08, 0.0)
-
-func _draw_ultimate_maker_lullaby() -> void:
-	var moon := PackedVector2Array()
-	for i in 17:
-		moon.append(Vector2(-0.12, 0.08) + Vector2.from_angle(0.5 + i * 0.262) * 0.8)
-	for i in range(12, -1, -1):
-		moon.append(Vector2(0.16, -0.12) + Vector2.from_angle(0.75 + i * 0.29) * 0.58)
-	_solid(moon, Color("ffe27a"))
-	for z in [[0.24, 0.3, 0.2], [0.56, -0.16, 0.26], [0.86, -0.7, 0.32]]:
-		var at := Vector2(z[0] - 0.14, z[1])
-		var r: float = z[2]
-		_stroke([at + Vector2(-r, -r) * 0.7, at + Vector2(r, -r) * 0.7, at + Vector2(-r, r) * 0.7, at + Vector2(r, r) * 0.7], 0.1, CREAM, 0.07)
 
 # --- Perks: Tin Guard -----------------------------------------------------------------
 
@@ -417,37 +378,6 @@ func _draw_perk_loose_strings() -> void:
 	_stroke([Vector2(-0.78, -0.3), Vector2(0.78, -0.56)], 0.2, WOOD)
 	_stroke([Vector2(-0.12, -0.86), Vector2(0.1, 0.0)], 0.2, WOOD)
 	_solid(_oval(-0.01, -0.43, 0.12), BRASS, 0.06, 0.0)
-
-# --- Perks: Music Maker ---------------------------------------------------------------
-
-func _draw_perk_soothing() -> void:
-	_love(-0.16, 0.14, 1.5)
-	_tune(0.42, -0.24, 0.72)
-
-func _draw_perk_duet() -> void:
-	_tune(-0.46, 0.1, 0.92, Color("a8deff"))
-	_tune(0.36, 0.0, 0.92, BRASS)
-
-func _draw_perk_high_note() -> void:
-	for i in 3:
-		_stroke([Vector2(-0.84, 0.76 - i * 0.3), Vector2(0.84, 0.76 - i * 0.3)], 0.06, CREAM, 0.05)
-	_tune(-0.18, -0.2, 0.86, BRASS)
-	_burst(0.62, -0.62, 0.26)
-
-func _draw_perk_encore() -> void:
-	_loop_arrow(0.7, CREAM)
-	_tune(-0.06, 0.02, 0.56, BRASS)
-
-func _draw_perk_quick_tune() -> void:
-	_wind_key(Vector2(0.24, -0.26), 0.84, 0.0, BRASS)
-	for i in 3:
-		_stroke([Vector2(-0.88 + absf(i - 1) * 0.14, 0.02 + i * 0.3), Vector2(-0.24, 0.02 + i * 0.3)], 0.09, CREAM, 0.06)
-
-func _draw_perk_soft_landing() -> void:
-	_solid(_oval(0, 0, 0.86), Color("7fd8e4"), 0.08, 0.0)
-	_flat(_oval(0.04, 0.06, 0.72), Color("c4f4f0"))
-	_love(0, 0.06, 1.0)
-	_stroke([Vector2(-0.6, -0.16), Vector2(-0.46, -0.42), Vector2(-0.24, -0.58)], 0.1, Color.WHITE, 0.0)
 
 # --- Perks everyone can take ----------------------------------------------------------
 

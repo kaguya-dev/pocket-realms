@@ -13,7 +13,7 @@ func _ready() -> void:
 		if arg.begins_with("--only="): _only = arg.get_slice("=", 1).split(",")
 	await get_tree().process_frame
 	get_tree().current_scene = null
-	BuildPeek.dress("maker", 12)
+	BuildPeek.dress("engineer", 12)
 	Profile.account.gems = 24
 	Profile.data.look.hide = {"hat": true, "armor": true, "charm": true}
 	Profile.data.look.merge({"hat": "top_hat", "hat_color": "grape", "cape": "rogue", "neck": "scarf"}, true)

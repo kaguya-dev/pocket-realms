@@ -114,6 +114,8 @@ func show_page(page: String) -> void:
 	var ids := on_page(page)
 	for id: String in ids:
 		_list.add_child(_thing(id) if things else _foe(id))
+	if page == "others" and MakerFarewell.remembers(Profile.data):
+		_list.add_child(_memory())
 	if not things:      # few of them stand larger, so the page is full
 		var rows := ceili(ids.size() / float(_list.columns))
 		var tall := clampf((_scroll.custom_minimum_size.y - 18.0 - 8.0 * (rows - 1)) / rows, 132.0, 186.0)
@@ -129,6 +131,37 @@ func _foe(id: String) -> Button:
 	b.pressed.connect(_show.bind(id, false))
 	b.focus_entered.connect(func(): if InputMode.is_pad(): _show(id, false))
 	return b
+
+## What a toy did in the days when it made music.
+func _memory() -> Button:
+	var b := LobbyKit.button("", Color("ffd9e6"), 18)
+	b.custom_minimum_size = Vector2(96, 132)
+	LobbyKit.grow(b)
+	b.tooltip_text = "An old tune"
+	var stack := LobbyKit.column(8)
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	stack.add_child(LobbyKit.centered(LobbyGlyph.new("note", 44)))
+	var name := LobbyKit.wrapped(LobbyKit.title("An old tune", 17))
+	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stack.add_child(name)
+	LobbyKit.fill(b, stack, Vector4(6, 6, 6, 12))
+	b.pressed.connect(_remember)
+	b.focus_entered.connect(func(): if InputMode.is_pad(): _remember())
+	return b
+
+func _remember() -> void:
+	_chosen = ""
+	for tile in _list.get_children():
+		if tile is MetCard and not tile.is_queued_for_deletion():
+			tile.chosen = false
+	LobbyKit.clear(_icon)
+	_view.empty()
+	_view.visible = false
+	_icon.visible = true
+	_icon.add_child(LobbyGlyph.new("note", 96, Color("d0608c")))
+	_name.text = "An old tune"
+	_count.text = "This toy used to make music."
+	_text.text = "\n".join(MakerFarewell.memories(Profile.data).map(func(m): return "%s: %d" % [LobbyKit.t(m[0]), m[1]]))
 
 func _thing(id: String) -> Button:
 	var b := LobbyKit.button("", LobbyKit.PAPER if knows(id) else Color("cdb48e"), 18)

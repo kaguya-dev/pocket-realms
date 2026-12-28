@@ -99,6 +99,9 @@ static func paint(on: CanvasItem, what: String, box: Rect2, tint: Color) -> void
 			shape.call([[4, 3], [20, 3], [21, 4], [21, 20], [20, 21], [4, 21], [3, 20], [3, 4]])
 			for p in [[8, 8], [16, 16], [12, 12], [16, 8], [8, 16]]:
 				dot.call(p[0], p[1], 1.9, Color.WHITE if tint.v < 0.5 else UiKit.INK)
+		"wrench":
+			line.call([[4.5, 20], [14, 10.5]], 4.6)
+			on.draw_arc(at.call(16.4, 7.8), 4.7 * unit, 0.0, PI * 1.5, 18, tint, 3.8 * unit, true)
 		"spring":
 			line.call([[5, 21], [19, 17], [5, 13], [19, 9], [5, 5], [19, 2.5]], 3.6)
 		"bolt": shape.call([[14, 1], [4, 13.5], [11, 13.5], [9, 23], [20, 9.5], [13, 9.5]])

@@ -19,7 +19,11 @@ static func show(player: Player, kind: String) -> void:
 		"sword": world.add_child(Trail.new(player, ahead, move.range, color))
 		"heavy": world.add_child(Wave.new(player.global_position, ahead, move, move.windup / fast, color))
 		"daggers": world.add_child(Blades.new(player, ahead, move, move.windup / fast))
-		"bow": Fx.star(world, player.global_position + Vector3.UP * 1.2 + ahead, 1.6, color)
+		"wrench":
+			for i in 2:
+				Fx.slash(player, player.visual.rotation.y + i * PI, move.range, 200.0, false, 0.02 + i * 0.06, true)
+			Fx.ring(world, player.global_position, move.range, color)
+		"bow", "cork": Fx.star(world, player.global_position + Vector3.UP * 1.2 + ahead, 1.6, color)
 
 ## For the warm-up: the dial of a wound-up weapon, and what the Archer's moves are made of.
 static func warm(stage: Node3D) -> void:

@@ -31,7 +31,7 @@ const SCHEMA := {
 	ARROW: ["arrow", "draw", "perfect", "row", "far", "hits", "@foe"],      ## draw in ms, far in tenths of a metre: the first hit, or where it ended
 }
 ## Who heals, by the code that does it. Anything else goes by the name of its code.
-const HEALERS := {"world/host_consumable": "item", "healing/tick": "item", "gadgets/_play": "gadget: music_box", "world/host_help_up": "got up", "perks/landed": "perk: high_note", "perks/used_gadget": "perk: encore",
+const HEALERS := {"world/host_consumable": "item", "healing/tick": "item", "gadgets/_play": "gadget: music_box", "world/host_help_up": "got up", "engineer/_oil": "gadget: oil_post", "perks/share": "perk: helping hands", "perks/landed": "perk: high_note", "perks/used_gadget": "perk: encore",
 	"late_perks/hurt": "perk: second wind", "late_perks/landed": "perk: crescendo", "late_perks/beat": "kill (perk)", "party_finisher": "finisher", "ultimates": "ultimate", "archer_ults": "ultimate", "helper_bot": "found bot", "bot_brain": "bot, snack",
 	"mission": "checkpoint", "haunted_twist": "event", "table_twist": "event", "frozen_twist": "event", "desert_twist": "event", "library_twist": "event", "future_twist": "event"}
 ## Which gadget a piece of gadgets.gd or gadget_bomb.gd belongs to; `_blast` there only passes it on.

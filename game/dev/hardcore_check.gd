@@ -62,7 +62,7 @@ func _choose() -> int:
 	bring(ANA)
 	var rui := bring(RUI)
 	await until("two friends join", func(): return at(ANA) and at(RUI) and views.size() == 2, 30.0)
-	Bots.add({"class": "maker", "level": 2})
+	Bots.add({"class": "engineer", "level": 2})
 	var lobby := get_tree().current_scene
 	lobby.choose_modifier("no_revive")
 	lobby.choose_hardcore(true)
@@ -95,8 +95,7 @@ func _one_life(rui: int) -> void:
 	w.host_heal(at(RUI), 50.0, true, "oil_can")
 	w.host_shield(at(RUI), 50.0)
 	ok(not m.helper_may_wind(at(RUI)) and fallen.call(), "no friend, no found helper, no oil")
-	w.ults._concert(1)
-	w.finisher._host_part("maker", 1, w.sheets[at(RUI)].pos, 1.0)
+	w.finisher._host_part("guard", 1, w.sheets[at(RUI)].pos, 1.0)
 	w.sheets[1].pos = w.sheets[at(RUI)].pos
 	me_go(w.sheets[at(RUI)].pos)
 	order.rpc_id(at(RUI), "stock", [])

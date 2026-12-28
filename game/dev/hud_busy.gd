@@ -52,7 +52,7 @@ func open(by: Node) -> void:
 		var info: Dictionary = Net.players[1].duplicate(true)
 		info.name = ["Maximiliana WW", "Rui", "Bartholomew Gw", "Bia", "Wilhelminnaaaa"][i]
 		info.slot = i + 1
-		info.loadout["class"] = ["puppet", "tinker", "maker", "guard", "archer"][i]
+		info.loadout["class"] = ["puppet", "tinker", "engineer", "guard", "archer"][i]
 		info.loadout.look.top = ["rogue", "mage", "barbarian", "knight", "mage"][i]
 		info.loadout.look.hat = ["none", "mage", "barbarian", "none", "mage"][i]
 		Net.players[i + 2] = info
@@ -160,7 +160,7 @@ func play(moment: String) -> void:
 		"calm":
 			await wait(14.0)
 		"coin":
-			world.sheets[1].pos = mission.spots.view(0).stand_at()
+			world.sheets[1].pos = mission.spots.view(mission.state.spots.find_custom(func(one): return one.kind != "stall")).stand_at()
 			me.global_position = world.sheets[1].pos + Vector3.UP * 0.1
 			state.waiting = {"here": 3, "need": 6}
 			mission._write_text()

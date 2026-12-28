@@ -83,6 +83,12 @@ func host_do(id: int, kind: String, move: Dictionary, facing: Vector3, amount: f
 			if world.sheets.has(id):
 				var back: Vector3 = (world.sheets[id].pos - from - facing * move.range) * Vector3(1, 0, 1)
 				_lane(id, from + facing * move.range, back.normalized(), move, amount, type)
+		"wrench":
+			world.engineer.struck(id, from, facing, move.range, 360.0)
+			_sweep(id, func(off: Vector3, wide: float, _part: float) -> bool: return off.length() < move.range + wide, from, amount, Vector3.ZERO, type, move.knockback)
+		"cork":
+			world.spawn_shot({"from": from + Vector3.UP * 0.9 + facing * 0.9, "dir": facing, "speed": move.bolt, "life": move.range * (1.0 + world.sheets[id].stats.range) / move.bolt, "radius": 1.05,
+				"damage": amount, "team": "player", "owner": id, "push": move.knockback, "heavy": true, "look": "cork_big", "type": type, "pierce": 99})
 		"wand":
 			world.spawn_shot({"from": from + Vector3.UP * 0.8 + facing * 0.9, "dir": facing, "speed": move.bolt, "life": move.range * (1.0 + world.sheets[id].stats.range) / move.bolt, "radius": 1.15,
 				"damage": amount, "team": "player", "owner": id, "push": move.knockback, "heavy": true, "look": "spark_ball", "spark": true, "type": type, "pierce": 99})
@@ -93,6 +99,23 @@ func host_do(id: int, kind: String, move: Dictionary, facing: Vector3, amount: f
 				var way := facing.rotated(Vector3.UP, turn)
 				world.spawn_shot({"from": from + Vector3.UP * 1.05 + way * 0.7, "dir": way, "speed": move.bolt, "life": move.range * (1.0 + world.sheets[id].stats.range) / move.bolt, "radius": 0.55,
 					"damage": amount, "team": "player", "owner": id, "push": move.knockback, "heavy": true, "look": "dart", "source": source, "type": type})
+
+## A handful of corks: whoever stands close gets most of them. Everybody hears of one swing, not of five shots.
+func host_fan(id: int, move: Dictionary, facing: Vector3, amount: float, type: String) -> void:
+	var from: Vector3 = world.sheets[id].pos
+	var reach: float = move.range * (1.0 + world.sheets[id].stats.range)
+	for enemy: Enemy in world.enemies.values():
+		var to: Vector3 = (enemy.global_position - from) * Vector3(1, 0, 1)
+		var far := maxf(to.length() - enemy.body_radius, 0.0)
+		var beside := absf(to.dot(facing.cross(Vector3.UP)))
+		if enemy.is_dead() or far > reach or absf(enemy.global_position.y - from.y) > 2.0 or to.dot(facing) < -0.3 or beside > 0.5 + enemy.body_radius + far * tan(deg_to_rad(move.arc) / 2.0):
+			continue
+		_cork(id, enemy, amount * lerpf(1.0, move.far, far / reach), facing * lerpf(move.knockback, 2.0, far / reach), type, far / move.bolt)
+
+func _cork(id: int, enemy: Enemy, amount: float, push: Vector3, type: String, after: float) -> void:
+	await world.get_tree().create_timer(after, false).timeout
+	if is_instance_valid(enemy) and world.sheets.has(id) and not world.over:
+		world.host_strike(enemy, amount, id, push, false, false, false, type)
 
 ## Hits everybody in a straight strip once, from here to its end.
 func _lane(id: int, from: Vector3, dir: Vector3, move: Dictionary, amount: float, type: String) -> void:
@@ -107,7 +130,7 @@ func _wave(id: int, from: Vector3, dir: Vector3, move: Dictionary, amount: float
 		return off.length() < move.range * part + wide and (off.length() < 1.2 + wide or rad_to_deg(dir.angle_to(off)) < move.arc / 2.0),
 		from, amount, dir * move.knockback, type)
 
-func _sweep(id: int, reaches: Callable, from: Vector3, amount: float, push: Vector3, type: String) -> void:
+func _sweep(id: int, reaches: Callable, from: Vector3, amount: float, push: Vector3, type: String, outward := 0.0) -> void:
 	var hit := {}
 	var time := 0.0
 	while time < LANE_TIME and not world.over and world.sheets.has(id):
@@ -117,4 +140,4 @@ func _sweep(id: int, reaches: Callable, from: Vector3, amount: float, push: Vect
 			var off: Vector3 = enemy.global_position - from
 			if not enemy.is_dead() and not hit.has(enemy.id) and absf(off.y) < 2.0 and reaches.call(off * Vector3(1, 0, 1), enemy.body_radius, minf(time / LANE_TIME, 1.0)):
 				hit[enemy.id] = true
-				world.host_strike(enemy, amount, id, push, true, false, false, type)
+				world.host_strike(enemy, amount, id, push + (off * Vector3(1, 0, 1)).normalized() * outward, true, false, false, type)

@@ -35,7 +35,7 @@ func _init(info: Dictionary) -> void:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_theme_constant_override("separation", 6)
 	for buff in [[Player.OVERWIND, "ability", "overwind"], [Player.CANDY, "consumable", "candy"],
-			[Player.MOMENTUM, "perk", "momentum"], [Player.PUPPETS, "ultimate", "puppet"], [Player.CONCERT, "ultimate", "maker"], [Player.MARCH, "ultimate", "maker_march"], [Player.RHYTHM_ALL, "perk", "in_rhythm"]]:
+			[Player.MOMENTUM, "perk", "momentum"], [Player.PUPPETS, "ultimate", "puppet"], [Player.SPRING, "path", "shared_spring"], [Player.MARCH, "ability", "music_box"], [Player.RHYTHM_ALL, "perk", "in_rhythm"]]:
 		var icon := IconView.new(buff[1], buff[2], 34)
 		icon.visible = false
 		_buffs[buff[0]] = icon

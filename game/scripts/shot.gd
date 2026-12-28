@@ -3,7 +3,8 @@ extends Node3D
 ## Anything that flies: sparks, thorns, acorns, bombs. Every PC shows it; only the host's copy hits.
 
 const LOOKS := {"spark": ["6fe3ff", 0.2], "spark_big": ["ff8bd0", 0.36], "thorn": ["b9e35a", 0.22], "acorn": ["c98a4e", 0.4], "bomb": ["4a3a5e", 0.42], "rocket": ["fff4dc", 0.24],
-	"spark_ball": ["6fe3ff", 0.62], "dart": ["5fd08a", 0.12], "dart_gold": ["ffd23f", 0.12]}
+	"spark_ball": ["6fe3ff", 0.62], "dart": ["5fd08a", 0.12], "dart_gold": ["ffd23f", 0.12],
+	"cork": ["dba268", 0.17], "cork_big": ["dba268", 0.62]}
 
 var _world: Node
 var _id := 0
@@ -30,7 +31,7 @@ func setup(world: Node, id: int, look: String, from: Vector3, dir: Vector3, spee
 	_lob = lob
 	position = from
 	_ball.mesh = ArcherDart.mesh(_look) if _is_dart() else ball(_look)
-	if _is_dart():
+	if _is_dart() or look.begins_with("cork"):
 		_ball.rotation.y = atan2(dir.x, dir.z)
 	add_child(_ball)
 	if _look == "bomb":
@@ -42,6 +43,8 @@ func setup(world: Node, id: int, look: String, from: Vector3, dir: Vector3, spee
 static func ball(look: String) -> Mesh:
 	if look == "rocket":
 		return UltTinker.rocket()
+	if look.begins_with("cork"):
+		return EngineerPiece.cork(LOOKS[look][1])
 	if look == "bomb" and LookParts.crafted: return CraftThings.dyed("toy_gadget_bomb", Color.WHITE)
 	return Fx._once(["shot", look], func():
 		var mat: ShaderMaterial = Toy.solid(Color(LOOKS[look][0]), 0.9).duplicate()
@@ -61,9 +64,11 @@ func _physics_process(delta: float) -> void:
 	if _lob > 0.0:
 		global_position.y = lerpf(_from.y, 0.3, t) + sin(t * PI) * _lob
 	if not _is_dart():
-		_ball.rotation += (Vector3.UP * 9 if _look == "rocket" else Vector3(7, 9, 5)) * delta
+		if _look.begins_with("cork"):
+			_ball.rotate_object_local(Vector3.BACK, (9.0 if _look == "cork" else 5.0) * delta)
+		else: _ball.rotation += (Vector3.UP * 9 if _look == "rocket" else Vector3(7, 9, 5)) * delta
 	_trail -= delta
-	if _trail <= 0.0 and _look != "bomb":
+	if _trail <= 0.0 and _look not in ["bomb", "cork"]:
 		_trail = 0.05
 		if _is_dart():
 			ArcherDart.streak(_world, global_position - _dir * _speed * 0.05, _dir, Color(LOOKS[_look][0]))

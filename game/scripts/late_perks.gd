@@ -80,8 +80,6 @@ func dealt(id: int, enemy: Enemy, heavy: bool, spark: bool) -> float:
 		out += 0.6
 	if world.now() < perk.get("exit", 0.0):
 		out += 0.25
-	if _path(id, "ensemble"):
-		out += 0.2 if world.sheets.size() == 1 else 0.08 * (world.perks._near(id).size() - 1)
 	return out
 
 func sure_crit(id: int) -> bool:
@@ -102,13 +100,9 @@ func hurt(id: int) -> void:
 		s.perk.wind_again = world.now() + 90.0
 		world.host_shield(id, s.stats.max_hp * 0.12, true, 0, "second_wind")
 
-func landed(id: int, enemy: Enemy, crit: bool) -> void:
+func landed(id: int, crit: bool) -> void:
 	if crit and _path(id, "grand_finale"):
 		_charge(id, 0.01)
-	if _path(id, "crescendo") and _nth(id, "beats", 8):
-		_burst(id, enemy.global_position, 3.2, 14.0, enemy)
-		for other in world.perks._near(id):
-			world.host_shield(other, 6.0, other == id, id, "perk")
 
 func beat(id: int, enemy: Enemy, spark: bool, echo: bool) -> void:
 	var s: Dictionary = world.sheets[id]
@@ -139,23 +133,14 @@ func used_ult(id: int) -> void:
 	if gift(id, 35):
 		world.sheets[id].perk.glow = world.now() + 6.0
 
-func shielded(giver: int, id: int, amount: float) -> void:
-	if _path(giver, "harmony"):
-		var s: Dictionary = world.sheets[id]
-		s.shield = maxf(s.shield, minf(s.shield + amount * 0.5, 40.0))
-
-## Multiplies how fast an ultimate charges.
-func charging(id: int) -> float:
-	return 1.35 if world.perks._near(id).any(func(other): return _path(other, "big_band")) else 1.0
-
 func _charge(id: int, part: float) -> void:
 	var s: Dictionary = world.sheets[id]
 	if not s.down and world.now() > s.ult_rest:
 		s.ult = minf(s.ult + part, 1.0)
 
-## Gadgets are ready this much sooner; slot -1 means both.
+## Gadgets are ready this much sooner; slot -1 means both. The wait for something that still stands hasn't begun.
 func _wind(id: int, slot: int, seconds: float) -> void:
 	for i in 2:
-		if slot in [-1, i]:
+		if slot in [-1, i] and not world.engineer.stands_at(id, i):
 			world.sheets[id].ready_at[i] -= seconds
 	Net.world_event.rpc("gadget_wound", [id, slot, seconds])

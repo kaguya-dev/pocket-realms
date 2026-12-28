@@ -27,7 +27,7 @@ func _ready() -> void:
 	Net.host()
 	await wait(4.0)
 	await shot("lobby_empty")
-	Bots.add({"class": "maker", "level": 1})
+	Bots.add({"class": "engineer", "level": 1})
 	Bots.add({"class": "guard", "level": 1})
 	await wait(2.5)
 	await shot("lobby_bots")

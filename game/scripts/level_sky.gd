@@ -8,6 +8,8 @@ var _butterflies: Array = []            # [node, home, phase]
 var _seeds: CPUParticles3D
 var _time := 0.0
 
+var backdrop: Backdrop                 ## what fills the space below and behind the islands
+
 func _process(delta: float) -> void:
 	_time += delta
 	for f in _butterflies:
@@ -99,6 +101,15 @@ func light_up(with_clouds := true) -> void:
 	if with_clouds:
 		_add_clouds()
 		_floating_seeds()
+
+## Everything below and behind the islands, once the light is there.
+func fill_up() -> void:
+	backdrop = Backdrop.new(realm)
+	add_child(backdrop)
+
+## For the backdrop, which fades into this sky: its colours behind the upper and the lower part of the picture, and how
+## steeply (0 = level, 1 = straight down) the camera looks where one begins to turn into the other, and where that ends.
+func tones() -> Array: return [Color("ffe0b8"), Color("9a86ea"), -0.3, 0.9]
 
 const CLOUD_SQUARE := 40.0       ## metres
 

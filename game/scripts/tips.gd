@@ -1,6 +1,6 @@
 class_name Tips
 ## What to read while a mission loads: data/tips.json. "for" narrows a tip down to a device ("desk", "pad",
-## "touch"), "party" or "alone", or a world. {dodge} and the like become the key that does it now.
+## "touch"), "party" or "alone", "engineer" (somebody here is one), or a world. {dodge} and the like become the key that does it now.
 
 const FILE := "res://data/tips.json"
 
@@ -31,6 +31,7 @@ static func fits(tip: Dictionary, world: String) -> bool:
 		"keys": return not InputMode.is_touch()
 		"party": return Net.players.size() > 1
 		"alone": return Net.players.size() < 2
+		"engineer": return Net.players.values().any(func(p): return p.loadout["class"] == "engineer")
 	return wish == world
 
 static func fill(text: String) -> String:
