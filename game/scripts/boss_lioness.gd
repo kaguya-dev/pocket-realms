@@ -7,6 +7,8 @@ const CLAW := 1.7
 const REACH := 11.0
 const LEAP := 3.1
 const FLY := 0.5
+const ROAR := 11.5               ## how far it carries: beyond it, by the rim, is quiet
+const WIDE_OPEN := 100.0
 
 func on_show(what: String, d: Array) -> void:
 	match what:
@@ -27,7 +29,7 @@ func on_show(what: String, d: Array) -> void:
 func _show_roar(yaw: float, reach: float) -> void:
 	Sound.play("boss_roar", global_position)
 	visual.squash(-1.0)
-	Fx.slash(self, yaw, reach, 118.0, false, 0.0, true)
+	Fx.slash(self, yaw, reach, WIDE_OPEN, false, 0.0, true)
 
 func _driver() -> Array: return [HauntedKit.once("c_kitten", BossLionessLook.kitten), "Finally. No more hoops."]
 
@@ -95,22 +97,22 @@ func _do_roar() -> void:
 	_cry("boss_roar")
 	var yaw := randf() * TAU if _target.is_empty() else BossBits.yaw_of(_to_target())
 	var way := 1.0 if randf() < 0.5 else -1.0
-	var each := 1.25 - 0.1 * phase
+	var each := 1.35 - 0.1 * phase
 	var many := 4 + phase
 	var steps := []
 	for i in many:
-		steps.append([0.001 + i * each, _open_wide.bind(yaw + way * i * TAU / 3.0, 1.35)])
-	steps.append([many * each + 1.0, _finish_move.bind(0.6)])
+		steps.append([0.001 + i * each, _open_wide.bind(yaw + way * i * TAU / 3.0, 1.6)])
+	steps.append([many * each + 1.3, _finish_move.bind(0.6)])
 	_start_plan(steps)
 
 func _open_wide(yaw: float, wait: float) -> void:
 	_show_state(State.WINDUP)
-	_mark("fan", global_position, yaw, arena, 118.0, wait)
+	_mark("fan", global_position, yaw, ROAR, WIDE_OPEN, wait)
 	_also(wait, func():
 		visual.rotation.y = yaw
 		_show_state(State.ATTACK)
-		_tell("roar", [yaw, arena * 0.8])
-		_hurt_fan(yaw, arena, 118.0, damage * 0.8, 8.0))
+		_tell("roar", [yaw, ROAR * 0.9])
+		_hurt_fan(yaw, ROAR, WIDE_OPEN, damage * 0.8, 8.0))
 
 ## Swings her hoop once around: rings of fire, one after the other.
 func _do_ring() -> void:

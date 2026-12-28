@@ -182,7 +182,7 @@ func _do_gold() -> void:
 	_start_plan(steps)
 
 func _light_stars(wait: float) -> void:
-	_burn_but(star_spots(world.host_targets().map(func(t): return t.pos), home, arena, wait), wait)
+	_burn_but(star_spots(world.host_targets().map(func(t): return t.pos), home, arena, wait, global_position * Vector3(1, 0, 1)), wait)
 
 ## Everybody who isn't on one of these when the time is up.
 func _burn_but(spots: Array, wait: float) -> void:
@@ -196,8 +196,8 @@ func _burn_but(spots: Array, wait: float) -> void:
 			if spots.all(func(s): return ((t.pos - s) * Vector3(1, 0, 1)).length() > STAR + 0.2) and ((t.pos - home) * Vector3(1, 0, 1)).length() < arena:
 				world.host_hurt_player(t.id, damage * 0.85, home, 5.0))
 
-## Two stars, one more for every two friends; each of the first ones a short run away from somebody.
-static func star_spots(people: Array, middle: Vector3, wide: float, wait: float) -> Array:
+## Two stars, one more for every two friends; each of the first ones a short run away from somebody, and not behind her.
+static func star_spots(people: Array, middle: Vector3, wide: float, wait: float, she := Vector3.INF) -> Array:
 	var out := []
 	people = people.duplicate()
 	people.shuffle()
@@ -207,6 +207,7 @@ static func star_spots(people: Array, middle: Vector3, wide: float, wait: float)
 		if out.any(func(s): return ((s - at) * Vector3(1, 0, 1)).length() < run): continue
 		for attempt in 20:
 			var spot := middle + ((at + BossBits.toward(randf() * TAU) * randf_range(run * 0.45, run) - middle) * Vector3(1, 0, 1)).limit_length(wide - STAR - 0.8)
+			if she.is_finite() and Geometry3D.get_closest_point_to_segment(she, at * Vector3(1, 0, 1), spot).distance_to(she) < 2.3: continue
 			if (spot - middle).length() > 4.6 and out.all(func(s): return s.distance_to(spot) > STAR * 2.0 + 1.0):
 				out.append(spot)
 				break
@@ -236,7 +237,7 @@ func _do_encore() -> void:
 func _new_stars(old: Array, wait: float) -> Array:
 	var spots := []
 	for attempt in 12:
-		spots = star_spots(world.host_targets().map(func(t): return t.pos), home, arena, wait)
+		spots = star_spots(world.host_targets().map(func(t): return t.pos), home, arena, wait, global_position * Vector3(1, 0, 1))
 		if spots.all(func(s): return old.all(func(o): return s.distance_to(o) > STAR * 2.0 + 0.9)): break
 	spots = spots.filter(func(s): return old.all(func(o): return s.distance_to(o) > STAR * 2.0 + 0.9))
 	if spots.is_empty():        # the far side of the ring is always free
