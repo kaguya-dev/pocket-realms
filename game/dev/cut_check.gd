@@ -53,6 +53,7 @@ func note(problem: String, at: String) -> void:
 
 ## Looks at the screen as it is now.
 func see(what: String) -> void:
+	if "--loud" in OS.get_cmdline_user_args(): print("see ", what)
 	await wait(1.1 if dir else 0.3)
 	if dir == "" and get_tree().root.find_children("*", "Control", true, false).any(func(n): return n is LobbyPopup):
 		await wait(0.35)      # signs swell as they open
