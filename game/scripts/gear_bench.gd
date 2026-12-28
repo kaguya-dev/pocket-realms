@@ -301,6 +301,7 @@ class Plate extends Button:
 		_level.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 		_level.offset_top = 5.0           # under the plate
 		_level.offset_bottom = 32.0
+		_level.set_meta("over", true)
 		resized.connect(func(): pivot_offset = size / 2.0)
 
 	func show_item(item: Dictionary, dream := false) -> void:

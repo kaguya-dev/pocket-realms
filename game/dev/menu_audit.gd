@@ -119,7 +119,7 @@ static func _check_cuts(node: Control, found: Dictionary) -> void:
 		if above.clip_contents:
 			_reaches_out(node, here, frame, "its frame", found)
 			return
-		if above is BaseButton and not _is_press(node):
+		if above is BaseButton and not _is_press(node) and not node.has_meta("over"):
 			_reaches_out(node, here, frame, "its button", found)
 			pressed = true
 		elif (above is Panel or above is PanelContainer) and node is Label and not node.has_meta("over"):

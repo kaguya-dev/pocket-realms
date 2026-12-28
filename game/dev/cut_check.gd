@@ -171,6 +171,7 @@ func _gear(lobby: Node) -> void:
 	gear.pick(Profile.equipped("weapon").uid)
 	gear._equip.pressed.emit()
 	await see("gear_in_hand")
+	for i in 4: Profile.data.bag.append(Loot.make("bear_hood" if i < 2 else "chef_hat", 1, 12))
 	gear.show_corner("bench")
 	await see("gear_fuse")
 	gear.bench.pick(GearBench.groups().keys()[0])

@@ -160,7 +160,7 @@ func _tips() -> void:
 	for tip in Tips.all():
 		var text := Tips.fill(tip.text)
 		ok(not "{" in text and text.length() < 130, "tip: " + text)
-		ok(tip.get("for", "") in ["", "touch", "pad", "desk", "keys", "party", "alone"] + GameData.WORLDS, "somebody can see it")
+		ok(tip.get("for", "") in ["", "touch", "pad", "desk", "keys", "party", "alone", "engineer"] + GameData.WORLDS, "somebody can see it")
 	var told := {}
 	for i in 12:
 		told[Tips.pick("forest")] = true

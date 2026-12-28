@@ -33,8 +33,10 @@ func _ready() -> void:
 		f.max_hp = 1e6
 		f.hp = 1e6
 	w.sheets[1].ult = 1.0
-	await wait(6.0)
 	var foe: Enemy = w.enemies.values().filter(func(e): return not e.is_dead()).front()
+	for i in 30:
+		me.global_position = foe.global_position + Vector3(1.8, 0.2, 1.2)
+		await wait(0.25)
 	Net.submit_mark(foe.global_position, foe.id)
 	await wait(0.8)
 	await shot("crown_and_mark")
@@ -50,6 +52,8 @@ func _ready() -> void:
 	for rarity in [3, 0]:
 		var item := Loot.make("felt_vest", rarity, 12)
 		Profile.data.bag.append(item)
+		w.hud.news._queue.clear()
+		w.hud.news._now = {}
 		w.hud._show_card(item)
 		await wait(2.6)
 		await shot("found_%d" % rarity)
