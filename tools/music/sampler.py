@@ -245,8 +245,8 @@ BOOK = {
     "bass": lambda: Instrument(STRINGS + "Solo Contrabass/Pizz", r"Pizz_([A-G]#?\d)_(v\d)", ["v1"], "pluck", only="_v1_"),
     "marimba": lambda: Instrument(IDIO + "Struck Idiophones/Marimba", r"_([A-G]#?\d)_(\w+?)_", ["soft", "med", "loud"], "mallet", harmonic=False),
     "kalimba": lambda: Instrument(IDIO + "Plucked Idiophones/Kalimba, Kenya", r"_([A-G]#?\d)_k\d+_(vl\d)", ["vl3"], "mallet", harmonic=False),
-    # Without the keys that wobble (D#3, F#3, G#3 sound up to 17 cents low when they lead): for tunes that lie around A4.
-    "tines": lambda: Instrument(IDIO + "Plucked Idiophones/Kalimba, Kenya", r"_([A-G]#?\d)_k\d+_(vl\d)", ["vl3"], "mallet", harmonic=False, only=r"_k(1|2|3|7|8|12|13|14)_", soft=True),
+    # Only the keys that sound one clear pitch from the start (the others beat, up to 23 cents off): for tunes that lie around A4.
+    "tines": lambda: Instrument(IDIO + "Plucked Idiophones/Kalimba, Kenya", r"_([A-G]#?\d)_k\d+_(vl\d)", ["vl3"], "mallet", harmonic=False, only=r"_k(1|7|8|12|13|14)_", soft=True),
     # The same recordings in other clothes: see `up`, and SEAT in render.py for how bright they are.
     "box": lambda: Instrument(IDIO + "Plucked Idiophones/Kalimba, Kenya", r"_([A-G]#?\d)_k\d+_(vl\d)", ["vl3"], "mallet", harmonic=False, only=r"_k(?!9_)", up=14),      # k9 wobbles, and that high one hears it
     "chimes": lambda: Instrument(IDIO + "Plucked Idiophones/Kalimba, Kenya", r"_([A-G]#?\d)_k\d+_(vl\d)", ["vl3"], "mallet", harmonic=False, only=r"_k(?!9_)", up=14, soft=True),
