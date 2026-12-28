@@ -6,3 +6,5 @@
 - Music: circus and circus_boss, both with a layer (_fight, _boss_fury).
 - Map: only a stop and a road in map.json; the map package may move both.
 - Checks: circus_check, foe_check --world=circus, bosses_check --only=c_twins,... Pictures: circus_peek.
+- Trims in progress.json are a first guess (8 seeds, alone, Lively; the twins and the cannon changed after the last run): run tools/sim/ladder once more with a party of 3.
+- Not seen: tomatoes in a picture, the wagon with riders on the map, a real phone, a guest's PC. The world counts as `circus` in every list by itself (gears 38).
