@@ -9,7 +9,7 @@ const MINUTE := 55
 static func place(plan: LevelPlan, the_seed: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([the_seed, "stopped clock"])
-	var island: Dictionary = plan.islands[rng.randi_range(1, LevelPlan.FIGHTS)]
+	var island: Dictionary = plan.islands[rng.randi_range(1, plan.fights)]
 	var best := Vector3.INF
 	var most := -INF
 	for i in 160:

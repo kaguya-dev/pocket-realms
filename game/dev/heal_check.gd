@@ -62,7 +62,7 @@ func _levels() -> void:
 	for d in 5:
 		Net.mission.difficulty = d
 		var list := [0, 5, 10, 15, 20].map(func(gap): return Balance.bite(20 + gap, 20))
-		ok(list[0] == 1.0 and Balance.bite(10, 20) == 1.0 and list[4] == list[3] and (d == 0 or list[1] > 1.0 and list[1] > before[1]), "%s: enemies 5, 10, 15 levels above bite harder: %s" % [GameData.DIFFICULTIES[d], list.slice(1, 4)])
+		ok(list[0] == 1.0 and Balance.bite(10, 20) < 0.7 and list[4] == list[3] and list[1] > 1.0 and (d == 0 or list[1] >= before[1]), "%s: enemies 5, 10, 15 levels above bite harder: %s" % [GameData.DIFFICULTIES[d], list.slice(1, 4)])
 		before = list
 	ok(Balance.learned(100, 18, 18) == 100 and Balance.learned(100, 19, 18) == roundi(100 * Balance.LEARN[1]) and Balance.learned(100, 21, 18) == roundi(100 * Balance.LEARN[2]) and Balance.learned(100, 5, 1) == 100, "a second and third level in one mission take longer, but not for the very young")
 	Net.mission.difficulty = 2

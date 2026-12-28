@@ -43,7 +43,7 @@ func _light(island: Dictionary) -> void:
 		_batch(HauntedDressing.haze(WARM, 0.34), _stand(lamp + Vector3.UP * 0.05, 0.0, 3.4))
 		_batch(HauntedDressing.haze(WARM, 0.5, true, 0.0, 0.05), _stand(lamp + Vector3.UP * 2.1, 0.0, 1.0))
 	# Snow blows off the rim.
-	var count := int(island.radius)
+	var count := int(island.fill)
 	for i in count:
 		var pos := LevelPlan.rim(island, TAU * i / count + rng.randf_range(-0.2, 0.2), rng.randf_range(0.98, 1.14)) + Vector3.UP * rng.randf_range(-0.9, 0.2)
 		_batch(HauntedDressing.haze(Color("a8d8ff"), 0.16, false, 0.8), _stand(pos, 0.0, rng.randf_range(2.0, 3.4)))
@@ -258,7 +258,7 @@ func _icicles(island: Dictionary) -> void:
 			var long: float = [0.9, 1.5, 1.1, 1.9, 0.7][i]
 			kit.lathe([[0.0, -long, PALE], [0.09, -long * 0.45, [ICE, PALE]], [0.17, 0.0, [ICE, PALE]]], 6, Vector3((i - 2) * 0.36, 0, 0.05 * (i % 2)))
 		return kit.mesh(FrozenKit.scenery_ice()))
-	var count := int(island.radius * 1.7)
+	var count := int(island.fill * 1.7)
 	for i in count:
 		var angle := TAU * i / count + rng.randf_range(-0.08, 0.08)
 		if island.exits.all(func(e): return absf(angle_difference(e.angle, angle)) > 0.16):

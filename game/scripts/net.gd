@@ -30,7 +30,7 @@ var DISCOVERY_PORT := 24566
 
 var players := {}            ## peer id -> {name, slot, ready, loadout}, and for the host also "ride", see choose_ride
 var phase := "lobby"         ## "lobby" or "mission"
-var mission := {"seed": 7, "difficulty": 0, "world": "forest", "level": 1, "modifier": "", "run": 0, "boss": "boss", "hardcore": false, "rung": 0, "fights": LevelPlan.FIGHTS, "resume": ""}   ## level: of the enemies, run: a number that is only this mission's, boss: which of the world's bosses waits; the last four: see Progress.plan_mission
+var mission := {"seed": 7, "difficulty": 0, "world": "forest", "level": 1, "modifier": "", "run": 0, "boss": "boss", "hardcore": false, "rung": 0, "fights": 3, "resume": "", "lift": 0}   ## level: of the enemies, run: a number that is only this mission's, boss: which of the world's bosses waits; the rest: see Progress.plan_mission
 var games := {}              ## ip -> {name, players, max, v, seen}
 var world: Node = null       ## the running World, or null (always null in the lobby)
 var active := false
@@ -334,7 +334,7 @@ static func clean_mission(new_mission: Dictionary) -> Dictionary:
 		"world": new_mission.world if new_mission.get("world") in GameData.WORLDS else "forest",
 		"level": Loadout._int(new_mission.get("level"), 1, 55), "modifier": _rule(new_mission.get("modifier")), "run": Loadout._int(new_mission.get("run"), 0, 1 << 30),
 		"hardcore": new_mission.get("hardcore") is bool and new_mission.hardcore, "rung": Loadout._int(new_mission.get("rung"), 0, 3),
-		"fights": Loadout._int(new_mission.get("fights", LevelPlan.FIGHTS), 1, 7), "resume": new_mission.resume.left(64) if new_mission.get("resume") is String else ""}
+		"fights": Loadout._int(new_mission.get("fights", 4), LevelPlan.FEWEST, LevelPlan.MOST), "resume": new_mission.resume.left(64) if new_mission.get("resume") is String else "", "lift": Loadout._int(new_mission.get("lift"), 0, Stats.MAX_LEVEL)}
 	out.boss = GameData.known_boss(out.world, new_mission.get("boss"))
 	return out
 
@@ -434,7 +434,7 @@ func start_mission(difficulty: int, world_id := "forest", modifier := "", hardco
 	for id in players:
 		players[id].ready = false
 	_sync_players.rpc(players)
-	mission = Profile.progress.plan_mission(difficulty, world_id, Hardcore.rule(_rule(modifier), hardcore), party_level())
+	mission = Profile.progress.plan_mission(difficulty, world_id, Hardcore.rule(_rule(modifier), hardcore), party_level(), strongest())
 	mission.hardcore = hardcore
 	comeback.began()
 	phase = "mission"
@@ -450,6 +450,9 @@ func party_level() -> float:
 	for id in Bots.people():
 		sum += Profile.data.level if id == my_id() else int(players[id].loadout.level)
 	return sum / maxi(Bots.people().size(), 1)
+
+func strongest() -> int:
+	return Bots.people().map(func(id): return Profile.data.level if id == my_id() else int(players[id].loadout.level)).max() if Bots.people() else 0
 
 ## Host only: shows everyone the results. The party stays together.
 func finish_mission(victory: bool) -> void:

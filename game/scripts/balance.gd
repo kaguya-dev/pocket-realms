@@ -5,12 +5,28 @@ class_name Balance
 ##   dev/sim_player_check.tscn plays whole missions, alone or as a party.
 
 # --- Enemies ---
-const FOLLOW := [0.6, 0.75, 0.9, 1.0, 1.0]              ## how many levels they rise for each one of yours above the world's own
-const ABOVE := [0, 1, 1, 2, 3]                          ## levels on top of that
-const BITE := [0.55, 1.0, 1.2, 1.4, 1.5]                 ## damage of their blows
-const GAP_BITE := [0.0, 0.01, 0.025, 0.035, 0.04]        ## more of it for each level they are above the one they hit
-const GAP_SHELL := [0.0, 0.0, 0.01, 0.015, 0.015]       ## less damage taken, for each level above the one who hits
+## Their levels belong to the world and the boss that waits there: data/progress.json, see Progress.foe_level().
+const FOLLOWS := [false, false, false, true, true]      ## whether they rise to a party that has outgrown the world
+const BITE := [0.55, 1.05, 1.35, 1.75, 2.1]                ## damage of their blows
+const THREAT := [1.0, 1.1, 1.2, 1.3, 1.4]              ## and more of it for everything that is not a boss: between bosses toys hardly felt in danger
+const TOUGH := [1.0, 1.08, 1.12, 1.22, 1.3]             ## health of everything, bosses too
+
+# --- Levels above and below each other. Growing alone changes little (dev/growth.tscn), so this is what makes an old
+# world easy and one too far ahead hard. ---
+const GAP_BITE := [0.02, 0.05, 0.07, 0.08, 0.08]         ## harder blows for each level they are above the one they hit
+const GAP_SHELL := [0.01, 0.03, 0.04, 0.05, 0.05]       ## less damage taken, for each level above the one who hits
 const GAP_MOST := 6                                     ## levels above that still count; beyond that the levels themselves are enough
+const PAST_BITE := 0.1                                  ## softer blows for each level the toy is above them
+const PAST_DEALT := 0.05                                ## and more damage taken from it
+const PAST_MOST := 10
+
+# --- Friends below a world's levels, lifted for one mission (see Progress.lift_to) ---
+const LIFTED_AHEAD := 1                                 ## foes teach and pay them like ones this far above their own level
+
+# --- Fights (how many a mission has is in data/progress.json) ---
+const WIDE := [1.0, 1.05, 1.15, 1.3, 1.4]               ## how much wider the islands are
+const CORNERS := [1, 2, 3, 3, 4]                        ## a wave comes from up to so many sides, at least three foes from each
+const NEXT_WAVE := [2, 2, 3, 4, 5]                      ## the next wave comes when only so many are left
 
 # --- Enemies that go for the player at the back (see Hunt); only in a party ---
 const HUNTERS := [0, 0, 1, 1, 2]                        ## how many at once, never two at the same player
@@ -32,6 +48,8 @@ const OIL := 0.3                                        ## of your health, from 
 
 # --- Levels ---
 const LEARN := [1.0, 0.25, 0.1]                         ## what experience is worth after none, one, more levels gained in one mission
+const FADE := 0.2                                       ## less experience for each level above the world's last one, where foes don't follow
+const FADE_LEAST := 0.1
 const LEARN_FROM := 6                                   ## younger toys always learn in full
 
 ## On Fierce 2.5 for a party of four, 3 for five, 3.5 for six; 0 for smaller ones. Bots don't count.
@@ -42,11 +60,18 @@ static func by(list: Array) -> float: return list[clampi(int(Net.mission.get("di
 ## How many levels the enemies are above this toy; 0 when they are below it.
 static func gap(foes: int, toy: int) -> int: return clampi(foes - toy, 0, GAP_MOST)
 
+## How many levels this toy is above the enemies.
+static func past(foes: int, toy: int) -> int: return clampi(toy - foes, 0, PAST_MOST)
+
 ## Multiplies what a toy takes from enemies.
-static func bite(foes: int, toy: int) -> float: return 1.0 + by(GAP_BITE) * gap(foes, toy)
+static func bite(foes: int, toy: int) -> float: return (1.0 + by(GAP_BITE) * gap(foes, toy)) / (1.0 + PAST_BITE * past(foes, toy))
 
 ## Multiplies what enemies take from a toy.
-static func dealt(foes: int, toy: int) -> float: return 1.0 / (1.0 + by(GAP_SHELL) * gap(foes, toy))
+static func dealt(foes: int, toy: int) -> float: return (1.0 + PAST_DEALT * past(foes, toy)) / (1.0 + by(GAP_SHELL) * gap(foes, toy))
+
+## The part of all experience that a toy of this level still gets in a world whose levels end at `top`.
+static func fading(level: int, top: int, difficulty: int) -> float:
+	return 1.0 if FOLLOWS[clampi(difficulty, 0, FOLLOWS.size() - 1)] else clampf(1.0 - FADE * (level - top), FADE_LEAST, 1.0)
 
 ## What `xp` is worth to a toy that began this mission at level `before`. Nobody loses anything; the later levels of one mission only take longer.
 static func learned(xp: int, level: int, before: int) -> int:

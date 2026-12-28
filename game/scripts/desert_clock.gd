@@ -19,7 +19,7 @@ static func hide(realm: Realm, island: Dictionary, rng: RandomNumberGenerator) -
 	return root
 
 static func is_here(plan: LevelPlan, island: Dictionary) -> bool:
-	return island.kind == "fight" and island.index == 1 + absi(plan.rng.seed) % LevelPlan.FIGHTS
+	return island.kind == "fight" and island.index == 1 + absi(plan.rng.seed) % plan.fights
 
 ## Beside the landmark, near the rim, where only curious toys look.
 static func place(island: Dictionary) -> Vector3:

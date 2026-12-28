@@ -22,6 +22,7 @@ func _ready() -> void:
 	Net.host()
 	await wait(0.6)
 	Net.start_mission(1)
+	Net.mission.level = 30      # about its own level
 	await wait(1.5)
 	w = Net.world
 	for e: Enemy in w.enemies.values():
@@ -62,7 +63,7 @@ func _messages() -> void:
 	ok(s.state == Player.State.RUN, "but not forever")
 	w.host_player_state(1, s.pos, 0.0, Player.State.IDLE)
 	var plan: Dictionary = Profile.progress.plan_mission(1, "table", "", 3.0)
-	ok(Net.clean_mission(plan) == plan and not plan.hardcore and plan.rung == 0 and plan.fights == LevelPlan.FIGHTS and plan.resume == "", "a mission arrives as it was planned")
+	ok(Net.clean_mission(plan) == plan and not plan.hardcore and plan.rung == Progress.rung_of("table", plan.boss) and plan.fights == 4 and plan.level == 21 + plan.rung and plan.resume == "", "a mission arrives as it was planned")
 	plan = Net.clean_mission({"world": "moon", "level": NAN, "hardcore": 1, "rung": 9, "fights": 99, "resume": 5})
 	ok(plan.world == "forest" and plan.level == 1 and not plan.hardcore and plan.rung == 3 and plan.fights == 7 and plan.resume == "", "and nonsense as something harmless")
 	ok(not Net._is_spot(Vector3(0, 1e9, 0)) and not Net._is_spot(Vector3(NAN, 0, 0)) and Net._is_spot(s.pos), "made-up places are refused")
@@ -289,10 +290,6 @@ func _types() -> void:
 	w.host_strike(foe, 100.0, 1, Vector3.ZERO, false, false, false, "magic")
 	ok(first > 55.0 and first < 90.0 and 1000.0 - first - foe.hp > 105.0, "resisting and being weak show")
 	w._remove_enemy(foe.id)
-	for at in [1.0, 10.0, 25.0]:
-		var row: Array = GameData.WORLDS.map(func(id): return GameData.enemy_level(id, 0, at))
-		ok(range(1, row.size()).all(func(i): return row[i] > row[i - 1] or at > 13.0 and row[i] >= row[i - 1]), "every world is harder than the one before, at level %d: %s" % [at, row])
-	ok(GameData.enemy_level("forest", 0, 25.0) > 12 and GameData.enemy_level("forest", 0, 25.0) < 20, "an old world keeps up, a little slower")
 
 ## A save exactly as version 0.2.0 wrote it.
 func _old_save() -> void:

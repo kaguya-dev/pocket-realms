@@ -52,6 +52,7 @@ static func lay(plan: LevelPlan, world_id: String, the_seed: int, every := false
 static func _place(plan: LevelPlan, egg: Dictionary, rng: RandomNumberGenerator, others: Array) -> Dictionary:
 	for where: String in [egg.where, "open"]:
 		for number: float in egg.on:
+			if number > plan.fights: continue      # short missions end earlier
 			var island: Dictionary = plan.islands[int(number)]
 			var taken := others.filter(func(o): return o.island == int(number)).map(func(o): return o.pos - island.center)
 			var at := _spot(plan, island, where, egg.get("room", egg.size) + 0.3, rng, taken)

@@ -107,7 +107,7 @@ func setup(peer_id: int, info: Dictionary, spawn: Vector3) -> void:
 
 	cls = info.loadout["class"]
 	ult_id = info.loadout.get("ult", cls)
-	stats = Stats.compute(info.loadout)
+	stats = Stats.in_mission(info.loadout, int(Net.mission.get("lift", 0)), int(Net.mission.get("level", 1)))
 	max_hp = stats.max_hp
 	hp = max_hp
 	abilities = info.loadout.abilities

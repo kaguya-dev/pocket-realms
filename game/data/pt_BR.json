@@ -485,7 +485,7 @@
  "Harder": "Mais difícil",
  "Tip": "Dica",
  "Start": "Começar",
- "Enemies: level %d": "Inimigos: nível %d",
+ "Enemies: level %d to %d": "Inimigos: nível %d a %d",
 	"For %d players": "Para %d jogadores",
 	"For a friend": "Para um amigo",
 	"Join here": "Entrem aqui",

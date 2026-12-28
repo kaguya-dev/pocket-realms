@@ -49,7 +49,7 @@ func host_pick() -> void:
 	if wish is bool or of_world(Net.mission.world) == "" or Modifiers.current() in CROWDED:
 		return
 	if wish != null or randf() < CHANCE:
-		starts = int(wish) if wish != null else randi_range(1, LevelPlan.FIGHTS - LASTS)
+		starts = int(wish) if wish != null else randi_range(1, maxi(mission.plan.fights - LASTS, 1))
 
 func host_island_cleared(done: int) -> void:
 	if done == starts:

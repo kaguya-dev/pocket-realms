@@ -14,6 +14,8 @@ var _colors := PackedColorArray()
 var _uvs := PackedVector2Array()
 var _solid := PackedVector3Array()
 var _image: Image
+var _mat: ShaderMaterial
+var _shadows: Array = []   ## what casts them, noted before anything else is put on the island
 var _edges := PackedFloat32Array()
 var _panels := false       ## ground.style "panels": smooth plates with seams and lit circuit lines
 var _ripples := false      ## ground.style "sand": the wind has drawn waves in it
@@ -32,12 +34,22 @@ func _init(the_island: Dictionary, the_seed: int) -> void:
 
 static var painted := true  ## off only in tests without a screen: painting takes seconds and nobody would see it
 
-func compute() -> void:
+## Without `with_paint` it stays plain until paint() and then show_paint() are called.
+func compute(with_paint := true) -> void:
 	for i in 361:
 		_edges.append(LevelPlan.edge(island, TAU * i / 360.0))
 	_build_mesh()
+	_shadows = _shadow_spots()
+	_image = Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)
+	_image.fill(Color(0.5, 0.5, 0.5, 0.0))
+	if with_paint: paint()
+
+func paint() -> void:
 	if painted: _paint()
-	else: _image = Image.create_empty(4, 4, false, Image.FORMAT_RGBA8)
+
+## Main thread only.
+func show_paint() -> void:
+	_mat.set_shader_parameter("baked", ImageTexture.create_from_image(_image))
 
 ## Puts the finished ground in the scene. Main thread only.
 func add_to(parent: Node3D) -> void:
@@ -50,6 +62,7 @@ func add_to(parent: Node3D) -> void:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var mat := ShaderMaterial.new()
+	_mat = mat
 	mat.shader = Toy.TOY
 	mat.set_shader_parameter("vertex_tint", true)
 	mat.set_shader_parameter("rim", 0.15)
@@ -227,7 +240,7 @@ func _paint() -> void:
 	var bright: Color = tones[2]
 	var dark: Color = tones[3]
 	var lamplight: Color = tones[4]
-	var shade := _stamp(size, texel, _shadow_spots(), 1.0)
+	var shade := _stamp(size, texel, _shadows, 1.0)
 	var glow := _stamp(size, texel, island.lights, 1.0)
 	var path := _stamp_paths(size, texel)
 	_stamp_motif(path, size, texel)

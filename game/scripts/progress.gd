@@ -4,8 +4,8 @@ extends RefCounted
 ## like. It reads and writes the account of the profile and keeps nothing of its own.
 ##
 ## data/progress.json holds the road of 0.8.0: the order of the worlds, their levels, the gears they ask for, their
-## four bosses and the fights of each difficulty. NOTHING IN THE GAME USES IT YET: the rules in force are the ones
-## under "The road today", GameData.enemy_level(), GameData.pick_boss() and LevelPlan.FIGHTS.
+## four bosses and the fights of each difficulty. Levels and fights are in force. The order of the worlds, the gears and
+## who waits next are not yet: for those see "The road today" and GameData.pick_boss().
 
 const OPENERS := ["forest", "haunted", "future"]      ## the worlds whose bosses or secrets open the others
 
@@ -16,16 +16,19 @@ func _init(of: Node) -> void: profile = of
 # --- The next mission ---
 
 ## Host only: everything the party has to know about a mission before it starts. `rule` is a checked house rule.
-## hardcore, rung (which of the world's four bosses, from 0), fights and resume (what a mission goes on from) travel
-## along, but nothing asks for them yet.
-func plan_mission(difficulty: int, world_id: String, rule: String, party_level: float) -> Dictionary:
+## level: of its common foes, the boss is one above. rung: which of the world's four bosses, from 0. lift: the level that
+## weaker friends are lifted to, 0 for nobody. hardcore and resume (what a mission goes on from) travel along, but
+## nothing asks for them yet. `strongest`: the highest level in the party.
+func plan_mission(difficulty: int, world_id: String, rule: String, party_level: float, strongest := 0) -> Dictionary:
 	var out := {"seed": randi() % 100000, "difficulty": clampi(difficulty, 0, GameData.DIFFICULTIES.size() - 1),
 		"world": Autopilot.world_id if Autopilot.world_id != "" else world_id if may_enter(world_id) else "forest", "modifier": rule, "run": randi_range(1, 1 << 30),
-		"hardcore": false, "rung": 0, "fights": LevelPlan.FIGHTS, "resume": ""}
+		"hardcore": false, "rung": 0, "fights": fights_for(difficulty), "resume": ""}
 	out.boss = GameData.pick_boss(out.world, out.seed, int(profile.account.beaten.get(out.world, 0)) > 0 and not Story.needs_main_boss(out.world))
 	if Autopilot.boss_id != "":
 		out.boss = GameData.known_boss(out.world, Autopilot.boss_id)
-	out.level = GameData.enemy_level(out.world, out.difficulty, party_level)
+	out.rung = rung_of(out.world, out.boss)
+	out.level = foe_level(out.world, out.rung, out.difficulty, party_level)
+	out.lift = lift_to(out.world, maxi(strongest, floori(party_level)))
 	return out
 
 ## Only the host needs a world unlocked. Test players may go anywhere.
@@ -89,7 +92,32 @@ func found_secret(world_id: String) -> void:
 		profile.add_gems(2)
 		_note_opened(shut)
 
-# --- The road of 0.8.0, not in use yet ---
+# --- Levels and fights: data/progress.json ---
+
+## The level of a mission's common foes. They belong to the world; on the two hardest difficulties they follow a party
+## that has outgrown it. Its boss is always one level above them.
+static func foe_level(world_id: String, rung: int, difficulty: int, party_level: float) -> int:
+	var own := rung_level(world_id, rung)
+	var party := roundi(party_level)
+	return clampi(maxi(own, party) if Balance.FOLLOWS[difficulty] and party > band(world_id).y else own, 1, 55)
+
+## From the lowest foe to the boss, as far as the lobby can know: once the host has beaten a world, any of its bosses may wait.
+func level_span(world_id: String, difficulty: int, party_level: float) -> Vector2i:
+	var sure := Net.is_host() and (int(profile.account.beaten.get(world_id, 0)) == 0 or Story.needs_main_boss(world_id))
+	var first := rung_of(world_id, GameData.world(world_id).boss) if sure else 0
+	return Vector2i(foe_level(world_id, first, difficulty, party_level), foe_level(world_id, first if sure else 3, difficulty, party_level) + 1)
+
+## Experience from a world this toy has outgrown.
+func still_worth(xp: int) -> int:
+	return roundi(xp * Balance.fading(profile.data.level, band(Net.mission.world).y, int(Net.mission.difficulty))) if Net.phase == "mission" else xp
+
+static func rung_of(world_id: String, boss: String) -> int: return maxi(rungs(world_id).find(boss), 0)
+
+## Friends below a world's levels are lifted to just under its first one, for this mission only, but never past the
+## strongest of the party: alone, or all of them too young, nobody is lifted.
+static func lift_to(world_id: String, strongest: int) -> int: return mini(band(world_id).x - 1, strongest)
+
+# --- The road of 0.8.0, not in use yet: order and gears ---
 
 ## The worlds in the order they are travelled.
 static func order() -> Array: return _road().worlds.map(func(w): return w.id)

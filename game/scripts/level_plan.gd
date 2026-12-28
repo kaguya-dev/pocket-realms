@@ -7,19 +7,29 @@ extends RefCounted
 const UP := GameCamera.YAW + PI          ## the direction that is "up" on screen
 const BRIDGE_HALF := 1.6
 const GATE_INSET := 1.0
-const FIGHTS := 4
 const JUMP := 7.5                        ## Spring Leap covers 6 m, plus a little sliding
 const SHAPES := ["round", "oval", "clover", "square", "star", "pebble"]
 
-## One list per fight; each fight picks one entry per wave. m minion, r rogue, d mage, w warrior.
+## One list per fight, from the first to the seventh; a mission with fewer uses the first ones. Each fight picks one
+## entry per wave. m minion, r rogue, d mage, w warrior. Every fight asks more than the one before (see threat()), and
+## from the fifth on each has a character of its own: a stampede, a shooting gallery, the big ones.
 const WAVES := [
 	[["mmmmm", "mmmmr"], ["mmmmmrr", "mmmmmmr"]],
 	[["mmmmmr", "mmmrrr"], ["mmmmdd", "mmmmmdr"], ["mmmmrrd", "wmmmmm"]],
 	[["mmmmrrrd", "rrrrrmm"], ["mmmmmddd", "wmmmmdd"], ["wmmmmmrr", "wmmmrrd"]],
 	[["mmmmmrrrr", "mmmmmmmdd"], ["wmmmmmddr", "mmmrrrrddd"], ["wwmmmmmmd", "wwmmmrrrd"]],
+	[["rrrrrrmmm", "mmmmmmmmrr"], ["wmmmrrrrr", "mmmmmrrrrrr"], ["wmmmmmrrrd", "rrrrrrrddd"], ["wwmmmrrrr", "wwmmmmmmdr"]],
+	[["mmmmmmddd", "wmmmmrddd"], ["mmmmrrrdddd", "wwmmmmddd"], ["wmmmrrrddd", "mmmmmmmmdddd"], ["wwmmmmmddd", "wwrrrrrddd"]],
+	[["wmmmmmmrrr", "wmmmmmmmdd"], ["wwmmmrrrdd", "wmmmmrrrrrd"], ["wwmmmmmmddd", "wwrrrrrrdd"], ["wwwmmmmmrrd", "wwwmmmrrrdd"]],
 ]
+const FEWEST := 3
+const MOST := 7
+## About how much trouble each of them is, for tests and for whoever changes the lists.
+const WORTH := {"m": 1.0, "r": 1.3, "d": 1.5, "w": 3.0}
 const GUARDS := ["wmmmm", "wmmrr", "wmmdd"]
 
+var fights := 4             ## 3 to 7, by difficulty: Progress.fights_for()
+var wide := 1.0             ## how much wider the fight islands are, see Balance.WIDE
 var world: Dictionary       ## its look and names: data/worlds/<id>.json
 var rng := RandomNumberGenerator.new()
 var islands: Array = []
@@ -27,22 +37,28 @@ var bridges: Array = []     ## {a, b, from, to, angle}: from/to are world positi
 var gates: Array = []       ## {island, to, pos (world), angle (pointing off the island), onward}
 var chests: Array = []      ## {island, pos (world), yaw, grand}
 var crates: Array = []      ## {island, pos (world), yaw, look}
+var tries := 0              ## how many layouts did not fit before this one
 var boss_spot := Vector3.ZERO
 var rest := -1              ## island numbers
 var arena := -1
 var side := -1
 
-func _init(the_seed: int, only_main := false, world_id := "forest") -> void:
+func _init(the_seed: int, only_main := false, world_id := "forest", how_many := 4, how_wide := 1.0) -> void:
+	fights = clampi(how_many, FEWEST, MOST)
+	wide = how_wide
 	world = GameData.world(world_id)
 	rng.seed = the_seed
 	if only_main:
 		_add_island("home", Vector3.ZERO, 13.0, "round", world.main[0])
 	else:
-		var tries := 0
 		while not _lay_out(tries):
 			tries += 1
 	for island in islands:
 		_furnish(island)
+
+## How much trouble the waves of a fight are together.
+static func threat(waves: Array) -> float:
+	return waves.reduce(func(sum, wave): return sum + Array(wave.split("")).reduce(func(s, c): return s + WORTH[c], 0.0), 0.0)
 
 # --- Shape of an island -----------------------------------------------------------------
 
@@ -98,14 +114,14 @@ static func path_distance(island: Dictionary, p: Vector3) -> float:
 # --- Where the islands float --------------------------------------------------------------
 
 func _add_island(kind: String, center: Vector3, radius: float, shape: String, palette: String) -> Dictionary:
-	var island := {"index": islands.size(), "kind": kind, "center": center, "radius": radius, "shape": shape, "turn": rng.randf() * TAU,
+	var island := {"index": islands.size(), "kind": kind, "center": center, "radius": radius, "fill": radius, "shape": shape, "turn": rng.randf() * TAU,
 		"palette": palette, "colors": world.palettes[palette], "ground": world.ground, "landmark": "", "name": "", "exits": [], "paths": [], "solids": [], "loose": [], "keep": [], "lights": [], "arrivals": [],
 		"trees": [], "bushes": [], "rocks": [], "fences": [], "lamps": [], "pinwheels": [], "waves": []}
 	islands.append(island)
 	return island
 
 ## Tries one layout. The path always heads up the screen, swinging left and right.
-func _lay_out(tries: int) -> bool:
+func _lay_out(attempt: int) -> bool:
 	islands.clear()
 	bridges.clear()
 	var shapes := _shuffled(world.get("shapes", SHAPES))
@@ -113,20 +129,22 @@ func _lay_out(tries: int) -> bool:
 	var colors := _shuffled(world.main)
 	_add_island("start", Vector3.ZERO, 9.5, "round", colors[3])
 	var swing := 1.0 if rng.randf() < 0.5 else -1.0
-	for i in FIGHTS + 2:
+	for i in fights + 2:
 		# Later tries bend less, so this always ends with a layout that fits.
-		var bend := rng.randf_range(0.25, 1.05) * maxf(1.0 - tries * 0.02, 0.0)
+		var bend := rng.randf_range(0.25, 1.05) * maxf(1.0 - attempt * 0.02, 0.0)
 		if rng.randf() < 0.75:
 			swing = -swing
 		var island: Dictionary
-		if i < FIGHTS:
-			island = _add_island("fight", Vector3.ZERO, rng.randf_range(12.8, 15.2), shapes[i], colors[i])
-			island.landmark = marks[i]
-			island.name = world.landmarks[marks[i]].name
+		if i < fights:
+			island = _add_island("fight", Vector3.ZERO, rng.randf_range(12.8, 15.2), shapes[i % shapes.size()], colors[i % colors.size()])
+			island.radius *= wide
+			island.landmark = marks[i % marks.size()]
+			# A long mission may see one landmark twice. The second has a name of its own.
+			island.name = world.landmarks[island.landmark]["name" if i < marks.size() else "again"]
 			for options: Array in WAVES[i]:
 				island.waves.append(options[rng.randi() % options.size()])
-		elif i == FIGHTS:
-			island = _add_island("rest", Vector3.ZERO, 8.0, "round", world.rest[0] if colors[3] != world.rest[0] else world.rest[1])
+		elif i == fights:
+			island = _add_island("rest", Vector3.ZERO, 8.0, "round", world.rest[0] if islands[-1].palette != world.rest[0] else world.rest[1])
 			island.name = world.rooms.rest
 			rest = island.index
 		else:
@@ -136,7 +154,7 @@ func _lay_out(tries: int) -> bool:
 		_attach(islands[island.index - 1], island, UP + swing * bend)
 	if not _fits():
 		return false
-	for number: int in _shuffled([2, 3]):
+	for number: int in _shuffled(range(2, maxi(fights, 3))):
 		if _attach_side(islands[number]):
 			return true
 	return false
@@ -308,19 +326,25 @@ func _place_signs(island: Dictionary) -> void:
 			island.keep.append(Vector3(front.x, front.z, 2.0))
 
 func _place_landmark(island: Dictionary) -> void:
-	# Tall things belong at the back, in the widest gap between the paths.
-	var best := UP
-	var best_gap := -1.0
-	for i in 24:
-		var angle := UP + rng.randf_range(-1.4, 1.4)
+	# Tall things belong at the back, in the widest gap between the paths, and never on one: on a narrow island with
+	# three bridges that takes a second look, all around.
+	var size: float = world.landmarks[island.landmark].size
+	var p := Vector3.ZERO
+	var best := -INF
+	for i in 72:
+		if i >= 24 and best > 0.0:
+			break
+		var angle := UP + rng.randf_range(-1.4, 1.4) * (1.0 if i < 24 else 2.2)
+		var spot := rim(island, angle) - toward(angle) * (size + 2.4)
 		var gap := PI
 		for exit in island.exits:
 			gap = minf(gap, absf(angle_difference(exit.angle, angle)))
-		if gap > best_gap:
-			best_gap = gap
-			best = angle
-	var size: float = world.landmarks[island.landmark].size
-	var p := rim(island, best) - toward(best) * (size + 2.4)
+		var off := path_distance(island, spot) - size - 0.6
+		if off < 0.0:
+			gap = off - 10.0
+		if gap > best:
+			best = gap
+			p = spot
 	island.mark = p
 	island.solids.append(Vector3(p.x, p.z, size))
 
@@ -386,7 +410,7 @@ func _place_fences(island: Dictionary) -> void:
 
 func _place_trees(island: Dictionary) -> void:
 	var leaves: Array = island.colors.leaves
-	var count := int(island.radius * 2.1)
+	var count := int(island.fill * 2.1)
 	for i in count:
 		var angle := wrapf(TAU * i / count + rng.randf_range(-0.12, 0.12), -PI, PI)
 		var back := cos(angle - UP)      # 1 = top of the screen, -1 = nearest the camera
@@ -419,7 +443,9 @@ func _add_rock(island: Dictionary, p: Vector3) -> void:
 	island.solids.append(Vector3(p.x, p.z, size * 0.14))
 
 func _place_small_things(island: Dictionary) -> void:
-	for i in int(island.radius * 1.3):
+	for i in int(island.fill * 1.3):
+		if island.bushes.size() >= island.fill * 0.8:
+			break
 		var p := rim(island, rng.randf() * TAU, rng.randf_range(0.72, 0.95))
 		if is_clear(island, p, 0.5, true):
 			island.bushes.append({"pos": p, "size": rng.randf_range(0.7, 1.25), "yaw": rng.randf() * TAU})

@@ -152,7 +152,7 @@ func _rock_mesh(look: int) -> Mesh:
 ## Fibre-optic tufts and little signal lights, thicker toward the rim. Sparser than forest
 ## grass, so the panels look clean and fights stay easy to read.
 func _grass(island: Dictionary, colors: Dictionary) -> void:
-	var r: float = island.radius
+	var r: float = island.fill     # not its whole width: a wider island has hardly more on it
 	var tuft := _tuft_mesh(Color(colors.tuft))
 	for i in int(r * 2.6):
 		var heart := LevelPlan.rim(island, rng.randf() * TAU, rng.randf_range(0.6, 0.94))

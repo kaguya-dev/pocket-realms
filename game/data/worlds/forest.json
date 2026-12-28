@@ -30,26 +30,32 @@
 	"landmarks": {
 		"windmill": {
 			"name": "Windmill Hill",
+			"again": "The Other Windmill",
 			"size": 2.5
 		},
 		"blocks": {
 			"name": "Building Block Yard",
+			"again": "Leftover Blocks",
 			"size": 2.6
 		},
 		"mushrooms": {
 			"name": "Mushroom Ring",
+			"again": "Even More Mushrooms",
 			"size": 2.9
 		},
 		"tower": {
 			"name": "Broken Tower",
+			"again": "Also a Broken Tower",
 			"size": 2.8
 		},
 		"camp": {
 			"name": "Skeleton Camp",
+			"again": "Skeletons on Holiday",
 			"size": 2.7
 		},
 		"top": {
 			"name": "Spinning Top Green",
+			"again": "Dizzy Top Green",
 			"size": 1.9
 		}
 	},

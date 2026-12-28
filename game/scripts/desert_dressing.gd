@@ -225,7 +225,7 @@ func _bush_mesh(leaves: Color) -> Mesh:
 
 ## Sand has little grass, but shells, starfish and round pebbles.
 func _grass(island: Dictionary, colors: Dictionary) -> void:
-	var r: float = island.radius
+	var r: float = island.fill     # not its whole width: a wider island has hardly more on it
 	var tuft := _tuft_mesh(Color(colors.tuft))
 	for i in int(r * 1.5):
 		var heart := LevelPlan.rim(island, rng.randf() * TAU, rng.randf_range(0.5, 0.96))

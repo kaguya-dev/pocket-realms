@@ -25,7 +25,7 @@ var plan: LevelPlan
 ## `at` = island to appear on, `fight` = island being fought on or -1, `visited` = islands someone
 ## has set foot on, `closed` = gates, `opened`/`locked` = chests, `broken` = crates. `goals`, `spots` and
 ## `awards` belong to Goals, CoinSpots and Awards, `film` to BossFilms, `eggs` to Eggs.
-var state := {"text": "", "say": [], "goal": null, "boss": -1, "stage": 0, "stages": LevelPlan.FIGHTS + 1, "next": 1, "at": 0, "fight": -1,
+var state := {"text": "", "say": [], "goal": null, "boss": -1, "stage": 0, "stages": 1, "next": 1, "at": 0, "fight": -1,
 	"waiting": null, "fallen": false, "visited": [0], "guarded": false, "bots": false,
 	"wave": 0, "waves": 0, "closed": [], "opened": [], "locked": [], "broken": [], "rested": false,
 	"goals": [], "spots": [], "awards": {}, "weather": "", "rival": Rival.blank(), "star": -1, "film": {},
@@ -65,6 +65,7 @@ var _last_acts := {}          ## player id -> when they last swung or used a gad
 func setup(the_world: Node) -> void:
 	world = the_world
 	plan = world.realm.plan
+	state.stages = plan.fights + 1
 	films.finish = func():      # the defeat makes way for the story, and that for the results
 		_send()
 		_in(0.4, func(): scenes.after(world.host_finish.bind(true)))

@@ -185,7 +185,7 @@ func pressure(id: int) -> float:
 	var limits: Dictionary = Bots.data().limits
 	var many := maxi(brains.size(), 1)
 	if _free == 0.0:
-		_free = float(GameData.enemies()[world.realm.plan.world.kinds.m].hp) * (1.0 + 0.16 * (world.level - 1)) * float(limits.free)
+		_free = float(GameData.enemies()[world.realm.plan.world.kinds.m].hp) * (1.0 + 0.16 * (world.level - 1)) * Balance.by(Balance.TOUGH) * float(limits.free)
 	return world.tally.of(id, "damage") / (all * minf(limits.one, limits.all / many) + _free / many)
 
 ## Host: what is left of a bot's blow. Mostly all of it, because a bot that is ahead holds back by itself; this

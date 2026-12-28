@@ -9,6 +9,7 @@ const SNAPSHOT_RATE := 1.0 / 30.0
 const PLAYER_ROW := 15
 const ENEMY_ROW := 10
 const HELPER_SLOT := 50      ## a player row that belongs to the found helper
+const AT_ONCE := 3           ## islands that stand finished when the mission opens; the others follow in the first seconds
 const QUICK_LIMIT := 1.2     ## no dodge or leap, or one after the other, lasts longer
 
 var players := {}          ## peer id -> Player
@@ -30,7 +31,7 @@ var perks := Perks.new()         ## class perks that change the rules
 var skills := SkillMoves.new()   ## what a blow is, and the big moves
 var archers := ArcherRules.new()
 var twist: Node = null     ## the world's own trick, if it has one (data/worlds: scripts.twist)
-var level := 1             ## enemy and loot level
+var level := 1             ## of the common foes and of what is found; the boss is one above
 var numbers := HitNumbers.new()  ## what jumps off whoever is hit
 var crew := BotCrew.new()     ## the bots' minds, and what they say
 var tally := Tally.new()   ## host: who did what, for goals and awards
@@ -52,7 +53,7 @@ func _ready() -> void:
 	_pace = Modifiers.pace()
 	Engine.time_scale *= _pace
 	add_child(realm)
-	realm.build(int(Net.mission.seed), false, Net.mission.world)
+	realm.build(int(Net.mission.seed), false, Net.mission.world, int(Net.mission.get("fights", 4)), Balance.by(Balance.WIDE), AT_ONCE)
 	realm.plan.world = realm.plan.world.merged({"boss": GameData.known_boss(Net.mission.world, Net.mission.get("boss"))}, true)
 	realm.add_atmosphere()
 	add_child(camera)
@@ -84,7 +85,7 @@ func _ready() -> void:
 		twist = load(realm.plan.world.scripts.twist).new()
 		twist.set("world", self)
 		add_child(twist)
-	GlobeIris.open_on(self, Warmup.mission.bind(self), realm.plan.world.name)
+	GlobeIris.open_on(self, _warm_up, realm.plan.world.name)
 	Net.players_changed.connect(_match_players)
 	Net.notice.connect(func(words: String): hud.toast(words, 0.0, HudNews.Rank.TIP))
 	Net.mission_over.connect(_on_mission_over)
@@ -97,6 +98,13 @@ func _ready() -> void:
 		_send_first_state.call_deferred()
 	else:
 		Net.world_ready.rpc_id(1)
+
+func _warm_up() -> void:
+	await Warmup.mission(self)
+	realm.go_on()
+	var me := local_player()
+	if me and me.stats.has("lifted"):
+		hud.toast(tr("You play as level %d in this world, for this mission only.") % me.stats.lifted, 0.0, HudNews.Rank.TIP)
 
 func _send_first_state() -> void:
 	Net.mission_state.rpc(mission.state)
@@ -165,9 +173,11 @@ func spawn_enemy(kind: String, pos: Vector3, opts := {}) -> Enemy:
 	var enemy := _add_enemy(_next_enemy, kind, pos, opts.get("mark", 0))
 	var rule_hp := Modifiers.value("boss_hp" if kind == realm.plan.world.boss else "hp") * Champion.of(enemy.mark, "hp")
 	_next_enemy += 1
-	enemy.max_hp = enemy.data.hp * _party_health(enemy, party()) * (1.0 + 0.16 * (level - 1)) * rule_hp * opts.get("hp", 1.0)
+	var is_boss: bool = kind == realm.plan.world.boss
+	enemy.level = level + int(is_boss)
+	enemy.max_hp = enemy.data.hp * _party_health(enemy, party()) * (1.0 + 0.16 * (enemy.level - 1)) * Balance.by(Balance.TOUGH) * rule_hp * opts.get("hp", 1.0)
 	enemy.hp = enemy.max_hp
-	enemy.damage = enemy.data.damage * Balance.by(Balance.BITE) * _party_bite(party()) * (1.0 + 0.11 * (level - 1)) * Modifiers.value("damage") * Champion.of(enemy.mark, "damage") * opts.get("damage", 1.0)
+	enemy.damage = enemy.data.damage * Balance.by(Balance.BITE) * (1.0 if is_boss else Balance.by(Balance.THREAT)) * _party_bite(party()) * (1.0 + 0.11 * (enemy.level - 1)) * Modifiers.value("damage") * Champion.of(enemy.mark, "damage") * opts.get("damage", 1.0)
 	return enemy
 
 func _party_bite(who: Vector2i) -> float: return GameData.for_party("damage", who.x, who.y) * (1.0 + Balance.BIG_BITE * Balance.big(who.x))
@@ -348,7 +358,7 @@ func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heav
 		var s: Dictionary = sheets[owner_id]
 		crit = randf() < s.stats.crit or perks.sure_crit(owner_id)
 		amount *= randf_range(0.9, 1.1) * gadgets.dealt(owner_id) * perks.dealt(owner_id, enemy, heavy, spark) * ((2.0 + 0.2 * perks.points(owner_id, "deep_cuts") + (0.3 if perks.path(owner_id, "cutthroat") else 0.0)) if crit else 1.0)
-	amount = crew.host_measure(owner_id, enemy, amount * Modifiers.value("dealt") * Balance.dealt(level, sheets[owner_id].level if sheets.has(owner_id) else level))
+	amount = crew.host_measure(owner_id, enemy, amount * Modifiers.value("dealt") * Balance.dealt(enemy.level, sheets[owner_id].stats.get("lifted", sheets[owner_id].level) if sheets.has(owner_id) else enemy.level))
 	if enemy.champion:
 		amount = enemy.champion.host_soak(amount)
 	var before := enemy.hp
@@ -451,7 +461,7 @@ func _send_snapshot() -> void:
 
 func host_enemy_died(enemy: Enemy) -> void:
 	var kind := enemy.data
-	host_give_loot(enemy.global_position, func(stats): return Loot.from_enemy(kind, level, stats, enemy.mark))
+	host_give_loot(enemy.global_position, func(stats): return Loot.from_enemy(kind, enemy.level, stats, enemy.mark))
 	mission.host_enemy_died(enemy)
 
 # --- Everyone: showing what the host decided -----------------------------------------

@@ -234,10 +234,10 @@ func _arena() -> void:
 
 func _fight() -> void:
 	var m := await _mission({"rival": "duel"})
-	m.state.next = LevelPlan.FIGHTS
+	m.state.next = m.plan.fights
 	m.state.closed = []
-	_go(m.plan.islands[LevelPlan.FIGHTS].center)
-	while m.state.fight != LevelPlan.FIGHTS: await get_tree().process_frame
+	_go(m.plan.islands[m.plan.fights].center)
+	while m.state.fight != m.plan.fights: await get_tree().process_frame
 	await _clear(m, func(): return Cinema.is_on())
 	await _shoot("duel_before")
 	while m.state.rival.duel == -1: await get_tree().process_frame

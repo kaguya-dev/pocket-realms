@@ -1,12 +1,14 @@
 extends Node
 ## Development only: proves that levels can be finished. Checks the layout of many seeds with
 ## real collisions, then plays whole missions as the host.
-##   timeout -k 2 120 tools/run --headless res://dev/level_check.tscn -- --autopilot=none --port=N
-const LAYOUT_SEEDS := 20
+##   LIMIT=200 tools/run --headless res://dev/level_check.tscn -- --autopilot= --port=N [--world=table]
+##     [--only=layout|play] [--seeds=60] [--limit=seconds, 190] [--hard=0,4: difficulties, all five without it when only layouts are checked]
 const SPEED := 8.0
 const PLAY_SEEDS := [77777]
 
 var failures := 0
+var _hard := 1               ## the difficulty: it decides how many fights there are, and how wide the islands
+var _most_tries := 0
 var _space: PhysicsDirectSpaceState3D
 
 func _ready() -> void:
@@ -16,19 +18,35 @@ func _ready() -> void:
 	for link in Autopilot.get_incoming_connections():
 		if link.signal.get_object() is SceneTreeTimer:
 			link.signal.disconnect(link.callable)
-	get_tree().create_timer(110.0, true, false, true).timeout.connect(func(): print("LEVEL CHECK FAIL (too slow)"); get_tree().quit(1))
-	var slowest := 0
-	for i in LAYOUT_SEEDS:
-		slowest = maxi(slowest, await _check_layout(i * 4177 + 5))
-	print("slowest build: %d ms" % slowest)
-	expect(slowest < 2500, "levels build in time")
-	_check_variety()
+	get_tree().create_timer(float(_arg("limit", "190")), true, false, true).timeout.connect(func(): print("LEVEL CHECK FAIL (too slow)"); get_tree().quit(1))
+	var only := _arg("only", "")
+	var hards := Array(_arg("hard", "0,1,2,3,4" if only == "layout" else "1").split(",")).map(func(h): return int(h))
+	if only != "play":
+		_check_waves()
+		for hard in hards:
+			_hard = hard
+			var slowest := 0
+			for i in int(_arg("seeds", "20")):
+				LevelGround.painted = i < 3      # the paint takes longest and changes nothing about the layout
+				slowest = maxi(slowest, await _check_layout(i * 4177 + 5))
+			print("%s: slowest build %d ms, most tries for a layout %d" % [GameData.DIFFICULTIES[hard], slowest, _most_tries])
+			expect(slowest < 6000, "levels build in time")      # shared with other tests; dev/load_check.tscn measures
+			_check_variety()
+		LevelGround.painted = true
+	if only == "layout":
+		print("LEVEL CHECK ", "FAIL (%d)" % failures if failures else "PASS")
+		get_tree().quit(1 if failures else 0)
+		return
+	_hard = hards[0]
 	Net.host()
 	await get_tree().create_timer(0.2).timeout
-	await _check_tightness(4177)
-	await _check_party(1234)
-	for the_seed in PLAY_SEEDS:
-		await _play(the_seed)
+	if only != "play":
+		await _check_tightness(4177)
+		await _check_party(1234)
+	for hard in hards:
+		_hard = hard
+		for the_seed in PLAY_SEEDS:
+			await _play(the_seed)
 	print("LEVEL CHECK ", "FAIL (%d)" % failures if failures else "PASS")
 	get_tree().quit(1 if failures else 0)
 
@@ -38,6 +56,31 @@ func expect(ok: bool, what: String) -> bool:
 		print("FAIL  ", what)
 	return ok
 
+static func _arg(called: String, normal: String) -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--%s=" % called): return arg.get_slice("=", 1)
+	return normal
+
+func _fights() -> int: return Progress.fights_for(_hard)
+
+func _wide() -> float: return Balance.WIDE[_hard]
+
+## Every fight is more trouble than the one before, whichever waves are picked, and nothing repeats.
+func _check_waves() -> void:
+	expect(LevelPlan.WAVES.size() == LevelPlan.MOST, "a list of waves for every fight")
+	var before := 0.0
+	var seen := {}
+	for i in LevelPlan.WAVES.size():
+		var least := LevelPlan.threat(LevelPlan.WAVES[i].map(func(o): return o.reduce(func(a, b): return a if LevelPlan.threat([a]) < LevelPlan.threat([b]) else b)))
+		var most := LevelPlan.threat(LevelPlan.WAVES[i].map(func(o): return o.reduce(func(a, b): return a if LevelPlan.threat([a]) > LevelPlan.threat([b]) else b)))
+		expect(least > before, "fight %d (%.1f to %.1f) is harder than the one before (%.1f)" % [i + 1, least, most, before])
+		before = most
+		for options in LevelPlan.WAVES[i]:
+			for wave: String in options:
+				expect(not seen.has(wave), "%s comes only once" % wave)
+				seen[wave] = true
+		print("fight %d: %d waves, %.1f to %.1f" % [i + 1, LevelPlan.WAVES[i].size(), least, most])
+
 func _world_id() -> String: return Autopilot.world_id if Autopilot.world_id else "forest"
 
 # --- Layout --------------------------------------------------------------------------------
@@ -46,7 +89,8 @@ func _check_layout(the_seed: int) -> int:
 	var began := Time.get_ticks_msec()
 	var realm := Realm.new()
 	add_child(realm)
-	realm.build(the_seed, false, _world_id())
+	realm.build(the_seed, false, _world_id(), _fights(), _wide())
+	_most_tries = maxi(_most_tries, realm.plan.tries)
 	var took := Time.get_ticks_msec() - began
 	var plan := realm.plan
 	var crates := []
@@ -58,7 +102,10 @@ func _check_layout(the_seed: int) -> int:
 	_space = realm.get_world_3d().direct_space_state
 	var tag := "seed %d: " % the_seed
 	var before := failures
-	expect(plan.islands.size() == 8 and plan.side != -1, tag + "has 8 islands")
+	expect(plan.islands.size() == _fights() + 4 and plan.side != -1, tag + "has %d islands" % plan.islands.size())
+	var names: Array = plan.islands.map(func(i): return i.name)
+	expect(names.all(func(n): return names.count(n) == 1), tag + "no two islands have one name")
+	expect(range(1, plan.islands.size() - 1).all(func(i): return i == plan.arena or plan.islands[i].palette != plan.islands[i - 1].palette), tag + "neighbours have their own colours")
 	expect(plan.chests.size() >= 3, tag + "has chests")
 	expect(_reachable(plan).size() == plan.islands.size(), tag + "bridges link every island")
 	for bridge in plan.bridges:
@@ -118,10 +165,13 @@ func _expect_walkable(pos: Vector3, what: String, radius := 0.5) -> void:
 	elif not _is_clear(pos, radius):
 		expect(false, what + ": blocked at %s" % pos)
 
+## A ray can slip through the seam between two triangles, where a foot cannot.
 func _on_ground(pos: Vector3) -> bool:
-	var ray := PhysicsRayQueryParameters3D.create(pos * Vector3(1, 0, 1) + Vector3.UP * 0.5, pos * Vector3(1, 0, 1) + Vector3.DOWN, 1)
-	ray.hit_from_inside = true
-	return not _space.intersect_ray(ray).is_empty()
+	return [Vector3.ZERO, Vector3(0.03, 0, 0.02)].any(func(off):
+		var at: Vector3 = (pos + off) * Vector3(1, 0, 1)
+		var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN, 1)
+		ray.hit_from_inside = true
+		return not _space.intersect_ray(ray).is_empty())
 
 func _is_clear(pos: Vector3, radius: float) -> bool:
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -135,9 +185,9 @@ func _is_clear(pos: Vector3, radius: float) -> bool:
 func _check_variety() -> void:
 	var looks := {}
 	for i in 12:
-		var plan := LevelPlan.new(i, false, _world_id())
+		var plan := LevelPlan.new(i, false, _world_id(), _fights(), _wide())
 		looks[str(plan.islands.map(func(island): return [island.shape, island.landmark, island.center.snappedf(4.0)]))] = true
-		expect(str(LevelPlan.new(i, false, _world_id()).islands) == str(plan.islands), "seed %d gives the same level twice" % i)
+		expect(str(LevelPlan.new(i, false, _world_id(), _fights(), _wide()).islands) == str(plan.islands), "seed %d gives the same level twice" % i)
 	expect(looks.size() == 12, "seeds look different")
 
 # --- Gates ------------------------------------------------------------------------------------
@@ -226,7 +276,7 @@ func _check_party(the_seed: int) -> void:
 	var me: Player = w.local_player()
 	_add_friend(2)
 	_add_friend(3)
-	expect(w.sheets.size() == 3 and m.state.closed.size() == 6, "party: three players, every way onward shut (%s)" % [m.state.closed])
+	expect(w.sheets.size() == 3 and m.state.closed.size() == plan.fights + 2, "party: three players, every way onward shut (%s)" % [m.state.closed])
 	_expect_map(m, "start", {0: "here", 1: "open", 2: "unknown", plan.rest: "unknown", plan.arena: "unknown", plan.side: "unknown"})
 	expect(m.map().chests.is_empty(), "party: no chests on the map yet")
 	# One waits, for a long time.
@@ -394,11 +444,11 @@ func _play(the_seed: int) -> void:
 	m.rest_reached.connect(func(i): told.append("rest %d" % i))
 	var seen_foes := 0
 	var known := {}
-	while results.is_empty() and seconds < 240.0:
+	while results.is_empty() and seconds < 400.0:
 		await get_tree().create_timer(0.1).timeout
 		seconds += 0.1
 		most = maxi(most, w.living_enemies())
-		w.sheets[1].hp = 100.0
+		w.sheets[1].safe_until = INF
 		if m.state.fight == -1:
 			if m.plan.side != -1 and not m.state.guarded and m.state.at > 2 and not m.state.closed.any(func(i): return m.plan.gates[i].to == m.plan.side):
 				_put(me, m.plan.islands[m.plan.side].center)
@@ -437,8 +487,8 @@ func _play(the_seed: int) -> void:
 				w.host_strike(foe, 99999.0, 1, Vector3.ZERO)
 	expect(results == [true], tag + "ends in victory (state: %s)" % m.state)
 	expect(m.state.stage == m.state.stages and m.state.rested, tag + "went through every stage")
-	expect(visited.size() == LevelPlan.FIGHTS + 2, tag + "fought on every island")
-	expect(told == range(1, LevelPlan.FIGHTS + 1) + ["rest %d" % m.plan.rest], tag + "every cleared room and the rest island are told once (%s)" % [told])
+	expect(visited.size() == m.plan.fights + 2, tag + "fought on every island")
+	expect(told == range(1, m.plan.fights + 1) + ["rest %d" % m.plan.rest], tag + "every cleared room and the rest island are told once (%s)" % [told])
 	expect(m.state.locked.is_empty() and m.state.opened.size() == m.plan.chests.size(), tag + "every chest opened")
 	expect(most <= 18, tag + "never too crowded")
 	expect(frozen != null, tag + "tried a stuck enemy")
@@ -447,7 +497,7 @@ func _play(the_seed: int) -> void:
 
 ## `steps` = physics steps per game second. Jumps need the real 60; fights are fine with fewer.
 func _open_world(the_seed: int, steps := 15) -> Node:
-	Net.mission = {"seed": the_seed, "difficulty": 0, "world": Autopilot.world_id if Autopilot.world_id else "forest"}
+	Net.mission = {"seed": the_seed, "difficulty": _hard, "fights": _fights(), "world": _world_id()}
 	Net.phase = "mission"
 	Net._enter_phase()
 	while Net.world == null:

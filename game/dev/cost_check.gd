@@ -1,9 +1,10 @@
 extends Node
 ## Development only: what a frame costs at the start, in a big fight and at the boss, for each picture preset.
-##   SIZE=1920x1080 LIMIT=110 tools/peek res://dev/cost_check.tscn -- --autopilot=none --port=N --world=haunted [--phone --touch --rendering-method mobile] [--out=/abs/dir]
+##   SIZE=1920x1080 LIMIT=110 tools/peek res://dev/cost_check.tscn -- --autopilot=none --port=N --world=haunted [--phone --touch --rendering-method mobile] [--hard=0..4] [--out=/abs/dir]
 ## Prints the middle value of many frames. Counts are exact; times depend on what else the PC is doing.
 const PRESETS := ["low", "medium", "high"]
 var _out := ""
+var _hard := 1               ## --hard=4: seven fights on wide islands
 var _ticks: Array[float] = []        ## the same for every _physics_process()
 var _scripts := 0.0          ## how long every _process() of the last frame took together, in ms
 
@@ -19,6 +20,7 @@ class Tick extends Edge:
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="): _out = arg.get_slice("=", 1)
+		if arg.begins_with("--hard="): _hard = int(arg.get_slice("=", 1))
 	var from := [0]
 	for edge in [[-1000000, func(): from[0] = Time.get_ticks_usec()], [1000000, func(): _scripts = (Time.get_ticks_usec() - from[0]) / 1000.0]]:
 		var node := Edge.new()
@@ -47,7 +49,7 @@ func _ready() -> void:
 	await measure("lobby", PRESETS)
 	began = Time.get_ticks_msec()
 	seed(11)
-	Net.start_mission(1)
+	Net.start_mission(_hard)
 	while Net.world == null or Net.world.local_player() == null: await get_tree().process_frame
 	print("LOAD mission %d ms, memory %d MB, highest %d MB" % [Time.get_ticks_msec() - began, _mb(OS.get_static_memory_usage()), _mb(OS.get_static_memory_peak_usage())])
 	var world: Node = Net.world

@@ -15,6 +15,7 @@ var map := {}:
 var world: Node
 var _pawns := Control.new()          # redrawn every frame, the paper only when it changes
 var _put := Transform2D.IDENTITY
+var _words: Array = []               # every line of a room name and where it stands
 var _names: Array[Rect2] = []        # room names, so player names keep off them
 var _move: Tween
 var unrolled := false                ## false already while it rolls itself up
@@ -79,7 +80,13 @@ func _layout() -> void:
 			box = box.expand(p)
 	var area := Rect2(24, 24, size.x - LEGEND - 40, size.y - 48)
 	var zoom := minf(area.size.x / maxf(box.size.x, 1.0), area.size.y / maxf(box.size.y, 1.0))
-	_put = Transform2D(0.0, Vector2.ONE * zoom, 0.0, area.get_center() - box.get_center() * zoom)
+	# A little smaller if a name finds no place.
+	for smaller: float in [1.0, 0.94, 0.88, 0.82, 0.76, 0.7, 0.64]:
+		_put = Transform2D(0.0, Vector2.ONE * zoom * smaller, 0.0, area.get_center() - box.get_center() * zoom * smaller)
+		_words.clear()
+		_names.clear()
+		if map.rooms.map(_place_name).all(func(fits): return fits):
+			break
 
 func _draw() -> void:
 	var ci := get_canvas_item()
@@ -87,18 +94,20 @@ func _draw() -> void:
 	if map.is_empty():
 		return
 	_draw_sea()
-	HudMap.land(self, map, _put, 13.0)
+	HudMap.land(self, map, _put, _signs())
 	for room in map.rooms:
 		if room.status == "here":      # a second seam around the island you are on
 			HudArt.begin(ci)
 			HudArt.stitches(ci, HudArt.closed(HudArt.grown(_put * room.shape, 9.0)), 10.0, 7.0, 3.0, UiKit.CORAL)
 			HudArt.end()
 	if map.goal != null:
-		HudMap.flag(ci, _put * map.goal, 11.0)
-	_names.clear()
-	for room in map.rooms:
-		_draw_name(room)
+		HudMap.flag(ci, _put * map.goal, _signs() * 0.85)
+	for one in _words:
+		_write(self, one[0], one[1], 16, UiKit.INK)
 	_draw_legend(ci)
+
+## Smaller ones on the map of a long mission, or they would hide its small islands.
+func _signs() -> float: return clampf(_put.get_scale().x * 9.0, 9.0, 13.0)
 
 func _draw_paper(ci: RID) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -136,34 +145,51 @@ func _draw_sea() -> void:
 			for i in 2:
 				draw_arc(at + Vector2(i * 13, 0), 6.5, PI * 1.1, PI * 1.9, 8, Color(BROWN, 0.35), 2.0, true)
 
-## Room names stand beside their island, wherever no other island or name is in the way.
-func _draw_name(room: Dictionary) -> void:
+## Room names stand beside their island, wherever no other island or name is in the way: on one line if that fits,
+## or a long mission has more lines than its map has room for.
+func _place_name(room: Dictionary) -> bool:
 	if room.status == "unknown" or room.name == "":
-		return
-	var words := _wrap(tr(room.name), 150.0, 16)
-	var wide := 0.0
-	for line in words:
-		wide = maxf(wide, _width(line, 16))
-	var area := Vector2(wide, words.size() * 18.0)
-	var box := _box_of(room)
-	var middle := box.get_center() - area / 2.0
-	var beside := [Vector2(box.end.x + 9, middle.y), Vector2(box.position.x - 9 - wide, middle.y), Vector2(middle.x, box.end.y + 5), Vector2(middle.x, box.position.y - 5 - area.y)]
-	if box.get_center().x > (size.x - LEGEND) / 2.0:
-		beside = [beside[1], beside[0], beside[2], beside[3]]
-	for i in range(1, 6):
-		for by in [i * 14.0, i * -14.0]:
-			beside.append(beside[0] + Vector2(0, by))
-			beside.append(beside[1] + Vector2(0, by))
-	var taken: Array = map.rooms.filter(func(r): return r != room).map(_box_of) + _names
+		return true
+	var box := _box_of(room).grow(4.0)
+	var taken: Array = map.rooms.filter(func(r): return r != room).map(func(r): return _box_of(r).grow(4.0)) + _names
 	var paper := Rect2(16, 16, size.x - LEGEND - 28, size.y - 32)
-	var free := beside.filter(func(at): return paper.encloses(Rect2(at, area)) and not taken.any(func(r): return r.intersects(Rect2(at, area))))
-	var at: Vector2 = free[0] if free else beside[0]
+	var words: Array[String] = []
+	var wide := 0.0
+	var at := Vector2.INF
+	var fits := false
+	for most: float in [260.0, 150.0, 90.0]:
+		words = _wrap(tr(room.name), most, 16)
+		wide = words.reduce(func(w, line): return maxf(w, _width(line, 16)), 0.0)
+		var area := Vector2(wide, words.size() * 18.0)
+		var spots := _beside(box, area)
+		var free := spots.filter(func(p): return paper.encloses(Rect2(p, area)) and not taken.any(func(r): return r.intersects(Rect2(p, area))))
+		at = free[0] if free else spots[0]
+		fits = not free.is_empty()
+		if fits:
+			break
 	for i in words.size():
 		var w := _width(words[i], 16)
 		# Lines lean against their island.
-		var indent := wide - w if is_equal_approx(at.x, box.position.x - 9 - wide) else 0.0
-		_write(self, words[i], Rect2(at + Vector2(indent, i * 18.0), Vector2(w, 18)), 16, UiKit.INK)
-	_names.append(Rect2(at, area))
+		var indent := wide - w if at.x < box.position.x - wide else 0.0
+		_words.append([words[i], Rect2(at + Vector2(indent, i * 18.0), Vector2(w, 18))])
+	_names.append(Rect2(at, Vector2(wide, words.size() * 18.0)).grow_individual(4, 1, 4, 1))
+	return fits
+
+## Where a name of this size may stand, the best place first: on the outer side of the path, or a little higher or lower.
+func _beside(box: Rect2, area: Vector2) -> Array:
+	var middle := box.get_center() - area / 2.0
+	var out := [Vector2(box.end.x + 5, middle.y), Vector2(box.position.x - 5 - area.x, middle.y), Vector2(middle.x, box.end.y + 1), Vector2(middle.x, box.position.y - 1 - area.y)]
+	if box.get_center().x > (size.x - LEGEND) / 2.0:
+		out = [out[1], out[0], out[2], out[3]]
+	var sides := out.slice(0, 2)
+	var under := clampf(middle.x, 18.0, maxf(size.x - LEGEND - 14.0 - area.x, 18.0))      # pushed in from the edge of the paper
+	out += [Vector2(under, box.end.y + 1), Vector2(under, box.position.y - 1 - area.y)]
+	for off: float in [0.0, 24.0, 52.0, 84.0]:
+		for i in range(1, 9):
+			for by in [i / 2 * 7.0 * (1.0 if i % 2 else -1.0)]:
+				for spot: Vector2 in sides:
+					out.append(spot + Vector2(off * signf(spot.x - box.position.x), by))
+	return out
 
 func _box_of(room: Dictionary) -> Rect2:
 	var shape: PackedVector2Array = _put * room.shape
@@ -261,7 +287,7 @@ func _draw_pawns() -> void:
 		_legend_text(_pawns, tr("You") if player.is_local else str(Net.players.get(player.id, {}).get("name", "")), y)
 		y += ROW
 	if me:
-		HudMap.pawn(ci, me, _put * HudMap.flat(me.global_position), 9.0)
+		HudMap.pawn(ci, me, _put * HudMap.flat(me.global_position), _signs() * 0.7)
 	if InputMode.is_touch():
 		HudArt.disc(ci, Vector2(30, 30), 24, UiKit.INK)
 		HudArt.disc(ci, Vector2(30, 30), 20, UiKit.CORAL)

@@ -12,7 +12,7 @@ var world: Node:
 	get: return mission.world
 var foes := {}                ## id -> true: this fight's enemies
 var guards := {}              ## the same for the treasure island
-var queue: Array = []         ## still to appear in this wave: [kind, mark (see Champion)]
+var queue: Array = []         ## still to appear in this wave: [kind, mark (see Champion), the corner its group comes from]
 var _spawn_wait := 0.0
 var _between := 0.0           ## pause before the next wave
 var _still := {}              ## id -> [position, health, seconds without change]
@@ -33,6 +33,7 @@ func next_wave(pause: float) -> void:
 	var gold := mission.surprises.host_golden(queue)
 	if gold >= 0:
 		queue[gold][1] = Champion.GOLDEN
+	_share_corners()
 	mission._say("Beat the toys! Wave %d of %d", [mission.state.wave, mission.state.waves])
 	Net.world_event.rpc("mission_wave", [mission.state.wave, mission.state.waves])
 
@@ -70,6 +71,31 @@ func mix_in(kinds: Array) -> void:
 			if seen[kind] % (2 if kind == mission.plan.world.kinds.d else 4) == 1:
 				kinds[i] = mission.plan.world.kinds.t
 
+## Splits the wave into groups that land in different corners of the island, so trouble comes from more than one side.
+func _share_corners() -> void:
+	var hearts := []
+	for i in clampi(queue.size() / 3, 1, Balance.by(Balance.CORNERS)):
+		hearts.append(_corner(mission.state.fight, hearts))
+	for i in queue.size():
+		queue[i].append(hearts[i % hearts.size()])
+	queue.sort_custom(func(a, b): return hearts.find(a[2]) < hearts.find(b[2]))
+
+## A spot with room around it, as far from the players and the other groups as there is.
+func _corner(island: int, others: Array) -> Vector3:
+	var info: Dictionary = mission.plan.islands[island]
+	var away: Array = others + world.host_targets().map(func(t): return t.pos)
+	var best: Vector3 = info.center
+	var most := -INF
+	for i in 24:
+		var p := LevelPlan.rim(info, randf() * TAU, randf_range(0.55, 0.8))
+		if not LevelPlan.is_clear(info, p, 0.75):
+			continue
+		var room: float = away.reduce(func(least, q): return minf(least, q.distance_to(info.center + p)), 18.0) + randf() * 3.0
+		if room > most:
+			most = room
+			best = info.center + p
+	return best
+
 func release(delta: float) -> void:
 	if queue.is_empty() or mission.state.fight == -1:
 		return
@@ -85,7 +111,7 @@ func run() -> void:
 		return
 	if mission.state.wave < mission.state.waves:
 		# The next wave overlaps the last stragglers, so there is always something to hit.
-		if foes.size() <= 2:
+		if foes.size() <= Balance.by(Balance.NEXT_WAVE):
 			next_wave(1.2 if foes.is_empty() else 0.6)
 			mission._send()
 	elif foes.is_empty() and not mission.rival.host_wants_duel(mission.state.fight):
@@ -94,11 +120,23 @@ func run() -> void:
 # --- One toy at a time ---
 
 func spawn(entry: Array, island: int) -> Enemy:
-	var pos := foe_spot(island)
+	var pos := _near_corner(island, entry[2]) if entry.size() > 2 else foe_spot(island)
 	Net.world_event.rpc("mission_foe", [pos])
 	if entry[1] != Champion.NONE:
 		Net.world_event.rpc("mission_foe_special", [entry[1], pos])
 	return world.spawn_enemy(entry[0], pos + Vector3.UP * 0.1, {"mark": entry[1]})
+
+## Beside its group, unless a player stands there by now.
+func _near_corner(island: int, heart: Vector3) -> Vector3:
+	var info: Dictionary = mission.plan.islands[island]
+	for i in 12:
+		var p: Vector3 = heart - info.center + LevelPlan.toward(randf() * TAU) * randf_range(0.6, 3.4)
+		if _may_stand(info, p) and world.host_targets().all(func(t): return t.pos.distance_to(info.center + p) > 5.5):
+			return info.center + p
+	return foe_spot(island)
+
+static func _may_stand(info: Dictionary, p: Vector3) -> bool:
+	return LevelPlan.depth(info, p) >= 2.4 and LevelPlan.is_clear(info, p, 0.75) and not info.exits.any(func(e): return p.distance_to(LevelPlan.rim(info, e.angle)) < 3.6)
 
 ## A random spot on solid ground, away from players, the rim, gates and props.
 func foe_spot(island: int) -> Vector3:
@@ -108,9 +146,7 @@ func foe_spot(island: int) -> Vector3:
 	var best_room := -INF
 	for i in 40:
 		var p := LevelPlan.rim(info, randf() * TAU, sqrt(randf()))
-		if LevelPlan.depth(info, p) < 2.4 or not LevelPlan.is_clear(info, p, 0.75):
-			continue
-		if info.exits.any(func(e): return p.distance_to(LevelPlan.rim(info, e.angle)) < 3.6):
+		if not _may_stand(info, p):
 			continue
 		var room := INF
 		for t in targets:

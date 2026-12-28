@@ -30,26 +30,32 @@
 	"landmarks": {
 		"palace": {
 			"name": "Palace of Ice",
+			"again": "The Summer Palace",
 			"size": 2.9
 		},
 		"organ": {
 			"name": "Glacier Organ",
+			"again": "Organ, Out of Tune",
 			"size": 2.8
 		},
 		"globe": {
 			"name": "Giant Snow Globe",
+			"again": "A Globe in a Globe",
 			"size": 2.4
 		},
 		"sleigh": {
 			"name": "Stuck Sleigh",
+			"again": "The Spare Sleigh",
 			"size": 2.7
 		},
 		"fir": {
 			"name": "Candle Fir",
+			"again": "Last Year's Fir",
 			"size": 2.6
 		},
 		"works": {
 			"name": "Drum and Comb",
+			"again": "Drum, Second Verse",
 			"size": 2.9
 		}
 	},

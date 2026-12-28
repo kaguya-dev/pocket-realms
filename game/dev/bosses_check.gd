@@ -151,7 +151,7 @@ func _fight(kind: String, last: bool) -> void:
 	me().global_position = home + Vector3(0, 0.1, 8)
 	mission._call_boss()
 	var boss: Enemy = world.enemies[mission.state.boss]
-	check(boss.kind == kind and is_equal_approx(boss.max_hp, boss.data.hp * (1.0 + 0.16 * (world.level - 1))), "%s arrives with a boss's health" % kind)
+	check(boss.kind == kind and is_equal_approx(boss.max_hp, boss.data.hp * (1.0 + 0.16 * world.level) * Balance.by(Balance.TOUGH)), "%s arrives with a boss's health" % kind)
 	world.host_strike(boss, 500.0, 1, Vector3.ZERO)
 	check(boss.hp == boss.max_hp and await until(func(): return not boss._safe, 8.0), "%s starts to fight" % kind)
 	if _play_all:

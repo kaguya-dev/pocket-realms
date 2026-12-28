@@ -79,12 +79,12 @@ func _places() -> void:
 	var all := 0
 	for world_id in GameData.WORLDS:
 		for the_seed in 12:
-			var plan := LevelPlan.new(the_seed * 77, false, world_id)
+			var plan := LevelPlan.new(the_seed * 77, false, world_id, 3 + the_seed % 5, 1.0 + 0.1 * (the_seed % 5))
 			for i in plan.gates.size():
-				if plan.gates[i].onward and plan.gates[i].island in [1, 2, 3]:
+				if plan.gates[i].onward and plan.gates[i].island in range(1, plan.fights):
 					all += 1
 					cranks += 1 if Rival.crank_spot(plan, i) != Vector3.INF else 0
-			var last: Dictionary = plan.islands[LevelPlan.FIGHTS]
+			var last: Dictionary = plan.islands[plan.fights]
 			stages += 1 if StoryScenes.stage_of(last) != last.center or LevelPlan.is_clear(last, Vector3.ZERO, 1.6) else 0
 	ok(cranks == all, "the crank fits beside %d of %d gates" % [cranks, all])
 	ok(stages == GameData.WORLDS.size() * 12, "and the duel has a stage in %d of %d missions" % [stages, GameData.WORLDS.size() * 12])
@@ -282,16 +282,16 @@ func _duel() -> void:
 	forget(["opening"] + Story.key_worlds().slice(0, 3).map(func(id): return "after_" + id))
 	await _again(0, {"lock": "chest"})
 	ok(m.rival.trick == "duel", "three pieces: he is waiting")
-	m.state.next = LevelPlan.FIGHTS
+	m.state.next = m.plan.fights
 	m.state.closed = []
 	safe()
-	go(m.plan.islands[LevelPlan.FIGHTS].center)
-	await until("the last fight", func(): return m.state.fight == LevelPlan.FIGHTS)
+	go(m.plan.islands[m.plan.fights].center)
+	await until("the last fight", func(): return m.state.fight == m.plan.fights)
 	var end := Time.get_ticks_msec() + 30000
 	while film() == null and Time.get_ticks_msec() < end:
 		clear()
 		await wait(0.1)
-	ok(m.scenes.on == "duel" and m.state.fight == LevelPlan.FIGHTS, "after the last wave the room stays shut")
+	ok(m.scenes.on == "duel" and m.state.fight == m.plan.fights, "after the last wave the room stays shut")
 	await wait(0.6)
 	skip()
 	await until("he fights", func(): return m.state.rival.duel != -1, 3.0)

@@ -32,17 +32,18 @@ func _shapes() -> void:
 
 ## Every mission hides exactly one clock.
 func _clock() -> void:
-	var found := 0
-	var islands := {}
-	for the_seed in 60:
-		var plan := LevelPlan.new(the_seed * 311 + 7, false, "library")
-		for island in plan.islands:
-			if LibraryClock.is_here(plan, island):
-				var spot := DesertClock.place(island)
-				if spot != Vector3.INF and LevelPlan.depth(island, spot) > 0.5:
-					found += 1
-					islands[island.index] = true
-	check(found == 60 and islands.size() == LevelPlan.FIGHTS, "a stopped clock in %d of 60 missions, on any fight island" % found)
+	for fights in range(LevelPlan.FEWEST, LevelPlan.MOST + 1):
+		var found := 0
+		var islands := {}
+		for the_seed in 60:
+			var plan := LevelPlan.new(the_seed * 311 + 7, false, "library", fights, 1.0 + 0.1 * (fights - 3))
+			for island in plan.islands:
+				if LibraryClock.is_here(plan, island):
+					var spot := DesertClock.place(island)
+					if spot != Vector3.INF and LevelPlan.depth(island, spot) > 0.5:
+						found += 1
+						islands[island.index] = true
+		check(found == 60 and islands.size() == fights, "a stopped clock in %d of 60 missions of %d fights, on any fight island" % [found, fights])
 
 ## It lands where it can be opened, whoever bumps it.
 func _spots() -> void:

@@ -44,6 +44,7 @@ func _ready() -> void:
 				node.rotation.y = 0.0
 				_ponds.append([island.center + pond[0], pond[1]])
 	_mow()
+	world.realm.dressed.connect(_mow)
 
 ## See Warmup: ice shells, plates and everything the maestro calls up.
 func warm(stage: Node3D) -> void:
@@ -78,14 +79,14 @@ static func _is_free(island: Dictionary, p: Vector3, size: float) -> bool:
 	return island.pinwheels.all(func(spot): return p.distance_to(spot) > size + 0.4) and LevelPlan.is_clear(island, p, size)
 
 ## Nothing grows through the ice, and no stepping stones lie in it.
-func _mow() -> void:
-	for plants: MultiMeshInstance3D in world.realm.find_children("*", "MultiMeshInstance3D", true, false):
+func _mow(from := 0) -> void:
+	for plants: MultiMeshInstance3D in world.realm.grown_since(from):
 		var many := plants.multimesh
 		if many.transform_format != MultiMesh.TRANSFORM_3D:
 			continue
 		for pond in _ponds:
 			var at: Vector3 = plants.global_transform.affine_inverse() * pond[0]
-			if Vector2(at.x, at.z).length() > 20.0:
+			if Vector2(at.x, at.z).length() > 26.0:
 				continue
 			for i in many.instance_count:
 				var spot := many.get_instance_transform(i)
