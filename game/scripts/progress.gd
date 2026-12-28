@@ -24,6 +24,8 @@ func plan_mission(difficulty: int, world_id: String, rule: String, party_level: 
 		"world": Autopilot.world_id if Autopilot.world_id != "" else world_id if may_enter(world_id) else "forest", "modifier": rule, "run": randi_range(1, 1 << 30),
 		"hardcore": false, "rung": 0, "fights": fights_for(difficulty), "resume": ""}
 	out.boss = GameData.pick_boss(out.world, out.seed, int(profile.account.beaten.get(out.world, 0)) > 0 and not Story.needs_main_boss(out.world))
+	if ladder() and next_boss(out.world) != "":
+		out.boss = next_boss(out.world)
 	if Autopilot.boss_id != "":
 		out.boss = GameData.known_boss(out.world, Autopilot.boss_id)
 	out.rung = rung_of(out.world, out.boss)
@@ -37,14 +39,38 @@ func may_enter(world_id: String) -> bool:
 
 # --- The road today ---
 
+## Private test versions already climb the ladder of 0.8.0: a world's four bosses in their order, and the great one
+## opens the next world. Its gears are still missing; packages P5 and P6 put the whole road in force and end this.
+static func ladder() -> bool: return ProjectSettings.get_setting("application/config/alpha", false)
+
+## The first boss of a world this account has not beaten, or "" when all four are.
+func next_boss(world_id: String) -> String:
+	for id: String in rungs(world_id):
+		if int(profile.account.medals.get(id, 0)) == 0:
+			return id
+	return ""
+
+## What opens a world: "bosses", "secrets", or "" for one that is always open.
+static func lock(world_id: String) -> String:
+	if ladder():
+		return "bosses" if order().find(world_id) > 0 else ""
+	return GameData.world(world_id).get("unlock", "")
+
+## Has this world done its part to open others?
+func is_done(world_id: String, by: String) -> bool:
+	if ladder():
+		return int(profile.account.medals.get(rungs(world_id)[3], 0)) > 0
+	return world_id in profile.account.secrets if by == "secrets" else int(profile.account.beaten.get(world_id, 0)) > 0
+
 ## A world may name others that open it ("needs").
-static func openers(world_id: String) -> Array: return GameData.world(world_id).get("needs", OPENERS)
+static func openers(world_id: String) -> Array:
+	if ladder():
+		return order().slice(maxi(order().find(world_id) - 1, 0), order().find(world_id))
+	return GameData.world(world_id).get("needs", OPENERS)
 
 func is_unlocked(world_id: String) -> bool:
-	match GameData.world(world_id).get("unlock", ""):
-		"bosses": return openers(world_id).all(func(w): return int(profile.account.beaten.get(w, 0)) > 0)
-		"secrets": return openers(world_id).all(func(w): return w in profile.account.secrets)
-	return true
+	var by := lock(world_id)
+	return by == "" or openers(world_id).all(func(w): return is_done(w, by))
 
 func _shut_worlds() -> Array: return GameData.WORLDS.filter(func(w): return not is_unlocked(w))
 
@@ -105,6 +131,9 @@ static func foe_level(world_id: String, rung: int, difficulty: int, party_level:
 func level_span(world_id: String, difficulty: int, party_level: float) -> Vector2i:
 	var sure := Net.is_host() and (int(profile.account.beaten.get(world_id, 0)) == 0 or Story.needs_main_boss(world_id))
 	var first := rung_of(world_id, GameData.world(world_id).boss) if sure else 0
+	if Net.is_host() and ladder() and next_boss(world_id) != "":
+		sure = true
+		first = rung_of(world_id, next_boss(world_id))
 	return Vector2i(foe_level(world_id, first, difficulty, party_level), foe_level(world_id, first if sure else 3, difficulty, party_level) + 1)
 
 ## Experience from a world this toy has outgrown.

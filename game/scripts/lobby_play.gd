@@ -232,7 +232,7 @@ static func _draw_cart(on: Control) -> void:
 ## What a locked globe still needs, one line for each.
 func tell_locked(id: String) -> void:
 	var box := LobbyPopup.new("Still locked")
-	var by: String = GameData.world(id).unlock
+	var by := Progress.lock(id)
 	box.body.add_child(LobbyKit.centered(LobbyKit.title(GameData.world(id).name, 26)))
 	var why := LobbyKit.wrapped(UiKit.label(LOCKS[by], 20))
 	why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -240,7 +240,7 @@ func tell_locked(id: String) -> void:
 	var list := LobbyKit.column(6)
 	box.body.add_child(LobbyKit.centered(list))
 	for need: String in Progress.openers(id):
-		var done: bool = need in Profile.account.secrets if by == "secrets" else int(Profile.account.beaten.get(need, 0)) > 0
+		var done: bool = Profile.progress.is_done(need, by)
 		var line := LobbyKit.row(10)
 		line.add_child(LobbyKit.centered(HudGoals.Box.new("check" if done else "", LobbyKit.GOOD, 26)))
 		line.add_child(UiKit.label(GameData.world(need).name, 20))

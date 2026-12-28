@@ -191,7 +191,7 @@ func _on_arrived() -> void:
 
 ## Open now, but never seen like that on this PC. Worlds that were always open have nothing to tell.
 func _fresh() -> Array:
-	var out := roads.open.filter(func(w): return GameData.world(w).has("unlock") and Profile.is_unlocked(w) and not "map_" + w in Profile.account.scenes)
+	var out := roads.open.filter(func(w): return Progress.lock(w) != "" and Profile.is_unlocked(w) and not "map_" + w in Profile.account.scenes)
 	for id in out:
 		Profile.saw_scene("map_" + id)
 	return [] if Settings.get_value("scenes") == "off" else out
