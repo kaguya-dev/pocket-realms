@@ -25,7 +25,8 @@ const PLAIN := {
 	"sandship": {"seats": SEATS, "parts": [{"piece": "sandship_body", "at": [0, 0, 0], "scale": [2.5, 1.75, 2.95]}, {"piece": "sandship_wheel", "at": [-1.45, 0.52, 1.5], "spin": 0.52, "scale": [2, 2, 2]}, {"piece": "sandship_wheel", "at": [1.45, 0.52, 1.5], "spin": 0.52, "scale": [2, 2, 2]},
 		{"piece": "sandship_wheel", "at": [-1.45, 0.52, -1.7], "spin": 0.52, "scale": [2, 2, 2]}, {"piece": "sandship_wheel", "at": [1.45, 0.52, -1.7], "spin": 0.52, "scale": [2, 2, 2]}]},
 	"warhorse": {"seats": [[0.62, 0.95, 0.15], [-0.62, 0.95, 0.15], [0.62, 1.2, -1.05], [-0.62, 1.2, -1.05], [0.62, 1.45, -2.25], [-0.62, 1.45, -2.25]], "parts": [{"piece": "warhorse_body", "at": [0, 0, 0], "scale": [2.6, 1.75, 2.9]}, {"piece": "warhorse_wheel", "at": [-1.6, 0.6, -1.1], "spin": 0.62, "scale": [2.1, 2.1, 2.1]}, {"piece": "warhorse_wheel", "at": [1.6, 0.6, -1.1], "spin": 0.62, "scale": [2.1, 2.1, 2.1]}]},
-	"paperdragon": {"seats": SEATS, "hover": 0.6, "parts": [{"piece": "paperdragon_body", "at": [0, 0, 0], "scale": [2.9, 1.8, 3.1]}, {"piece": "paperdragon_wing", "at": [-1.25, 1.0, 0.2], "flap": 18, "scale": [2.2, 2, 2.6]}, {"piece": "paperdragon_wing", "at": [1.25, 1.0, 0.2], "flap": -18, "scale": [2.2, 2, 2.6]}]}}
+	"paperdragon": {"seats": SEATS, "hover": 0.6, "parts": [{"piece": "paperdragon_body", "at": [0, 0, 0], "scale": [2.9, 1.8, 3.1]}, {"piece": "paperdragon_wing", "at": [-1.25, 1.0, 0.2], "flap": 18, "scale": [2.2, 2, 2.6]}, {"piece": "paperdragon_wing", "at": [1.25, 1.0, 0.2], "flap": -18, "scale": [2.2, 2, 2.6]}]},
+	"parade": CircusRide.PLAN}
 
 static var _data := {}
 static var _made := {}         ## piece -> [mesh, material]
@@ -107,6 +108,10 @@ static func _piece(called: String) -> Array:
 	if not _made.has(called):
 		if called.begins_with("ride_"):
 			_made[called] = [MapCraft.ride(called.get_slice("_", 1)).meshes[called], MapCraft.paint()]
+		elif called.begins_with("parade_"):       # made in code, and dressed like the sculpted ones
+			var wagon := LevelKit.new()
+			CircusRide.build(called, wagon)
+			_made[called] = [CraftThings.dressed(wagon.mesh()), MapCraft.paint()]
 		else:
 			var kit := LevelKit.new()
 			MapRide._build(called, kit)

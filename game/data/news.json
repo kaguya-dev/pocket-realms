@@ -1,4 +1,5 @@
 {
+	"0.8.0": {"music": "menu", "shots": [{"show": "title", "time": 3.4, "short": true, "card": ["Pocket Realms %s", "The long road"]}, {"show": "world", "world": "circus", "time": 4.2, "short": true, "card": ["The Wind-Up Circus", "A new world, with an audience"]}, {"show": "boss", "world": "circus", "boss": "c_cartola", "far": 1.15, "time": 4.0, "short": true, "card": ["Dona Cartola", "Her show, her rules"]}, {"show": "class", "class": "engineer", "time": 4.4, "short": true, "card": ["The Engineer", "Builds a turret, a wall and an oil post"]}, {"show": "boss", "world": "desert", "boss": "d_pharaoh", "far": 1.12, "time": 3.8, "card": ["Great bosses", "One at the end of every world, with one act more"]}, {"show": "world", "world": "forest", "time": 4.0, "card": ["Rooms behind the islands", "Four different missions in every world"]}]},
 	"0.7.1": {"music": "menu", "shots": [
 			{"show": "title", "time": 3.6, "short": true, "card": ["Pocket Realms %s", "Every word stays on its card"]}]},
 	"0.7.0": {

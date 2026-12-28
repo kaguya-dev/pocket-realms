@@ -99,7 +99,20 @@ static func piece_of(parent: Node3D, world_id: String, pos := Vector3.ZERO) -> M
 	var at := Story.key_worlds().find(world_id)
 	if world_id == "library":
 		return torn_page(parent, pos)
+	if world_id == "circus":
+		return playbill(parent, pos)
 	return piece(parent, PIECES[at], pos) if at >= 0 and at < PIECES.size() else odd_piece(parent, pos)
+
+## A playbill: a tent, a star, three names, and one that somebody has painted over.
+static func playbill(parent: Node3D, pos := Vector3.ZERO) -> MeshInstance3D:
+	return put(parent, "playbill", func(kit: HauntedKit):
+		kit.box(Vector3(0.86, 1.24, 0.05), CREAM)
+		for z: float in [-0.03, 0.03]:
+			for x: float in [-0.38, 0.38]: kit.box(Vector3(0.035, 1.14, 0.03), RED, Vector3(x, 0, z))
+			for y: float in [-0.57, 0.57]: kit.box(Vector3(0.79, 0.035, 0.03), RED, Vector3(0, y, z))
+			kit.tube(0.27, 0.0, 0.24, RED, Vector3(0, 0.4, z), Vector3.ZERO, Vector3(1, 1, 0.08)).box(Vector3(0.44, 0.17, 0.03), BRASS, Vector3(0, 0.2, z)).box(Vector3(0.1, 0.17, 0.04), INK, Vector3(0, 0.2, z))
+			for i in 2: kit.box(Vector3(0.52 - 0.12 * i, 0.05, 0.02), Color("b9a07c"), Vector3(0, -0.02 - i * 0.11, z))
+			kit.ball(0.3, INK, Vector3(0.02, -0.29, z), Vector3(1.0, 0.22, 0.06), Vector3(0, 0, 0.06)).box(Vector3(0.44, 0.05, 0.02), Color("b9a07c"), Vector3(0, -0.45, z)), pos, 0.03, 0.12)
 
 ## Every piece in its place. Returns them by name.
 static func whole_key(parent: Node3D) -> Dictionary:
@@ -224,8 +237,8 @@ static func crank(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 
 # --- Small snow globes -------------------------------------------------------------------------------------
 
-const GROUND := {"forest": "8fce5a", "haunted": "7a5a94", "future": "d8e0ff", "frozen": "f4f9ff", "desert": "f2c877", "table": "3f9c7c", "library": "3a7059"}
-const AIR := {"forest": "bfe6ea", "haunted": "5b4a86", "future": "27365f", "frozen": "7fb4e6", "desert": "8fdcd2", "table": "3f6b57", "library": "1f4a52"}
+const GROUND := {"forest": "8fce5a", "haunted": "7a5a94", "future": "d8e0ff", "frozen": "f4f9ff", "desert": "f2c877", "table": "3f9c7c", "library": "3a7059", "circus": "e3b974"}
+const AIR := {"forest": "bfe6ea", "haunted": "5b4a86", "future": "27365f", "frozen": "7fb4e6", "desert": "8fdcd2", "table": "3f6b57", "library": "1f4a52", "circus": "4a2a5c"}
 
 ## One of the worlds on a red foot, 2.4 tall. Only a sketch of it: the real ones take long to build.
 static func globe(parent: Node3D, world_id: String, pos: Vector3) -> Node3D:
@@ -302,6 +315,12 @@ static func _sketch(kit: HauntedKit, world_id: String) -> void:
 				kit.box(Vector3(0.6 - 0.07 * i, 0.12, 0.44), cover, at, Vector3(0, 0.3 - 0.4 * i, 0)).box(Vector3(0.61 - 0.07 * i, 0.07, 0.42), LibraryKit.PAPER, at + Vector3(0.02, 0, 0.02), Vector3(0, 0.3 - 0.4 * i, 0))
 			kit.tube(0.12, 0.1, 0.05, BRASS, Vector3(0.36, y + 0.03, 0.06)).tube(0.022, 0.022, 0.6, BRASS, Vector3(0.36, y + 0.32, 0.06))
 			kit.tube(0.2, 0.09, 0.17, Color("56b48a"), Vector3(0.36, y + 0.66, 0.06)).ball(0.08, LibraryKit.GLOW, Vector3(0.36, y + 0.57, 0.06))
+		"circus":
+			for i in 10:
+				var a := TAU * i / 10.0
+				kit.tube(0.1, 0.1, 0.3, RED if i % 2 else CREAM, Vector3(sin(a) * 0.3, y + 0.15, cos(a) * 0.3))
+			kit.tube(0.46, 0.0, 0.42, RED, Vector3(0, y + 0.5, 0)).tube(0.28, 0.27, 0.05, CREAM, Vector3(0, y + 0.47, 0)).tube(0.015, 0.015, 0.2, CREAM, Vector3(0, y + 0.76, 0)).box(Vector3(0.18, 0.09, 0.02), BRASS, Vector3(0.09, y + 0.82, 0))
+			kit.ball(0.11, Color("2ca59c"), Vector3(0.42, y + 0.1, 0.26)).ball(0.1, Color("f083ab"), Vector3(-0.46, y + 0.52, 0.12))
 		_:
 			kit.box(Vector3.ONE * 0.42, CREAM, Vector3(-0.2, y + 0.22, 0), Vector3(0, 0.5, 0))
 			kit.ball(0.05, RED, Vector3(-0.1, y + 0.24, 0.22))

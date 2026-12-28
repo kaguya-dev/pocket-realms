@@ -6,7 +6,8 @@
   {"id": "haunted", "levels": [13, 17], "gears": 14, "bosses": ["h_patch", "h_straw", "h_moth", "h_count"]},
   {"id": "future", "levels": [17, 21], "gears": 19, "bosses": ["f_juke", "f_claw", "f_toast", "f_boss"]},
   {"id": "table", "levels": [21, 25], "gears": 25, "bosses": ["t_domino", "t_shuffle", "t_dragon", "t_baron"]},
-  {"id": "library", "levels": [25, 29], "gears": 31, "bosses": ["l_overdue", "l_blotch", "l_foldington", "l_keeper"]}
+  {"id": "library", "levels": [25, 29], "gears": 31, "bosses": ["l_overdue", "l_blotch", "l_foldington", "l_keeper"]},
+  {"id": "circus", "levels": [29, 33], "gears": 38, "bosses": ["c_twins", "c_cannon", "c_lion", "c_cartola"]}
  ],
  "fights": [3, 4, 5, 6, 7],
  "great": {"marks": [0.75, 0.5, 0.25], "floor": 15.5, "island": 19.5},
@@ -17,6 +18,7 @@
   "h_patch": {"hp": 0.86, "damage": 0.86}, "h_straw": {"hp": 1.11, "damage": 1.11}, "h_moth": {"hp": 1.09, "damage": 1.09}, "h_count": {"hp": 1.05, "damage": 0.79},
   "f_juke": {"hp": 1.2, "damage": 1.2}, "f_claw": {"hp": 1.16, "damage": 1.16}, "f_toast": {"hp": 0.89, "damage": 0.89}, "f_boss": {"hp": 1.16, "damage": 1.06},
   "t_domino": {"hp": 1.18, "damage": 1.18}, "t_shuffle": {"hp": 1.09, "damage": 1.09}, "t_dragon": {"hp": 0.88, "damage": 0.88}, "t_baron": {"hp": 1.1, "damage": 1.0},
-  "l_overdue": {"hp": 1.03, "damage": 1.03}, "l_blotch": {"hp": 1.01, "damage": 1.01}, "l_foldington": {"hp": 1.25, "damage": 1.25}, "l_keeper": {"hp": 1.15, "damage": 1.04}
+  "l_overdue": {"hp": 1.03, "damage": 1.03}, "l_blotch": {"hp": 1.01, "damage": 1.01}, "l_foldington": {"hp": 1.25, "damage": 1.25}, "l_keeper": {"hp": 1.15, "damage": 1.04},
+  "c_twins": {"hp": 1.12, "damage": 1.1}, "c_cannon": {"hp": 1.0, "damage": 0.98}, "c_lion": {"hp": 1.03, "damage": 1.02}, "c_cartola": {"hp": 1.15, "damage": 1.05}
  }
 }

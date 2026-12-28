@@ -109,6 +109,9 @@ func think(delta: float) -> void:
 	var at := me.global_position
 	if _hop_after(at, delta):
 		return
+	if sense.holds_still():
+		hands.rest()
+		return
 	var way := sense.way_out(at)
 	if way != Vector3.ZERO:
 		hands.hold = false

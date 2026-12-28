@@ -1,7 +1,7 @@
 extends Node
 ## Development only: does the music follow the mission? Records what the game really plays (silently, on the
 ## dummy sound driver) to build/music_check.wav. "-- --long" stays longer in each part: that one is for ears.
-##   tools/run --headless res://dev/music_check.tscn -- --autopilot= --port=25610
+##   tools/run --headless res://dev/music_check.tscn -- --autopilot= --port=25610 [--world=circus]
 
 var failures := 0
 var _long := "--long" in OS.get_cmdline_user_args()
@@ -41,12 +41,13 @@ func _ready() -> void:
 	get_tree().current_scene = null
 	Net.host()
 	await wait(1.0)
-	Net.start_mission(0)
+	Net.start_mission(0, Autopilot.world_id if Autopilot.world_id else "forest")
 	while Net.world == null or not Net.world.local_player():
 		await get_tree().process_frame
 	var w := Net.world
 	var m: Mission = w.mission
 	w.sheets[Net.my_id()].safe_until = INF
+	var tune: String = m.plan.world.music
 	m.set_physics_process(false)      # nothing happens by itself
 	Settings.set_value("music", 1.0)
 	Sound._apply_volume("music")
@@ -55,7 +56,7 @@ func _ready() -> void:
 	_from = Time.get_ticks_msec()
 	note("walk")
 	await wait(3.0, 16.0)
-	ok(Sound.tune() == "forest" and Sound.heat_now() == 0.0 and layer() < 0.01, "a walk is calm")
+	ok(Sound.tune() == tune and Sound.heat_now() == 0.0 and layer() < 0.01, "a walk is calm")
 	for track: String in Sound.LAYERS:
 		var parts: AudioStreamSynchronized = Sound._tune_stream(track)
 		ok(near(parts.get_sync_stream(0).get_length(), parts.get_sync_stream(1).get_length()), "%s: both recordings are equally long" % track)
@@ -78,23 +79,23 @@ func _ready() -> void:
 	await wait(2.0)
 	ok(Sound.heat_now() > 0.3 and Sound.heat_now() < 0.9, "it lets go slowly (%.2f after 2 s)" % Sound.heat_now())
 	await wait(3.5, 10.0)
-	ok(Sound.heat_now() == 0.0 and Sound.tune() == "forest", "and is calm again, in the same tune")
+	ok(Sound.heat_now() == 0.0 and Sound.tune() == tune, "and is calm again, in the same tune")
 	note("boss")
 	m.state.fight = m.plan.arena
 	ok(m.heat() == 0.0, "quiet before the boss")
 	m._call_boss()
 	await wait(2.5, 18.0)
-	ok(Sound.tune() == "boss" and Sound.heat_now() == 0.0, "the boss brings his own tune")
+	ok(Sound.tune() == m.plan.world.boss_music and Sound.heat_now() == 0.0, "the boss brings his own tune")
 	var boss: Enemy = w.enemies[m.state.boss]
 	boss.set_physics_process(false)
 	note("boss at 60 %")
 	boss.hp = boss.max_hp * 0.6
 	await wait(1.6, 15.0)
-	ok(near(Sound.heat_now(), 0.6), "wilder in his second phase")
-	note("boss at 30 %")
-	boss.hp = boss.max_hp * 0.3
+	ok(near(Sound.heat_now(), BossFinale.heat(boss)) and Sound.heat_now() > 0.5, "wilder in his second phase")
+	note("boss at 20 %")
+	boss.hp = boss.max_hp * 0.2
 	await wait(1.6, 18.0)
-	ok(near(Sound.heat_now(), 1.0) and near(layer(), 1.0), "wildest in his third")
+	ok(near(Sound.heat_now(), 1.0) and near(layer(), 1.0), "wildest in his last")
 	note("boss beaten")
 	boss.hp = 0.0
 	boss.state = Enemy.State.DEAD

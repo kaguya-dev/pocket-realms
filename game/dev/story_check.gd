@@ -47,6 +47,7 @@ func _script() -> void:
 	pt.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/pt/libextra.json")))
 	pt.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/pt/bosses08.json")))
 	pt.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/pt/prologue08.json")))
+	pt.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/pt/circus08.json")))
 	var good := true
 	var shop := StoryShop.new("opening")
 	for page in Story.pages():

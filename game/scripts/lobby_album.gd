@@ -3,7 +3,7 @@ extends LobbyPopup
 ## The sticker album: a page for every world and one for the rest. Missing ones are only a shape; once
 ## two of three are there, the page whispers where to look. A full page pays a few Ultra Gems.
 
-const PAPERS := {"forest": "e4f0c8", "haunted": "e6d9f2", "future": "d3ecf6", "frozen": "e3f1fb", "desert": "fbe3b8", "table": "f6d9c8", "library": "d6ebe0", "rest": "fdf0cf"}
+const PAPERS := {"forest": "e4f0c8", "haunted": "e6d9f2", "future": "d3ecf6", "frozen": "e3f1fb", "desert": "fbe3b8", "table": "f6d9c8", "library": "d6ebe0", "circus": "f8d6cc", "rest": "fdf0cf"}
 
 var _tabs: LobbyKit.Chips
 var _sheet := LobbyKit.column(10)

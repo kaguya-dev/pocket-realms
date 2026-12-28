@@ -130,7 +130,7 @@ func _ready() -> void:
 		Profile.build().abilities = ["turret", "oil_post" if Profile.data.level >= Engineer.SECOND else "spring_wall"]
 	if world != "":
 		_fixed = [world, difficulty]
-		Profile.account.beaten = {"forest": 1, "haunted": 1, "future": 1, "frozen": 1, "desert": 1, "table": 1}
+		Profile.account.beaten = {"forest": 1, "haunted": 1, "future": 1, "frozen": 1, "desert": 1, "table": 1, "library": 1}
 	Lean.start()
 	if _join > 0:
 		seed(number * 10 + _join)
@@ -466,6 +466,9 @@ func _think(delta: float) -> void:
 	var now: float = _world.now()
 	var at := _me.global_position
 	var backing := _stepping_back(now, at, delta)
+	if _sense.has_method("holds_still") and _sense.holds_still():      # Dona Cartola's second act
+		_let_go_of_everything()
+		return
 	var way := _escape(at)
 	if way != Vector3.ZERO:
 		_drop_string()

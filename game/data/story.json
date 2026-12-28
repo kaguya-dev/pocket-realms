@@ -97,7 +97,17 @@
 			"after": {"title": "The Torn Page", "lines": [
 				["Tic", "A page about our clock. Somebody tore it out.", "*can"],
 				["Snatchet", "Somebody with feathers. Not me, for once.", "peek"],
-				["Tic", "Bring it here. Don't read it.", "crackle"]]}}],
+				["Tic", "Bring it here. Don't read it.", "crackle"]]}},
+		{"world": "circus", "key": false, "piece": "The Playbill",
+			"before": {"title": "The Show Never Stopped", "lines": [
+				["Tic", "I hear music. Nothing should be playing. Not since that night.", "*can"],
+				["Snatchet", "Don't sit down in there. Whoever sits down stays.", "sneak"],
+				["boss", "Lights! We have guests who can still move.", "*rumble"],
+				["Snatchet", "She means you. Don't clap. Run.", "flee"]]},
+			"after": {"title": "The Playbill", "lines": [
+				["Tic", "A bill for the night the clock stopped. One name is painted over.", "*can"],
+				["Snatchet", "He sat in the front row. He never clapped once.", "back"],
+				["Tic", "Who did? Hello? Don't hang up!", "crackle"]]}}],
 	"count": [
 		[],
 		["Tic", "One. Four to go.", "take"],
@@ -143,6 +153,7 @@
 			"3": ["You bring me pieces, I give you looks. That's a fair trade.", "I dream badly lately. It's the cushion."],
 			"duel": ["I have sewn many masks. I don't remember each one.", "Who told you that? A bird? Birds say all sorts of things. Not owls."],
 			"library": ["I like libraries. Like a shop, but people bring things back. Most people.", "A late book? Me? It's under the short leg of my table. It's busy."],
+			"circus": ["I was at that circus once. In the front row there was an empty seat. It creaked.", "Dona Cartola owes me a ribbon. I'm not going back for it."],
 			"act": ["Don't stand near the clock. It isn't ticking. That's the problem.", "We are not talking about the counting. We are selling candy."]},
 		"asleep": {"1": ["...I put it where nobody would sit... then somebody sat..."],
 			"3": ["...little bird, hold still... only one more stitch..."],

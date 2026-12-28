@@ -9,7 +9,7 @@ extends Node
 const RUN := 6.8
 const TRIES := 2
 ## The move each great boss keeps for his last phase.
-const FINALE := {"boss": "hours", "d_pharaoh": "pyramid", "i_maestro": "spotlight", "h_count": "cobweb", "f_boss": "grid", "t_baron": "checkmate", "l_keeper": "crossword"}
+const FINALE := {"boss": "hours", "d_pharaoh": "pyramid", "i_maestro": "spotlight", "h_count": "cobweb", "f_boss": "grid", "t_baron": "checkmate", "l_keeper": "crossword", "c_cartola": "encore"}
 
 var world: Node
 var home := Vector3.ZERO
