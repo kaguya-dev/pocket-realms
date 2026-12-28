@@ -68,7 +68,7 @@
     "color": "ffc53d",
     "text": "Ranged magic and clever gadgets.",
     "favorite": "wand",
-    "stats": {"max_hp": 20, "focus": 0.15, "armor": 0.06, "ward": 0.06},
+    "stats": {"max_hp": 25, "focus": 0.15, "armor": 0.1, "ward": 0.1},
     "weapons": ["spark_wand", "spark_wand", "tin_sword"],
     "perks": {
       "big_sparks": {"name": "Big Sparks", "max": 3, "text": "Sparks deal 8% more damage per point."},

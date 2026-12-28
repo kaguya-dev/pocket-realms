@@ -12,13 +12,13 @@
  "fights": [3, 4, 5, 6, 7],
  "great": {"marks": [0.75, 0.5, 0.25], "floor": 15.5, "island": 19.5},
  "trim": {
-  "b_drum": {"hp": 0.97, "damage": 0.97}, "b_chef": {"hp": 1.03, "damage": 0.99}, "b_pirate": {"hp": 1.01, "damage": 1.01}, "boss": {"hp": 1.08, "damage": 0.98},
-  "d_digger": {"hp": 1.0, "damage": 1.0}, "d_genie": {"hp": 1.06, "damage": 1.06}, "d_knight": {"hp": 0.94, "damage": 0.94}, "d_pharaoh": {"hp": 1.2, "damage": 1.35},
-  "i_globe": {"hp": 0.9, "damage": 0.9}, "i_yeti": {"hp": 1.02, "damage": 1.02}, "i_mouse": {"hp": 1.14, "damage": 1.14}, "i_maestro": {"hp": 1.03, "damage": 0.78},
-  "h_patch": {"hp": 0.86, "damage": 0.86}, "h_straw": {"hp": 1.11, "damage": 1.11}, "h_moth": {"hp": 1.09, "damage": 1.09}, "h_count": {"hp": 1.05, "damage": 0.79},
-  "f_juke": {"hp": 1.2, "damage": 1.2}, "f_claw": {"hp": 1.16, "damage": 1.16}, "f_toast": {"hp": 0.89, "damage": 0.89}, "f_boss": {"hp": 1.16, "damage": 1.06},
+  "b_drum": {"hp": 0.97, "damage": 0.97}, "b_chef": {"hp": 1.03, "damage": 0.99}, "b_pirate": {"hp": 1.01, "damage": 1.06}, "boss": {"hp": 1.08, "damage": 0.98},
+  "d_digger": {"hp": 1.0, "damage": 1.07}, "d_genie": {"hp": 1.06, "damage": 1.06}, "d_knight": {"hp": 0.94, "damage": 0.86}, "d_pharaoh": {"hp": 1.2, "damage": 1.35},
+  "i_globe": {"hp": 0.9, "damage": 1.15}, "i_yeti": {"hp": 1.02, "damage": 1.31}, "i_mouse": {"hp": 1.14, "damage": 1.48}, "i_maestro": {"hp": 1.03, "damage": 1.05},
+  "h_patch": {"hp": 0.86, "damage": 1.03}, "h_straw": {"hp": 1.11, "damage": 1.39}, "h_moth": {"hp": 1.09, "damage": 1.36}, "h_count": {"hp": 1.05, "damage": 0.99},
+  "f_juke": {"hp": 1.2, "damage": 1.38}, "f_claw": {"hp": 1.16, "damage": 1.30}, "f_toast": {"hp": 0.89, "damage": 1.02}, "f_boss": {"hp": 1.16, "damage": 1.19},
   "t_domino": {"hp": 1.18, "damage": 1.18}, "t_shuffle": {"hp": 1.09, "damage": 1.09}, "t_dragon": {"hp": 0.88, "damage": 0.88}, "t_baron": {"hp": 1.1, "damage": 1.0},
   "l_overdue": {"hp": 1.03, "damage": 1.03}, "l_blotch": {"hp": 1.01, "damage": 1.01}, "l_foldington": {"hp": 1.25, "damage": 1.25}, "l_keeper": {"hp": 1.15, "damage": 1.04},
-  "c_twins": {"hp": 1.12, "damage": 1.1}, "c_cannon": {"hp": 0.78, "damage": 0.92}, "c_lion": {"hp": 1.03, "damage": 1.02}, "c_cartola": {"hp": 1.15, "damage": 1.05}
+  "c_twins": {"hp": 1.12, "damage": 1.1}, "c_cannon": {"hp": 0.78, "damage": 0.92}, "c_lion": {"hp": 1.03, "damage": 0.95}, "c_cartola": {"hp": 1.15, "damage": 1.05}
  }
 }
