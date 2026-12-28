@@ -238,7 +238,7 @@ func _fair_boss() -> void:
 		var boss = world.spawn_enemy(kind, CENTER)
 		boss.arena = RADIUS
 		await until(func(): return not boss._safe, 6.0)
-		sheet().merge({"hp": sheet().stats.max_hp, "down": false, "safe_until": 0.0}, true)
+		sheet().merge({"hp": sheet().stats.max_hp, "down": false, "safe_until": 0.0, "own": 0.0, "own_max": 0.0}, true)      # its own shield would hide a hit
 		boss.phase = phase
 		for move: String in boss.data.get("fair", boss.FAIR):
 			for again in int(_option("times", "3")):

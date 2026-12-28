@@ -71,6 +71,7 @@ func _rules() -> void:
 		for word in [info.name, info.text]:
 			check(TranslationServer.get_translation_object("pt_BR") != null and TranslationServer.get_translation_object("pt_BR").get_message(word) != "", "'%s' in Portuguese" % word)
 	Profile.account.gems = 0
+	Profile.account.bosses = []
 	Profile.won("forest", 0, "boss")
 	var gems: int = Profile.account.gems
 	Profile.won("forest", 0, "b_chef")
@@ -223,7 +224,7 @@ func until(condition: Callable, limit: float) -> bool:
 
 func rest(seconds: float) -> void: await until(func(): return false, seconds)
 
-func heal() -> void: sheet().merge({"hp": sheet().stats.max_hp, "down": false, "safe_until": 0.0, "shield": 0.0}, true)
+func heal() -> void: sheet().merge({"hp": sheet().stats.max_hp, "down": false, "safe_until": 0.0, "shield": 0.0, "own": 0.0, "own_max": 0.0}, true)      # no shield of its own, or that would hide a hit
 
 func _fight(kind: String, last: bool) -> void:
 	var mission: Mission = world.mission
@@ -279,6 +280,7 @@ func _every_other(boss: Enemy) -> void:
 
 func _plays(boss: Enemy) -> void:
 	var farthest := [0.0]
+	sheet().safe_until = INF
 	for phase in boss.marks.size() + 1:
 		boss._drop_plan()
 		boss._safe = false
