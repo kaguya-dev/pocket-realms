@@ -50,9 +50,9 @@ static func _model(raw: Mesh) -> Dictionary:
 static func _wrench(kit: LevelKit) -> void:
 	kit.lathe([[0.0, -0.34, GEAR], [0.09, -0.32, GEAR], [0.1, -0.24, WRAP], [0.085, 0.24, WRAP], [0.1, 0.26, GEAR], [0.075, 0.34, GEAR], [0.085, 0.9, GEAR], [0.0, 0.92, GEAR]], 10)
 	# The jaw: a fat C of blocks, open at the top.
-	for i in 9:
-		var a := lerpf(0.62, TAU - 0.62, i / 8.0)
-		kit.at(Vector3(sin(a) * 0.27, 1.16 + cos(a) * 0.27, 0), Basis(Vector3.BACK, -a)).box(Vector3(0.25, 0.2, 0.2), Vector3.ZERO, GEAR, 0.045)
+	for i in 20:
+		var a := lerpf(0.62, TAU - 0.62, i / 19.0)
+		kit.at(Vector3(sin(a) * 0.27, 1.16 + cos(a) * 0.27, 0), Basis(Vector3.BACK, -a)).box(Vector3(0.12, 0.2, 0.2), Vector3.ZERO, GEAR, 0.012)
 	kit.at(Vector3.ZERO)
 	kit.box(Vector3(0.12, 0.2, 0.22), Vector3(-0.2, 1.46, 0), GEAR, 0.03)
 	kit.box(Vector3(0.12, 0.2, 0.22), Vector3(0.2, 1.46, 0), GEAR, 0.03)
