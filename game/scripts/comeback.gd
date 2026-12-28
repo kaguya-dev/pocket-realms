@@ -62,7 +62,7 @@ func left(id: int, info: Dictionary) -> void:
 	var token: String = _tokens.get(id, "")
 	if _roster.has(token):
 		_away[token] = _back.get(id, {})      # gone again before the world was there
-		_away[token].merge({"name": info.name, "slot": info.slot, "loadout": info.loadout}, true)
+		_away[token].merge({"name": info.name, "slot": info.slot, "loadout": info.loadout, "real": info.get("real", {})}, true)
 
 ## Places in the party that wait for somebody who left. There are always enough: a newcomer needs a bot's place.
 func places() -> Array: return _away.values().map(func(one): return one.slot)
@@ -84,7 +84,7 @@ func welcome(id: int, token: String) -> Dictionary:
 	_away.erase(token)
 	_back[id] = one
 	_loading[id] = Time.get_ticks_msec()
-	return {"name": one.name, "slot": one.slot, "ready": false, "loadout": one.loadout}
+	return {"name": one.name, "slot": one.slot, "ready": false, "loadout": one.loadout}.merged({"real": one.real} if one.real else {})
 
 ## Gives a new sheet back what its player had: no free health, no fresh revives. Only the checkpoint
 ## helps those who were away, too, because it helped everybody.

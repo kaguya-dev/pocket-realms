@@ -68,7 +68,7 @@ func beat(island: int) -> void:
 		await wait(0.1)
 
 func _story() -> void:
-	Profile.account.scenes = Story.pages().filter(func(p): return not p.begins_with("duel"))      # the host knows it all
+	Profile.account.scenes = Story.pages().filter(func(p): return not p.begins_with("duel")) + ["prologue"]      # the host knows it all
 	Autopilot.boss_id = "boss"        # only a great boss has a story
 	await _open()
 	var pid := bring(["opening"])

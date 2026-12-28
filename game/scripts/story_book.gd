@@ -13,7 +13,7 @@ func _init(lobby: Node) -> void:
 	var words := LobbyKit.wrapped(UiKit.label("The key is whole. Tic would rather it weren't." if whole else "The rest of the key is out there, in the snow globes.", 19))
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(words)
-	body.add_child(_line("Prologue", "", [["opening", ""]]))
+	body.add_child(_line("Prologue", "", [["opening", "Watch"], ["prologue", "Play"]]))
 	for entry in Story.worlds():
 		var piece: String = entry.piece if Story.has_piece(entry.world) else "???"
 		body.add_child(_line(GameData.world(entry.world).name, piece, [["before_" + entry.world, "Before"], ["after_" + entry.world, "After"]]))
@@ -38,7 +38,8 @@ func _line(title: String, under: String, pages: Array) -> Control:
 	return sheet
 
 func _button(id: String, word: String) -> Button:
-	var known := Story.seen(id)
+	var plays := id == "prologue"      # for everybody, also for those who never saw it
+	var known := Story.seen(id) or plays and Net.is_host()
 	var b := LobbyKit.button("", UiKit.TEAL if known else UiKit.SAND, 18)
 	b.custom_minimum_size = Vector2(maxf(LobbyKit.tap(), 132.0), LobbyKit.tap(48.0))
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -48,11 +49,14 @@ func _button(id: String, word: String) -> Button:
 	if word != "":
 		inside.add_child(LobbyKit.title(word, 18, UiKit.CREAM if known else UiKit.INK))
 	LobbyKit.fill(b, inside)
-	b.tooltip_text = Story.page(id).title if known else "Not seen yet"
+	b.tooltip_text = Story.page(id).title if known else "Only the host can start it." if plays else "Not seen yet"
 	LobbyKit.enable(b, known)
 	b.pressed.connect(func():
 		close()
-		_lobby.watch(id))
+		if plays:
+			Net.start_prologue()
+		else:
+			_lobby.watch(id))
 	return b
 
 ## The Great Key lying down: brass where you have the piece, a hole in the paper where you don't.

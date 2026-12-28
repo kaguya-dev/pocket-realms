@@ -30,7 +30,7 @@ var DISCOVERY_PORT := 24566
 
 var players := {}            ## peer id -> {name, slot, ready, loadout}, and for the host also "ride", see choose_ride
 var phase := "lobby"         ## "lobby" or "mission"
-var mission := {"seed": 7, "difficulty": 0, "world": "forest", "level": 1, "modifier": "", "run": 0, "boss": "boss", "hardcore": false, "rung": 0, "fights": 3, "resume": "", "lift": 0}   ## level: of the enemies, run: a number that is only this mission's, boss: which of the world's bosses waits; the rest: see Progress.plan_mission
+var mission := {"seed": 7, "difficulty": 0, "world": "forest", "level": 1, "modifier": "", "run": 0, "boss": "boss", "hardcore": false, "rung": 0, "fights": 3, "resume": "", "lift": 0, "prologue": ""}   ## level: of the enemies, run: a number that is only this mission's, boss: which of the world's bosses waits; the rest: see Progress.plan_mission
 var games := {}              ## ip -> {name, players, max, v, seen}
 var world: Node = null       ## the running World, or null (always null in the lobby)
 var active := false
@@ -245,8 +245,10 @@ func _register(version: int, player_name: String, loadout: Dictionary) -> void:
 	if phase == "mission":
 		if comeback.may_return(token):
 			_let_back_in(id, token)
-		elif Bots.make_room():
+		elif Prologue.on() and players.size() < MAX_PLAYERS or not Prologue.on() and Bots.make_room():
 			_take_seat(id, player_name, loadout)
+			if Prologue.on():      # anybody may come in, whenever they like
+				Prologue.lend(players[id])
 			comeback.note(id, token)
 			comeback.joined(token)
 			_be_patient(LOADING_LIMIT, id)
@@ -337,6 +339,7 @@ static func clean_mission(new_mission: Dictionary) -> Dictionary:
 		"hardcore": new_mission.get("hardcore") is bool and new_mission.hardcore, "rung": Loadout._int(new_mission.get("rung"), 0, 3),
 		"fights": Loadout._int(new_mission.get("fights", 4), LevelPlan.FEWEST, LevelPlan.MOST), "resume": new_mission.resume.left(64) if new_mission.get("resume") is String else "", "lift": Loadout._int(new_mission.get("lift"), 0, Stats.MAX_LEVEL)}
 	out.boss = GameData.known_boss(out.world, new_mission.get("boss"))
+	out.prologue = new_mission.prologue if new_mission.get("prologue") in ["first", "book"] else ""
 	return out
 
 @rpc("authority", "call_local", "reliable")
@@ -443,6 +446,54 @@ func start_mission(difficulty: int, world_id := "forest", modifier := "", hardco
 	_set_phase.rpc(phase, mission)
 	_enter_phase()
 
+var _benched := {}              # host: the bots, who sit out the prologue
+var _wished: Array = []         # host: the mission that comes after it, as start_mission() takes it
+
+## Host only: the evening everything stopped. `wished` is the mission that waits behind it; without one it is
+## played from the story book, and the party comes back to the lobby.
+func start_prologue(wished := []) -> void:
+	if not is_host() or phase == "mission":
+		return
+	Trade.stop_all()
+	_wished = wished
+	_benched.clear()
+	for id in Bots.ids():
+		_benched[id] = players[id]
+		players.erase(id)
+	for id in players:
+		players[id].ready = false
+		Prologue.lend(players[id])
+	_sync_players.rpc(players)
+	mission = clean_mission({"seed": 7, "run": randi_range(1, 1 << 30), "prologue": "first" if wished else "book"})
+	comeback.began()
+	phase = "mission"
+	_set_phase.rpc(phase, mission)
+	_enter_phase()
+
+## Host only: it is over or was skipped.
+func after_prologue() -> void:
+	if not is_host() or not Prologue.on():
+		return
+	if mission.prologue == "book" or _wished.is_empty():
+		return_to_lobby()
+		return
+	_end_prologue()
+	phase = "lobby"
+	start_mission.callv(_wished)
+
+## Everybody has their own things again, and the bots their places, as far as there are any left.
+func _end_prologue() -> void:
+	for id in players:
+		Prologue.give_back(players[id])
+	for id in _benched:
+		var slot := 0
+		while players.values().any(func(p): return p.slot == slot):
+			slot += 1
+		if slot < MAX_PLAYERS and players.size() < MAX_PLAYERS:
+			players[id] = _benched[id]
+			players[id].slot = slot
+	_benched.clear()
+
 func may_enter(world_id: String) -> bool: return Profile.progress.may_enter(world_id)
 
 static func _rule(id: Variant) -> String: return id if id is String and Modifiers.all().has(id) else ""
@@ -478,6 +529,10 @@ func _mission_over(victory: bool, again := false, counts := {}) -> void:
 ## Host only: takes the whole party back to the lobby, still connected.
 func return_to_lobby() -> void:
 	if is_host() and phase == "mission":
+		if Prologue.on():
+			Profile.saw_scene("prologue")      # whoever leaves it is not asked again
+			_end_prologue()
+			_sync_players.rpc(players)
 		phase = "lobby"
 		comeback.clear()
 		_set_phase.rpc(phase, mission)
@@ -690,7 +745,7 @@ func _answer_searches() -> void:
 			continue
 		_responder.set_dest_address(_responder.get_packet_ip(), _responder.get_packet_port())
 		_responder.put_packet(JSON.stringify({"name": players[1].name, "players": Bots.people().size(),
-			"max": MAX_PLAYERS, "v": PROTOCOL, "phase": "lobby" if Bots.door_open() else phase, "run": mission.run if phase == "mission" else 0}).to_utf8_buffer())
+			"max": MAX_PLAYERS, "v": PROTOCOL, "phase": "lobby" if Bots.door_open() or Prologue.on() and players.size() < MAX_PLAYERS else phase, "run": mission.run if phase == "mission" else 0}).to_utf8_buffer())
 
 func _search(delta: float) -> void:
 	_search_timer -= delta

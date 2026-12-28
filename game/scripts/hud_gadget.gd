@@ -17,6 +17,7 @@ var _part := 0.0           # 1 = just used, 0 = ready
 var _shine := 0.0
 var _rim_at := -1.0
 var _seconds := -1
+var stopped := false           ## for good, so no seconds are counted, see Prologue
 var _more: More              # only while a second press does something
 
 func _init(ability: String, action: String) -> void:
@@ -103,7 +104,7 @@ func _draw_rim() -> void:
 func _draw_shade() -> void:
 	var ci := _shade.get_canvas_item()
 	HudArt.begin(ci)
-	if _part > 0.0:
+	if _part > 0.0 and not stopped:
 		HudArt.text(_shade, str(_seconds), _middle(), 34)
 	if _shine > 0.0:
 		HudArt.fill(ci, HudArt.arc(_middle(), SIZE * (0.72 - 0.24 * _shine), maxf(7.0 * _shine, 0.5), 0.0, TAU), Color(1, 0.96, 0.7, _shine))

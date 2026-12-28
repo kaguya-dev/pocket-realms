@@ -82,8 +82,10 @@ func _ready() -> void:
 	_show_gains()
 	add_child(TradeDesk.new(self))
 	_end_act()
-	if RoadLetter.due():
+	if RoadLetter.due():      # one thing at a time: the prologue is offered at the next visit then
 		popup(RoadLetter.new())
+	elif NextMission.wish.is_empty():
+		_offer_prologue()
 	if _popup == null:
 		NextMission.ask(self)
 	NextMission.wish = {}
@@ -294,6 +296,24 @@ func _end_act() -> void:
 	if is_inside_tree():
 		StoryScenes.tell(self, "cliffhanger", [stage, _main])
 
+## Somebody who played before there was one is asked once.
+func _offer_prologue() -> void:
+	if not Net.is_host() or not Story.prologue_offer_due() or Story.cliffhanger_due():
+		return
+	await get_tree().create_timer(2.0).timeout
+	while is_inside_tree() and (_popup or _shelf or _view or Cinema.is_on()):
+		await get_tree().process_frame
+	if not is_inside_tree() or Net.phase != "lobby":
+		return
+	Profile.saw_scene("prologue_offer")
+	var box := LobbyPopup.new("How it all began")
+	for words in ["Now you can play the evening the clock stopped. It takes about five minutes, and nothing of yours is at stake.", "You also find it in the story book, any time."]:
+		var line := LobbyKit.wrapped(UiKit.label(words, 20))
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.body.add_child(line)
+	box.buttons([["Maybe later", UiKit.SAND, "ui_back", null], ["Play it", UiKit.TEAL, "", func(): Net.start_prologue()]])
+	popup(box)
+
 func take_photo() -> void:
 	_layer.visible = false
 	var photo := PhotoMode.in_lobby(stage)
@@ -305,7 +325,11 @@ func take_photo() -> void:
 func start() -> void:
 	Profile.data.difficulty = difficulty
 	Profile.save()
-	Net.start_mission(difficulty, world_id, modifier, hardcore, boss)
+	var wished := [difficulty, world_id, modifier, hardcore, boss]
+	if Story.prologue_due():      # nobody meets the forest before the shop
+		Net.start_prologue(wished)
+	else:
+		Net.start_mission.callv(wished)
 
 func choose_difficulty(value: int) -> void:
 	difficulty = value

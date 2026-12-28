@@ -40,7 +40,17 @@ static func is_told() -> bool: return forced or Profile._path != ""
 ## What this PC shows: "full", "short" or "off".
 static func mode() -> String: return Cinema.wanted() if is_told() else "off"
 
-static func opening_due() -> bool: return is_told() and not seen("opening")
+## Somebody new plays the beginning instead of watching it, see Prologue.
+static func opening_due() -> bool: return is_told() and not seen("opening") and not prologue_due()
+
+static func prologue_due() -> bool: return is_told() and mode() != "off" and not seen("prologue") and is_new()
+
+## Whoever already knows the game is asked once, and finds it in the book all the same.
+static func prologue_offer_due() -> bool: return is_told() and mode() != "off" and not seen("prologue") and not seen("prologue_offer") and not is_new()
+
+## No toy of this account has come home from anywhere yet.
+static func is_new() -> bool:
+	return Profile.account.medals.is_empty() and Profile.characters().all(func(hero): return hero == null or int(hero.get("level", 1)) <= 1 and int(hero.get("wins", 0)) == 0)
 
 static func cliffhanger_due() -> bool: return is_told() and pieces() == key_worlds().size() and not seen("cliffhanger")
 
@@ -51,7 +61,7 @@ static func needs_main_boss(world_id: String) -> bool: return is_told() and not 
 
 ## {title, lines} of a page, or {}.
 static func page(id: String) -> Dictionary:
-	if id in ["opening", "cliffhanger"]:
+	if id in ["opening", "cliffhanger", "prologue"]:
 		return data()[id]
 	if id in ["duel", "duel_after"]:
 		return data().duel["before" if id == "duel" else "after"]

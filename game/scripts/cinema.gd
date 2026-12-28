@@ -63,6 +63,7 @@ var _held_by := ""            ## the action that is held, "touch" for a finger
 var _shake := 0.0
 var _away := false            ## the player is looking at another window
 var _paused := false
+var dim := 0.0               ## 0..1, how much of the light in the picture is gone
 var to_results := false      ## the results come next, so the HUD must not flash up in between
 
 static func play(host: Node, shots: Array) -> Cinema:
@@ -320,6 +321,8 @@ func _put(label: Label, spot: Rect2) -> void:
 func _draw_bars() -> void:
 	var size := _drawn.size
 	var bar := size.y * BAR * smoothstep(0.0, 1.0, _bars)
+	if dim > 0.0 and not _ending:
+		_drawn.draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.03, 0.12, dim))
 	_drawn.draw_rect(Rect2(0, 0, size.x, bar), Color.BLACK)
 	_drawn.draw_rect(Rect2(0, size.y - bar, size.x, bar), Color.BLACK)
 	if _held > 0.0 and hold > 0.0:      # fills up under the hint

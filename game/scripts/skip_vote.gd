@@ -20,7 +20,7 @@ const PACE := 100             ## ms between two messages about the same film, ho
 
 var mission: Mission
 var world: Node
-## {n, kind: "scene", "film", "results", "door" or "", who: ids that voted, of: players, need, keeper: who may keep watching, or 0}
+## {n, kind: "scene", "film", "results", "door", "prologue" or "", who: ids that voted, of: players, need, keeper: who may keep watching, or 0}
 var now := {"n": 0, "kind": "", "who": [], "of": 1, "need": 1, "keeper": 0}
 
 var _until := -1              ## when the clock ends on this PC, in ms; below 0: there is none
@@ -58,6 +58,8 @@ func _running() -> String:
 		return "scene " + mission.scenes.on
 	if mission.films.holding():
 		return "" if mission.state.film.over else "film %d" % mission.state.film.n
+	if not mission.is_real():      # all of it, at any time
+		return "" if (mission as Prologue)._left else "prologue"
 	if mission.state.waiting == null or mission.state.fallen or mission.state.fight != -1:
 		_door = 0
 		return ""
@@ -112,7 +114,7 @@ static func needed(of: int) -> int:
 
 ## How long the votes there are have to wait for more, or -1: forever.
 func _wanted_span() -> float:
-	if _who.is_empty() or _key.begins_with("door"):
+	if _who.is_empty() or _key.begins_with("door") or _key == "prologue":
 		return -1.0
 	if _of == 2 and not _kept:
 		return TWO
@@ -131,6 +133,7 @@ func _end() -> void:
 		"film": mission.films.host_skip()
 		"results": Net.return_to_lobby()
 		"door": mission.host_fetch()
+		"prologue": (mission as Prologue).host_leave()
 	if kind == "door":
 		_door = 0
 	_look()

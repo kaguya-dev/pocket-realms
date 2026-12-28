@@ -148,6 +148,9 @@ func heat() -> float:
 
 # --- For world.gd ----------------------------------------------------------------------------
 
+## False only in the prologue: nothing found there is kept, nobody ends there, and nothing from the belt is used up.
+func is_real() -> bool: return true
+
 func spawn_point(slot: int) -> Vector3:
 	return plan.islands[state.at].arrivals[slot % plan.islands[state.at].arrivals.size()] + Vector3.UP * 0.1
 

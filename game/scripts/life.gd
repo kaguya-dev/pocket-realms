@@ -55,7 +55,7 @@ func _host_lose_hp(id: int, amount: float) -> void:
 	s.own_at = world.now()
 	world.tally.add(id, "hurt", amount)
 	world.ults.charge(id, amount * 1.5)
-	if s.hp <= 0.0 and world.perks.last_stand(id):
+	if s.hp <= 0.0 and (not world.mission.is_real() or world.perks.last_stand(id)):
 		s.hp = 1.0
 	Net.world_event.rpc("hurt", [id, roundi(amount)])
 	world.perks.late.hurt(id)

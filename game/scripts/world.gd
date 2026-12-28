@@ -14,8 +14,8 @@ const QUICK_LIMIT := 1.2     ## no dodge or leap, or one after the other, lasts 
 
 var players := {}          ## peer id -> Player
 var enemies := {}          ## enemy id -> Enemy
-var realm := Realm.new()
-var mission := Mission.new()
+var realm: Realm = PrologueRoom.new() if Prologue.on() else Realm.new()
+var mission: Mission = Prologue.new() if Prologue.on() else Mission.new()
 var camera := GameCamera.new()
 var hud := Hud.new()
 var ults := Ultimates.new()      ## the ultimates
@@ -58,7 +58,8 @@ func _ready() -> void:
 	realm.build(int(Net.mission.seed), false, Net.mission.world, int(Net.mission.get("fights", 4)), Balance.by(Balance.WIDE), AT_ONCE, int(Net.mission.get("rung", -1)), Progress.is_great(Net.mission.world, boss))
 	realm.plan.world = realm.plan.world.merged({"boss": boss}, true)
 	realm.add_atmosphere()
-	Rungs.dress(realm.sky, Rungs.now().get("light", {}))
+	if realm.sky:      # the toy shop has a lamp
+		Rungs.dress(realm.sky, Rungs.now().get("light", {}))
 	add_child(camera)
 	ults.world = self
 	add_child(ults)
@@ -108,7 +109,7 @@ func _ready() -> void:
 func _warm_up() -> void:
 	await Warmup.mission(self)
 	realm.go_on()
-	if Rungs.treasure_waits() != "" and not Net.mission.world in Profile.account.secrets:
+	if mission.is_real() and Rungs.treasure_waits() != "" and not Net.mission.world in Profile.account.secrets:
 		hud.toast(tr("No treasure island on this road. The road to %s has one.") % tr(Rungs.treasure_waits()), 0.0, HudNews.Rank.TIP)
 	var me := local_player()
 	if me and me.stats.has("lifted"):
@@ -251,7 +252,7 @@ func spawn_shot(opts: Dictionary) -> void:
 		_shots[id].arm(opts)
 
 func host_finish(victory: bool) -> void:
-	if not over:
+	if not over and mission.is_real():
 		mission.host_closing()
 		over = true
 		Net.finish_mission(victory)
@@ -266,6 +267,8 @@ func _shared_luck(id: int) -> float:
 
 ## Gives every player their own roll. `roll` receives the player's stats and returns a drop.
 func host_give_loot(pos: Vector3, roll: Callable) -> void:
+	if not mission.is_real():
+		return
 	for id in people():
 		var stats: Dictionary = sheets[id].stats.duplicate()
 		stats.luck = _shared_luck(id)
@@ -420,7 +423,7 @@ func _throw_bomb(id: int, pos: Vector3, aim: Vector3, amount: float, radius: flo
 		"radius": 0.0, "damage": amount, "team": "player", "owner": id, "push": 15.0, "heavy": true, "look": "bomb", "splash": radius})
 
 func host_consumable(id: int, item: String, pos: Vector3, aim: Vector3) -> void:
-	if not sheets.has(id) or over:
+	if not sheets.has(id) or over or not mission.is_real():
 		return
 	var s: Dictionary = sheets[id]
 	if now() < s.next_item or s.down != (item == "spare_key") or (item == "spare_key" and (people().size() > 1 or Hardcore.no_help())):
@@ -491,7 +494,8 @@ func _add_enemy(id: int, kind: String, pos: Vector3, mark := 0) -> Enemy:
 	enemy.setup(id, kind, pos)
 	enemies[id] = enemy
 	add_child(enemy)
-	LobbyBook.note(kind, 0)
+	if mission.is_real():
+		LobbyBook.note(kind, 0)
 	return enemy
 
 func _remove_enemy(id: int) -> void:
@@ -534,7 +538,7 @@ func apply_snapshot(player_rows: PackedFloat32Array, enemy_rows: PackedFloat32Ar
 
 ## A point as it appears on the curved world, for text and stars drawn without our shaders.
 func bent(pos: Vector3) -> Vector3:
-	return pos - Vector3.UP * Toy.drop(pos, camera._focus)
+	return pos - Vector3.UP * Toy.drop(pos, camera._focus) if Toy.world_bends else pos
 
 func on_event(kind: String, d: Array) -> void:
 	Diary.heard(kind, d)
@@ -652,7 +656,8 @@ func _show_hit(enemy_id: int, damage: int, attacker: int, heavy: bool, killed: b
 	Fx.burst(self, at + Vector3.UP * 1.1, 1.6 if loud else 1.0 if ults.is_calm(attacker) else 1.3, Color("ff7a45") if loud else Color("ffc53d"), players.get(attacker))
 	Sound.play("crit" if crit else "hit_heavy" if heavy else "hit", enemy.global_position, 1.0 if attacker == Net.my_id() else 0.4)
 	if killed:
-		LobbyBook.note(enemy.kind, 1)
+		if mission.is_real():
+			LobbyBook.note(enemy.kind, 1)
 		if HitNumbers.wanted(attacker):
 			Fx.pop_text(self, at + Vector3.UP * 0.9, Fx.WORDS.pick_random(), Color("ff7eb0"), 84)
 		Fx.dust(self, enemy.global_position, Color("fff0d2"), 18, 0.6)

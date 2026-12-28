@@ -347,7 +347,7 @@ func _book() -> void:
 	var kinds := []
 	for page: String in GameData.WORLDS + ["others"]:
 		kinds += LobbyBook.on_page(page)
-	var foes := GameData.enemies().keys().filter(func(k): return k != "snatchet_duel")      # he has one page for both
+	var foes := GameData.enemies().keys().filter(func(k): return k != "snatchet_duel" and not GameData.enemies()[k].has("hidden"))      # he has one page for both, and who counts has none
 	ok(foes.all(func(k): return k in kinds and GameData.book().foes.get(k, "") != ""), "everybody has a page and words")
 	ok(kinds.size() == foes.size(), "and only once")
 	Profile.account.met = {}

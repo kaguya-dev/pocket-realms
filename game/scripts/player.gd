@@ -30,6 +30,7 @@ var id := 0
 var slot := 0
 var is_local := false
 var hands: BotHands          ## host: a bot moves this toy the way a person does, see BotCrew
+var stopped := 0             ## how far somebody has counted: from 3 on the weapon hangs still, from 4 on nobody rolls, see Prologue
 var hp := 100.0
 var max_hp := 100.0
 var shield := 0.0            ## from tricks, on top of the own one
@@ -431,7 +432,7 @@ func _physics_process(delta: float) -> void:
 	band_wait = maxf(band_wait - delta, 0.0)
 	_lunge = _lunge.move_toward(Vector3.ZERO, 40.0 * delta)
 
-	if can_act and (hands.take(&"roll") if hands else Input.is_action_just_pressed("dodge")) and _leap_time <= 0.0 and dodge_cooldown <= 0.0 and is_on_floor():
+	if can_act and stopped < 4 and (hands.take(&"roll") if hands else Input.is_action_just_pressed("dodge")) and _leap_time <= 0.0 and dodge_cooldown <= 0.0 and is_on_floor():
 		dodge_cooldown = DODGE_COOLDOWN * dodge_part()
 		_dodge_time = DODGE_TIME
 		_count_roll(wish)
@@ -441,8 +442,9 @@ func _physics_process(delta: float) -> void:
 		charge.dodged()
 		_attack_buffered = false
 		_lunge = Vector3.ZERO
-	if not can_act or _dodge_time > 0.0 or _leap_time > 0.0:
+	if not can_act or stopped >= 3 or _dodge_time > 0.0 or _leap_time > 0.0:
 		charge.cancel()
+		_attack_buffered = _attack_buffered and stopped < 3
 	elif _attack_time > 0.0:
 		charge.tick(delta)
 	elif is_on_floor():
