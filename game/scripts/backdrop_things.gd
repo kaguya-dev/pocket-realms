@@ -64,7 +64,7 @@ func scatter(shapes: Array, sizes: Vector2, lean := 0.5) -> void:
 				var at: Vector3 = island.center + way * (island.radius * 1.2 + rng.randf_range(4.0, 13.0))
 				var size := rng.randf_range(sizes.x, sizes.y)
 				if not back.realm._is_open_sky(at, Backdrop.ROOM): continue
-				back.put("near%d" % (island.index / 3), shapes[rng.randi() % shapes.size()], at + Vector3.DOWN * rng.randf_range(7.0, 13.0), size, rng.randf_range(-1.0, 1.0),
+				back.put("near%d" % (island.index / 3 if back.more() else 0), shapes[rng.randi() % shapes.size()], at + Vector3.DOWN * rng.randf_range(7.0, 13.0), size, rng.randf_range(-1.0, 1.0),
 					0.35 if i % 2 else -0.22, Vector3(rng.randf_range(-lean, lean), 0.0, rng.randf_range(-lean, lean)))
 				break
 
