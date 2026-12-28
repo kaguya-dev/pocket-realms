@@ -60,6 +60,7 @@ func _ready() -> void:
 		await wait(2.6)
 		await shot("found_%d" % rarity)
 		await wait(4.0)
+	m._running = true
 	Net.finish_mission(true)
 	while w.hud._results == null: await get_tree().process_frame
 	await wait(6.5)

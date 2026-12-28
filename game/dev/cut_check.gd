@@ -506,7 +506,7 @@ func _map(lobby: Node) -> void:
 func _pause(_lobby: Node) -> void:
 	Net.start_mission(1)
 	while Net.world == null or Net.world.local_player() == null: await get_tree().process_frame
-	await wait(3.0)
+	await wait(5.0)
 	var hud: Hud = Net.world.hud
 	hud.toggle_pause()
 	await see("pause")

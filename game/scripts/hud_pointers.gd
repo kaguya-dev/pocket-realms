@@ -56,6 +56,13 @@ func mark(id: int, pos: Vector3, foe: int) -> void:
 	_marks[id] = {"pos": pos, "foe": foe, "left": MARK_STAYS}
 	Sound.play("ui_click", null, 0.5)
 
+## The mark may be quicker than the foe on the way to a friend, so one that was never here isn't gone yet.
+func _foe_gone(m: Dictionary) -> bool:
+	if world.enemies.has(m.foe):
+		m.met = true
+		return world.enemies[m.foe].is_dead()
+	return m.get("met", false)
+
 func _draw_mark(id: int) -> void:
 	var m: Dictionary = _marks[id]
 	var foe: Enemy = world.enemies.get(m.foe)
@@ -77,7 +84,7 @@ func _process(delta: float) -> void:
 	_goal_seen = move_toward(_goal_seen, 1.0 if wanted else 0.0, delta * (1.5 if wanted else 5.0))
 	for id in _marks.keys():
 		_marks[id].left -= delta
-		if _marks[id].left <= 0.0 or not Net.players.has(id) or _marks[id].foe and (not world.enemies.has(_marks[id].foe) or world.enemies[_marks[id].foe].is_dead()):
+		if _marks[id].left <= 0.0 or not Net.players.has(id) or _foe_gone(_marks[id]):
 			_marks.erase(id)
 	_watch_ultimate(me, delta)
 	var busy: bool = not _marks.is_empty() or _goal_seen > 0.0 or _crown > 0.0 or world.players.values().any(func(p): return _calls(p))
