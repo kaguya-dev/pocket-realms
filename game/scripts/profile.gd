@@ -200,6 +200,7 @@ func _take(saved: Dictionary) -> void:
 	elif not saved.has("kept_open"):      # from a test version of 0.8.0
 		_keep_copy("before-road")
 		saved = OldSaves.to_road(saved)
+		MakerFarewell.turn(saved)
 	_fill(account, saved)
 	account.v = VERSION
 
@@ -243,7 +244,6 @@ func _upgrade(old: Dictionary, from: int) -> Dictionary:
 			return old
 		4:      # 0.8.0: the road, and one free reset for every toy
 			var out := OldSaves.to_road(old)
-			# The Engineer's own call goes here (toys that were Music Makers): out = Engineers.from_makers(out)
 			for hero in out.get("characters", []):
 				if hero is Dictionary:
 					hero.free_resets = 1      # the tricks are not what they were
