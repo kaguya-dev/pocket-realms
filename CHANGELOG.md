@@ -2,6 +2,10 @@
 
 ## 0.8.0: the long road
 
+**This is a beta**
+- A test version with saves of its own. It starts from zero, and your normal game is not touched. What is said below about old characters is for the finished 0.8.0.
+- Simulated players have tried all of it, people hardly any. It has not been opened on Windows or on a real phone yet.
+
 **New**
 - **A shield of your own.** It takes blows before your health does, breaks, and comes back by itself after four seconds without being hit. Health only returns from an Oil Can (three for each mission), at the rest stop, or when a friend winds you up.
 - **A road through the worlds.** Every world has its own levels, four bosses in order and a great boss at the end with a fourth phase. Beat him and collect gears, and the next world opens. The map shows what is still missing.

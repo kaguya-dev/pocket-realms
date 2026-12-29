@@ -1,0 +1,44 @@
+#!/bin/sh
+# Build a public test version beside the real game: build/beta/<version>/release/ with a Windows zip, a Linux tar.gz and an Android APK.
+#   tools/beta 0.8.0-beta1 800 PocketRealmsBeta080 com.pocketrealms.game.beta080      version, Android number, save folder, Android app
+# It has saves of its own and is an app of its own on Android. No Linux installer: that one would replace the real game.
+set -e
+cd "$(dirname "$0")/.."
+[ $# = 4 ] || { sed -n 2,4p "$0"; exit 1; }
+V=$1; D=$PWD/build/beta/$V; R=$D/release; mkdir -p "$R" "$D/licenses"
+BETA=1 VERSION=$V CODE=$2 SAVES=$3 PACKAGE=$4 LABEL="Pocket Realms beta" tools/sim/playtest "$D" Windows Linux Android
+cp game/assets/LICENSE-* game/assets/fonts/LICENSE-* "$D/licenses/"
+cat > "$D/README.txt" <<T
+POCKET REALMS $V: A TEST VERSION
+
+Windows: unzip the whole folder, then open PocketRealms.exe. If Windows doesn't know the app: More info, then Run anyway.
+Linux:   unpack the whole folder, then open PocketRealms.x86_64. Nothing is installed.
+It has saves of its own and starts from zero. Your normal game and its characters are not touched.
+Everyone in a party needs this same version and the same network. When Windows asks, allow it on private networks.
+Play data is only written if you say yes, stays on your device and is never sent by the game.
+
+VERSÃO DE TESTE
+Windows: descompacte a pasta inteira e abra PocketRealms.exe. Se o Windows avisar: Mais informações, depois Executar assim mesmo.
+Linux:   descompacte a pasta inteira e abra PocketRealms.x86_64. Nada é instalado.
+Os saves são separados e começam do zero. O seu jogo normal e os seus personagens não são tocados.
+Todos no grupo precisam desta mesma versão e da mesma rede. Se o Windows perguntar, permita em redes privadas.
+Os dados de jogo só são anotados se você aceitar, ficam no seu aparelho e o jogo nunca os envia.
+
+Art: KayKit by Kay Lousberg (CC0). Fonts: Lilita One and Fredoka (SIL OFL). Made with Godot Engine (MIT).
+All licences are in the licenses folder.
+T
+sed 's/$/\r/' "$D/README.txt" > "$D/README-windows.txt"
+python3 - "$D" "$V" <<'P' &
+import pathlib, sys, zipfile
+d, v = pathlib.Path(sys.argv[1]), sys.argv[2]; top = "PocketRealms-%s/" % v
+with zipfile.ZipFile(d / "release" / ("PocketRealms-%s-windows.zip" % v), "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    z.write(d / "PocketRealms.exe", top + "PocketRealms.exe"); z.write(d / "README-windows.txt", top + "README.txt"); z.write("CHANGELOG.md", top + "CHANGELOG.md")
+    for f in sorted((d / "licenses").iterdir()): z.write(f, top + "licenses/" + f.name)
+P
+ZIP=$!
+chmod +x "$D/PocketRealms.x86_64"
+tar -C "$D" --owner=0 --group=0 --transform "s,^,PocketRealms-$V/," -czf "$R/PocketRealms-$V-linux.tar.gz" PocketRealms.x86_64 README.txt licenses -C "$PWD" CHANGELOG.md
+cp "$D/PocketRealms-$V.apk" "$R/PocketRealms-$V-android.apk"
+wait $ZIP
+(cd "$R" && sha256sum PocketRealms-* > SHA256SUMS.txt)
+ls -lh "$R"

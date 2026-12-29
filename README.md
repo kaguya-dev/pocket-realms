@@ -1,5 +1,8 @@
 # Pocket Realms
 
+> **This branch is the 0.8.0 beta, a test version.** It has saves of its own, starts from zero and lies beside your normal game.
+> For normal play take [0.7.1](https://github.com/kaguya-dev/pocket-realms/releases/tag/v0.7.1).
+
 Co-op action RPG for 1-6 players on a local network, on Windows, Linux and Android. Wind-up toys explore worlds inside
 snow globes: a floating forest, a haunted hollow, a neon city in the clouds, and five more to open. Made with Godot 4.8, in English and Portuguese.
 
@@ -27,6 +30,7 @@ snow globes: a floating forest, a haunted hollow, a neon city in the clouds, and
 Download the file for your device from the release. Everyone in a party needs the same version and the same network (Wi-Fi or cable). 0.8.0 can't play together with 0.7.
 - **Windows:** unzip `PocketRealms-<version>-windows.zip` and open `PocketRealms.exe`. If Windows doesn't know the app: More info, then Run anyway.
   When it asks about the network, allow it on private networks.
+- **Linux, beta:** unpack `PocketRealms-<version>-linux.tar.gz` and open `PocketRealms.x86_64`. Nothing is installed.
 - **Linux (64-bit):** in the folder of the download, run `sh PocketRealms-<version>-linux-install.sh`, then open Pocket Realms from the app menu.
   Run the new installer to update, or add `--uninstall` to remove the game. Both keep your characters.
 - **Android 7 or newer:** open `PocketRealms-<version>-android.apk` on the phone and allow installing from that app when asked.
@@ -39,6 +43,7 @@ Setup: put the Godot 4.8 Linux binary at `.tools/godot/Godot_v4.8-stable_linux.x
 
 - `tools/run`: play (memory capped at 3 GB). Tests stay under 6 GB and a quarter of the processor together, and don't start while somebody plays, see `tools/limits`
 - `tools/export [Windows|Linux|Android]`: ready-to-run games in `build/<version>/`. Needs the Godot 4.8 export templates in `.tools/templates`
+- `tools/beta`: a public test version with saves of its own, beside the real game
 - `tools/pack`: exports all three and packs the release files in `build/<version>/release/`
 - `[BOTS=4] tools/test [--world=haunted] [--port=N] [--out=/abs/dir]`: four real game processes play together; checks results and saves pictures in `build/test/`
 
