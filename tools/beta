@@ -1,7 +1,7 @@
 #!/bin/sh
-# Build a public test version beside the real game: build/beta/<version>/release/ with a Windows zip, a Linux tar.gz and an Android APK.
+# Build a public test version beside the real game: build/beta/<version>/release/ with a Windows zip, a Linux installer and tar.gz, and an Android APK.
 #   tools/beta 0.8.0-beta1 800 PocketRealmsBeta080 com.pocketrealms.game.beta080      version, Android number, save folder, Android app
-# It has saves of its own and is an app of its own on Android. No Linux installer: that one would replace the real game.
+# It has saves of its own and is an app of its own on Android. The Linux installer puts it beside the real game and asks whether to remove that one.
 set -e
 cd "$(dirname "$0")/.."
 [ $# = 4 ] || { sed -n 2,4p "$0"; exit 1; }
@@ -38,6 +38,7 @@ P
 ZIP=$!
 chmod +x "$D/PocketRealms.x86_64"
 tar -C "$D" --owner=0 --group=0 --transform "s,^,PocketRealms-$V/," -czf "$R/PocketRealms-$V-linux.tar.gz" PocketRealms.x86_64 README.txt licenses -C "$PWD" CHANGELOG.md
+tools/installer/make "$D" "$V" pocket-realms-beta "Pocket Realms Beta" "$R/PocketRealms-$V-linux-install.sh"
 cp "$D/PocketRealms-$V.apk" "$R/PocketRealms-$V-android.apk"
 wait $ZIP
 (cd "$R" && sha256sum PocketRealms-* > SHA256SUMS.txt)

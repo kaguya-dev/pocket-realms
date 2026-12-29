@@ -30,7 +30,8 @@ snow globes: a floating forest, a haunted hollow, a neon city in the clouds, and
 Download the file for your device from the release. Everyone in a party needs the same version and the same network (Wi-Fi or cable). 0.8.0 can't play together with 0.7.
 - **Windows:** unzip `PocketRealms-<version>-windows.zip` and open `PocketRealms.exe`. If Windows doesn't know the app: More info, then Run anyway.
   When it asks about the network, allow it on private networks.
-- **Linux, beta:** unpack `PocketRealms-<version>-linux.tar.gz` and open `PocketRealms.x86_64`. Nothing is installed.
+- **Linux, beta:** run `sh PocketRealms-<version>-linux-install.sh`, then open *Pocket Realms Beta* from the app menu. It asks whether to remove the old game, whose characters are kept.
+  Or without installing: unpack `PocketRealms-<version>-linux.tar.gz` and open `PocketRealms.x86_64`. Nothing is installed.
 - **Linux (64-bit):** in the folder of the download, run `sh PocketRealms-<version>-linux-install.sh`, then open Pocket Realms from the app menu.
   Run the new installer to update, or add `--uninstall` to remove the game. Both keep your characters.
 - **Android 7 or newer:** open `PocketRealms-<version>-android.apk` on the phone and allow installing from that app when asked.
