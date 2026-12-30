@@ -24,6 +24,11 @@
 - **Taking all points back costs coins,** about what three missions bring. Every toy has it free once after the update. Points that have not been on a mission yet still move freely.
 - **New looks open with their world.**
 
+**Fixed since the beta**
+- **A poor line no longer throws you out.** The game waits longer, and if the connection breaks in a mission it takes you back in by itself, with the health you had. It also says what happened, instead of blaming the host.
+- **Ultimates charge as they should.** The part of a blow that a beaten enemy no longer had used to count, and harder difficulties charged them faster. The Engineer's hit a little less hard.
+- Glasses have a clean line and sit before a beard. Lamps in the library glow without squares around them. Beaten bosses lie on the ground, and no hat lies in front of the winners.
+
 **Gone**
 - **The Music Maker** has left the workshop. Toys of this class keep their level, things, coins and looks, and choose a new class. The gadget Music Box stays.
 

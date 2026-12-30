@@ -130,6 +130,12 @@ func _menu(menu: Node) -> void:
 		await see("about_" + tab[0])
 	menu._popup.close()
 	await wait(0.2)
+	Net.way_back = {"ip": "192.0.2.1", "name": "Maximilianoooooo", "run": 1, "tries": 0}      # nobody lives there
+	var back := WayBack.new(menu._root, menu._page)
+	menu.add_child(back)
+	await see("way_back")
+	back._sign.close()
+	await wait(0.2)
 	for box: LobbyPopup in [StartOver.new(), StartOver.Back.new([{"path": "", "when": 1798400000, "toys": GameData.classes().keys().slice(0, 5).map(func(c): return ["Maximilianoooo", c, 36])}])]:
 		menu._popup = box
 		box.open(menu._root, menu._page)
