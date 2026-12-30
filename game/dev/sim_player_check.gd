@@ -66,6 +66,7 @@ var _rung := -1             ## --rung: the mission of this boss of the world, 0 
 var _boss := ""              ## --boss: straight to this boss
 var _seen_hp := {}            ## player id -> {half, up, low}: seconds below half health and seconds standing, in fights
 var _hardcore := false
+var _pace_asked := 1.0        ## --pace
 var _fights := {}             ## island number -> {low, lost, secs}: the lowest health of anybody, health this player lost
 var _shield := 0.0            ## own shield a moment ago
 var _back_at := INF           ## when stepping back begins, after a moment to notice
@@ -108,7 +109,8 @@ func _ready() -> void:
 		elif arg.begins_with("--party="): _party = int(value)
 		elif arg.begins_with("--join="): _join = int(value)
 		elif arg.begins_with("--pace="):
-			Engine.time_scale = float(value)
+			_pace_asked = float(value)
+			Engine.time_scale = _pace_asked
 			Engine.physics_ticks_per_second = roundi(60.0 * float(value))
 			Engine.max_physics_steps_per_frame = 16
 		elif arg.begins_with("--hz="):       # with the same --fixed-fps: lean runs, half the work at 30
@@ -186,6 +188,7 @@ func _one_mission() -> void:
 		await _to_the_boss()
 	var ready := Lean.busy()
 	var frame := Engine.get_physics_frames()
+	var clock := Time.get_ticks_usec()
 	var began: float = _world.now()
 	var hurt := 0.0
 	var fought := 0.0
@@ -230,7 +233,7 @@ func _one_mission() -> void:
 	_let_go_of_everything()
 	var did := func(what: String) -> float: return _world.tally.of(1, what)
 	print("ROLLS %.1f a minute, %.2f m/s on the way, %d blows rolled through, %d close calls" % [did.call("rolls") * 60.0 / (_world.now() - began), did.call("walked") / (_world.now() - began), did.call("dodged"), did.call("close_calls")])
-	print("SPEED loading %d ms, then %.2f ms a frame, %.1f times real time" % [ready - loading, (Lean.busy() - ready) / maxi(Engine.get_physics_frames() - frame, 1), (Engine.get_physics_frames() - frame) * 1000.0 / 60.0 / maxf(Lean.busy() - ready, 1.0)])
+	_speed(_world.now() - began, Engine.get_physics_frames() - frame, Lean.busy() - ready, (Time.get_ticks_usec() - clock) / 1000.0, ready - loading)
 	print("SIM %s %s | %s %s | %s in %d s, %d health lost of %d, level %d" % [_who, Profile.data["class"], where[0], GameData.DIFFICULTIES[where[1]], "won" if won[0] else "lost", _world.now() - began, hurt, _me.max_hp, Profile.data.level])
 	var rooms := []
 	for at in _fights:
@@ -248,6 +251,16 @@ func _one_mission() -> void:
 	await Autopilot.wait(4.0)
 	Net.return_to_lobby()
 	await Autopilot.wait(1.5)
+
+## How fast it ran, in seconds of the game, never in frames: a game stuck in slow motion computes many frames and gets
+## nowhere. Ultimates and films slow it down for a moment; a whole mission that takes far more steps than its seconds need is broken.
+func _speed(secs: float, steps: int, busy: float, wall: float, loading: float) -> void:
+	var wanted := Engine.physics_ticks_per_second / (_pace_asked * Modifiers.pace())
+	var needed := steps / maxf(secs, 0.01)
+	print("SPEED loading %d ms, then %.1f game seconds a second of processor time and %.1f a second on the wall; %.1f steps a game second (%.1f are normal), %.2f ms a step, time scale %.2f at the end" % [loading,
+		secs * 1000.0 / maxf(busy, 1.0), secs * 1000.0 / maxf(wall, 1.0), needed, wanted, busy / maxi(steps, 1), Engine.time_scale])
+	if secs > 20.0 and needed > wanted * 1.5:
+		print("FAIL  the game ran in slow motion: %.1f steps a game second instead of %.1f" % [needed, wanted])
 
 ## Everybody into the arena, then the mission goes on as if they had walked there.
 func _to_the_boss() -> void:
