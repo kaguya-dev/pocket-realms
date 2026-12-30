@@ -53,6 +53,9 @@ func _film() -> void:
 			_second.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 			add_child(_second)
 			_second.add_child(_above)
+			for many: MultiMeshInstance3D in _world.find_children("*", "MultiMeshInstance3D", true, false):      # tree tops: this camera alone doesn't see them
+				if many.multimesh and many.multimesh.mesh and many.multimesh.mesh.get_aabb().size.y > 0.75: many.layers = 1 << 19
+			_above.cull_mask = 0xFFFFF & ~(1 << 19)
 		if _above and is_instance_valid(_me):
 			var at := _me.global_position
 			_middle = at if not _middle.is_finite() or _middle.distance_to(at) > 8.0 else _middle.lerp(at, 0.12)
