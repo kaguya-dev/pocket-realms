@@ -13,15 +13,15 @@ from short08 import CREAM, GOLD, INK, LOGO, X, add_pop as pop, back_out, load, p
 
 # portrait, power, where the power starts, when it hits, name, what it does
 HEROES = [("who_1", "u_guard_magnet", 0.0, .5, "Guarda", ("puxa a briga", "toda pra si"), (110, 200, 255), "ult_guard_magnet"), ("who_2", "u_brawler_punch", 0.0, .35, "Brigão", ("bate primeiro,", "pensa depois"), (255, 138, 92), "ult_brawler_punch"),
-          ("who_3", "u_tinker_coil", 0.0, 1.2, "Inventor", ("resolve tudo", "com raio"), GOLD, "ult_tinker_coil"), ("who_4", "u_puppet", .2, .8, "Sombra", ("tem um time", "de sombras"), (200, 165, 255), "ult_puppet"),
+          ("who_3", "u_tinker_coil", 0.0, 1.2, "Inventor", ("resolve tudo", "com raio"), GOLD, "ult_tinker_coil"), ("who_4", "u_puppet", 0.0, .3, "Sombra", ("tem um time", "de sombras"), (200, 165, 255), "ult_puppet"),
           ("who_5", "u_engineer_crane", .2, 1.4, "Engenheiro", ("traz um guindaste", "pra briga"), (255, 190, 90), "ult_engineer_crane"), ("who_6", "u_archer_target", .3, 1.0, "Arqueiro", ("mira sempre", "no mais forte"), (150, 230, 120), "ult_archer_target")]
 EACH, FIRST, FACE = 3.0, 3.0, .75
 END = FIRST + EACH * 6
 S.NAME, S.LENGTH = "PocketRealms-quiz.mp4", 27.0
-S.SHOTS = [(i * .25, h[1], h[3], 1, "punch") for i, h in enumerate(HEROES)] + [(1.5, "choose", .1, 1, "flash")]
-for i, h in enumerate(HEROES): S.SHOTS += [(FIRST + EACH * i, h[0], .3, 1, "flash"), (FIRST + EACH * i + FACE, h[1], h[2], 1, "punch")]
+S.SHOTS = [(n * .5, HEROES[i][1], HEROES[i][3], 1, "punch") for n, i in enumerate((0, 1, 5))] + [(1.5, "choose", .1, 1, "flash")]
+for i, h in enumerate(HEROES): S.SHOTS += [(FIRST + EACH * i, h[0], .3, 1, "flash"), (FIRST + EACH * i + FACE, h[1], h[2], .6 if i == 3 else 1, "punch")]
 S.SHOTS += [(END, "choose", .3, .75, "flash"), (S.LENGTH, "", 0, 1, "")]
-S.HITS = {**{i * .25: .4 for i in range(1, 6)}, 1.5: 1.0, END: 1.2, **{FIRST + EACH * i: .8 for i in range(6)}, **{FIRST + EACH * i + FACE: .8 for i in range(6)}}
+S.HITS = {**{i * .5: .6 for i in range(1, 3)}, 1.5: 1.0, END: 1.2, **{FIRST + EACH * i: .8 for i in range(6)}, **{FIRST + EACH * i + FACE: .8 for i in range(6)}}
 
 
 def titles(frame, t):
@@ -29,6 +29,7 @@ def titles(frame, t):
     words(frame, "você seria?", t + .6, 3.55, X, 385, 156, LOGO, step=.010)
     if 1.5 <= t < FIRST:
         for i in range(6): pop(frame, str(i + 1), t - 1.6 - i * .11, X + (i % 3 - 1) * [300, 262][i // 3], [1330, 590][i // 3], 120, HEROES[i][6])
+    if 2.1 <= t < FIRST: sign(frame, "Comenta seu número!", GOLD, X, 1475, back_out((t - 2.1) / .18), 74, ink=INK)
     for i, (_, _, _, _, name, line, color, _) in enumerate(HEROES):
         since = t - FIRST - EACH * i
         if 0 <= since < EACH:
@@ -71,11 +72,11 @@ def grid(frame, t):
 def lift(t):
     i = int((t - FIRST) // EACH)
     if not 0 <= i < 6: return 0
-    return 200 if t - FIRST - EACH * i < FACE else [90, 200, 200, 200, 90, 200][i]
+    return 200 if t - FIRST - EACH * i < FACE else [90, 200, 200, 120, 90, 0][i]
 
 
 S.titles, S.lift, S.push = titles, lift, lambda t: 0
-S.mood = lambda t: (0.0, True, FIRST <= t < END, False, 0)
+S.mood = lambda t: (.30 if t >= END else 0.0, True, FIRST <= t < END, t >= END, 0)
 
 
 def music():
@@ -84,7 +85,7 @@ def music():
     bars(fury, 6, 2, 0.0, 1.9); bars(fury, 16, 8, 3.0, 1.9); bars(fury, 48, 4, 15.0, 1.9); bars(fury, 60, 4, 21.0, 1.9)
     for at, g in [(0.0, .2), (1.5, .2), (END, .24)] + [(FIRST + EACH * i, .12) for i in range(6)]: add(boom, at, g)
     for i, h in enumerate(HEROES):
-        add(load("hit_heavy_%d" % (i % 2 + 1)), i * .25, .35)
+        add(load("hit_heavy_%d" % (i % 2 + 1)), i * .5, .4 if i < 3 else 0)
         add(load("class_pick"), FIRST + EACH * i, .45); add(load(h[7]), FIRST + EACH * i + FACE, .42); add(load("ui_click"), END + .1 + i * .07, .35)
     add(load("ui_start"), 1.5, .4); add(load("victory"), END + .9, .3)
     S.master(mix)

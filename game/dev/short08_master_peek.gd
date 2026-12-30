@@ -15,6 +15,8 @@ func _enter() -> void:
 		if arg.begins_with("--film="): _folder = arg.get_slice("=", 1)
 		if arg.begins_with("--take="): _take = arg.get_slice("=", 1)
 	_world.hud.hide()
+	Settings._data.language = "pt_BR"
+	TranslationServer.set_locale("pt_BR")
 	_film()
 
 func _film() -> void:

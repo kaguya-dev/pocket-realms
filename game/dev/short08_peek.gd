@@ -275,15 +275,17 @@ func _move_shot(which: String, id: int, after: float) -> void:
 	var c := arena()
 	put(id, c, GameCamera.YAW)
 	var many := []
-	for n in (7 if which == "engineer_crane" else 11): many.append(MANY[where][n % MANY[where].size()])
-	if which == "archer_target":      # it goes to the strongest: one that is seen to be it
+	for n in (7 if which in ["engineer_crane", "puppet"] else 11): many.append(MANY[where][n % MANY[where].size()])
+	if which == "puppet":      # from behind, so that nobody stands before it
+		swarm(["h_ghost", "h_jack", "h_ghost", "h_ghost", "h_jack"], c, 4.4, 9.0, UP - 1.3, 3.2)
+	elif which == "archer_target":      # it goes to the strongest: one that is seen to be it
 		swarm(["c_strong", "c_clown", "c_poodle", "c_clown"], c, 4.2, 9.0, UP + 0.15)
 	else:
 		swarm(many, c, 3.6, 4.0)
 	focus(c)
 	await wait(1.0)
 	_quiet = true
-	fight([id])
+	if which != "puppet": fight([id])      # its shadows do that
 	var aim := LevelPlan.toward(GameCamera.YAW + {"brawler_punch": 2.75, "tinker_train": 2.5, "engineer_crane": 2.95}.get(which, 0.35)) * 4.0      # those two reach far: into the picture
 	world.sheets[id].ult_id = which
 	world.sheets[id].yaw = atan2(aim.x, aim.z)
@@ -291,6 +293,8 @@ func _move_shot(which: String, id: int, after: float) -> void:
 	await wait(after)
 	await film("u_" + which, 3.0 if which == "engineer_crane" else 2.6, func(k: float, _t: float):
 		show_tags(false)
+		if which == "puppet":
+			return [around(c, 0.25 - k * 0.4, 0.40, 11.5 - k * 1.0) + shiver(), c + Vector3.UP * 1.3, 50.0, 0.0, 16.0]
 		if which == "archer_target":
 			return [around(c, 0.1 - k * 0.2, 0.5, 12.5 - k * 1.0) + shiver(), c - LevelPlan.toward(GameCamera.YAW) * 1.6 + Vector3.UP * 1.7, 50.0, 0.0, 16.0]
 		if which == "engineer_crane":      # it is tall, and stands behind whoever called it
