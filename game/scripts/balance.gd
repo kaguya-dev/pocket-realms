@@ -11,6 +11,10 @@ const BITE := [0.55, 0.92, 1.0, 1.03, 1.17]                ## damage of their bl
 const THREAT := [1.0, 1.05, 1.1, 1.1, 1.15]              ## and more of it for everything that is not a boss: between bosses toys hardly felt in danger
 const TOUGH := [1.1, 1.3, 1.4, 1.5, 1.6]             ## health of everything, bosses too
 
+# --- The own shield (its size is in data/combat.json). Whoever plays well lives on it, so this is what tells the hard ones apart ---
+const SHIELD_WAIT := [3.5, 4.0, 5.0, 6.0, 7.0]          ## seconds without a hit until it comes back
+const SHIELD_FILL := [2.5, 3.0, 4.0, 6.0, 8.0]          ## seconds until it is full again
+
 # --- Levels above and below each other. Growing alone changes little (dev/growth.tscn), so this is what makes an old
 # world easy and one too far ahead hard. ---
 const GAP_BITE := [0.02, 0.05, 0.07, 0.08, 0.08]         ## harder blows for each level they are above the one they hit

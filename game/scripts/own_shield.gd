@@ -17,7 +17,7 @@ static func fresh(max_hp: float) -> Dictionary: return {"own": most(max_hp), "ow
 
 ## How much is there after `delta` more seconds, when the last blow was `since` seconds ago.
 static func grown(own: float, own_max: float, since: float, delta: float) -> float:
-	return minf(own + own_max / float(rules().fill) * delta, own_max) if since >= float(rules().wait) else own
+	return minf(own + own_max / Balance.by(Balance.SHIELD_FILL) * delta, own_max) if since >= Balance.by(Balance.SHIELD_WAIT) else own
 
 func fill(id: int) -> void: world.sheets[id].own = world.sheets[id].own_max
 

@@ -3,7 +3,7 @@
 ## 0.8.0: the long road
 
 **New**
-- **A shield of your own.** It takes blows before your health does, breaks, and comes back by itself after four seconds without being hit. Health only returns from an Oil Can (three for each mission), at the rest stop, or when a friend winds you up.
+- **A shield of your own.** It takes blows before your health does, breaks, and comes back by itself after some seconds without being hit, sooner on the gentle difficulties. Health only returns from an Oil Can (three for each mission), at the rest stop, or when a friend winds you up.
 - **A road through the worlds.** Every world has its own levels, four bosses in order and a great boss at the end with a fourth phase. Beat him and collect gears, and the next world opens. The map shows what is still missing.
 - **A new world: the Wind-Up Circus.** The audience throws presents or tomatoes, and Dona Cartola changes the rules while you fight.
 - **A new class: the Engineer.** Builds a turret, a spring wall and an oil post, and carries a wrench or a cork shotgun.
