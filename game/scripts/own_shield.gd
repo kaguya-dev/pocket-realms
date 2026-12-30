@@ -4,7 +4,7 @@ extends RefCounted
 ## after a moment without being hurt, so stepping back in time is worth something. Shields from tricks
 ## (`shield` in the sheet) lie on top of it, are used up first and fade as always (Gadgets).
 ## Whatever used to mend, apart from Healing.MENDS, fills this one first (World.host_shield). The numbers are
-## in "shield" in data/combat.json. In a sheet: own, own_max, own_at (when it was last hurt).
+## in "shield" in data/combat.json and SHIELD_ in balance.gd. In a sheet: own, own_max, own_at (when it was last hurt).
 
 var world: Node
 
@@ -39,7 +39,7 @@ func tick(delta: float) -> void:
 			s.own = grown(s.own, s.own_max, world.now() - s.own_at, delta)
 
 ## Growing right now: what the display shows.
-func is_coming(s: Dictionary) -> bool: return not s.down and s.own < s.own_max and world.now() - s.own_at >= float(rules().wait)
+func is_coming(s: Dictionary) -> bool: return not s.down and s.own < s.own_max and world.now() - s.own_at >= Balance.by(Balance.SHIELD_WAIT)
 
 ## Fills the own shield, and what is left over lies on top like a trick's, up to a point. Returns what was really given.
 func give(id: int, amount: float, on_top := true) -> float:
