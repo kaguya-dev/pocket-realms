@@ -32,7 +32,9 @@ static func world(the_world: Node) -> void:
 
 ## A node switches its own work on when it is ready, so it is stilled just after that.
 static func _soon(node: Node) -> void:
-	if node is Skeleton3D or node is AudioStreamPlayer3D or node is CPUParticles3D or node is AnimationPlayer or node is CharacterVisual or node is LookLife:
+	if node is UltCut:      # it slows the world down and gives the speed back itself: it has to tick although the HUD is off
+		node.process_mode = Node.PROCESS_MODE_ALWAYS
+	elif node is Skeleton3D or node is AudioStreamPlayer3D or node is CPUParticles3D or node is AnimationPlayer or node is CharacterVisual or node is LookLife:
 		node.ready.connect(_still.bind(node), CONNECT_ONE_SHOT)
 
 ## No rule reads a pose: strokes, shots and hits have clocks of their own.
