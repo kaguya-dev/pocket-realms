@@ -31,7 +31,7 @@ CLASSES = [("u_guard_magnet", 0.0, "Guarda", (110, 200, 255), "ult_guard_magnet"
 DEEDS = [("do_boss_slam", .9), ("do_f_boss_punch", .22), ("do_c_twins_leap", .85), ("do_h_moth_lamps", .5), ("do_c_cartola_hats", .4)]
 FAST = ["t_baron", "d_genie", "l_foldington", "f_juke", "i_mouse", "h_moth", "c_twins", "c_cartola"]
 BEHIND = [("do_b_chef_pancakes", 1.1), ("do_i_mouse_squeak", 1.4), ("library_scrap", .3), ("do_f_claw_claw", .5), ("frozen_scrap", .3)]
-LAST = [("u_tinker", 1.15), ("u_archer_pegs", .6), ("u_engineer_crane", 1.3), ("do_t_dragon_breath", 1.4), ("u_guard_parade", .4), ("do_i_yeti_snowball", 1.35), ("circus_scrap", .4), ("do_t_baron_roll", .25)]
+LAST = [("do_c_twins_leap", .95), ("u_tinker", 1.15), ("u_engineer_crane", 1.3), ("do_t_dragon_breath", 1.4), ("u_guard_parade", .4), ("do_i_yeti_snowball", 1.35), ("circus_scrap", .4), ("do_t_baron_roll", .25)]
 # start, shot, seconds into it, speed, how it comes in
 SHOTS = [(0.0, "hook_a", 0.3, 1, "cut"), (1.125, "do_i_yeti_thump", 0.9, 1, "flash"), (3.0, "clash", 0.95, .8, "cut"), (4.5, "run_up", .1, 1, "flash")]
 for i, (w, _, _) in enumerate(WORLDS): SHOTS += [(6 + .75 * i, w + "_up", .1, 2.6, "flash" if i == 0 else "whip"), (6.375 + .75 * i, w + "_scrap", .35, 1, "punch")]
@@ -42,7 +42,7 @@ SHOTS += [(24.0, "six", .3, 1, "flash"), (26.25, "three", .5, 1, "punch"), (28.5
 for i, b in enumerate(BEHIND): SHOTS.append((30 + 1.5 * i, b[0], b[1], 1, "flash" if i == 0 else "punch"))
 for i, b in enumerate(LAST): SHOTS.append((37.5 + .75 * i, b[0], b[1], 1, "flash" if i == 0 else "punch"))
 SHOTS += [(43.5, "clash", .6, 1, "flash"), (45.0, "", 0, 1, "")]
-HITS = {1.125: .9, 1.95: 1.4, 4.5: 1.5, 6.0: .8, 24.0: 1.2, 26.25: .6, 30.0: 1.1, 37.5: 1.3, 43.5: 1.2, **{12 + 1.125 * i: .8 for i in range(6)}, **{18.75 + .75 * i: .8 for i in range(5)}, **{38.25 + .75 * i: .6 for i in range(7)}}
+HITS = {1.125: .9, 1.95: 1.4, 4.5: 1.5, 6.0: .8, 24.0: 1.2, 26.25: .6, 30.0: 1.1, 37.5: 1.5, 39.0: 1.0, 43.5: 1.3, **{12 + 1.125 * i: .8 for i in range(6)}, **{18.75 + .75 * i: .8 for i in range(5)}, **{38.25 + .75 * i: .6 for i in range(7)}}
 PHONE = [(30.0, "phone_f_3", 1.2), (32.625, "phone_f_4", 0.9), (35.25, "phone_c_1", 0.4), (45.0, "", 0)]
 ASK = "Pocket Realms"
 TYPED = 31.2                    # when the first letter is typed
@@ -90,7 +90,7 @@ def titles(frame, t):
     words(frame, "está sozinho.", t - 3.3, 1.17, X, 410, 132, (GOLD,), step=.008)
     logo(frame, t - 4.5, 1.47, X, 360, 236)
     words(frame, "8 mundos", t - 6.02, 5.93, X, 260, 176, LOGO)
-    for i, (_, name, color) in enumerate(WORLDS): words(frame, name, t - 6.0 - .75 * i, .74, X, 1370, 104 if len(name) < 19 else 92, (color,), step=.003, pop=.10, leave=.04)
+    for i, (_, name, color) in enumerate(WORLDS): words(frame, name, t - 6.0 - .75 * i, .74, X, 1370, 122 if len(name) < 17 else 108 if len(name) < 19 else 98, (color,), step=.001, pop=.08, leave=.02)
     words(frame, "6 heróis", t - 12.02, 6.68, X, 250, 150, (CREAM,))
     for i, (_, _, name, color, _) in enumerate(CLASSES): words(frame, name, t - 12.03 - 1.125 * i, 1.08, X, 1370, 172, (color,), step=.008, pop=.14, leave=.05)
     words(frame, "32 chefes", t - 18.77, 5.18, X, 270, 190, (RED,))
@@ -101,12 +101,13 @@ def titles(frame, t):
     words(frame, "Sou um", t - 28.52, 1.46, X, 230, 120, (CREAM,), step=.008)
     words(frame, "dev indie.", t - 28.65, 1.33, X, 395, 196, LOGO, step=.010)
     if t >= 30:
-        words(frame, "Quer no Android?", t - 30.05, 99, X, 180, 118, (CREAM,), step=.008)
-        words(frame, "Comente:", t - 30.5, 99, X, 322, 124, LOGO, step=.010)
+        for at, last in ((30.05, 7.4), (39.0, 99)):        # away for two blows, and back with a third
+            words(frame, "Quer no Android?", t - at, last, X, 180, 118, (CREAM,), step=.008)
+            words(frame, "Comente:", t - at - (.45 if at < 31 else .1), last - .45, X, 322, 124, LOGO, step=.010)
         if t < 37.5:
             phone(frame, t)
             if t > 30.6: sign(frame, "Versão Android planejada", (34, 140, 150), X, 955, back_out((t - 30.6) / .2), 48)
-        box(frame, t)
+        if not 37.5 <= t < 39.1: box(frame, t)
 
 
 _screens = {}
@@ -153,7 +154,7 @@ def box(frame, t):
     d.ellipse((w - 124, 20, w - 14, 130), fill=((34, 181, 173) if n else (190, 180, 186)) + (255,), outline=INK + (255,), width=6)
     d.polygon([(w - 88, 48), (w - 88, 102), (w - 40, 75)], fill=CREAM + (255,))
     jump = 1 + (.10 * math.exp(-(t - TYPED - .09 * len(ASK) - .35) / .12) if sent else 0) + (.025 * math.sin((t - 33.5) * 6.3) if sent and t > 33.5 else 0)
-    paste(frame, im, X - 20, 1290, back_out((t - TYPED + .4) / .25) * jump)
+    paste(frame, im, X - 20, 1290, back_out((t - (39.1 if t > 39 else TYPED - .4)) / .25) * jump)
 
 
 yy, xx = np.mgrid[0:H, 0:W]
@@ -181,16 +182,23 @@ def mood(t):
     return night, not 4.5 <= t < 6, 6 <= t < 18.75, 30 <= t < 37.5, ((t - 4.25) / .25) ** 2 if 4.25 < t < 4.5 else 0
 
 
+def lift(t): return 0
+def push(t): return .15 * min(t / 1.05, 1) ** 2 if t < 1.125 else 0      # towards the first face
+
+
 def finish(picture, t, since, how, shot):
     night, top, low, moved, glare = mood(t)
     im = Image.fromarray(picture)
     shake = sum(v * math.exp(-(t - at) / .14) for at, v in HITS.items() if 0 <= t - at < .9)
-    zoom = 1 + .03 * min(shake, 1.3) + (.08 * math.exp(-since / .07) if how in ("punch", "flash") else 0)
+    zoom = 1 + push(t) + .03 * min(shake, 1.3) + (.08 * math.exp(-since / .07) if how in ("punch", "flash") else 0)
     dx, dy = math.sin(t * 91) * 12 * shake, math.cos(t * 77) * 14 * shake
     if zoom > 1.002:
         zoom += .012 * min(shake, 1); w, h = W / zoom, H / zoom
         x = min(max((W - w) / 2 + dx, 0), W - w); y = min(max((H - h) / 2 + dy, 0), H - h)
         im = im.transform((W, H), Image.AFFINE, (w / W, 0, x, 0, h / H, y), Image.BICUBIC)
+    up = lift(t)
+    if up:                     # a little larger, and its lower part cut away: what matters moves up
+        z = 1 + up / H; im = im.transform((W, H), Image.AFFINE, (1 / z, 0, W * (1 - 1 / z) / 2, 0, 1 / z, up / z), Image.BICUBIC)
     if moved: im = im.filter(ImageFilter.GaussianBlur(5))             # behind the phone
     a = np.asarray(im).astype(np.float32)
     if how == "whip" and since < .1:
@@ -209,7 +217,6 @@ def finish(picture, t, since, how, shot):
     if white > .01: a += (255 - a) * min(white, 1) * np.array([1, .97, .9], np.float32)
     frame = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
     titles(frame, t)
-    if t > LENGTH - .1: frame = Image.blend(frame, Image.new("RGB", (W, H), (255, 250, 235)), (t - LENGTH + .1) / .1 * .8)
     return frame
 
 
@@ -286,6 +293,9 @@ def music():
     for i in range(8): add(load("hit_heavy_%d" % (i % 2 + 1)), 22.5 + .1875 * i, .28)
     for i, ch in enumerate(ASK):
         if ch != " ": add(load("ui_click"), TYPED + .09 * i, .30)
+    quiet = np.ones(len(mix), np.float32); a, b = int(36.72 * RATE), int(37.44 * RATE)      # a breath before the last act
+    quiet[a:b] = .22; quiet[a - 2400:a] = np.linspace(1, .22, 2400); mix *= quiet[:, None]
+    add(breath, 36.02, .20); add(load("boss_roar"), 37.52, .8); add(load("explode_1"), 37.5, .5); add(load("boss_slam"), 39.0, .8); add(load("ult_together"), 43.5, .5)
     master(mix)
 
 

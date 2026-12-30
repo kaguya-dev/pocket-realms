@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Cuts the second upright film, 27 seconds: which of the six toys would you be? With the tools of short08.py.
     tools/trailer/quiz08.py [music | sheet [a b]]   -> build/short/PocketRealms-quiz.mp4"""
+import math
 import pathlib
 import subprocess
 import sys
@@ -26,21 +27,23 @@ S.HITS = {**{i * .25: .4 for i in range(1, 6)}, 1.5: 1.0, END: 1.2, **{FIRST + E
 def titles(frame, t):
     words(frame, "Qual brinquedo", t + .6, 3.55, X, 235, 126, (CREAM,), step=.010)
     words(frame, "você seria?", t + .6, 3.55, X, 385, 156, LOGO, step=.010)
+    if 1.5 <= t < FIRST:
+        for i in range(6): pop(frame, str(i + 1), t - 1.6 - i * .11, X + (i % 3 - 1) * [300, 262][i // 3], [1330, 590][i // 3], 120, HEROES[i][6])
     for i, (_, _, _, _, name, line, color, _) in enumerate(HEROES):
         since = t - FIRST - EACH * i
         if 0 <= since < EACH:
             pop(frame, str(i + 1), since + .05, 175, 300, 210, color)
             words(frame, name, since, EACH - .04, 610, 300, 150 if len(name) < 9 else 122, (color,), step=.006, pop=.14, leave=.05)
-            plate(frame, line, color, X - 20, 1290, back_out((since - .2) / .18), 88)
+            plate(frame, line, color, X - 20, 1345, back_out((since - .2) / .18), 88)
     if t >= END:
         words(frame, "Qual é o seu?", t - END + .1, 9, X, 180, 124, (CREAM,), step=.006)
-        words(frame, "Comenta de 1 a 6!", t - END - .15, 9, X, 318, 116, LOGO, step=.006)
+        words(frame, "Comenta seu número!", t - END - .15, 9, X, 318, 100, LOGO, step=.006)
         grid(frame, t - END)
-        words(frame, "Pocket Realms", t - END - .9, 9, X, 1345, 104, LOGO, step=.008)
-        if t > END + 1.3: sign(frame, "um jogo de um dev indie", GOLD, X, 1450, back_out((t - END - 1.3) / .2), 48, ink=INK)
+        words(frame, "Pocket Realms", t - END - .9, 9, X - 45, 1300, 104, LOGO, step=.008)
+        if t > END + 1.3: sign(frame, "um jogo de um dev indie", GOLD, X - 45, 1408, back_out((t - END - 1.3) / .2), 48, ink=INK)
 
 
-CW, CH = 322, 400
+CW, CH = 290, 376
 _cells = {}
 
 
@@ -55,15 +58,23 @@ def grid(frame, t):
         d.rounded_rectangle((0, 6, CW + 19, CH + 25), 44, fill=INK + (255,)); d.rounded_rectangle((0, 0, CW + 19, CH + 19), 44, fill=INK + (255,)); d.rounded_rectangle((5, 5, CW + 14, CH + 14), 40, fill=h[6] + (255,))
         mask = Image.new("L", (CW - 6, CH - 6), 0); ImageDraw.Draw(mask).rounded_rectangle((0, 0, CW - 7, CH - 7), 32, fill=255)
         im.paste(Image.frombytes("RGB", (CW, CH), film[n]).crop((3, 3, CW - 3, CH - 3)), (13, 13), mask)
-        cx, cy = X + (i % 3 - 1) * 348, 620 + (i // 3) * 432
+        cx, cy = X - 45 + (i % 3 - 1) * 316, 615 + (i // 3) * 408
         k = back_out((t - .05 - i * .07) / .22)
+        beat = (t - 1.5) / .375                  # they take turns, one a beat
+        if beat > 0 and int(beat) % 6 == i: k *= 1 + .09 * math.exp(-(beat % 1) * 2.5)
         paste(frame, im, cx, cy, k)
         if k > .5:
-            pop(frame, str(i + 1), t - .15 - i * .07, cx - 112, cy - 150, 106, h[6])
-            words(frame, h[4], t - .2 - i * .07, 99, cx, cy + 158, 62 if len(h[4]) < 9 else 54, (CREAM,), step=.004)
+            pop(frame, str(i + 1), t - .15 - i * .07, cx - 98, cy - 140, 100, h[6])
+            words(frame, h[4], t - .2 - i * .07, 99, cx, cy + 148, 58 if len(h[4]) < 9 else 49, (CREAM,), step=.004)
 
 
-S.titles = titles
+def lift(t):
+    i = int((t - FIRST) // EACH)
+    if not 0 <= i < 6: return 0
+    return 200 if t - FIRST - EACH * i < FACE else [90, 200, 200, 200, 90, 200][i]
+
+
+S.titles, S.lift, S.push = titles, lift, lambda t: 0
 S.mood = lambda t: (0.0, True, FIRST <= t < END, False, 0)
 
 

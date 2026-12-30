@@ -53,7 +53,7 @@ def score(frame, t):
         paste(frame, im, X + (i - 4.5) * gap, 385, 1 + (.5 * max(0, 1 - since / .18) if done and since >= 0 else 0))
 
 
-S.titles = titles
+S.titles, S.push = titles, lambda t: 0
 S.mood = lambda t: (.30 if 21.6 <= t < 24 else 0.0, True, t >= 28.4, False, 0)
 
 

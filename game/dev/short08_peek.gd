@@ -276,7 +276,10 @@ func _move_shot(which: String, id: int, after: float) -> void:
 	put(id, c, GameCamera.YAW)
 	var many := []
 	for n in (7 if which == "engineer_crane" else 11): many.append(MANY[where][n % MANY[where].size()])
-	swarm(many, c, 3.6, 4.0)
+	if which == "archer_target":      # it goes to the strongest: one that is seen to be it
+		swarm(["c_strong", "c_clown", "c_poodle", "c_clown"], c, 4.2, 9.0, UP + 0.15)
+	else:
+		swarm(many, c, 3.6, 4.0)
 	focus(c)
 	await wait(1.0)
 	_quiet = true
@@ -288,6 +291,8 @@ func _move_shot(which: String, id: int, after: float) -> void:
 	await wait(after)
 	await film("u_" + which, 3.0 if which == "engineer_crane" else 2.6, func(k: float, _t: float):
 		show_tags(false)
+		if which == "archer_target":
+			return [around(c, 0.1 - k * 0.2, 0.5, 12.5 - k * 1.0) + shiver(), c - LevelPlan.toward(GameCamera.YAW) * 1.6 + Vector3.UP * 1.7, 50.0, 0.0, 16.0]
 		if which == "engineer_crane":      # it is tall, and stands behind whoever called it
 			return [around(c, 0.15 - k * 0.25, 0.42, 18.5 - k * 1.2) + shiver(), c + Vector3.UP * 2.6, 52.0, 0.0, 20.0]
 		return [around(c, -0.25 + k * 0.45, 0.6, 14.0 - k * 1.4) + shiver(), c + Vector3.UP * 1.3, 54.0, 0.0, 16.0])
