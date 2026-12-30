@@ -262,5 +262,6 @@ func _crowd() -> void:
 func _waves() -> void:
 	var kinds: Dictionary = world.realm.plan.world.kinds
 	var wave: Array = [kinds.d, kinds.m, kinds.d, kinds.r, kinds.d, kinds.r, kinds.d]
+	world.realm.plan.recipe = Rungs.of(Net.mission.world, 3)      # the early missions of a world do without it
 	world.mission.waves.mix_in(wave)
 	check(wave.count("l_ribbon") >= 1 and wave.count("l_ink") >= 1, "Lashmarks take some of the throwers' places %s" % [wave])

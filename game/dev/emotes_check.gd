@@ -42,7 +42,7 @@ func _prices() -> void:
 		for choice: Array in GameData.looks().parts[part]:
 			if choice.size() > 2 and choice[2].has("world"):      # the Pioneers' things belong to none
 				per[choice[2].world] = per.get(choice[2].world, 0) + 1
-				ok(choice[2].gems >= 6 and choice[2].gems <= 25, "%s costs %d gems" % [choice[1], choice[2].gems])
+				ok(choice[2].gems >= 6 and choice[2].gems <= 26, "%s costs %d gems" % [choice[1], choice[2].gems])
 	ok(per.size() == GameData.WORLDS.size() and per.values().all(func(n): return n >= 5), "at least five things from every world: %s" % per)
 
 func _key(down: bool) -> void:

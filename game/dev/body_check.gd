@@ -116,7 +116,7 @@ func _strangers() -> void:
 ## Rides are won from main bosses, whenever that was, and only what is yours can be chosen.
 func _rides() -> void:
 	var ids: Array = GameData.looks().parts.ride.map(func(r): return r[0])
-	ok(ids.size() == 8 and ids[0] == "wagon" and GameData.looks().ride_worlds.keys() == ids.slice(1) and GameData.WORLDS.all(func(w): return w in GameData.looks().ride_worlds.values()), "a wagon, and a ride from every world")
+	ok(ids.size() == GameData.WORLDS.size() + 1 and ids[0] == "wagon" and GameData.looks().ride_worlds.keys() == ids.slice(1) and GameData.WORLDS.all(func(w): return w in GameData.looks().ride_worlds.values()), "a wagon, and a ride from every world")
 	ok(ids.all(func(id): return Loadout.look({"ride": id}).ride == id) and [{}, {"ride": "rocket"}, {"ride": 3}].all(func(l): return Loadout.look(l).ride == "wagon"), "rides travel with the look, old saves and unknown ones get the wagon")
 	var kept := [Profile.account, Profile.data]
 	Profile.account = Profile._blank()

@@ -162,7 +162,6 @@ func _sources() -> void:
 
 ## Hurt until the shield is gone, left alone, whole again: the wait, then the filling.
 func _whole_again(id: int, seen: Callable) -> void:
-	var rules := OwnShield.rules()
 	var s: Dictionary = w.sheets[id]
 	s.merge({"hp": s.stats.max_hp, "own": s.own_max, "shield": 0.0, "safe_until": 0.0, "down": false}, true)
 	s.perk.wind_again = INF
@@ -174,12 +173,14 @@ func _whole_again(id: int, seen: Callable) -> void:
 	ok(s.own == 0.0 and s.hp < s.stats.max_hp, "what is too much goes to health")
 	var hp: float = s.hp
 	s.safe_until = INF
-	await wait(float(rules.wait) - 0.4)
-	ok(s.own == 0.0 and seen.call()[0] == 0.0, "nothing for almost %d seconds" % rules.wait)
+	var pause: float = Balance.by(Balance.SHIELD_WAIT)      # longer on the harder difficulties
+	await wait(pause - 0.4)
+	ok(s.own == 0.0 and seen.call()[0] == 0.0, "nothing for almost %d seconds" % pause)
 	await wait(1.4)
 	ok(s.own > s.own_max * 0.15 and s.own < s.own_max * 0.6 and seen.call()[2], "then it grows, and one can see that")
-	await wait(float(rules.fill) - 0.5)
-	ok(s.own == s.own_max and absf(seen.call()[0] - s.own_max) < 0.6 and absf(seen.call()[1] - s.own_max) < 0.1 and not seen.call()[2], "whole %.1f seconds after the blow: %s" % [float(rules.wait) + float(rules.fill) + 0.5, seen.call()])
+	var fill: float = Balance.by(Balance.SHIELD_FILL)
+	await wait(fill - 0.5)
+	ok(s.own == s.own_max and absf(seen.call()[0] - s.own_max) < 0.6 and absf(seen.call()[1] - s.own_max) < 0.1 and not seen.call()[2], "whole %.1f seconds after the blow: %s" % [pause + fill + 0.5, seen.call()])
 	ok(s.hp == hp, "health stayed where it was")
 
 func _own() -> void:

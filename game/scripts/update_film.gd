@@ -255,8 +255,9 @@ func _act_boss(group: Node3D, _shot: Dictionary) -> void:
 # --- A new class -------------------------------------------------------------------------------------------------
 
 func _build_class(group: Node3D, shot: Dictionary) -> void:
+	var weapon: String = shot.get("weapon", GameData.classes()[shot["class"]].weapons[0])
 	var toy := _toy(group, {"class": shot["class"], "level": 30, "look": shot.get("look", LobbyCreate.STARTS[shot["class"]]),
-		"equip": {"weapon": {"id": shot.weapon, "rarity": 3, "level": 30, "affixes": [], "uid": "new"}}}, Vector3(0.7, 0, 0.9), -PI / 2)
+		"equip": {"weapon": {"id": weapon, "rarity": 3, "level": 30, "affixes": [], "uid": "new"}}}, Vector3(0.7, 0, 0.9), -PI / 2)
 	var goal := StoryProps.pedestal(group, Color(GameData.classes()[shot["class"]].color))
 	goal.position = Vector3(-5.2, 0, 0.9)
 
