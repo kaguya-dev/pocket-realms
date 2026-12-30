@@ -34,7 +34,7 @@ var _won := true
 var _picture := TextureRect.new()
 var _halves: Array[Node3D] = []
 var _sun := DirectionalLight3D.new()
-var _spot := SpotLight3D.new()
+var _spot := DirectionalLight3D.new()      # a real SpotLight3D is cut off in squares here on PCs
 var _env := Environment.new()
 var _riser: Node3D
 var _drum: Node3D
@@ -108,11 +108,7 @@ func _build_set() -> void:
 	_sun.light_color = Color("fff0d2")
 	_sun.shadow_enabled = Settings.get_value("shadows") > 0
 	_sun.directional_shadow_max_distance = 40.0
-	_spot.position = Vector3(0, 7.5, 6.0)
 	_spot.rotation_degrees = Vector3(-55, 0, 0)
-	_spot.spot_range = 16.0
-	_spot.spot_angle = 32.0                 # far wider than it shines: a narrow one is cut off in squares on PCs
-	_spot.spot_angle_attenuation = 7.0
 	_spot.light_color = Color("ffe9b0")
 	_floor(tint)
 	_backdrop(tint)
@@ -307,7 +303,7 @@ func _light(victory: bool) -> void:
 	_sun.light_energy = 1.05 if victory else 0.4
 	_sun.light_color = Color("fff0d2") if victory else Color("9fb4ff")
 	_env.ambient_light_energy = 0.75 if victory else 0.62
-	_spot.light_energy = 3.0 if victory else 0.0
+	_spot.light_energy = 0.25 if victory else 0.0
 	_spot.position.x = _spots.get(_star, Vector3.ZERO).x
 	if victory and DisplayServer.get_name() != "headless":
 		_confetti()
