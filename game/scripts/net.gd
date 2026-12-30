@@ -23,6 +23,7 @@ const SILENT_LIMIT := 15000    ## ms without a word before someone counts as gon
 const HOST_LIMIT := 10.0       ## seconds a guest in a mission goes without news before trying a new connection
 const LOADING_LIMIT := 25000  ## the same while a world loads, which can freeze a slow phone for a while
 const AWAY_LIMIT := 60000     ## ms a phone may show another app before it counts as gone
+const GOODBYE_LIMIT := 800    ## ms a closing host waits for its goodbye to arrive
 ## Every way in which joining or playing together can end, so the play data can name them. See dev/telemetry_check.gd.
 const REASONS := ["That isn't a valid IP address. It should look like 192.168.0.10", "Couldn't start the connection.", "Couldn't reach that game.",
 	"Your game and the host's are different versions. Everyone needs the same one.", "The party is on a mission right now. Join when they are back in the lobby!", "That game is full.",
@@ -155,6 +156,18 @@ func zoned_out(on: bool) -> void:
 @rpc("authority", "call_remote", "reliable")
 func say_goodbye() -> void: _goodbye = true
 
+## Closing at once would throw the goodbye away if it got lost on the way, or let the closing overtake it, and every
+## guest would knock at a closed door. So each one is let go only when it has arrived; nobody is waited for long.
+func _see_off() -> void:
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if not peer or not peer.host:
+		return
+	for id in multiplayer.get_peers():
+		peer.get_peer(id).peer_disconnect_later()
+	var until := Time.get_ticks_msec() + GOODBYE_LIMIT
+	while Time.get_ticks_msec() < until and peer.host.get_peers().any(func(p): return p.get_state() != ENetPacketPeer.STATE_DISCONNECTED):
+		peer.host.service(10)
+
 # --- Hosting and joining -------------------------------------------------------------
 
 func host() -> String:
@@ -208,9 +221,7 @@ func leave(message := "") -> void:
 	way_back = {}
 	if is_host() and multiplayer.get_peers():
 		say_goodbye.rpc()
-		var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
-		if peer and peer.host:
-			peer.host.flush()
+		_see_off()
 	_close()
 	last_message = message
 	get_tree().paused = false
