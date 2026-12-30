@@ -3,6 +3,7 @@
 #   tools/export [Windows|Linux|Android ...]      Needs .tools/templates (see README) and, for Android, the Android SDK.
 set -e
 cd "$(dirname "$0")/.."
+[ ! -e game/override.cfg ] || { echo "game/override.cfg would change the settings of the game people get. Take it away first."; exit 1; }
 V=$(sed -n 's/^config\/version="\(.*\)"/\1/p' game/project.godot)
 OUT=${OUT:-$PWD/build/$V}; mkdir -p "$OUT"      # tools/sim/playtest (TESTING=1) has a folder of its own and needs no trailer
 [ "$TESTING" = 1 ] || python3 -c 'import json,sys; sys.exit(not json.load(open("game/data/news.json")).get(sys.argv[1], {}).get("shots"))' "$V" ||

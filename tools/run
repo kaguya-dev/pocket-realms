@@ -18,5 +18,14 @@ case "$*" in *--export-*|*--import*) . tools/limits; SLICE=prtests.slice; NICE="
   # Never on the real desktop: tools/peek, test and smooth bring a hidden screen (:76 to :80) along.
   unset WAYLAND_DISPLAY; export XDG_SESSION_TYPE=x11      # without its hidden screen a test must fail, not fall back to the real one
   case "$DISPLAY $*" in *--headless*|:7[6-9]\ *|:80\ *) ;; *) echo "This would open a window. Use tools/peek, or --headless."; exit 1;; esac;; esac
+# Simulated missions get one worker thread: the physics wakes every worker at every step, for nothing. Godot reads
+# that only from an override.cfg beside project.godot, so they start from build/one-worker, a folder of links to the
+# game with that file in it. It never lies in game/, where a real start or an export would find it. WORKERS=0: as in the game.
+GAME=game
+case "$*" in *--headless*--fixed-fps*res://dev/*sim*_check.tscn*) [ "$WORKERS" = 0 ] || {
+  GAME=build/one-worker; mkdir -p $GAME
+  for f in game/* game/.godot; do [ -e "$GAME/${f#game/}" ] || ln -s "$PWD/$f" $GAME/ 2>/dev/null; done      # others may be doing the same right now
+  [ -s $GAME/override.cfg ] || { printf '[threading]\n\nworker_pool/max_threads=1\n' > $GAME/.$$ && mv $GAME/.$$ $GAME/override.cfg; }
+};; esac
 exec systemd-run --user --scope --quiet --collect --slice=$SLICE -p MemoryMax=3G -p MemorySwapMax=0 \
-  $NICE .tools/godot/Godot_v4.8-stable_linux.x86_64 --path game "$@"
+  $NICE .tools/godot/Godot_v4.8-stable_linux.x86_64 --path $GAME "$@"
