@@ -12,11 +12,14 @@ var _above: Camera3D      ## --above=SECONDS: from there on the film looks steep
 var _second: SubViewport      ## it looks through a screen of its own: what the game's camera sees rolls dice
 var _middle := Vector3.INF
 var _from := INF
+var _hud := false            ## --hud: with everything a player sees
+var _ways: FileAccess        ## --ways: every way the brain thinks about, on the screen: one line of JSON a picture
+var _until := INF            ## --until=SECONDS: enough of the film
 var _turned := 0.0            ## --turned: from another side, in radians
 
 ## With --hz=30 and --fixed-fps 30 a seed gives the very mission that the simulation without a screen played.
 func _choose() -> Array:
-	Lean.parts = ["hud", "same"]
+	Lean.parts = ["same"] if "--hud" in OS.get_cmdline_user_args() else ["hud", "same"]
 	Lean._by_the_seed()
 	return super()
 
@@ -25,7 +28,8 @@ func _enter() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--film="): _folder = arg.get_slice("=", 1)
 		if arg.begins_with("--take="): _take = arg.get_slice("=", 1)
-	_world.hud.hide()
+	_hud = "--hud" in OS.get_cmdline_user_args()
+	if not _hud: _world.hud.hide()
 	Settings._data.language = "pt_BR"
 	TranslationServer.set_locale("pt_BR")
 	_film()
@@ -35,6 +39,10 @@ func _film() -> void:
 	_notes = FileAccess.open(_folder.path_join(_take + ".csv"), FileAccess.WRITE)
 	_spots = FileAccess.open(_folder.path_join(_take + ".spots"), FileAccess.WRITE)
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--until="): _until = float(arg.get_slice("=", 1)) * Engine.physics_ticks_per_second
+		if arg == "--ways" and _brain:
+			_brain.show = true
+			_ways = FileAccess.open(_folder.path_join(_take + ".ways"), FileAccess.WRITE)
 		if arg.begins_with("--turned="): _turned = float(arg.get_slice("=", 1))
 		if arg.begins_with("--above="): _from = float(arg.get_slice("=", 1)) * Engine.physics_ticks_per_second
 
@@ -65,7 +73,7 @@ func _film() -> void:
 			_above.current = true
 		await RenderingServer.frame_post_draw
 		if not is_instance_valid(_world) or not _world.is_inside_tree() or Net.phase != "mission": break
-		_world.hud.hide()
+		if not _hud: _world.hud.hide()
 		if _world.over: after += 1
 		var picture := (_second if _second else get_viewport()).get_texture().get_image()
 		picture.convert(Image.FORMAT_RGB8)
@@ -78,9 +86,25 @@ func _film() -> void:
 				spot = (_above if _above else _world.camera).unproject_position(_me.global_position + Vector3.UP * 2.3) / (Vector2(_second.size) if _second else get_viewport().get_visible_rect().size)
 			_spots.store_line("%d,%.4f,%.4f" % [_n, spot.x, spot.y])
 			_notes.store_line("%d,%.3f,%.3f,%d,%d,%.3f,%d,%d,%d" % [_n, s.hp / s.stats.max_hp, s.own / maxf(s.own_max, 1.0), _world.living_enemies(), int(_world.mission.state.get("at", 0)), boss.hp / boss.max_hp if boss else -1.0, int(s.down), int(_world.tally.of(1, "dodged")), int(_world.over)])
+		if _ways: _ways.store_line(JSON.stringify(_on_screen()))
 		_n += 1
+		if _n > _until: break
 	_notes.close()
 	_spots.close()
 	_pipe.stdio.close()
 	while OS.is_process_running(_pipe.pid): OS.delay_msec(5)
 	print("FILMED %s %d pictures" % [_take, _n])
+	if _n > _until: get_tree().quit()
+
+func _on_screen() -> Array:
+	var out := []
+	var cam: Camera3D = _world.camera
+	var size := get_viewport().get_visible_rect().size
+	var up := _me.global_position.y + 0.15 if is_instance_valid(_me) else 0.0
+	for way: Array in _brain.seen_ways:
+		var line := []
+		for i in range(0, way[0].size(), 3):
+			var at: Vector2 = cam.unproject_position(Vector3(way[0][i].x, up, way[0][i].y)) / size
+			line.append([snappedf(at.x, 0.001), snappedf(at.y, 0.001)])
+		out.append([line, snappedf(way[1], 0.01), int(way[2])])
+	return out

@@ -62,7 +62,7 @@ func film(shot: String, seconds: float, path: Callable) -> void:
 	RenderingServer.render_loop_enabled = true
 	var size := get_window().size
 	var pipe := OS.execute_with_pipe("ffmpeg", ["-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % [size.x, size.y], "-r", "60", "-i", "-",
-		"-vf", "scale=1080:1920:flags=lanczos", "-c:v", "libx264", "-threads", "3", "-preset", "ultrafast", "-qp", "12", "-g", "15", "-pix_fmt", "yuv420p", out.path_join(shot + ".mkv")])
+		"-vf", "scale=%s:flags=lanczos" % ("1080:1920" if size.y > size.x else "1920:1080"), "-c:v", "libx264", "-threads", "3", "-preset", "ultrafast", "-qp", "12", "-g", "15", "-pix_fmt", "yuv420p", out.path_join(shot + ".mkv")])
 	var tape: FileAccess = pipe.stdio
 	var frames := roundi(seconds * 60.0)
 	for i in frames:

@@ -294,6 +294,9 @@ func _enter() -> void:
 		_brain.slip = _p.get("slip", Brain.SLIP)
 		_brain.misses = _p.get("misses", 0.0)
 		_brain.every = _p.get("every", Brain.EVERY)
+		for arg in OS.get_cmdline_user_args():      # --numbers=stand:1.2,roll:0.3 other numbers than the champion's
+			if arg.begins_with("--numbers="):
+				for one in arg.get_slice("=", 1).split(","): _brain.p[one.get_slice(":", 0)] = float(one.get_slice(":", 1))
 		_brain.begin(_world, _me)
 	_rooms = {}
 	_foe = null

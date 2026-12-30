@@ -57,6 +57,8 @@ var nerve := 1.0                  ## below 1 bold, above 1 careful: how bad a hi
 var hits_foes := true             ## false: only stays alive
 var saves := false                ## true: leaves belt and ultimate to whoever thinks
 var rng := RandomNumberGenerator.new()
+var show := false                 ## true: `seen_ways` keeps every way it thought about: [its places, how bad, rolled, chosen]
+var seen_ways := []
 var presses := {}                 ## what was pressed how often
 var _world: Node
 var _me: Player
@@ -411,6 +413,7 @@ func _decide() -> void:
 	var best_roll := false
 	var best_hurt := 0.0
 	var still := 0.0
+	if show: seen_ways = []
 	var rolls: bool = ready and (not dangers.is_empty() or p.dash > 0.5 and to_foe.length() > want + 4.0)
 	for how in ([0, 1, 2, 3] if rolls else [0]):      # walk; roll and stand; roll and go on; roll and come back
 		var rolled: bool = how > 0
@@ -454,6 +457,7 @@ func _decide() -> void:
 				if there.distance_to(other) < p.crowd_far: cost += p.crowd * (1.0 - there.distance_to(other) / p.crowd_far)
 			if way == Vector2.ZERO: still = hurt
 			if way == _way and not rolled: cost -= 0.02
+			if show: seen_ways.append([spots, cost, rolled])
 			if cost < best:
 				best = cost
 				best_way = way
