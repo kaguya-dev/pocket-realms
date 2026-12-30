@@ -6,8 +6,17 @@ var _folder := ""
 var _take := "master"
 var _pipe := {}
 var _notes: FileAccess
+var _spots: FileAccess
 var _n := 0
-var _said := ""
+var _above: Camera3D      ## --above: the same mission once more, seen steeply from above, where a crowd hides nobody
+var _second: SubViewport      ## it looks through a screen of its own: what the game's camera sees rolls dice
+var _middle := Vector3.INF
+
+## With --hz=30 and --fixed-fps 30 a seed gives the very mission that the simulation without a screen played.
+func _choose() -> Array:
+	Lean.parts = ["hud", "same"]
+	Lean._by_the_seed()
+	return super()
 
 func _enter() -> void:
 	super()
@@ -22,24 +31,47 @@ func _enter() -> void:
 func _film() -> void:
 	var size := get_window().size
 	_notes = FileAccess.open(_folder.path_join(_take + ".csv"), FileAccess.WRITE)
-	_pipe = OS.execute_with_pipe("ffmpeg", ["-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % [size.x, size.y], "-r", "60", "-i", "-",
+	_spots = FileAccess.open(_folder.path_join(_take + ".spots"), FileAccess.WRITE)
+	if "--above" in OS.get_cmdline_user_args():
+		_above = Camera3D.new()
+		_above.fov = 40.0
+		_above.far = 400.0
+		_second = SubViewport.new()
+		_second.size = size
+		_second.msaa_3d = Viewport.MSAA_4X
+		_second.world_3d = _world.get_world_3d()
+		_second.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		add_child(_second)
+		_second.add_child(_above)
+	_pipe = OS.execute_with_pipe("ffmpeg", ["-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % [size.x, size.y], "-r", str(Engine.physics_ticks_per_second), "-i", "-",
 		"-c:v", "libx264", "-threads", "3", "-preset", "superfast", "-crf", "21", "-g", "30", "-pix_fmt", "yuv420p", _folder.path_join(_take + ".mkv")])
 	var after := 0
-	while is_instance_valid(_world) and after < 240:
+	while is_instance_valid(_world) and after < 120:
+		if _above and is_instance_valid(_me):
+			var at := _me.global_position
+			_middle = at if not _middle.is_finite() or _middle.distance_to(at) > 8.0 else _middle.lerp(at, 0.12)
+			var yaw := GameCamera.YAW
+			_above.position = _middle + Vector3(sin(yaw) * cos(1.02), sin(1.02), cos(yaw) * cos(1.02)) * 14.5
+			_above.look_at(_middle + Vector3.UP * 0.6)
+			_above.current = true
 		await RenderingServer.frame_post_draw
 		if not is_instance_valid(_world) or not _world.is_inside_tree() or Net.phase != "mission": break
 		_world.hud.hide()
 		if _world.over: after += 1
-		var picture := get_viewport().get_texture().get_image()
+		var picture := (_second if _second else get_viewport()).get_texture().get_image()
 		picture.convert(Image.FORMAT_RGB8)
 		_pipe.stdio.store_buffer(picture.get_data())
 		var s: Dictionary = _world.sheets.get(1, {})
 		var boss: Enemy = _world.enemies.get(_world.mission.state.get("boss", -1))
 		if not s.is_empty():
+			var spot := Vector2(-1, -1)      # its head on the screen, 0 to 1
+			if is_instance_valid(_me):
+				spot = (_above if _above else _world.camera).unproject_position(_me.global_position + Vector3.UP * 2.3) / (Vector2(_second.size) if _second else get_viewport().get_visible_rect().size)
+			_spots.store_line("%d,%.4f,%.4f" % [_n, spot.x, spot.y])
 			_notes.store_line("%d,%.3f,%.3f,%d,%d,%.3f,%d,%d,%d" % [_n, s.hp / s.stats.max_hp, s.own / maxf(s.own_max, 1.0), _world.living_enemies(), int(_world.mission.state.get("at", 0)), boss.hp / boss.max_hp if boss else -1.0, int(s.down), int(_world.tally.of(1, "dodged")), int(_world.over)])
 		_n += 1
 	_notes.close()
+	_spots.close()
 	_pipe.stdio.close()
 	while OS.is_process_running(_pipe.pid): OS.delay_msec(5)
 	print("FILMED %s %d pictures" % [_take, _n])
-	get_tree().quit()

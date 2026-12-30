@@ -183,6 +183,7 @@ def mood(t):
 
 
 def lift(t): return 0
+def crop(t): return None
 def push(t): return .15 * min(t / 1.05, 1) ** 2 if t < 1.125 else 0      # towards the first face
 
 
@@ -196,6 +197,8 @@ def finish(picture, t, since, how, shot):
         zoom += .012 * min(shake, 1); w, h = W / zoom, H / zoom
         x = min(max((W - w) / 2 + dx, 0), W - w); y = min(max((H - h) / 2 + dy, 0), H - h)
         im = im.transform((W, H), Image.AFFINE, (w / W, 0, x, 0, h / H, y), Image.BICUBIC)
+    part = crop(t)
+    if part: im = im.transform((W, H), Image.AFFINE, (part[2] / W, 0, part[0], 0, part[3] / H, part[1]), Image.BICUBIC)
     up = lift(t)
     if up:                     # a little larger, and its lower part cut away: what matters moves up
         z = 1 + up / H; im = im.transform((W, H), Image.AFFINE, (1 / z, 0, W * (1 - 1 / z) / 2, 0, 1 / z, up / z), Image.BICUBIC)
