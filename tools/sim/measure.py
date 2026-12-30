@@ -59,6 +59,10 @@ def heal(path):
     except (OSError, ValueError): pass
     return None
 
+def crawled(path):
+    """Whether the run says it was stuck in slow motion."""
+    with open(path, errors="replace") as f: return any(line.startswith("FAIL  the game ran in slow motion") for line in f)
+
 def play(args, out, jobs):
     """jobs: [(name, party size, [arguments of sim_player_check])]. Returns {name: HEAL} of everything finished."""
     todo = [j for j in jobs if heal(os.path.join(out, j[0] + ".log")) is None]
@@ -99,7 +103,7 @@ def play(args, out, jobs):
                 old = str(number)
             with ready:
                 free[host] += need; running[0] -= 1; done[0] += 1
-                print("  %d/%d %s %s on %s%s" % (done[0], len(todo), time.strftime("%H:%M:%S"), name, host, "" if heal(log) else "  NO END, see the log"), flush=True)
+                print("  %d/%d %s %s on %s%s" % (done[0], len(todo), time.strftime("%H:%M:%S"), name, host, "  NO END, see the log" if not heal(log) else "  IN SLOW MOTION, see the log" if crawled(log) else ""), flush=True)
                 ready.notify_all()
 
         threads = []
@@ -129,6 +133,19 @@ def mean_margin(xs):
     m = sum(xs) / len(xs)
     if len(xs) < 2: return m, float("nan")
     return m, 1.96 * math.sqrt(sum((x - m) ** 2 for x in xs) / (len(xs) - 1) / len(xs))
+
+def exact(won, n, error=0.05):
+    """The exact (Clopper-Pearson) interval of a share of wins, in percent: wrong in at most `error` of all cases."""
+    def tail(p, ks): return sum(math.comb(n, k) * p ** k * (1 - p) ** (n - k) for k in ks)
+    def solve(rises, ks):      # where the tail holds half the error
+        low, high = 0.0, 1.0
+        for _ in range(50):
+            mid = (low + high) / 2
+            if (tail(mid, ks) < error / 2) == rises: low = mid
+            else: high = mid
+        return 100 * low
+    if not n: return 0.0, 100.0
+    return 0.0 if won == 0 else solve(True, range(won, n + 1)), 100.0 if won == n else solve(False, range(0, won + 1))
 
 def wilson(won, n):
     """95 % interval of a share of wins, in percent."""

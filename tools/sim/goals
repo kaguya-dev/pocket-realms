@@ -2,16 +2,27 @@
 """Whole missions on every difficulty, at a level inside the world's band, against the goals of the 0.8.0 plan.
   tools/sim/goals --quick                  forest, alone, 3 missions a difficulty: first answer
   tools/sim/goals                          forest, haunted, table; party 1 and 3; 10 missions each; lean
-  tools/sim/goals --worlds=desert --difficulties=1,2 --seeds=20 --party=1 [--level-off=-3] [--hard] [--normal] [--report]
+  tools/sim/goals --worlds=desert --difficulties=1,2 --seeds=20 --party=1 [--level-off=-3] [--hard] [--rule=turbo] [--normal] [--report]
+  tools/sim/goals --seeds=40 --stop        no more missions for a world and difficulty whose answer is clear
 wins: with the 95 % interval. minutes: of a mission, won or lost. falls: a player and mission. shield: part of what
 blows took that the shields took. health back: from Oil Cans and checkpoints, of the health bar. lows: middle of the
 lowest health of anybody, per fight room in the order met, then the boss.
-The goals are for the average person at the band with common gear. Finished runs are never played again."""
+The goals are for the average person at the band with common gear. Finished runs are never played again.
+--stop (off unless asked for): after 8 missions of a cell, and after every 4 more, it looks whether the wins are clearly
+below, above or inside the goal, and plays on only if not. Looking often makes a lucky streak look like an answer, so
+each look uses an exact interval that shares the 5 % of error among all the looks there could be: a verdict is wrong in at
+most 5 % of cells, however often it looked. The win intervals in the table are then these wider ones. Three things to know: the
+share of a cell that stopped early leans a little away from the goal (trust the verdict, not the number), minutes, falls and
+lows rest on fewer missions (see n), and the line of all worlds counts only as many seeds of each world as all of them have.
+Compare two versions of the game without --stop, or with equal seeds."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from measure import *
 
-args = arguments(__doc__, difficulties=dict(default="0,1,2,3,4"), rung=dict(type=int, default=None, help="only this boss's mission, 0 to 3; else all four in turn"), **{"level-off": dict(type=int, default=0, help="levels above (or below) the middle of the band")})
+args = arguments(__doc__, difficulties=dict(default="0,1,2,3,4"), rung=dict(type=int, default=None, help="only this boss's mission, 0 to 3; else all four in turn"), **{"level-off": dict(type=int, default=0, help="levels above (or below) the middle of the band"), "rule": dict(default="", help="a house rule by its id, such as turbo"),
+    "stop": dict(action="store_true", help="stop a cell once its wins are clearly below, above or inside the goal")})
+with open(os.path.join(GAME, "data/modifiers.json")) as f: rules = [r for r in json.load(f) if not r.startswith("_")]
+if args.rule and args.rule not in rules: sys.exit("No house rule %s. There are: %s" % (args.rule, ", ".join(rules)))
 data, in_force = road()
 sizes = [int(x) for x in (args.party or ("1" if args.quick else "1,3")).split(",")]
 seeds = args.seeds or (3 if args.quick else 10)
@@ -29,19 +40,38 @@ for size in sizes:
                 extra = ["--who=" + args.who, "--class=" + args.cls, "--missions=1", "--seed=%d" % seed, "--level=%d" % level, "--gear=%d" % args.gear,
                          "--world=" + world["id"], "--difficulty=%d" % difficulty, "--rung=%d" % rung]
                 extra += [] if in_force else ["--foes=%d" % (world["levels"][0] + 2)]
-                extra += (["--fit"] if args.fit else []) + (["--hard"] if args.hard else [])
-                name = "p%d_d%d_%s_r%d_l%d_%s_%s_g%d%s%s_s%d" % (size, difficulty, world["id"], rung, level, args.who, args.cls, args.gear, "_fit" if args.fit else "", "_hard" if args.hard else "", seed)
+                extra += (["--fit"] if args.fit else []) + (["--hard"] if args.hard else []) + (["--rule=" + args.rule] if args.rule else [])
+                name = "p%d_d%d_%s_r%d_l%d_%s_%s_g%d%s%s%s_s%d" % (size, difficulty, world["id"], rung, level, args.who, args.cls, args.gear, "_fit" if args.fit else "", "_hard" if args.hard else "", "_" + args.rule if args.rule else "", seed)
                 jobs.append((name, size, extra))
                 own.append(name)
             cells.append((size, difficulty, world["id"], own))
-got = play(args, folder(args, "goals"), jobs)
-
 GOALS = [("95+", "6-8", "<0.5"), ("85-90", "8-10", "~1"), ("65-75", "10-13", "~2"), ("45-55", "13-16", "~3"), ("20-30", "16-20", "~4")]
+FIRST, EVERY = 8, 4      # missions of a cell before the first look, and between two: each boss's mission equally often
+looks = [n for n in range(FIRST, seeds, EVERY)] + [seeds]
+
+def interval(won, n): return exact(won, n, 0.05 / len(looks)) if args.stop else wilson(won, n)
+
+def verdict(runs, difficulty):
+    """Where the wins are for sure: below, above or inside the goal; "" while that is open."""
+    low, high = interval(sum(m["won"] for m in runs), len(runs))
+    goal = GOALS[difficulty][0]
+    least, most = (float(goal[:-1]), 100.0) if goal.endswith("+") else map(float, goal.split("-"))
+    return "below" if high < least else "above" if low > most else "inside" if low >= least and high <= most else ""
+
+if args.stop:
+    out, got, still = folder(args, "goals"), {}, list(cells)
+    for n in looks:
+        wanted = {name for cell in still for name in cell[3][:n]}
+        got.update(play(args, out, [j for j in jobs if j[0] in wanted]))
+        still = [c for c in still if not verdict([got[name] for name in c[3][:n] if name in got], c[1])]
+        if not still: break
+else:
+    got = play(args, folder(args, "goals"), jobs)
 
 def line(label, runs):
     if not runs: return print("%-22s no finished run" % label)
     won = sum(m["won"] for m in runs)
-    low, high = wilson(won, len(runs))
+    low, high = interval(won, len(runs))
     minutes = mean_margin([m["secs"] / 60 for m in runs])
     falls = mean_margin([sum(p["downs"] for p in m["players"]) / len(m["players"]) for m in runs])
     soaked = sum(p["soaked"] for m in runs for p in m["players"])
@@ -59,7 +89,7 @@ def line(label, runs):
     print("%-22s %3d  %3.0f%% (%2.0f-%3.0f)  %5.1f ±%-4.1f %4.1f ±%-4.1f %5.0f%%  %4.0f%% ±%-3.0f %4.1f %4.1f  %s" % (label, len(runs), 100 * won / len(runs), low, high, *minutes, *falls,
           100 * soaked / max(taken, 1), *back, cans, sum(m["backs"] for m in runs) / len(runs), lows))
 
-print("\n%s %s, gear %d, %s%s, level %+d from the middle of the band%s" % (args.who, args.cls, args.gear, "normal" if args.normal else "lean", ", Hardcore" if args.hard else "", args.level_off,
+print("\n%s %s, gear %d, %s%s, level %+d from the middle of the band%s" % (args.who, args.cls, args.gear, "normal" if args.normal else "lean", (", Hardcore" if args.hard else "") + (", " + args.rule if args.rule else ""), args.level_off,
       "" if in_force else " (the road is not in force: foes set with --foes)"))
 for size in sizes:
     print("\nparty of %d\n%-22s %3s  %-14s %-11s %-10s %6s  %-10s %4s %4s  %s" % (size, "", "n", "wins (95 %)", "minutes", "falls", "shield", "health back", "cans", "backs", "lows per fight | boss (%)"))
@@ -68,7 +98,9 @@ for size in sizes:
         for s, d, world, own in cells:
             if s == size and d == difficulty:
                 runs = [got[n] for n in own if n in got]
-                everything += runs
+                everything.append(runs)
                 if len(worlds) > 1: line("  %s" % world, runs)
-        line(DIFFICULTIES[difficulty], everything)
+                if args.stop: print("%-22s %s" % ("", {"": "still open after %d" % len(runs)}.get(verdict(runs, d), "%s the goal, clear after %d" % (verdict(runs, d), len(runs)))))
+        same = min(map(len, everything)) if args.stop else None      # a world that was played longer must not weigh more
+        line(DIFFICULTIES[difficulty], [m for runs in everything for m in runs[:same]])
         print("%-22s      %-14s %-11s %-10s %s" % ("  goal", GOALS[difficulty][0] + "%", GOALS[difficulty][1], GOALS[difficulty][2], "35-50%" if difficulty == 1 else ""))
