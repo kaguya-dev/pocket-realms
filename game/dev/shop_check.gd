@@ -177,6 +177,7 @@ func _pages() -> void:
 	Profile.data.gold = 9000
 	Profile.data.wins = 3
 	Profile.account.gems = 7
+	Profile.saw_scene("prologue_offer")      # who played before is asked once about the prologue, over whatever page is open (prologue_check)
 	for id: String in ["star_hat", "tin_helmet", "acorn_plate"]:
 		for level in [9, 11, 10]:
 			Profile.data.bag.append(Loot.make(id, 1, level))

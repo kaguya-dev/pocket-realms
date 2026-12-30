@@ -270,8 +270,10 @@ func _topple() -> void:
 func _waves() -> void:
 	var kinds: Dictionary = world.realm.plan.world.kinds
 	var wave: Array = [kinds.d, kinds.m, kinds.d, kinds.r, kinds.d, kinds.r, kinds.d]
+	var before: Dictionary = world.realm.plan.recipe
 	world.realm.plan.recipe = Rungs.of(Net.mission.world, 3)      # the early missions of a world do without it
 	world.mission.waves.mix_in(wave)
+	world.realm.plan.recipe = before
 	check(wave.count("t_glass") >= 1 and wave.count("t_cup") >= 1, "Minute Minders take some of the throwers' places %s" % [wave])
 
 func _helpers() -> void:

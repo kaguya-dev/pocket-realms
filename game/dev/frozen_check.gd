@@ -191,6 +191,7 @@ func _boss_in_ropes() -> void:
 		await wait(0.8)
 		check(boss._motion == Vector3.ZERO and not boss._ghost, "ropes stop his %s cleanly" % move)
 		check(await until(func(): return not boss._plan.is_empty(), 6.0), "and he plays on")
+	boss.finale = true      # the great one has had its fourth phase too (bosses_check --case=finale)
 	boss.phase = 2
 	boss._safe = false
 	boss.host_damage(1e6, Vector3.ZERO)
