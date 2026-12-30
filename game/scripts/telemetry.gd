@@ -55,6 +55,7 @@ var _was_active := false
 var _party := 0
 var _phase := ""
 var _phase_at := 0
+var _in_party := false
 # Frames
 var _last_tick := 0
 var _frames := PackedInt32Array()
@@ -383,6 +384,8 @@ static func clean(text: String) -> String:
 
 ## A text that is part of the game itself, or `otherwise`. So nothing anybody typed gets through.
 static func _fixed(text: String, otherwise: String) -> String:
+	if text in Net.REASONS:
+		return text.left(60)
 	if text.length() < 2 or text.length() > 80:
 		return otherwise
 	var pt := TranslationServer.get_translation_object("pt_BR")
@@ -526,9 +529,10 @@ func _physics_process(delta: float) -> void:
 	if not is_on():
 		return
 	_clock += delta
-	if Net.phase != _phase:
+	if Net.phase != _phase or Net.active and not _in_party:      # whoever comes back into a mission loads anew
 		_phase = Net.phase
 		_phase_at = Time.get_ticks_msec()
+	_in_party = Net.active
 	if Net.world != _world or _running and not is_instance_valid(_world):      # a freed one counts as null
 		if _running:
 			_leave_run()
@@ -665,7 +669,7 @@ func _look_around(me: Player) -> bool:
 	_bump(run, "secs", LOOK)
 	run["max_hp"] = roundi(me.max_hp)
 	var glass: Dictionary = run.get_or_add("shield", {})      # the own shield: how often it broke, how long it was gone
-	glass["most"] = roundi(me.own_max)
+	glass["max_own"] = roundi(me.own_max)
 	if fighting and me.own_max > 0.0:
 		_bump(glass, "fight_s", LOOK)
 		if me.own <= 0.5:

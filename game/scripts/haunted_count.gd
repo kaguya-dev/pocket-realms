@@ -229,6 +229,9 @@ func _show_death() -> void:
 	visual.rotation.x = 0.0
 	_move_to(0.0, 0.25, 0.0, Tween.TRANS_QUAD, Tween.EASE_IN)
 	visual.once("Death_C_Skeletons", 1.1, true)
+	get_tree().create_timer(1.3).timeout.connect(func():
+		if is_instance_valid(visual) and visual.is_inside_tree():
+			visual.create_tween().tween_property(visual, "position:y", visual.position.y - BossLook.gap(visual, global_position.y), 0.18).set_ease(Tween.EASE_IN))
 	Fx.star(world, world.bent(global_position) + Vector3.UP * 3.0, 13.0, Color("b18cff"))
 	Fx.ring(world, global_position, 12.0, Color("fff0d2"))
 	Fx.dust(world, global_position, Color("d8c4f0"), 40, 1.1)

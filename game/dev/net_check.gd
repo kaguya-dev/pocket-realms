@@ -5,6 +5,7 @@ extends Node
 ##   ... --case=orphan      the host is killed or leaves, in the lobby and in every world
 ##   ... --case=badline     a guest with 100 ms delay each way, uneven, and 5% of all packets lost
 ##                          (--good leaves the line alone, to compare)
+##   ... --case=wayback     a guest whose line breaks in a mission comes back by itself, one whose host leaves does not
 ##   ... --case=emotes      host and guest see each other's emotes, in the lobby and on a mission
 ##   ... --case=body        a tall, chunky guest has the same numbers on both PCs, in the lobby and on a mission
 ##   ... --case=flood       a guest that sends nonsense
@@ -23,6 +24,7 @@ var emotes := []             ## [who, which] of every emote seen on this PC
 var felt := {}               ## slot -> {feeling: true}: every face seen on this PC
 var _send := 0.0
 var _pids: Array[int] = []
+var _line: BadLine
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -130,16 +132,28 @@ func echo(sent: int) -> void: _echoes.append(Time.get_ticks_msec() - sent)
 func _be_guest() -> void:
 	var port := Net.PORT
 	if "--bad" in OS.get_cmdline_user_args():
-		var line := BadLine.new()
-		add_child(line)
-		line.open(port + BAD_PORT, port)
+		_line = BadLine.new()
+		add_child(_line)
+		_line.open(port + BAD_PORT, port)
 		Net.PORT = port + BAD_PORT
 	Net.my_name = "Guest"
 	Profile.account.token = TOKEN
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--token="): Profile.account.token = arg.get_slice("=", 1)
-	Net.join_failed.connect(func(why): print("[guest] ", why); _write_down(why); get_tree().quit())
+	Net.join_failed.connect(func(why): print("[guest] ", why); if case != "wayback": _write_down(why); get_tree().quit())
 	Net.join("127.0.0.1")
+	if case == "wayback":      # the title screen does it all; this only watches
+		var said := FileAccess.open("user://wayback.txt", FileAccess.WRITE)
+		said.close()
+		while true:
+			await get_tree().process_frame
+			var menu := get_tree().current_scene
+			if not Net.active and menu and menu.name == "Menu" and menu.is_node_ready() and menu._status.text == "The host closed the game.":
+				await wait(3.0)      # would it knock now?
+				FileAccess.open("user://wayback.txt", FileAccess.WRITE).store_string(menu._status.text if not Net.active and Net._join_timer <= 0.0 else "it knocks")
+				await wait(1.0)
+				get_tree().quit()
+				return
 	while true:       # an orphan must not stay behind
 		await wait(3.0)
 		if not Net.active and Net._join_timer <= 0.0:
@@ -156,6 +170,10 @@ func order(what: String, data: Array) -> void:
 	var me: Player = Net.world.local_player() if Net.world else null
 	match what:
 		"leave": Net.leave()
+		"cut":
+			_line.cut = true
+			await wait(data[0])
+			_line.cut = false
 		"go":
 			me.global_position = data[0]
 			me.velocity = Vector3.ZERO
@@ -473,6 +491,33 @@ func _orphan() -> void:
 			crash(pid)
 		await until("back at the menu when the host is gone (%s)" % how, func(): return scene() == "Menu" and not Net.active, 60.0)
 		ok(Net.world == null and not get_tree().paused, "nothing keeps running")
+
+# --- The line breaks --------------------------------------------------------------------------------------
+
+func _wayback() -> void:
+	await _open()
+	var pid := await invite("lobby", ["--bad", "--case=wayback"])
+	Net.start_mission(0, worlds[0])
+	await until("both are in the mission", func(): return Net.world != null and view.get("scene") == "World", 25.0)
+	var w := Net.world
+	await wait(2.0)
+	var id := other()
+	w.sheets[id].hp = 40.0
+	tell("cut", [5.0])
+	await wait(7.0)
+	await until("five silent seconds change nothing", func(): return Net.players.has(id) and view.get("scene") == "World" and Time.get_ticks_msec() - heard < 1000, 6.0)
+	for round in 2:
+		id = other()
+		tell("cut", [13.0 + 9.0 * round])
+		await until("a longer silence breaks the line (%d)" % round, func(): return not Net.players.has(id), 45.0)
+		view = {}
+		await until("and the guest is back without doing anything (%d)" % round, func(): return Net.players.size() == 2 and view.get("scene") == "World" and w.sheets.size() == 2, 45.0)
+		ok(w.sheets[other()].hp < 60.0, "with the health of before (%d)" % w.sheets[other()].hp)
+	ok(OS.is_process_running(pid), "the same game all the time")
+	Net.leave()
+	await wait(8.0)
+	var log := FileAccess.get_file_as_string("user://wayback.txt")
+	ok(log == "The host closed the game.", "a host who leaves says so, and nobody knocks (%s)" % log)
 
 # --- Nonsense from a guest ----------------------------------------------------------------------------------
 

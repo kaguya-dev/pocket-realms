@@ -341,6 +341,21 @@ func _make_room() -> void:
 	if reach > ROOM:
 		_boss.visual.global_position -= _ahead * (reach - ROOM)
 
+## Nothing lies in the air. The picture has just changed, so nobody sees it come down.
+func _settle() -> void:
+	if is_instance_valid(_boss):
+		_boss.visual.global_position.y -= BossLook.gap(_boss.visual, _fell_at.y if _ahead != Vector3.ZERO else 0.0)
+
+## Hats, bows and blades that came down among the winners or before the camera are out of the picture.
+func _clear_stage() -> void:
+	if _ahead == Vector3.ZERO:
+		return
+	var group := _fell_at + _ahead * 5.2
+	for piece: Node3D in get_tree().get_nodes_in_group("boss_piece"):
+		var off := (piece.global_position - group) * Vector3(1, 0, 1)
+		if off.dot(_ahead) > -2.2 and absf(off.dot(_ahead.cross(Vector3.UP))) < 9.0:
+			piece.visible = false
+
 ## Everybody together, with what is left of the boss behind them.
 func _party(group: Vector3, out: Vector3, mood: String) -> Dictionary:
 	var away := 5.6 + 0.6 * Net.players.size()
@@ -358,6 +373,7 @@ func _last_hit() -> void:
 
 ## Most bosses throw their key away as they fall apart. Those that don't still lose it here.
 func _let_key_fall() -> void:
+	_settle()
 	await get_tree().create_timer(0.55).timeout
 	if is_instance_valid(_boss) and is_instance_valid(_key) and _boss.is_ancestor_of(_key):
 		var at := _boss.global_position * Vector3(1, 0, 1)
@@ -379,7 +395,9 @@ func _show_toys(on: bool) -> void:
 
 func _cheer() -> void:
 	_show_toys(true)
+	_settle()
 	_make_room()
+	_clear_stage()
 	for player: Player in world.players.values():
 		if player.state != Player.State.DOWN:
 			player.visual.once("Cheer", 1.5 + 0.12 * player.slot)

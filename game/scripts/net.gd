@@ -14,15 +14,22 @@ signal notice(text: String)
 signal mission_over(victory: bool)
 signal emoted(id: int, which: int)       ## somebody shows an emote, in the workshop or on a mission
 
-const PROTOCOL := 8
+const PROTOCOL := 9
 const MAX_PLAYERS := 6
 const FAR_OUT := 5000.0        ## no level reaches this far
 const QUERY := "POCKET_REALMS?"
-const JOIN_TIMEOUT := 6.0
-const SILENT_LIMIT := 9000     ## ms without a word before someone counts as gone
-const HOST_LIMIT := 12.0       ## seconds a guest in a mission goes without news before the host counts as gone
+const JOIN_TIMEOUT := 10.0
+const SILENT_LIMIT := 15000    ## ms without a word before someone counts as gone. Poor Wi-Fi is often quiet for some seconds
+const HOST_LIMIT := 10.0       ## seconds a guest in a mission goes without news before trying a new connection
 const LOADING_LIMIT := 25000  ## the same while a world loads, which can freeze a slow phone for a while
 const AWAY_LIMIT := 60000     ## ms a phone may show another app before it counts as gone
+## Every way in which joining or playing together can end, so the play data can name them. See dev/telemetry_check.gd.
+const REASONS := ["That isn't a valid IP address. It should look like 192.168.0.10", "Couldn't start the connection.", "Couldn't reach that game.",
+	"Your game and the host's are different versions. Everyone needs the same one.", "The party is on a mission right now. Join when they are back in the lobby!", "That game is full.",
+	"You are already playing in this party. If your game just crashed, try again in a few seconds.",
+	"No answer from that game. Check that you are on the same Wi-Fi and the address is right. The host may need to allow the game in their firewall.",
+	"The host closed the game.", "The connection to the host was lost."]
+const RETURNS := 6             ## how often a guest whose line broke knocks again by itself, see WayBack
 const ANSWER_LIMIT := 2.5      ## seconds a connected player gets to show that they are still there
 
 var PORT := 24565            ## tests may move it with --port=
@@ -37,6 +44,8 @@ var active := false
 var _silence := -1.0          ## guests in a mission: seconds since the last news; below 0 before the first
 var _host_away := false
 var last_message := ""       ## shown by the menu after a disconnect
+var way_back := {}           ## guests whose line broke in a mission: {ip, name, run, tries}, see WayBack
+var _goodbye := false        ## the host said that they close the game
 var my_name: String:
 	get: return Profile.data.name
 	set(value): Profile.data.name = clean_name(value)
@@ -64,7 +73,7 @@ func _ready() -> void:
 	Profile.changed.connect(_send_loadout)
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(func(): _fail("Couldn't reach that game."))
-	multiplayer.server_disconnected.connect(func(): leave("The host closed the game."))
+	multiplayer.server_disconnected.connect(_on_line_gone)
 	multiplayer.peer_connected.connect(func(id):
 		if is_host() and Bots.is_id(id):      # these ids belong to the host's bots
 			(multiplayer as SceneMultiplayer).disconnect_peer(id)
@@ -92,7 +101,16 @@ func _listen(delta: float) -> void:
 		return
 	_silence += minf(delta, 0.1)
 	if _silence > HOST_LIMIT:
-		leave("The host doesn't answer any more.")
+		_on_line_gone()
+
+## Without a goodbye it was the line that broke and not the host who left. In a mission your place is kept, so the menu goes back in by itself.
+func _on_line_gone() -> void:
+	if _goodbye:
+		leave("The host closed the game.")
+		return
+	var back := {"ip": _joining_ip, "name": Profile.account.last_host.get("name", ""), "run": mission.run, "tries": 0} if phase == "mission" and _joining_ip != "" and not Prologue.on() else {}
+	leave("The connection to the host was lost.")
+	way_back = back
 
 func set_background(on: bool) -> void:
 	Settings.set_background(on)
@@ -132,6 +150,10 @@ func zoned_out(on: bool) -> void:
 	if multiplayer.get_remote_sender_id() == 1:
 		_host_away = on
 	_be_patient(AWAY_LIMIT if on else SILENT_LIMIT, multiplayer.get_remote_sender_id())
+
+## The last words of a host who closes the game.
+@rpc("authority", "call_remote", "reliable")
+func say_goodbye() -> void: _goodbye = true
 
 # --- Hosting and joining -------------------------------------------------------------
 
@@ -183,6 +205,12 @@ func _ask_version(delta: float) -> void:
 			_fail("Your game and the host's are different versions. Everyone needs the same one.")
 
 func leave(message := "") -> void:
+	way_back = {}
+	if is_host() and multiplayer.get_peers():
+		say_goodbye.rpc()
+		var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+		if peer and peer.host:
+			peer.host.flush()
 	_close()
 	last_message = message
 	get_tree().paused = false
@@ -192,6 +220,7 @@ func _close() -> void:
 	active = false
 	_silence = -1.0
 	_host_away = false
+	_goodbye = false
 	_join_timer = 0.0
 	_asker = null
 	players = {}
@@ -202,6 +231,11 @@ func _close() -> void:
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+
+## Nobody wants to go there any more.
+func stop_joining() -> void:
+	if not active and _join_timer > 0.0:
+		_close()
 
 func _fail(reason: String) -> void:
 	_close()
@@ -334,7 +368,7 @@ func _set_phase(new_phase: String, new_mission: Dictionary) -> void:
 ## A mission as it came over the network, with nothing in it that this game can't play.
 static func clean_mission(new_mission: Dictionary) -> Dictionary:
 	var out := {"seed": int(new_mission.get("seed", 7)), "difficulty": clampi(int(new_mission.get("difficulty", 0)), 0, GameData.DIFFICULTIES.size() - 1),
-		"world": new_mission.world if new_mission.get("world") in GameData.WORLDS else "forest",
+		"world": new_mission.world if new_mission.get("world", "") in GameData.WORLDS else "forest",
 		"level": Loadout._int(new_mission.get("level"), 1, 55), "modifier": _rule(new_mission.get("modifier")), "run": Loadout._int(new_mission.get("run"), 0, 1 << 30),
 		"hardcore": new_mission.get("hardcore") is bool and new_mission.hardcore, "rung": Loadout._int(new_mission.get("rung"), 0, 3),
 		"fights": Loadout._int(new_mission.get("fights", 4), LevelPlan.FEWEST, LevelPlan.MOST), "resume": new_mission.resume.left(64) if new_mission.get("resume") is String else "", "lift": Loadout._int(new_mission.get("lift"), 0, Stats.MAX_LEVEL)}

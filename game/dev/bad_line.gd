@@ -6,6 +6,7 @@ extends Node
 var delay := 0.1             ## seconds, each way
 var jitter := 0.03
 var loss := 0.05
+var cut := false            ## nothing gets through any more
 var _near := UDPServer.new()
 var _links: Array = []       ## [towards the guest, towards the host]
 var _late: Array = []        ## [when, socket, packet]
@@ -26,7 +27,7 @@ func _process(_delta: float) -> void:
 		for i in 2:
 			while link[i].get_available_packet_count() > 0:
 				var packet: PackedByteArray = link[i].get_packet()
-				if randf() >= loss:
+				if not cut and randf() >= loss:
 					_late.append([now + delay + randf_range(-jitter, jitter), link[1 - i], packet])
 	for i in range(_late.size() - 1, -1, -1):
 		if _late[i][0] <= now:

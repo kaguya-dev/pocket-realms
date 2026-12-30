@@ -22,7 +22,13 @@ extends "res://dev/balance_check.gd"
 ## The own shield: back: chance to step away when it breaks with foes close. space: metres they want between
 ## them and the foes meanwhile. weave: part of the time spent circling a foe within reach instead of standing. again: part of the shield they wait for before going in again. patience: seconds
 ## after which they go in again whatever the shield says.
+const Brain := preload("res://dev/arena_brain.gd")
 const WHO := {
+	## Somebody who has played for weeks: the hands of arena_brain.gd, tuned by a search (stratarena). They see what a person
+	## sees, a person's delay late, and lose. Between the fights and at the shop they are like the expert.
+	"master": {"react": [0.27, 0.04], "sees": 1.0, "rolls": 0.7, "tap": [0.10, 0.20], "gadget": 0.30, "ult": 1.5, "heals": 0.45, "keeps": 7.0, "idle": 0.0, "bold": 1.0, "sorts": 1.0, "back": 0.0, "space": 5.0, "again": 0.6, "patience": 4.0},
+	## A good player on an ordinary evening: the same hands, but slower, less exact, and one warning in eight goes unseen.
+	"skilled": {"react": [0.38, 0.06], "slip": 0.10, "misses": 0.12, "every": 0.14, "sees": 0.88, "rolls": 0.6, "tap": [0.10, 0.24], "gadget": 0.25, "ult": 3.0, "heals": 0.4, "keeps": 7.0, "idle": 0.02, "bold": 1.0, "sorts": 1.0, "back": 0.0, "space": 5.0, "again": 0.6, "patience": 4.0},
 	"newcomer": {"react": [0.75, 0.25], "sees": 0.60, "rolls": 0.15, "tap": [0.22, 0.60], "gadget": 0.05, "ult": 9.0, "heals": 0.25, "keeps": 4.0, "idle": 0.15, "bold": 0.0, "sorts": 0.5, "back": 0.35, "space": 4.0, "again": 0.3, "patience": 6.0},
 	"average": {"react": [0.50, 0.15], "sees": 0.80, "rolls": 0.35, "tap": [0.12, 0.28], "gadget": 0.14, "ult": 4.0, "heals": 0.35, "keeps": 6.0, "idle": 0.06, "bold": 0.5, "sorts": 0.9, "back": 0.65, "space": 5.0, "again": 0.5, "patience": 8.0},
 	"expert": {"react": [0.33, 0.07], "sees": 0.95, "rolls": 0.70, "tap": [0.10, 0.20], "gadget": 0.30, "ult": 1.5, "heals": 0.45, "keeps": 7.5, "idle": 0.01, "bold": 1.0, "sorts": 1.0, "back": 0.85, "space": 5.5, "again": 0.6, "patience": 8.0},
@@ -37,6 +43,7 @@ const WHO := {
 	"greedy": {"react": [0.50, 0.15], "sees": 0.55, "rolls": 0.30, "tap": [0.10, 0.22], "gadget": 0.25, "ult": 1.0, "heals": 0.12, "keeps": 5.0, "idle": 0.01, "bold": 1.0, "sorts": 0.9, "back": 0.25, "space": 4.0, "again": 0.25, "patience": 5.0}}
 
 var _p: Dictionary = WHO.average
+var _brain: Brain
 var _who := "average"
 var _missions := 3
 var _fixed := []              ## [world, difficulty] instead of a career
@@ -263,6 +270,14 @@ func _enter() -> void:
 	_me = _world.local_player()
 	Lean.world(_world)
 	_sense = BotSense.new(_world, _p)
+	_brain = Brain.new(Brain.champion()) if _who in ["master", "skilled"] else null
+	if _brain:
+		_brain.rng.seed = randi()
+		_brain.react = _p.react[0]
+		_brain.slip = _p.get("slip", Brain.SLIP)
+		_brain.misses = _p.get("misses", 0.0)
+		_brain.every = _p.get("every", Brain.EVERY)
+		_brain.begin(_world, _me)
 	_rooms = {}
 	_foe = null
 	_ult_at = -1.0
@@ -465,6 +480,9 @@ func _walk_on(delta: float) -> void:
 func _think(delta: float) -> void:
 	var now: float = _world.now()
 	var at := _me.global_position
+	if _brain:
+		_think_well(delta, now, at)
+		return
 	var backing := _stepping_back(now, at, delta)
 	if _sense.has_method("holds_still") and _sense.holds_still():      # Dona Cartola's second act
 		_let_go_of_everything()
@@ -548,6 +566,26 @@ func _think(delta: float) -> void:
 		_ult_at = now + 1.0
 		_press("ultimate")
 
+## The same for the master: the hands decide where to stand, when to roll and when to strike.
+func _think_well(delta: float, now: float, at: Vector3) -> void:
+	if _sense.has_method("holds_still") and _sense.holds_still():
+		_brain.stop()
+		_let_go_of_everything()
+		return
+	_brain.nerve = 1.5 if _me.own <= _me.own_max * 0.05 else 1.0      # without the shield every blow counts
+	_brain.tick(delta)
+	if _me.cls != "engineer" or _brain._foe == null or not is_instance_valid(_brain._foe):
+		return
+	var to: Vector3 = (_brain._foe.global_position - at) * Vector3(1, 0, 1)
+	if randf() < delta * 5.0:
+		_build(to)
+	var piece := _to_wind(at)
+	if piece.is_finite() and piece.distance_to(at) < 2.2 and _me._attack_time <= 0.0:
+		_me.aim_override = (piece - at) * Vector3(1, 0, 1)
+		_press("attack")
+		for p: EngineerPiece in _mine():
+			if p.position == piece: _wound_at[p.get_instance_id()] = now
+
 ## The own shield broke with foes close: most step away after a moment, until enough of it is back or they
 ## lose patience. True while they do.
 func _stepping_back(now: float, at: Vector3, delta: float) -> bool:
@@ -569,6 +607,7 @@ func _stepping_back(now: float, at: Vector3, delta: float) -> bool:
 	return true
 
 func _calm() -> void:
+	if _brain: _brain.stop()
 	_shield = 0.0
 	_back_at = INF
 	_back_till = -1.0

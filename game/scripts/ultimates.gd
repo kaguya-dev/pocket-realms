@@ -2,7 +2,7 @@ class_name Ultimates
 extends Node
 ## Three ultimates per class, by id (data/classes.json). The host runs the rules; everyone shows UltFx.
 
-const CHARGE := 700.0        ## damage dealt for a full charge at level 1
+const CHARGE := 700.0        ## damage dealt for a full charge at level 1 on Cosy; as much more as foes have more health
 const FORT := 4.5
 const MAGNET := 10.0
 const CURTAIN := 9.0
@@ -64,7 +64,7 @@ func might_of(id: int) -> float:
 func charge(id: int, amount: float) -> void:
 	var s: Dictionary = world.sheets[id]
 	if not s.down and amount > 0.0 and world.now() > s.ult_rest:
-		s.ult = minf(s.ult + amount * (1.0 + s.stats.ult) / (CHARGE * (1.0 + 0.16 * (world.level - 1))), 1.0)
+		s.ult = minf(s.ult + amount * (1.0 + s.stats.ult) / (CHARGE * (1.0 + 0.16 * (world.level - 1)) * Balance.by(Balance.TOUGH) / Balance.TOUGH[0]), 1.0)
 
 ## Multiplies damage taken at this spot: a fortress stops most of it.
 func taken(pos: Vector3) -> float:

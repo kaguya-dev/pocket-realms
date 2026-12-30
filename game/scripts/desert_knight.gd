@@ -196,7 +196,7 @@ func _send_driver_home() -> void:
 	var side := front.cross(Vector3.UP)
 	crab.rotation.y = GameCamera.YAW
 	crab.position = Vector3(0, 0.2, 0)
-	Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 1.0, "I give up!", Color.WHITE, 92)
+	Fx.pop_text(world, world.bent(global_position) + Vector3.UP * 0.1, "I give up!", Color.WHITE, 72)
 	var arm: Node3D = crab.get_node("Arm")
 	var wave := crab.create_tween().set_loops(10)
 	wave.tween_property(arm, "rotation:z", -0.45, 0.16).set_trans(Tween.TRANS_SINE)

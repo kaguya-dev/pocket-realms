@@ -2,6 +2,7 @@ shader_type spatial;
 // The ink line around handmade toys, enemies and things: dark warm brown, a touch of the colour it surrounds. As wide on the
 // screen for a boss as for a doll: about 5 dots of 1080, at the game camera as close up. It lies a little
 // further from the camera than the toy, so it hides where two parts only touch.
+// Glasses and masks lie so close to the skin that a line further back would sink into it and leave crumbs: theirs stays (UV.y below 0).
 // TANGENT holds normals shared by all corners on one spot, so the line never tears.
 render_mode world_vertex_coords, unshaded, cull_front, shadows_disabled;
 global uniform vec3 bend_center;
@@ -25,7 +26,7 @@ void vertex() {
 	vec3 ray = normalize(away);
 	vec3 side = normalize(TANGENT);
 	side -= ray * dot(side, ray);
-	VERTEX += side / max(length(side), 0.45) * thick + ray * (thick * 1.1 + (hair ? 0.10 : 0.022));
+	VERTEX += side / max(length(side), 0.45) * thick + ray * (UV.y < -0.5 ? 0.002 : thick * 1.1 + (hair ? 0.10 : 0.022));
 	vec2 d = VERTEX.xz - bend_center.xz;
 	VERTEX.y -= dot(d, d) * bend_amount * bend;
 	if (CUSTOM1.w < 0.0) VERTEX = CAMERA_POSITION_WORLD;       // the second side of a sleeve or a leaf (CraftBacks) has no line: all in one point

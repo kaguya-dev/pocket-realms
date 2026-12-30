@@ -149,6 +149,8 @@ func _face(look: Dictionary) -> void:
 		parts.append("face_" + look.face)
 		if LookParts.crafted and not LookParts.is_new("face_" + look.face):
 			moved["face_" + look.face] = Transform3D(Basis(), Vector3(0, -EYES_LOWER, 0.015))
+		elif LookParts.crafted and look.beard in ["full", "long"] and GLASS.has(look.face):      # before the beard, not in it
+			moved["face_" + look.face] = Transform3D(Basis(), Vector3(0, 0.02, 0.05))
 		if look.face == "snorkel" and not look.hat in WIDE_HATS:
 			parts.append("face_snorkel_tube")
 		if GLASS.has(look.face) and (dyes[12].a > 0.5 or GLASS[look.face][1] != ""):

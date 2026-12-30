@@ -402,7 +402,7 @@ func host_strike(enemy: Enemy, amount: float, owner_id: int, push: Vector3, heav
 			if heavy:
 				tally.add(owner_id, "heavy_kills")
 		if not echo:
-			ults.charge(owner_id, amount)
+			ults.charge(owner_id, minf(amount, before))      # what the last blow had left over loads nothing
 			ults.echo(owner_id, enemy, amount, push)
 			perks.landed(owner_id, enemy, amount, heavy, spark, crit)
 		if killed:

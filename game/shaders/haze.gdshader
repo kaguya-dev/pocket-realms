@@ -1,6 +1,6 @@
 shader_type spatial;
 // Soft round light that only ever brightens: lantern pools on the ground, halos and low mist.
-render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never, skip_vertex_transform;
+render_mode unshaded, fog_disabled, blend_add, cull_disabled, shadows_disabled, depth_draw_never, skip_vertex_transform;
 global uniform vec3 bend_center;
 global uniform float bend_amount;
 uniform vec4 tint : source_color = vec4(1.0);

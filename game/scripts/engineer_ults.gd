@@ -22,8 +22,8 @@ var world: Node
 
 func use(id: int, ult: String, pos: Vector3, aim: Vector3, ahead: Vector3, might: float) -> void:
 	match ult:
-		"engineer": _walker(id, 27.0 * might)
-		"engineer_line": _line(id, pos, ahead, 19.0 * might)
+		"engineer": _walker(id, 21.0 * might)
+		"engineer_line": _line(id, pos, ahead, 17.0 * might)
 		"engineer_crane": _crane(id, crane_spot(world.players[id], pos, aim), 150.0 * might)
 
 func _wait(seconds: float) -> void: await world.get_tree().create_timer(seconds, false).timeout

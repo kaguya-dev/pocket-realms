@@ -184,6 +184,7 @@ static func fling(part: Node3D, world: Node, to: Vector3, height: float, seconds
 	var at := part.global_transform
 	part.get_parent().remove_child(part)
 	world.add_child(part)
+	part.add_to_group("boss_piece")
 	part.global_transform = at
 	var tw := part.create_tween().set_parallel()
 	tw.tween_property(part, "global_position:x", to.x, seconds)
@@ -195,6 +196,16 @@ static func fling(part: Node3D, world: Node, to: Vector3, height: float, seconds
 	up.tween_interval(stay)
 	up.tween_property(part, "scale", part.scale * 0.02, 0.3)
 	up.tween_callback(part.queue_free)
+
+## A boss that hung or flew may be left lying in the air. How far down its lowest part still has to come.
+static func gap(visual: Node3D, ground: float) -> float:
+	var low := INF
+	for mesh: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
+		if mesh.is_visible_in_tree() and mesh.mesh and mesh.skin == null:
+			var box := mesh.get_aabb()
+			for i in 8:
+				low = minf(low, (mesh.global_transform * box.get_endpoint(i)).y)
+	return maxf(low - ground - 0.05, 0.0) if low < INF else 0.0
 
 ## A little gear, for when things fall apart.
 static func gear(color: Color) -> Node3D:

@@ -96,7 +96,7 @@ func _rows(sheet: String) -> Array:
 		"forest", "haunted", "future", "frozen", "desert", "table", "library", "circus":       # what a world sells: front, side and back on three bodies
 			for part in GameData.looks().parts:
 				for choice: Array in GameData.looks().parts[part]:
-					if choice.size() > 2 and choice[2].world == sheet:
+					if choice.size() > 2 and choice[2].get("world", "") == sheet:
 						for i in 6:
 							var body: Dictionary = [{"hair": "short"}, {"hair": "long", "shape": "slim", "height": "tall", "top": "rogue"}, {"hair": "curly", "shape": "chunky", "height": "short", "top": "barbarian"}][i / 2]
 							var equip := {} if i < 4 else {"armor": item("acorn_plate", 1)}

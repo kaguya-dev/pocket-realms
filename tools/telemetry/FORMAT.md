@@ -56,7 +56,7 @@ New keys may appear at any time; readers skip what they don't know and must live
 
 A guest's file and a host's file tell only of their own player. Of friends there is just the size of the party.
 
-- From 0.8.0, in a run: `is` also has `hard` (Hardcore), `rung` (0 to 3) and `fights`. `shield`: {most, fight_s, gone_s (of those, without own shield), broke (times)}.
+- From 0.8.0, in a run: `is` also has `hard` (Hardcore), `rung` (0 to 3) and `fights`. `shield`: {max_own (the biggest; `most` in 0.8.0-beta1 was added up by mistake), fight_s, gone_s (of those, without own shield), broke (times)}.
   `road`, at the end: {stall: {what: how many sold}, spent, coins, springs, hard_xp, masterworks, dry (bosses since the last one)}.
 
 ## Detail: chunks

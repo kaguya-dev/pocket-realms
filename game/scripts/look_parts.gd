@@ -134,7 +134,16 @@ static func mesh(parts: Array, moved := {}, skinned := true) -> ArrayMesh:
 
 ## Joins parts into one mesh. moved: {part: Transform3D} for pieces that sit elsewhere.
 static func join(parts: Array, moved := {}, skinned := true) -> ArrayMesh:
-	return joined(parts.map(part), parts.map(func(p): return moved.get(p)), skinned, true)
+	return joined(parts.map(func(p): return _on_skin(part(p)) if crafted and p.begins_with("face_") else part(p)), parts.map(func(p): return moved.get(p)), skinned, true)
+
+## The same piece, marked for craft_ink.gdshader as one that lies on the skin. Nothing on a face sways, so its sway says it.
+static func _on_skin(m: Dictionary) -> Dictionary:
+	var out := m.duplicate()
+	var s: PackedVector2Array = m.s.duplicate()
+	for i in s.size():
+		s[i].y = -1.0
+	out.s = s
+	return out
 
 ## The same for any arrays. where: a Transform3D or null for each. inked: with what the ink line needs.
 static func joined(pieces: Array, where: Array, skinned: bool, inked: bool, far: Array = FAR) -> ArrayMesh:

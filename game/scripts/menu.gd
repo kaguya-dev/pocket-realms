@@ -59,6 +59,8 @@ func _ready() -> void:
 	if Net.last_message != "":
 		_set_status(Net.last_message, true)
 		Net.last_message = ""
+	if Net.way_back:
+		add_child(WayBack.new(_root, _page))
 
 ## Pictures get ready behind the opening logo.
 func _begin() -> void:

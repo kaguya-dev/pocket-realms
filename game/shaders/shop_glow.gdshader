@@ -1,6 +1,6 @@
 shader_type spatial;
 // Light bursting out of the crate: soft rays around a bright middle, always facing you.
-render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never;
+render_mode unshaded, fog_disabled, blend_add, cull_disabled, shadows_disabled, depth_draw_never;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float power = 0.0;
 void fragment() {
