@@ -191,6 +191,7 @@ func _together() -> void:
 		fight(ids)
 		await wait(0.35)
 		await film(shot, 3.4, func(k: float, _t: float):
+			show_tags(false)
 			return [around(c, 0.3 - n * 0.9 + k * 0.6, 0.72, 15.5 - k * 1.6) + shiver(), c + Vector3.UP * 0.6, 56.0, 0.0, 14.0])
 	clear()
 
@@ -274,19 +275,21 @@ func _move_shot(which: String, id: int, after: float) -> void:
 	var c := arena()
 	put(id, c, GameCamera.YAW)
 	var many := []
-	for n in 11: many.append(MANY[where][n % MANY[where].size()])
+	for n in (7 if which == "engineer_crane" else 11): many.append(MANY[where][n % MANY[where].size()])
 	swarm(many, c, 3.6, 4.0)
 	focus(c)
 	await wait(1.0)
 	_quiet = true
 	fight([id])
-	var aim := LevelPlan.toward(GameCamera.YAW + {"brawler_punch": 2.75, "tinker_train": 2.5}.get(which, 0.35)) * 4.0      # those two reach far: into the picture
+	var aim := LevelPlan.toward(GameCamera.YAW + {"brawler_punch": 2.75, "tinker_train": 2.5, "engineer_crane": 2.95}.get(which, 0.35)) * 4.0      # those two reach far: into the picture
 	world.sheets[id].ult_id = which
 	world.sheets[id].yaw = atan2(aim.x, aim.z)
 	ultimate(id, aim)
 	await wait(after)
-	await film("u_" + which, 2.6, func(k: float, _t: float):
+	await film("u_" + which, 3.0 if which == "engineer_crane" else 2.6, func(k: float, _t: float):
 		show_tags(false)
+		if which == "engineer_crane":      # it is tall, and stands behind whoever called it
+			return [around(c, 0.15 - k * 0.25, 0.42, 18.5 - k * 1.2) + shiver(), c + Vector3.UP * 2.6, 52.0, 0.0, 20.0]
 		return [around(c, -0.25 + k * 0.45, 0.6, 14.0 - k * 1.4) + shiver(), c + Vector3.UP * 1.3, 54.0, 0.0, 16.0])
 	_quiet = false
 	Engine.time_scale = 1.0

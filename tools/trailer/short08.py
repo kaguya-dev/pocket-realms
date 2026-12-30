@@ -30,20 +30,22 @@ CLASSES = [("u_guard_magnet", 0.0, "Guarda", (110, 200, 255), "ult_guard_magnet"
            ("u_puppet", 0.2, "Sombra", (200, 165, 255), "ult_puppet"), ("u_engineer_crane", 0.35, "Engenheiro", (255, 190, 90), "ult_engineer_crane"), ("u_archer_target", 0.9, "Arqueiro", (150, 230, 120), "ult_archer_target")]
 DEEDS = [("do_boss_slam", .9), ("do_f_boss_punch", .22), ("do_c_twins_leap", .85), ("do_h_moth_lamps", .5), ("do_c_cartola_hats", .4)]
 FAST = ["t_baron", "d_genie", "l_foldington", "f_juke", "i_mouse", "h_moth", "c_twins", "c_cartola"]
-LAST = [("u_tinker", 1.15), ("do_c_lion_roar", 1.0), ("u_engineer_crane", 1.1), ("do_t_dragon_breath", 1.4), ("u_guard_parade", .4), ("do_i_yeti_snowball", 1.35), ("do_t_baron_roll", .25), ("do_d_genie_twisters", 1.0)]
+BEHIND = [("do_b_chef_pancakes", 1.1), ("do_i_mouse_squeak", 1.4), ("library_scrap", .3), ("do_f_claw_claw", .5), ("frozen_scrap", .3)]
+LAST = [("u_tinker", 1.15), ("u_archer_pegs", .6), ("u_engineer_crane", 1.3), ("do_t_dragon_breath", 1.4), ("u_guard_parade", .4), ("do_i_yeti_snowball", 1.35), ("circus_scrap", .4), ("do_t_baron_roll", .25)]
 # start, shot, seconds into it, speed, how it comes in
 SHOTS = [(0.0, "hook_a", 0.3, 1, "cut"), (1.125, "do_i_yeti_thump", 0.9, 1, "flash"), (3.0, "clash", 0.95, .8, "cut"), (4.5, "run_up", .1, 1, "flash")]
 for i, (w, _, _) in enumerate(WORLDS): SHOTS += [(6 + .75 * i, w + "_up", .1, 2.6, "flash" if i == 0 else "whip"), (6.375 + .75 * i, w + "_scrap", .35, 1, "punch")]
 for i, c in enumerate(CLASSES): SHOTS.append((12 + 1.125 * i, c[0], c[1], 1, "flash"))
 for i, b in enumerate(DEEDS): SHOTS.append((18.75 + .75 * i, b[0], b[1], 1, "flash" if i == 0 else "punch"))
 for i, b in enumerate(FAST): SHOTS.append((22.5 + .1875 * i, "up_" + b, .5, 1, "punch"))
-SHOTS += [(24.0, "six", .3, 1, "flash"), (25.5, "three", .5, 1, "punch"), (27.0, "dance", 0, .5, "fade"), (30.0, "dance", .0, .75, "flash")]
+SHOTS += [(24.0, "six", .3, 1, "flash"), (26.25, "three", .5, 1, "punch"), (28.5, "dance", .3, 1, "fade")]
+for i, b in enumerate(BEHIND): SHOTS.append((30 + 1.5 * i, b[0], b[1], 1, "flash" if i == 0 else "punch"))
 for i, b in enumerate(LAST): SHOTS.append((37.5 + .75 * i, b[0], b[1], 1, "flash" if i == 0 else "punch"))
 SHOTS += [(43.5, "clash", .6, 1, "flash"), (45.0, "", 0, 1, "")]
-HITS = {1.125: .9, 1.95: 1.4, 4.5: 1.5, 6.0: .8, 24.0: 1.2, 25.5: .6, 30.0: 1.1, 37.5: 1.3, 43.5: 1.2, **{12 + 1.125 * i: .8 for i in range(6)}, **{18.75 + .75 * i: .8 for i in range(5)}, **{38.25 + .75 * i: .6 for i in range(7)}}
+HITS = {1.125: .9, 1.95: 1.4, 4.5: 1.5, 6.0: .8, 24.0: 1.2, 26.25: .6, 30.0: 1.1, 37.5: 1.3, 43.5: 1.2, **{12 + 1.125 * i: .8 for i in range(6)}, **{18.75 + .75 * i: .8 for i in range(5)}, **{38.25 + .75 * i: .6 for i in range(7)}}
 PHONE = [(30.0, "phone_f_3", 1.2), (32.625, "phone_f_4", 0.9), (35.25, "phone_c_1", 0.4), (45.0, "", 0)]
 ASK = "Pocket Realms"
-TYPED = 31.5                    # when the first letter is typed
+TYPED = 31.2                    # when the first letter is typed
 
 
 def sign(frame, text, color, cx, cy, k=1.0, size=44, turn=0.0, ink=CREAM):
@@ -52,6 +54,15 @@ def sign(frame, text, color, cx, cy, k=1.0, size=44, turn=0.0, ink=CREAM):
     d.rounded_rectangle((0, 6, b - 1, r - 1), size * .55, fill=INK + (255,)); d.rounded_rectangle((0, 0, b - 1, r - 8), size * .55, fill=INK + (255,))
     d.rounded_rectangle((7, 7, b - 8, r - 15), size * .42, fill=color + (255,)); d.text((pad, size * .24), text, font=f, fill=ink + (255,))
     paste(frame, im, cx, cy, k, turn)
+
+
+def plate(frame, lines, color, cx, cy, k=1.0, size=80, ink=INK):
+    """Words on a coloured plate, in several rows."""
+    f = font(TITLE, size); w = int(max(f.getlength(row) for row in lines)); pad = int(size * .5); step = int(size * 1.08)
+    im = Image.new("RGBA", (w + pad * 2, step * len(lines) + pad + 8), (0, 0, 0, 0)); d = ImageDraw.Draw(im); b, r = im.width, im.height
+    d.rounded_rectangle((0, 6, b - 1, r - 1), 46, fill=INK + (255,)); d.rounded_rectangle((0, 0, b - 1, r - 8), 46, fill=INK + (255,)); d.rounded_rectangle((8, 8, b - 9, r - 16), 39, fill=color + (255,))
+    for i, row in enumerate(lines): d.text((b / 2, pad / 2 + step * (i + .5)), row, font=f, fill=ink + (255,), anchor="mm")
+    paste(frame, im, cx, cy, k)
 
 
 def add_pop(frame, text, t, cx, cy, size, color):
@@ -83,20 +94,19 @@ def titles(frame, t):
     words(frame, "6 heróis", t - 12.02, 6.68, X, 250, 150, (CREAM,))
     for i, (_, _, name, color, _) in enumerate(CLASSES): words(frame, name, t - 12.03 - 1.125 * i, 1.08, X, 1370, 172, (color,), step=.008, pop=.14, leave=.05)
     words(frame, "32 chefes", t - 18.77, 5.18, X, 270, 190, (RED,))
-    words(frame, "Até 6 jogadores", t - 24.02, 1.46, X, 250, 134, (GOLD,), step=.008)
-    if 24.1 <= t < 25.5: sign(frame, "no mesmo Wi-Fi", (34, 140, 150), X, 400, back_out((t - 24.1) / .18), 78)
-    words(frame, "Faltou gente?", t - 25.52, 1.46, X, 250, 134, (CREAM,), step=.008)
-    words(frame, "Bots completam.", t - 25.75, 1.23, X, 395, 128, (BLUE,), step=.008)
-    words(frame, "Sou um", t - 27.2, 2.75, X, 230, 120, (CREAM,), step=.02)
-    words(frame, "dev indie.", t - 27.5, 2.45, X, 395, 196, LOGO, step=.02)
-    if 30 <= t < 37.5:
-        words(frame, "Quer no Android?", t - 30.05, 9, X, 175, 116, (CREAM,), step=.008)
-        words(frame, "Comente:", t - 30.8, 9, X, 318, 124, LOGO, step=.010)
-        phone(frame, t)
+    words(frame, "Até 6 jogadores", t - 24.02, 2.21, X, 250, 134, (GOLD,), step=.008)
+    if 24.1 <= t < 26.25: sign(frame, "no mesmo Wi-Fi", (34, 140, 150), X, 400, back_out((t - 24.1) / .18), 78)
+    words(frame, "Faltou gente?", t - 26.27, 2.21, X, 250, 134, (CREAM,), step=.008)
+    words(frame, "Bots completam.", t - 26.5, 1.98, X, 395, 128, (BLUE,), step=.008)
+    words(frame, "Sou um", t - 28.52, 1.46, X, 230, 120, (CREAM,), step=.008)
+    words(frame, "dev indie.", t - 28.65, 1.33, X, 395, 196, LOGO, step=.010)
+    if t >= 30:
+        words(frame, "Quer no Android?", t - 30.05, 99, X, 180, 118, (CREAM,), step=.008)
+        words(frame, "Comente:", t - 30.5, 99, X, 322, 124, LOGO, step=.010)
+        if t < 37.5:
+            phone(frame, t)
+            if t > 30.6: sign(frame, "Versão Android planejada", (34, 140, 150), X, 955, back_out((t - 30.6) / .2), 48)
         box(frame, t)
-    if t >= 37.5:
-        sign(frame, "Quer no Android? Comente:", INK, X, 215, back_out((t - 37.55) / .2), 58)
-        words(frame, "Pocket Realms", t - 37.7, 9, X, 345, 146, LOGO, step=.010)
 
 
 _screens = {}
@@ -131,7 +141,7 @@ def box(frame, t):
     if t < TYPED - .4: return
     n = min(max(int((t - TYPED) / .09) + 1, 0), len(ASK)) if t >= TYPED else 0
     sent = t >= TYPED + .09 * len(ASK) + .35
-    w, h = 800, 150
+    w, h = 840, 150
     im = Image.new("RGBA", (w + 8, h + 14), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     d.rounded_rectangle((0, 10, w + 7, h + 13), 75, fill=INK + (255,)); d.rounded_rectangle((0, 0, w + 7, h + 3), 75, fill=INK + (255,))
     d.rounded_rectangle((7, 7, w, h - 4), 68, fill=CREAM + (255,))
@@ -143,7 +153,7 @@ def box(frame, t):
     d.ellipse((w - 124, 20, w - 14, 130), fill=((34, 181, 173) if n else (190, 180, 186)) + (255,), outline=INK + (255,), width=6)
     d.polygon([(w - 88, 48), (w - 88, 102), (w - 40, 75)], fill=CREAM + (255,))
     jump = 1 + (.10 * math.exp(-(t - TYPED - .09 * len(ASK) - .35) / .12) if sent else 0) + (.025 * math.sin((t - 33.5) * 6.3) if sent and t > 33.5 else 0)
-    paste(frame, im, X - 40, 1300, back_out((t - TYPED + .4) / .25) * jump)
+    paste(frame, im, X - 20, 1290, back_out((t - TYPED + .4) / .25) * jump)
 
 
 yy, xx = np.mgrid[0:H, 0:W]
@@ -162,12 +172,12 @@ def read(shot, first, count):
 
 
 def mood(t):
-    """How dark the picture is, whether letters stand on top and at the bottom, whether the dancers make room for the phone, and how white it gets."""
+    """How dark the picture is, whether letters stand on top and at the bottom, whether it stands back behind the phone, and how white it gets."""
     night = 0.0
-    if t < 1.125: night = min(max((t - .8) / .25, 0), 1) * .5          # the shadow falls
-    elif t < 3.0: night = .50
-    elif t < 4.5: night = .55 + .12 * (t - 3.0) / 1.5
-    elif 27.0 <= t < 30.0: night = .25
+    if t < 1.125: night = min(max((t - .8) / .25, 0), 1) * .4          # the shadow falls
+    elif t < 3.0: night = .28
+    elif t < 4.5: night = .36 + .12 * (t - 3.0) / 1.5
+    elif 30.0 <= t < 37.5: night = .35                                # the phone stands before it
     return night, not 4.5 <= t < 6, 6 <= t < 18.75, 30 <= t < 37.5, ((t - 4.25) / .25) ** 2 if 4.25 < t < 4.5 else 0
 
 
@@ -181,10 +191,8 @@ def finish(picture, t, since, how, shot):
         zoom += .012 * min(shake, 1); w, h = W / zoom, H / zoom
         x = min(max((W - w) / 2 + dx, 0), W - w); y = min(max((H - h) / 2 + dy, 0), H - h)
         im = im.transform((W, H), Image.AFFINE, (w / W, 0, x, 0, h / H, y), Image.BICUBIC)
-    if moved:              # the dancers move down, below the phone, and the sky goes on above them
-        im = im.transform((W, H), Image.AFFINE, (1, 0, 0, 0, 1, -330), Image.BILINEAR)
-        a = np.asarray(im).astype(np.float32).copy(); a[:332] = a[333:334]
-    else: a = np.asarray(im).astype(np.float32)
+    if moved: im = im.filter(ImageFilter.GaussianBlur(5))             # behind the phone
+    a = np.asarray(im).astype(np.float32)
     if how == "whip" and since < .1:
         reach = int(420 * (1 - since / .1) ** 2)
         if reach > 6: a = sum(np.roll(a, -reach * j // 8, 1) for j in range(9)) / 9
@@ -264,8 +272,8 @@ def music():
     mix, add, bars, boom, breath = tools()
     calm, fury = load("music_boss"), load("music_boss_fury")
     bars(calm, 0, 3, 0.0, 1.9, .25)
-    bars(fury, 8, 15, 4.5, 1.9)
-    bars(calm, 40, 2, 27.0, 1.7)
+    bars(fury, 8, 16, 4.5, 1.9)
+    bars(calm, 40, 1, 28.5, 2.9)
     bars(fury, 54, 10, 30.0, 1.9)
     for at, g in [(1.125, .3), (1.93, .6), (4.5, .60), (6.0, .3), (12.0, .3), (18.75, .45), (24.0, .4), (30.0, .4), (37.5, .55), (43.5, .45)]: add(boom, at, g * .42)
     add(breath, 3.02, .16)                     # before it all begins
