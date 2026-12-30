@@ -7,22 +7,25 @@
 # CPU=x86_64 builds it for the emulator instead of for phones.
 # ALPHA=1: a private version all about play data. It writes without asking, takes pictures by itself and asks
 # three questions after a mission, see game/scripts/telemetry_alpha.gd. Never give that one to strangers.
+# BETA=1: for everybody (tools/beta). Its own saves, number and Android app like an alpha, but play data only for those who say yes, and no pictures.
 set -e
 cd "$(dirname "$(readlink -f "$0")")/../.."
 OUT=$1; [ "$OUT" ] || { echo "Where to?"; exit 1; }; mkdir -p "$OUT"; shift
-[ "$ALPHA" = 1 ] || case "$*" in ''|Linux) ;; *) echo "Without ALPHA=1 only Linux"; exit 1;; esac
+[ "$ALPHA$BETA" = 1 ] || case "$*" in ''|Linux) ;; *) echo "Without ALPHA=1 or BETA=1 (one of them) only Linux"; exit 1;; esac
 KEEP=$(mktemp -d); cp game/project.godot game/export_presets.cfg "$KEEP/"
 trap 'cp "$KEEP"/project.godot "$KEEP"/export_presets.cfg game/; rm -rf "$KEEP"' EXIT
 python3 - <<'P'
 import os, re; p='game/project.godot'; t=open(p).read(); a='[application]\n'; assert t.count(a)==1
 alpha=os.environ.get("ALPHA") == "1"
+beta=os.environ.get("BETA") == "1"
+if beta: assert all(os.environ.get(k) for k in ["SAVES", "VERSION", "PACKAGE", "LABEL", "CODE"]), "a beta needs all its names"
 t=t.replace(a, a+'\nconfig/use_custom_user_dir=true\nconfig/custom_user_dir_name="%s"\n' % (os.environ.get("SAVES") or ("PocketRealmsAlpha" if alpha else "PocketRealmsTest")) + ('config/alpha=true\n' if alpha else ''))
-if alpha:      # its own number, so nobody takes its data or its bugs for those of a real version
+if alpha or beta:      # its own number, so nobody takes its data or its bugs for those of a real version
     t=re.sub(r'(config/version=")[^"]*"', r'\g<1>%s"' % (os.environ.get("VERSION") or "0.7.0-alpha"), t, count=1)
 if alpha:      # the list of who called whom tells the source of every blow
     assert '[debug]' not in t; t+='\n[debug]\n\nsettings/gdscript/always_track_call_stacks=true\n'
 open(p,'w').write(t)
-if alpha:
+if alpha or beta:
     p='game/export_presets.cfg'; t=open(p).read()
     def put(old, new):
         global t
