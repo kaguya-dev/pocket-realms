@@ -11,7 +11,7 @@ var parts := ["alone", "hands", "two", "ends", "three", "six", "slow"]
 var tokens := []             ## of the guests, in the order they came
 var went_on := 0             ## how often the story said "what now?"
 var news := 0                ## how many messages about votes came
-var _line := -1
+var _slow_line := -1
 
 func _init() -> void:
 	case = "votes"
@@ -162,8 +162,8 @@ func _votes() -> void:
 	if "three" in parts: await _three()
 	if "six" in parts: await _six()
 	if "slow" in parts: await _slow()
-	if _line > 0:
-		OS.kill(_line)
+	if _slow_line > 0:
+		OS.kill(_slow_line)
 
 ## A player who gave the new key to something else loses nothing.
 func _keys() -> void:
@@ -489,7 +489,7 @@ func _slow() -> void:
 	tokens.clear()
 	views.clear()
 	var front := Net.PORT + 20
-	_line = OS.create_process("python3", [ProjectSettings.globalize_path("res://").path_join("../tools/sim/slow_line.py"), str(front), str(Net.PORT), str(LATE), "300"])
+	_slow_line = OS.create_process("python3", [ProjectSettings.globalize_path("res://").path_join("../tools/sim/slow_line.py"), str(front), str(Net.PORT), str(LATE), "300"])
 	await wait(0.5)
 	bring(["--line=%d" % front])
 	bring()

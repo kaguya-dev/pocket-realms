@@ -122,7 +122,7 @@ func _gifts() -> void:
 	Net.mission.difficulty = 2
 	s.stats.max_hp = max_hp
 
-const UPS := ["life.gd", "comeback.gd", "world.gd", "bot_crew.gd"]      ## may touch a toy's health at all
+const UPS := ["life.gd", "comeback.gd", "world.gd", "bot_crew.gd", "prologue.gd"]      ## may touch a toy's health at all; the first lesson never lets it fall below a half
 
 ## Nothing but Oil Can, rest stop and being helped up may raise health: read from the scripts, and tried out.
 func _sources() -> void:

@@ -8,9 +8,11 @@ var _pipe := {}
 var _notes: FileAccess
 var _spots: FileAccess
 var _n := 0
-var _above: Camera3D      ## --above: the same mission once more, seen steeply from above, where a crowd hides nobody
+var _above: Camera3D      ## --above=SECONDS: from there on the film looks steeply down, where a crowd hides nobody. What any camera sees rolls dice, so compare the notes with those of the film without it: they agree for a while
 var _second: SubViewport      ## it looks through a screen of its own: what the game's camera sees rolls dice
 var _middle := Vector3.INF
+var _from := INF
+var _turned := 0.0            ## --turned: from another side, in radians
 
 ## With --hz=30 and --fixed-fps 30 a seed gives the very mission that the simulation without a screen played.
 func _choose() -> Array:
@@ -32,26 +34,30 @@ func _film() -> void:
 	var size := get_window().size
 	_notes = FileAccess.open(_folder.path_join(_take + ".csv"), FileAccess.WRITE)
 	_spots = FileAccess.open(_folder.path_join(_take + ".spots"), FileAccess.WRITE)
-	if "--above" in OS.get_cmdline_user_args():
-		_above = Camera3D.new()
-		_above.fov = 40.0
-		_above.far = 400.0
-		_second = SubViewport.new()
-		_second.size = size
-		_second.msaa_3d = Viewport.MSAA_4X
-		_second.world_3d = _world.get_world_3d()
-		_second.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		add_child(_second)
-		_second.add_child(_above)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--turned="): _turned = float(arg.get_slice("=", 1))
+		if arg.begins_with("--above="): _from = float(arg.get_slice("=", 1)) * Engine.physics_ticks_per_second
+
 	_pipe = OS.execute_with_pipe("ffmpeg", ["-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % [size.x, size.y], "-r", str(Engine.physics_ticks_per_second), "-i", "-",
 		"-c:v", "libx264", "-threads", "3", "-preset", "superfast", "-crf", "21", "-g", "30", "-pix_fmt", "yuv420p", _folder.path_join(_take + ".mkv")])
 	var after := 0
 	while is_instance_valid(_world) and after < 120:
+		if _n >= _from and _second == null:
+			_above = Camera3D.new()
+			_above.fov = 40.0
+			_above.far = 400.0
+			_second = SubViewport.new()
+			_second.size = size
+			_second.msaa_3d = Viewport.MSAA_4X
+			_second.world_3d = _world.get_world_3d()
+			_second.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			add_child(_second)
+			_second.add_child(_above)
 		if _above and is_instance_valid(_me):
 			var at := _me.global_position
 			_middle = at if not _middle.is_finite() or _middle.distance_to(at) > 8.0 else _middle.lerp(at, 0.12)
-			var yaw := GameCamera.YAW
-			_above.position = _middle + Vector3(sin(yaw) * cos(1.02), sin(1.02), cos(yaw) * cos(1.02)) * 14.5
+			var yaw := GameCamera.YAW + _turned
+			_above.position = _middle + Vector3(sin(yaw) * cos(1.08), sin(1.08), cos(yaw) * cos(1.08)) * 14.5
 			_above.look_at(_middle + Vector3.UP * 0.6)
 			_above.current = true
 		await RenderingServer.frame_post_draw
