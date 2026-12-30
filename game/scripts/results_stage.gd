@@ -111,7 +111,8 @@ func _build_set() -> void:
 	_spot.position = Vector3(0, 7.5, 6.0)
 	_spot.rotation_degrees = Vector3(-55, 0, 0)
 	_spot.spot_range = 16.0
-	_spot.spot_angle = 15.0
+	_spot.spot_angle = 32.0                 # far wider than it shines: a narrow one is cut off in squares on PCs
+	_spot.spot_angle_attenuation = 7.0
 	_spot.light_color = Color("ffe9b0")
 	_floor(tint)
 	_backdrop(tint)
