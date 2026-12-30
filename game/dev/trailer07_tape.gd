@@ -2,12 +2,13 @@ extends Node
 ## Development only: films what the game itself shows, as it is, for the trailer. Needs --fixed-fps 60.
 var folder := ""
 var busy := false
+var to := "1920:1080"
 
 func roll(shot: String, seconds: float) -> void:
 	busy = true
 	var size := get_window().size
 	var pipe := OS.execute_with_pipe("ffmpeg", ["-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % [size.x, size.y], "-r", "60", "-i", "-",
-		"-vf", "scale=1920:1080:flags=lanczos", "-c:v", "libx264", "-threads", "3", "-preset", "ultrafast", "-qp", "8", "-g", "1", "-pix_fmt", "yuv444p", folder.path_join(shot + ".mkv")])
+		"-vf", "scale=%s:flags=lanczos" % to, "-c:v", "libx264", "-threads", "3", "-preset", "ultrafast", "-qp", "8", "-g", "1", "-pix_fmt", "yuv444p", folder.path_join(shot + ".mkv")])
 	var tape: FileAccess = pipe.stdio
 	for i in roundi(seconds * 60.0):
 		await RenderingServer.frame_post_draw
