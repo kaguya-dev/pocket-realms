@@ -26,6 +26,7 @@ static func start() -> void:
 ## Three things roll the game's dice, or set its beat, by the clock on the wall. Without them a seed is enough:
 ## a sound that finds a free voice (voices free up in real time), the star of a blow, which Fx.burst leaves out
 ## when blows come close together in real time, and the Frozen Music Box, which follows the music it hears.
+## To test it, stop a run again and again for a moment (kill -STOP, -CONT): its HEAL line must stay the same.
 static func _by_the_seed() -> void:
 	Sound._streams = {}
 	for sound in Sound.SOUNDS:
@@ -33,7 +34,9 @@ static func _by_the_seed() -> void:
 	if not _hooked:
 		_hooked = true
 		(Engine.get_main_loop() as SceneTree).physics_frame.connect(func():
-			Fx._bursts.clear()
+			if is_instance_valid(Net.world):      # counted by the step: a blow that "began" at the end of time never gets old
+				for player: Node in Net.world.players.values():
+					Fx._bursts[player.name] = [1 << 60, 0]
 			for deck in Sound._decks:
 				if deck.playing:
 					deck.stop())
