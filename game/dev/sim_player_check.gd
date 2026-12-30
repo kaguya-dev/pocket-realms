@@ -269,11 +269,15 @@ func _enter() -> void:
 	_world = Net.world
 	_me = _world.local_player()
 	Lean.world(_world)
+	_p = WHO[_who].duplicate(true)
+	for what in ["react", "tap"]:      # Turbo runs the game's clock faster, not the player's nerves
+		_p[what] = _p[what].map(func(secs): return secs * Modifiers.pace())
 	_sense = BotSense.new(_world, _p)
 	_brain = Brain.new(Brain.champion()) if _who in ["master", "skilled"] else null
 	if _brain:
 		_brain.rng.seed = randi()
-		_brain.react = _p.react[0]
+		_brain.rush = Modifiers.pace()
+		_brain.react = WHO[_who].react[0]
 		_brain.slip = _p.get("slip", Brain.SLIP)
 		_brain.misses = _p.get("misses", 0.0)
 		_brain.every = _p.get("every", Brain.EVERY)

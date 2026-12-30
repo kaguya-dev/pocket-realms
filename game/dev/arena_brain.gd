@@ -52,6 +52,7 @@ var react := REACT                ## 0: sees everything at once and judges it ri
 var slip := SLIP
 var misses := 0.0                 ## share of the warnings it never notices
 var every := EVERY                ## seconds between two decisions
+var rush := 1.0                   ## how much faster the game's clock runs than a person's (Turbo): hands stay as slow as they are
 var nerve := 1.0                  ## below 1 bold, above 1 careful: how bad a hit is
 var hits_foes := true             ## false: only stays alive
 var saves := false                ## true: leaves belt and ultimate to whoever thinks
@@ -130,7 +131,7 @@ func tick(delta: float) -> void:
 		return
 	if _clock < _next:
 		return
-	_next = _clock + every
+	_next = _clock + every * rush
 	_decide()
 
 # --- What it sees ----------------------------------------------------------------------------
@@ -139,8 +140,8 @@ func _knows(node: Object) -> bool:
 	if react <= 0.0: return true
 	var id := node.get_instance_id()
 	if not _due.has(id):
-		_due[id] = _clock + react + clampf(rng.randfn(0.0, 0.04), -0.07, 0.08) if rng.randf() >= misses else INF
-		_slip[id] = rng.randfn(0.0, slip)
+		_due[id] = _clock + (react + clampf(rng.randfn(0.0, 0.04), -0.07, 0.08)) * rush if rng.randf() >= misses else INF
+		_slip[id] = rng.randfn(0.0, slip * rush)
 	return _clock >= _due[id]
 
 ## A volley that follows another from the same place within a second is no surprise any more.
@@ -150,16 +151,16 @@ func _watch(node: Node3D, what: String, speed: float, reach: float) -> void:
 	var from := flat(node.global_position)
 	if _learn(from, what, speed, reach):
 		_due[id] = _clock + 0.05
-		_slip[id] = rng.randfn(0.0, SLIP)
+		_slip[id] = rng.randfn(0.0, SLIP * rush)
 	if what != "bolts": return
 	if _pours_from.distance_to(from) < 2.0 and _clock - _pours_at < 1.0:
 		_pours = _pours + 1 if _clock - _pours_at > 0.05 else _pours
 		if _clock >= _pours_known and not _due.has(id):
 			_due[id] = _clock + 0.1
-			_slip[id] = rng.randfn(0.0, SLIP)
+			_slip[id] = rng.randfn(0.0, SLIP * rush)
 	else:
 		_pours = 1
-		_pours_known = _clock + react
+		_pours_known = _clock + react * rush
 	_pours_from = from
 	_pours_at = _clock
 
@@ -586,7 +587,7 @@ func _steer(way: Vector2) -> void:
 
 func _press(action: String, urgent := false) -> bool:
 	if _clock < _press_at and not urgent or _down_at.has(action): return false
-	_press_at = _clock + PRESS
+	_press_at = _clock + PRESS * rush
 	_hold(action, 0.05)
 	return true
 
