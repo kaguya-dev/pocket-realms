@@ -251,6 +251,7 @@ class Number extends Button:
 			line.add_child(stack)
 			if LobbyKit.tap() > 44.0:      # tall enough for a second line
 				words.clip_text = false
+				words.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING      # or it says it needs no height at all
 				LobbyKit.wrapped(words).add_theme_constant_override("line_spacing", -6)
 			stack.add_child(words)
 			_bar = Control.new()
