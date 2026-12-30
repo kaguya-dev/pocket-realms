@@ -374,14 +374,16 @@ def segment(job):
     i, n0, n1, only = job
     if only is not None and not only & set(range(n0, n1)): return []
     c = CUTS[i]; first = c[2] + (n0 / FPS - c[0]) * c[3]; out = []
-    pipe = None if only is not None else subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-threads", "1", "-preset", "ultrafast", "-qp", "11", "-pix_fmt", "yuv444p", str(OUT / f"part_{n0:05d}.mkv")], stdin=subprocess.PIPE)
+    pipe = None if only is not None else subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-threads", "1", "-preset", "ultrafast", "-qp", "11", "-pix_fmt", "yuv444p", str(OUT / f"half_{n0:05d}.mkv")], stdin=subprocess.PIPE)
     for n, im in zip(range(n0, n1), read(c[1], max(first, 0), c[3], n1 - n0)):
         if only is not None and n not in only: continue
         if im is None: raise SystemExit(f"{c[1]} has no picture at {first:.2f} (cut at {c[0]:.2f})")
         im = finish(im, n / FPS, n / FPS - c[0], c)
         if pipe: pipe.stdin.write(im.tobytes())
         else: out.append((n, im.resize((480, 270), Image.LANCZOS)))
-    if pipe: pipe.stdin.close(); pipe.wait()
+    if pipe:
+        pipe.stdin.close()
+        if pipe.wait() == 0: (OUT / f"half_{n0:05d}.mkv").rename(OUT / f"part_{n0:05d}.mkv")      # only what is whole counts
     return out
 
 
@@ -443,9 +445,19 @@ def main():
         for j, (n, im) in enumerate(found): ImageDraw.Draw(im).text((8, 6), "%d:%05.2f" % (n / FPS // 60, n / FPS % 60), fill=(255, 255, 255), font=font(TEXT, 22, 700), stroke_width=3, stroke_fill=(0, 0, 0)); sheet.paste(im, (j % 5 * 480, j // 5 * 270))
         sheet.save(OUT / f"sheet_{int(a):03d}.jpg", quality=84); return
     if "join" not in sys.argv:
-        for old in OUT.glob("part_*.mkv"): old.unlink()
-        with ProcessPoolExecutor(9) as pool: list(pool.map(segment, jobs()))
+        if "missing" not in sys.argv:
+            for old in OUT.glob("part_*.mkv"): old.unlink()
+        for again in range(4):
+            todo = [j for j in jobs() if not (OUT / f"part_{j[1]:05d}.mkv").exists()]
+            if not todo: break
+            print("round", again, len(todo), "parts", flush=True)
+            with ProcessPoolExecutor(7 if again == 0 else 3) as pool:
+                for done in [pool.submit(segment, j) for j in todo]:
+                    try: done.result()
+                    except Exception as x: print("  once more:", type(x).__name__, x, flush=True)
+        for old in OUT.glob("half_*.mkv"): old.unlink()
     if "pictures" in sys.argv: return
+    if len(jobs()) != len(list(OUT.glob("part_*.mkv"))): raise SystemExit("parts are missing")
     parts = sorted(OUT.glob("part_*.mkv")); (OUT / "parts.txt").write_text("".join(f"file '{p.name}'\n" for p in parts))
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-i", OUT / "parts.txt", "-i", OUT / "music.wav", "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-maxrate", "14M", "-bufsize", "28M", "-pix_fmt", "yuv420p", "-vf", "scale=out_color_matrix=bt709",
                     "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", "-t", str(LENGTH), OUT / "PocketRealms-bot-long.mp4"], check=True)
