@@ -1,9 +1,0 @@
-# P17 The prologue and the story lines (branch v0.8-prologue)
-- `prologue.gd` is a Mission of its own (`is_real()` false: no loot, no belt, no book counts, no defeat, no telemetry run); `prologue_room.gd` the rug and its walls, `prologue_set.gd` the shop with the films, `prologue_sign.gd` what is asked (key, pad, touch), `counter_look.gd`/`foe_counter.gd` he who counts. Words in story.json "prologue", Portuguese in pt/prologue08.json.
-- Steps: walk, hit, roll, gadget, ult, shield, friend, then stop, count (1 ultimate, 2 gadgets, 3 weapon, 4 shield and roll, 5 the key), end. Whoever has done a thing before never waits for it.
-- Starts from `lobby.start()` for an account with no wins and no level (`Story.prologue_due`), then goes straight on to the wished mission. Old accounts get one offer in the lobby and a "Play" button in the story book. With scenes off it never comes by itself. Flags: "prologue", "prologue_offer" in account.scenes.
-- `Net.start_prologue()/after_prologue()`: loadouts are swapped for borrowed ones (`real` keeps the own, also through a crash), bots sit it out, new friends may join in the middle. `Net.mission.prologue` is new; everybody needs the same version.
-- Story: worlds in the order of the road, fewer lines, every boss says why he keeps his piece; from the second piece on he counts in the dark. The pieces moved with the order: Desert Stem, Frozen Collar, Haunted Teeth, Neon Heart. The opening film stays in the book.
-- For the Circus: add its entry at the end of "worlds" in story.json, key false; `count` stays at five.
-- Also fixed: a dance made "Cheer" loop for every toy; an archer without a bow threw errors.
-- Tests: prologue_check (--case=solo, skip, party), first_toy_check (--by=keys, pad, touch), story_check, story_party_check, orphans_check. Pictures: prologue_peek.
