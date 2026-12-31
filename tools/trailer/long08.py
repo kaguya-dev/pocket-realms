@@ -471,7 +471,7 @@ def main():
             todo = [j for j in jobs() if not (OUT / f"part_{j[1]:05d}.mkv").exists()]
             if not todo: break
             print("round", again, len(todo), "parts", flush=True)
-            with ProcessPoolExecutor(7 if again == 0 else 3) as pool:
+            with ProcessPoolExecutor(5 if again == 0 else 3) as pool:
                 for done in [pool.submit(segment, j) for j in todo]:
                     try: done.result()
                     except Exception as x: print("  once more:", type(x).__name__, x, flush=True)
