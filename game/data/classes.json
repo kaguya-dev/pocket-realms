@@ -68,7 +68,7 @@
     "color": "ffc53d",
     "text": "Ranged magic and clever gadgets.",
     "favorite": "wand",
-    "stats": {"max_hp": 25, "focus": 0.15, "armor": 0.1, "ward": 0.1},
+    "stats": {"max_hp": 15, "focus": 0.12, "armor": 0.04, "ward": 0.04},
     "weapons": ["spark_wand", "spark_wand", "tin_sword"],
     "perks": {
       "big_sparks": {"name": "Big Sparks", "max": 3, "text": "Sparks deal 8% more damage per point."},
@@ -100,7 +100,7 @@
     "color": "b58cff",
     "text": "Quick, sneaky and full of critical hits.",
     "favorite": "daggers",
-    "stats": {"lifesteal": 0.01, "max_hp": 25, "crit": 0.08, "speed": 0.03, "armor": 0.09, "ward": 0.09},
+    "stats": {"lifesteal": 0.01, "max_hp": 35, "crit": 0.08, "speed": 0.03, "armor": 0.13, "ward": 0.13},
     "weapons": ["letter_openers", "letter_openers", "tin_sword"],
     "perks": {
       "sharp_scissors": {"name": "Sharp Scissors", "max": 3, "text": "+4% critical hits per point.", "gives": {"crit": 0.04}},

@@ -20,6 +20,8 @@
 **Changed**
 - **A life bar instead of hearts,** and a snow globe with your face in it. Friends have a line in their colour, so nobody takes them for enemies.
 - **Masterworks are rare.** Each kind of find is rarer than the one before. After 25 bosses without a masterwork the next one is sure to bring it. Fusing two gilded things now takes a Mainspring, which great bosses have.
+- **Overwound earns its name.** Enemies there hit a third harder than in the beta. Twelve bosses that were too easy for their place in the road are stronger, among them Pharaoh Naptime, Big Brrr, General Toasty, the dragon and the lioness.
+- **Shadow Puppet stands longer, Spark Tinker a little less long.** The first has more health and protection, the second less, and somewhat weaker gadgets.
 - **Prices grow with your level,** as the coins you find do.
 - **Taking all points back costs coins,** about what three missions bring. Every toy has it free once after the update. Points that have not been on a mission yet still move freely.
 - **New looks open with their world.**
