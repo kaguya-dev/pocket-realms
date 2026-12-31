@@ -30,7 +30,7 @@ def tempo(k): return TEMPO.get(k, TEMPO[""])
 for _k, _v in WORDS.items(): _v["duration"] /= tempo(_k); _v["words"] = [(w, a / tempo(_k), b / tempo(_k)) for w, a, b in _v["words"]]
 CARD = 1.7                                  # a chapter's name, before its first word
 GAP = .58
-AFTER = {"01": 1.3, "02": 1.3, "05b": 1.0, "06": 0.9, "07": 1.6, "09": 0.2, "09b": 2.6, "10": 2.0, "11b": 1.0, "14": 1.5, "12": 0.9, "17": 1.0, "15": 1.6, "16": 1.6, "18": 1.7, "19": 1.0, "20": 1.2, "21": 1.3, "22b": 1.2, "23": 1.4, "24": 2.0, "25": 0.9, "26": 6.0, "26b": 2.2, "27": 4.6, "27b": 2.2, "28": 3.0, "29": 2.2, "30": 2.2, "31b": 1.6, "32": 4.2, "33": 3.0, "34": 8.0, "05": 0.9, "08": 0.8, "13": 0.9}
+AFTER = {"01": 1.3, "02": 1.3, "05b": 1.0, "06": 0.9, "07": 1.6, "09": 0.2, "09b": 2.6, "10": 2.0, "11b": 1.0, "14": 1.5, "12": 0.9, "17": 1.0, "15": 1.6, "16": 1.6, "18": 1.7, "19": 1.0, "20": 1.2, "21": 1.3, "22b": 1.2, "23": 1.4, "24": 2.0, "25": 0.9, "26": 6.0, "26b": 2.2, "27": 4.6, "27b": 2.2, "28": 3.0, "29": 2.2, "30": 4.2, "31b": 1.6, "32": 4.2, "33": 3.0, "34": 8.0, "05": 0.7, "08": 0.8, "13": 0.9}
 
 
 def plain_word(w): return "".join(c for c in unicodedata.normalize("NFD", w.lower()) if c.isalnum())
@@ -71,7 +71,7 @@ cut(0, "play1", 173.6, how="cut"); cut(at("01", "dezesseis"), "play2", 407.0); c
 cut(s("02") - .2, "ways", 35.0, how="flash"); cut(at("02", "treinou"), "grid", 6); cut(at("02", "dois"), "wa7", 4.0); cut(at("02", "no"), "clash", .4, .8, "flash"); cut(at("02", "nao"), "wa7", 20.0, .6)
 cut(s("03") - CARD, "run_up", .1, .5, "flash"); run(at("03", "brinquedos"), at("03", "em"), [("six", .4), ("do_c_twins_leap", .9)]); run(at("03", "em"), s("04"), [(w + "_up", .3, 1.2) for w in ("forest", "haunted", "future", "desert", "table", "circus")])
 cut(s("04"), "play1", 236.8); cut(at("04", "batem"), "do_boss_slam", .8); cut(at("04", "aguentam"), "do_t_dragon_breath", 1.2); cut(at("04", "vem"), "play1", 258.0); cut(at("04", "mas"), "dance", 0, .7, "flash"); cut(at("04", "todo"), "dumb", 180.0)
-cut(s("05"), "play2", 93.0, how="flash"); cut(at("05", "cem"), "play2", 240.6); cut(at("05", "entao"), "w3", 5.0); cut(s("05b") - .1, "dumb", 120.0, how="flash"); cut(at("05b", "se", 2), "play1", 357.0); cut(at("05b", "ele", 2), "six", .25)
+cut(s("05"), "play2", 93.0, how="flash"); cut(at("05", "cem"), "play2", 240.6); cut(at("05", "entao"), "w3", 5.0); cut(s("05b") - .1, "dumb", 120.0, how="flash"); cut(at("05b", "ele"), "six", .25)
 cut(s("06") - CARD, "dumb", 9.0, how="flash"); cut(at("06", "num"), "dumb", 137.0); cut(s("07") - .1, "dumb", 188.8, how="flash")
 cut(s("08") - CARD, "ways", 6.0, how="flash"); cut(at("08", "as"), "ways", 9.0); cut(at("08", "os"), "play1", 91.4); cut(at("08", "ondas"), "do_boss_slam", 1.1); cut(at("08", "investidas"), "do_b_pirate_anchor", .6)
 cut(s("09"), "ways", 9.1, .5, "flash"); cut(s("10") - .1, "ways", 47.0, .6, "flash")
@@ -88,7 +88,7 @@ FALL7, FALL8 = s("26b") - .15, s("27b") - .1
 cut(s("26") - .1, "wa7", 3.6, how="flash"); cut(FALL7 - 3.2, "wa7", 17.97); cut(s("27") - .1, "wa8", 2.6, .8, "flash"); cut(FALL8 - 2.4, "wa8t", 3.33)
 cut(s("28") - .1, "w9", 2.0, how="flash"); cut(at("28", "dez"), "w10", 2.1); cut(at("28", "placar"), "wa3b", 3.6, .8, "flash")
 cut(s("29") - .1, "two", 0, .6, "flash")
-cut(s("30") - CARD, "dance", 0, .5, "flash"); cut(at("30", "um"), "dumb", 56.0); cut(at("30", "outro", 2), "play1", 62.0); cut(at("30", "na"), "play1", 357.0, .5, "flash"); cut(s("31") - .1, "play2", 265.0, .7, "flash"); cut(at("31", "e", 3) if False else at("31", "esse"), "ways", 24.0, .7); cut(s("31b"), "do_f_boss_punch", 0, .3, "flash")
+cut(s("30") - CARD, "dance", 0, .5, "flash"); cut(at("30", "um"), "dumb", 56.0); cut(at("30", "outro", 2), "play1", 62.0); cut((e("30") + .25), "play1", 357.0, .5, "flash"); cut(s("31") - .1, "play2", 265.0, .7, "flash"); cut(at("31", "e", 3) if False else at("31", "esse"), "ways", 24.0, .7); cut(s("31b"), "do_f_boss_punch", 0, .3, "flash")
 cut(s("32") - CARD, "run_up", .2, .5, "flash"); cut(at("32", "a"), "u_guard_parade", .1, .35); cut(at("32", "se"), "do_c_lion_roar", .3, .35, "flash"); cut(e("32") + 1.2, "do_d_genie_twisters", .3, .4); cut(s("33") - .1, "play2", 354.0, .8, "flash"); cut(s("34") - .1, "dance", 0, .46, "flash")
 CUTS.sort(key=lambda c: c[0]); CUTS.append((LENGTH, "", 0, 1, ""))
 HITS = {a[0]: .5 for a in CUTS if a[4] == "flash"} | {at("01", "mentira"): 1.6, FALL7: 1.6, FALL8: 1.6, at("20", "bonito", 2): .8}
@@ -253,7 +253,7 @@ over(at("03", "pocket") - .1, s("04") - .3, lambda f, t, d: logo(f, t, d, X, 270
 tag(at("04", "pauleira"), at("04", "mas"), "Pauleira", (255, 118, 50), X, 190, 130, -2)
 over(at("04", "mas"), e("04") + .3, lambda f, t, d: gauge(f, t, .5 + .43 * (math.sin(t * 2.2) if t < at("04", "se") - at("04", "mas") else -1 if t < at("04", "se", 2) - at("04", "mas") else 1), 300))
 big(at("05", "dez"), at("05", "cem"), "1 partida = 10 min", CREAM, 220, 150); big(at("05", "cem"), at("05", "entao"), "100 partidas", CREAM, 200, 150); big(at("05", "mais"), at("05", "entao"), "+16 horas", RED, 370, 190); big(at("05", "ele"), e("05") + .35, "Ele.", GOLD, 240, 230)
-tag(at("05b", "todo"), at("05b", "se", 2), "tudo parece impossível", (200, 60, 70), X, 230, 92); tag(at("05b", "todo", 2), at("05b", "ele", 2), "tudo parece fácil", (70, 140, 210), X, 230, 92); tag(at("05b", "parecido"), e("05b") + .4, "como gente", (70, 160, 80), X, 230, 110)
+tag(at("05b", "parecido"), e("05b") + .4, "como gente", (70, 160, 80), X, 230, 110)
 over(at("06", "trinta"), s("07") - .2, lambda f, t, d: dots(f, t, 3 if t > at("06", "tres") - at("06", "trinta") else 0, 36, GOLD, 230, "36 missões"))
 big(e("07") + .1, s("08") - CARD - .1, "Perdeu.", RED, 420, 230)
 for word, text, color in (("areas", "áreas vermelhas", (214, 58, 70)), ("tiros", "tiros", (120, 160, 40)), ("ondas", "ondas", (220, 150, 30)), ("investidas", "investidas", (120, 80, 170))): tag(at("08", word), at("08", {"areas": "os", "tiros": "as", "ondas": "as"}.get(word, word), {"tiros": 2, "ondas": 3}.get(word, 1)) if word != "investidas" else e("08") + .4, text, color, X, 200, 104)
@@ -285,8 +285,8 @@ for i, (when, name) in enumerate(NAMES[:-1]):
 over(s("25") - .1, at("28", "placar"), lambda f, t, d: vida(f, t, d, s("25") - .1))
 big(FALL7, FALL7 + 1.9, "Caiu.", RED, 430, 260); big(FALL8, FALL8 + 1.9, "Caiu de novo.", RED, 430, 220); big(at("28", "oito"), e("28") + 1.5, "8 vitórias", GREEN, 300, 150, 520); big(at("28", "duas"), e("28") + 1.5, "2 derrotas", RED, 300, 150, 1400)
 tag(at("29", "mesma"), e("29") + 2.6, "câmera do jogo", TEAL, 480, 180, 72); tag(at("29", "outro"), e("29") + 2.6, "outro ângulo", (120, 80, 170), 1440, 180, 72)
-tag(at("30", "medio"), at("30", "outro", 2), "jogador médio", TEAL, X, 200, 110); tag(at("30", "outro", 2), at("30", "na"), "jogador bom", (120, 80, 170), X, 200, 110)
-over(at("30", "na"), s("31") - .1, lambda f, t, d: bars(f, t, ([("bom", 71, GREEN)] if t > at("30", "setenta") - at("30", "na") else []) + ([("médio", 0, RED)] if t > at("30", "nenhuma") - at("30", "na") - .1 else []), 100, 300, unit="%")); tag(at("30", "na"), s("31") - .1, "Pauleira: missões vencidas", (255, 118, 50), X, 160, 80)
+tag(at("30", "medio"), at("30", "outro", 2), "jogador médio", TEAL, X, 200, 110); tag(at("30", "outro", 2), (e("30") + .25), "jogador bom", (120, 80, 170), X, 200, 110)
+over((e("30") + .25), s("31") - .1, lambda f, t, d: bars(f, t, ([("bom", 71, GREEN)] if t > .35 else []) + ([("médio", 0, RED)] if t > 1.5 else []), 100, 300, unit="%")); tag((e("30") + .25), s("31") - .1, "Pauleira: missões vencidas", (255, 118, 50), X, 160, 80)
 big(at("31", "possivel"), at("31", "esse") + .2, "possível", GREEN, 230, 160, 500); big(at("31", "impossivel"), at("31", "esse") + .2, "impossível", RED, 230, 160, 1400); tag(at("31", "gente"), e("31") + .3, "como gente joga?", GOLD, X, 220, 110)
 over(at("31b", "no"), e("31b") + 1.4, lambda f, t, d: bars(f, t, [("bom, antes", 96, GREY), ("bom, depois", 92, GREEN)] + ([("médio, antes", 8, GREY), ("médio, depois", 0, RED)] if t > at("31b", "derrubaram") - at("31b", "no") - .4 else []), 100, 270, 140, "%")); tag(at("31b", "no"), e("31b") + 1.4, "Feroz, golpes mais fortes: missões vencidas", (200, 60, 70), X, 150, 66)
 over(s("32") + .2, e("32") + 3.9, phone); over(at("32", "comenta"), e("32") + 3.9, comment); tag(at("32", "android"), at("32", "se") - .05, "Versão Android planejada", TEAL, X, 130, 76); big(at("32", "se"), e("32") + 3.9, "Quer no Android? Comente:", GOLD, 130, 122)
@@ -364,7 +364,7 @@ def finish(im, t, since, c):
     return Image.blend(f, Image.new("RGB", (W, H)), min((t - LENGTH + .5) / .45, 1)) if t > LENGTH - .5 else f
 
 
-DIM = [(at("06", "trinta"), s("07") - .2), (s("12"), s("13") - .1), (at("15", "os"), s("16") - .1), (at("18", "trinta"), e("18") + 1.1), (at("21", "ou"), e("21") + .6), (at("23", "uma"), e("23") + .8), (at("30", "na"), s("31") - .1), (at("31b", "no"), e("31b") + 1.4), (at("04", "mas"), e("04") + .3), (s("32") + .2, e("32") + 3.9)]
+DIM = [(at("06", "trinta"), s("07") - .2), (s("12"), s("13") - .1), (at("15", "os"), s("16") - .1), (at("18", "trinta"), e("18") + 1.1), (at("21", "ou"), e("21") + .6), (at("23", "uma"), e("23") + .8), ((e("30") + .25), s("31") - .1), (at("31b", "no"), e("31b") + 1.4), (at("04", "mas"), e("04") + .3), (s("32") + .2, e("32") + 3.9)]
 
 
 def chapter(f, t, n, name):
