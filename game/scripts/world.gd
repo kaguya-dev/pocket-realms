@@ -190,7 +190,7 @@ func spawn_enemy(kind: String, pos: Vector3, opts := {}) -> Enemy:
 	enemy.damage = enemy.data.damage * Balance.by(Balance.BITE) * (1.0 if is_boss else Balance.by(Balance.THREAT)) * _party_bite(party()) * (1.0 + 0.11 * (enemy.level - 1)) * Modifiers.value("damage") * Champion.of(enemy.mark, "damage") * trim.get("damage", 1.0) * opts.get("damage", 1.0)
 	return enemy
 
-func _party_bite(who: Vector2i) -> float: return GameData.for_party("damage", who.x, who.y) * (1.0 + Balance.BIG_BITE * Balance.big(who.x))
+func _party_bite(who: Vector2i) -> float: return GameData.for_party("damage", who.x, who.y) * (1.0 + Balance.BIG_BITE * Balance.big(who.x)) * (Balance.by(Balance.TOGETHER) if who.x > 1 else 1.0)
 
 func _party_health(enemy: Enemy, who: Vector2i) -> float:
 	return GameData.for_party("boss" if enemy.kind == realm.plan.world.boss or enemy.data.has("duel") else "health", who.x, who.y)

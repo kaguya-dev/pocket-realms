@@ -36,6 +36,8 @@ const NEXT_WAVE := [2, 2, 3, 4, 5]                      ## the next wave comes w
 const HUNTERS := [0, 0, 1, 1, 2]                        ## how many at once, never two at the same player
 const HUNT_EVERY := [0.0, 0.0, 11.0, 8.0, 6.0]          ## seconds between two of them
 
+const TOGETHER := [1.0, 1.0, 1.0, 1.0, 0.85]            ## softer blows for two and more: there a crowd is larger, bosses last longer and somebody is hunted
+
 # --- Parties of four and more (GameData.PARTY has what holds for everybody); the first two difficulties know nothing of it ---
 const BIG := [0.0, 0.0, 0.6, 1.0, 0.45]                 ## how much of the three below; Overwound hurts enough by itself
 const BIG_CROWD := 0.06                                 ## more small enemies in a wave, times big()

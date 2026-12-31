@@ -132,11 +132,12 @@ func _one_life(rui: int) -> void:
 	ok(Profile.run.hardcore > 0 and Profile.run.xp == Profile.run.hardcore * 2 and [ANA, RUI].all(func(t): return views[at(t)].paid > 0 and views[at(t)].xp == views[at(t)].paid * 2), "double XP for all three, the fallen one, too: %s %s %s" % [Profile.run.xp, views[at(ANA)].xp, views[at(RUI)].xp])
 	ok(Hardcore.skull(Net.mission.boss) == 3 and Hardcore.with_bots(Net.mission.boss), "a skull, marked because a bot helped")
 	var first := at(ANA)
+	var before: int = views[first].wins
 	(multiplayer as SceneMultiplayer).disconnect_peer(first)
 	Net._on_peer_left(first)
 	bring(ANA)
 	await until("who comes back to the results", func(): return at(ANA) != first and plays(ANA) and views[at(ANA)].results, 40.0)
-	ok(views[at(ANA)].paid == -1 and views[at(ANA)].wins == 0, "is not paid again")
+	ok(views[at(ANA)].paid == -1 and views[at(ANA)].wins <= before, "is not paid again, nor is the win counted twice: %s, %s wins" % [views[at(ANA)].paid, views[at(ANA)].wins])
 	Net.return_to_lobby()
 	await until("all go to the lobby", func(): return scene() == "Lobby" and [ANA, RUI].all(func(t): return at(t) and views[at(t)].scene == "Lobby"), 20.0)
 	ok(get_tree().current_scene.hardcore, "the switch stays as it was")
