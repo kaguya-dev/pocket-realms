@@ -74,21 +74,21 @@ cut(s("05"), "play2", 93.0, how="flash"); cut(at("05", "cem"), "play2", 240.6); 
 cut(s("06") - CARD, "dumb", 9.0, how="flash"); cut(at("06", "num"), "dumb", 137.0); cut(s("07") - .1, "dumb", 188.8, how="flash")
 cut(s("08") - CARD, "ways", 6.0, how="flash"); cut(at("08", "as"), "ways", 9.0); cut(at("08", "os"), "play1", 91.4); cut(at("08", "ondas"), "do_boss_slam", 1.1); cut(at("08", "investidas"), "do_b_pirate_anchor", .6)
 cut(s("09"), "ways", 9.1, .5, "flash"); cut(s("10") - .1, "ways", 47.0, .6, "flash")
-cut(s("11"), "ways", 70.0, .7); cut(at("11", "entao"), "play2", 140.0, how="flash"); cut(s("11b"), "play2", 264.8, how="flash")
+cut(s("11"), "ways", 70.0, .7); cut(at("11", "entao"), "play2", 59.0, how="flash"); cut(s("11b"), "play2", 264.8, how="flash")
 cut(s("12") - CARD, "ways", 36.5, .7, "flash"); cut(s("13") - .1, "grid", 8, how="flash"); cut(s("14b") - .1, "grid", 34, how="flash")
-cut(s("15"), "table_scrap", .1, .3, "flash"); cut(at("15", "os"), "play1", 183.2, .6); cut(s("16") - .1, "ways", 62.0, .8, "flash"); cut(at("16", "o", 1), "ways", 71.0, .7)
-cut(s("17") - CARD, "do_boss_slam", 0, .45, "flash"); cut(at("17", "qualquer"), "do_boss_slam", .9, .4); cut(s("18") - .1, "play1", 184.0, .8, "flash"); cut(at("18", "no"), "play2", 9.4)
-cut(s("19") - CARD, "do_i_yeti_snowball", .6, .5, "flash"); cut(at("19", "pauleira"), "play1", 236.5); cut(at("19", "com"), "play2", 406.8); cut(at("19", "hardcore") - .3, "wa8", 4.0)
-cut(s("20") - .2, "play2", 93.2, how="flash"); cut(at("20", "bonito", 2), "play2", 378.0, .5); cut(s("21") - .1, "play1", 164.5, 1.5, "flash"); cut(at("21", "ou"), "ways", 8.0, 1.25); cut(s("22") - .1, "u_tinker", .3, .5, "flash"); cut(at("22", "cam"), "play1", 185.0, .2); cut(s("22b"), "play1", 238.0, .25)
+cut(s("15"), "table_scrap", .1, .3, "flash"); cut(at("15", "os"), "play1", 299.0, .5); cut(s("16") - .1, "ways", 62.0, .8, "flash"); cut(at("16", "o", 1), "ways", 71.0, .7)
+cut(s("17") - CARD, "do_boss_slam", 0, .45, "flash"); cut(at("17", "qualquer"), "do_boss_slam", .9, .4); cut(s("18") - .1, "play2", 149.0, .8, "flash"); cut(at("18", "no"), "play2", 9.4)
+cut(s("19") - CARD, "do_i_yeti_snowball", .6, .5, "flash"); cut(at("19", "pauleira"), "play1", 389.0); cut(at("19", "com"), "play2", 406.8); cut(at("19", "hardcore") - .3, "wa8", 4.0)
+cut(s("20") - .2, "play2", 93.2, how="flash"); cut(at("20", "bonito", 2), "play2", 378.0, .5); cut(s("21") - .1, "play1", 164.5, 1.5, "flash"); cut(at("21", "ou"), "ways", 8.0, 1.25); cut(s("22") - .1, "u_tinker", .3, .5, "flash"); cut(at("22", "cam"), "play1", 329.3, .2); cut(s("22b"), "play1", 59.6, .25)
 cut(s("23"), "play1", 120.0, how="flash"); cut(at("23", "uma"), "grid", 20, 2.5)
-cut(s("24") - CARD, "clash", .2, .4, "flash"); cut(at("24", "reflexo"), "w6", 0)
-cut(s("25") - .1, "wa1", 3.0, how="flash"); cut(at("25", "duas"), "wa2", 3.3); cut(at("25", "tres"), "w3", 2.2); cut(at("25", "na"), "wa4", max(0, 4.85 - at("25", "dezoito") + at("25", "na"))); cut(at("25", "cinco"), "w5", 2.3); cut(at("25", "seis"), "w6", 2.7)
+cut(s("24") - CARD, "clash", .2, .4, "flash"); cut(at("24", "reflexo"), "wa2", 4.0, .93)
+cut(s("25") - .1, "wa1", 3.0, how="flash"); cut(at("25", "duas"), "wa2", 3.3); cut(at("25", "tres"), "w3", 2.2); cut(at("25", "na"), "wa4", max(0, 4.72 - at("25", "dezoito") + at("25", "na"))); cut(at("25", "dezoito"), "wa4", 4.78, .24 / (at("25", "venceu", 2) - .25 - at("25", "dezoito")), "cut"); cut(at("25", "venceu", 2) - .25, "wa4", 5.05, 1.0, "cut"); cut(at("25", "cinco"), "w5", 2.3); cut(at("25", "seis"), "w6", 2.7)
 FALL7, FALL8 = s("26b") - .15, s("27b") - .1
 cut(s("26") - .1, "wa7", 3.6, how="flash"); cut(FALL7 - 3.2, "wa7", 17.97); cut(s("27") - .1, "wa8", 2.6, .8, "flash"); cut(FALL8 - 2.4, "wa8t", 3.33)
 cut(s("28") - .1, "w9", 2.0, how="flash"); cut(at("28", "dez"), "w10", 2.1); cut(at("28", "placar"), "wa3b", 3.6, .8, "flash")
 cut(s("29") - .1, "two", 0, .6, "flash")
 cut(s("30") - CARD, "dance", 0, .5, "flash"); cut(at("30", "um"), "dumb", 56.0); cut(at("30", "outro", 2), "play1", 164.8); cut(at("30", "na"), "play1", 357.0, .5, "flash"); cut(s("31") - .1, "play2", 265.0, .7, "flash"); cut(at("31", "e", 3) if False else at("31", "esse"), "ways", 24.0, .7); cut(s("31b"), "do_f_boss_punch", 0, .3, "flash")
-cut(s("32") - CARD, "run_up", .2, .5, "flash"); cut(at("32", "a"), "u_guard_parade", .1, .35); cut(at("32", "se"), "do_c_lion_roar", .3, .35, "flash"); cut(e("32") + 1.2, "do_d_genie_twisters", .3, .4); cut(s("33") - .1, "play1", 173.0, .8, "flash"); cut(s("34") - .1, "dance", 0, .48, "flash")
+cut(s("32") - CARD, "run_up", .2, .5, "flash"); cut(at("32", "a"), "u_guard_parade", .1, .35); cut(at("32", "se"), "do_c_lion_roar", .3, .35, "flash"); cut(e("32") + 1.2, "do_d_genie_twisters", .3, .4); cut(s("33") - .1, "play2", 354.0, .8, "flash"); cut(s("34") - .1, "dance", 0, .48, "flash")
 CUTS.sort(key=lambda c: c[0]); CUTS.append((LENGTH, "", 0, 1, ""))
 HITS = {a[0]: .5 for a in CUTS if a[4] == "flash"} | {at("01", "mentira"): 1.6, FALL7: 1.6, FALL8: 1.6, at("20", "bonito", 2): .8}
 
@@ -171,17 +171,29 @@ def sliders(f, t, many=27):
 
 POP = [f"g0-r{i:02d}" for i in range(10)] + ["hand-tuned", "champion"]
 OUTS = ["g0-r03", "g0-r07", "g0-r08", "g0-r04", "g0-r09", "g0-r06", "g0-r05", "g0-r00"]      # in the order the search let them go
-def cells(f, t, gone, crown=False):
+def cells(f, t, gone, crown=False, black=0):
     """The grid of twelve: numbers, who is out, and the one that is only born later."""
     d = ImageDraw.Draw(f, "RGBA")
     for i in range(12):
         x, y = (i % 4) * 480, 135 + (i // 4) * 270; hidden = i == 11 and not crown
         lost = POP[i] in OUTS[:gone]
+        if i < black: d.rectangle((x, y, x + 480, y + 270), fill=(16, 8, 20, 255))
         if hidden: d.rectangle((x, y, x + 480, y + 270), fill=INK + (255,)); d.text((x + 240, y + 135), "?", font=font(TITLE, 170), fill=GREY + (255,), anchor="mm")
         elif lost: d.rectangle((x, y, x + 480, y + 270), fill=(20, 8, 24, 190)); d.line((x + 170, y + 70, x + 310, y + 200), fill=RED + (255,), width=26); d.line((x + 310, y + 70, x + 170, y + 200), fill=RED + (255,), width=26)
         d.rectangle((x, y, x + 480, y + 270), outline=INK + (255,), width=8)
         if crown and i == 11: d.rectangle((x + 4, y + 4, x + 476, y + 266), outline=GOLD + (255,), width=14)
         if not hidden: add_pop(f, str(i + 1), 9, x + 48, y + 48, 64, GOLD if i == 11 else LOGO[i % 5])
+
+
+def grid(f, t):
+    """The twelve as they are at this moment, and how closely we look: x, y and how many times larger."""
+    a, b, c = at("13", "piores"), at("14", "campeao"), at("14b", "sem")
+    if s("13") - .1 <= t < s("14b") - .1: cells(f, t, 0 if t < a else min(8, int((t - a) / .16) + 1), t > b)
+    elif s("14b") - .1 <= t < s("15"): cells(f, t, 0, True, min(12, int((t - c) / .08) + 1) if t > c else 0)
+    def near(u, v, x, y, z): k = min(max((t - u) / .45, 0), 1) * min(max((v - t) / .45, 0), 1); k = k * k * (3 - 2 * k); return X + (x - X) * k, H / 2 + (y - H / 2) * k, 1 + (z - 1) * k
+    if at("13", "jogaram") <= t < a + .3: return near(at("13", "jogaram"), a + .3, 1680, 405, 1.9)      # the two that go first
+    if b - .1 <= t < s("14b"): return near(b - .1, s("14b"), 1680, 810, 2.3)                                # the champion
+    return X, H / 2, 1
 
 
 def phone(f, t, d):
@@ -213,7 +225,7 @@ NAMES = [(s("25") - .1, "Partida 1"), (at("25", "duas"), "Partida 2"), (at("25",
 def vida(f, t, d, seg):
     """Health out of the notes of the film that is being shown."""
     now = seg + t; c = [x for x in CUTS if x[0] <= now][-1]; notes = health(c[1])
-    if not notes: return
+    if not notes or FALL7 + .4 < now < s("27") - .1 or FALL8 + .4 < now < s("28") - .1: return
     v = notes[min(int((FROM.get(c[1], 0) + c[2] + (now - c[0]) * c[3]) * 30), len(notes) - 1)]; w, h = 560, 88
     im = Image.new("RGBA", (w, h + 6), (0, 0, 0, 0)); q = ImageDraw.Draw(im); q.rounded_rectangle((0, 6, w - 1, h + 5), 30, fill=INK + (255,)); q.rounded_rectangle((0, 0, w - 1, h - 1), 30, fill=INK + (255,)); q.rounded_rectangle((8, 8, w - 9, h - 9), 22, fill=GREY + (255,))
     if v > .01: q.rounded_rectangle((8, 8, 8 + max(46, (w - 17) * v), h - 9), 22, fill=(GREEN if v > .5 else GOLD if v > .25 else RED) + (255,))
@@ -241,6 +253,7 @@ over(at("04", "mas"), e("04") + .3, lambda f, t, d: gauge(f, t, .5 + .43 * (math
 big(at("05", "dez"), at("05", "cem"), "1 partida = 10 min", CREAM, 220, 150); big(at("05", "cem"), at("05", "entao"), "100 partidas", CREAM, 200, 150); big(at("05", "mais"), at("05", "entao"), "+16 horas", RED, 370, 190); big(at("05", "ele"), e("05") + .35, "Ele.", GOLD, 240, 230)
 tag(at("05b", "todo"), at("05b", "se", 2), "tudo parece impossível", (200, 60, 70), X, 230, 92); tag(at("05b", "todo", 2), at("05b", "ele", 2), "tudo parece fácil", (70, 140, 210), X, 230, 92); tag(at("05b", "parecido"), e("05b") + .4, "como gente", (70, 160, 80), X, 230, 110)
 over(at("06", "trinta"), s("07") - .2, lambda f, t, d: dots(f, t, 3 if t > at("06", "tres") - at("06", "trinta") else 0, 36, GOLD, 230, "36 missões"))
+big(e("07") + .1, s("08") - CARD - .1, "Perdeu.", RED, 420, 230)
 for word, text, color in (("areas", "áreas vermelhas", (214, 58, 70)), ("tiros", "tiros", (120, 160, 40)), ("ondas", "ondas", (220, 150, 30)), ("investidas", "investidas", (120, 80, 170))): tag(at("08", word), at("08", {"areas": "os", "tiros": "as", "ondas": "as"}.get(word, word), {"tiros": 2, "ondas": 3}.get(word, 1)) if word != "investidas" else e("08") + .4, text, color, X, 200, 104)
 big(at("08", "catorze"), at("08", "ele"), "14x por segundo", GOLD, 210, 170)
 over(s("09"), s("10") - .1, lambda f, t, d: ways(f, t, (9.1 + t * .5) * 30)); big(at("09", "quarenta"), at("09", "ficar"), "49 jogadas", GOLD, 170, 180); tag(at("09", "parado"), at("09", "andar"), "1 parado", TEAL, 360, 170, 84); tag(at("09", "doze"), at("09", "ou"), "12 andando", TEAL, 360, 170, 84); tag(at("09", "rolar"), at("09", "e", 1) if False else at("09", "calcula"), "36 rolando", TEAL, 360, 170, 84)
@@ -248,23 +261,22 @@ tag(at("09b", "verde"), at("09b", "vermelho"), "verde: bom", (60, 160, 80), X, 1
 over(s("10") - .1, s("11"), lambda f, t, d: ways(f, t, (47.0 + t * .6) * 30))
 for word, text, y in (("levar", "levar golpe", 170), ("ficar", "ficar cercado", 290), ("gastar", "rolar à toa", 410)): tag(at("10", word), at("10", "ele"), text + "  −", (214, 58, 70), 380, y, 66)
 tag(at("10", "melhor"), e("10"), "o melhor futuro", (60, 160, 80), X, 170, 104)
-big(at("11", "maquina"), at("11", "entao"), "perfeito = inútil", RED, 210, 160); big(at("11", "quarto"), at("11", "e", 1) if False else at("11", "erra"), "0,27 s", GOLD, 220, 230); tag(at("11", "erra"), e("11") + .3, "e erra um pouco", TEAL, X, 220, 110)
+big(at("11", "maquina"), at("11", "entao"), "perfeito = inútil", RED, 210, 160); big(at("11", "quarto"), at("11", "e", 1) if False else at("11", "erra"), "reação: 0,27 s", GOLD, 220, 180); tag(at("11", "erra"), e("11") + .3, "e erra um pouco", TEAL, X, 220, 110)
 tag(at("11b", "nao"), at("11b", "so"), "sem trapaça", (60, 160, 80), X, 210, 120)
 over(s("12"), s("13") - .1, sliders_all := (lambda f, t, d: sliders(f, t))); big(at("12", "vinte"), e("12") + .3, "27 números", GOLD, 770, 150)
-over(s("13") - .1, s("14b") - .1, lambda f, t, d: cells(f, t, 0 if t < at("13", "piores") - s("13") + .1 else min(8, int((t - at("13", "piores") + s("13") - .1) / .16) + 1) if t < at("14", "terceira") - s("13") + .1 else 8, t > at("14", "campeao") - s("13")))
 big(at("13", "evolucao"), at("13", "varias"), "evolução", LOGO, 66, 110); tag(at("13", "mutacoes"), at("13", "e", 1) if False else e("13") + .2, "mistura + mutação", (120, 80, 170), X, 62, 70); big(at("14", "setecentas"), at("14", "campeao") - .1, "775 partidas", GOLD, 66, 110); big(at("14", "campeao"), e("14") + .3, "o campeão", GOLD, 66, 110)
-over(s("14b") - .1, s("15"), lambda f, t, d: cells(f, t, 0, True)); tag(at("14b", "sem"), e("14b") + .8, "sem desenhar nada na tela", TEAL, X, 62, 70)
+tag(at("14b", "sem"), e("14b") + .8, "sem desenhar nada na tela", TEAL, X, 62, 70)
 big(at("15", "cento"), at("15", "os"), "120 missões novas", CREAM, 220, 160)
 over(at("15", "os"), s("16") - .1, lambda f, t, d: bars(f, t, [("no olho", 108, TEAL)] + ([("treinado", 104, GOLD)] if t > at("15", "quatro") - at("15", "os") - .3 else []), 120, 260) if t > at("15", "cento", 2) - at("15", "os") else None)
-big(at("16", "nada"), at("16", "a"), "nada mudou", RED, 230, 190); big(at("16", "jeito"), e("16") + .8, "o jeito de pensar", GOLD, 230, 180)
+tag(at("15", "cento", 2), s("16") - .1, "missões vencidas, de 120", TEAL, X, 150, 76); big(at("16", "nada"), at("16", "a"), "nada mudou", RED, 230, 190); big(at("16", "jeito"), e("16") + .8, "o jeito de pensar", GOLD, 230, 180)
 tag(at("17", "chefe"), at("17", "segunda"), "1. o golpe", (214, 58, 70), 460, 200, 104); tag(at("17", "logo"), at("17", "segunda"), "2. a onda", (220, 150, 30), 1460, 200, 104)
 big(at("18", "memoria"), at("18", "no"), "memória", LOGO, 210, 200)
 over(at("18", "trinta"), e("18") + 1.1, lambda f, t, d: (dots(f, t, 34, 36, GREEN, 150, "novo"), dots(f, t - at("18", "antigo") + at("18", "trinta"), 3, 36, GOLD, 350, "antigo") if t > at("18", "antigo") - at("18", "trinta") else None))
 for word, text, color, y in (("pauleira", "Pauleira", (255, 118, 50), 180), ("turbo", "Turbo", TEAL, 340), ("hardcore", "Hardcore", (214, 58, 70), 500)): tag(at("19", word), e("19") + .6, text, color, X, y, 116, -2 if y == 340 else 2)
 over(s("20"), at("20", "e"), lambda f, t, d: lamps(f, t, [(True if t > .08 * i else None, t - .08 * i) for i in range(16)], 330, 36, 100)); big(s("20"), at("20", "bonito"), "16 de 16", GOLD, 170, 170); big(at("20", "demais"), at("20", "e"), "Bonito DEMAIS.", RED, 170, 170); big(at("20", "desconfiar"), e("20") + .9, "desconfie", RED, 270, 220)
-tag(s("21"), at("21", "e"), "erro 1: o relógio", (214, 58, 70), X, 150, 92); over(at("21", "ou"), e("21") + .6, lambda f, t, d: bars(f, t, [("gente", 27, GREEN), ("com Turbo", 22, RED)], 30, 260, unit=" s", say=lambda v: f"{v / 100:.2f}".replace(".", ",")))
-tag(s("22"), at("22", "so"), "erro 2: câmera lenta", (214, 58, 70), X, 150, 92); big(at("22", "nunca"), e("22") + .3, "nunca mais saía", RED, 200, 170); tag(at("22b", "nada"), e("22b") + .8, "nada parecia errado", GREY, X, 200, 100)
-over(at("23", "uma"), e("23") + .8, lambda f, t, d: bars(f, t, [("antes", 205, RED)] + ([("agora", 40, GREEN)] if t > at("23", "quarenta") - at("23", "uma") - .2 else []), 215, 290, unit=" s")); big(at("23", "sete"), at("23", "uma"), "até 7x mais rápido", GREEN, 230, 170)
+tag(s("21"), at("21", "e"), "erro 1: o relógio", (214, 58, 70), X, 150, 92); over(at("21", "ou"), e("21") + .6, lambda f, t, d: bars(f, t, [("sem Turbo", 27, GREEN), ("com Turbo", 22, RED)], 30, 260, unit=" s", say=lambda v: f"{v / 100:.2f}".replace(".", ",")))
+tag(at("21", "ou"), e("21") + .6, "tempo de reação do bot", TEAL, X, 150, 76); tag(s("22"), at("22", "so"), "erro 2: câmera lenta", (214, 58, 70), X, 150, 92); big(at("22", "nunca"), e("22") + .3, "nunca mais saía", RED, 200, 170); tag(at("22b", "nada"), e("22b") + .8, "nada parecia errado", GREY, X, 200, 100)
+over(at("23", "uma"), e("23") + .8, lambda f, t, d: bars(f, t, [("antes", 205, RED)] + ([("agora", 40, GREEN)] if t > at("23", "quarenta") - at("23", "uma") - .2 else []), 215, 290, unit=" s")); tag(at("23", "uma"), e("23") + .8, "tempo de uma missão no teste", TEAL, X, 160, 76); big(at("23", "sete"), at("23", "uma"), "até 7x mais rápido", GREEN, 230, 170)
 over(s("24"), e("28") + 1.5, match)
 for i, (when, name) in enumerate(NAMES[:-1]):
     if name: tag(when, NAMES[i + 1][0] - .02, name, INK, 350, 235, 92)
@@ -272,12 +284,12 @@ over(s("25") - .1, at("28", "placar"), lambda f, t, d: vida(f, t, d, s("25") - .
 big(FALL7, FALL7 + 1.9, "Caiu.", RED, 430, 260); big(FALL8, FALL8 + 1.9, "Caiu de novo.", RED, 430, 220); big(at("28", "oito"), e("28") + 1.5, "8 vitórias", GREEN, 300, 150, 520); big(at("28", "duas"), e("28") + 1.5, "2 derrotas", RED, 300, 150, 1400)
 tag(at("29", "mesma"), e("29") + 2.6, "câmera do jogo", TEAL, 480, 180, 72); tag(at("29", "outro"), e("29") + 2.6, "outro ângulo", (120, 80, 170), 1440, 180, 72)
 tag(at("30", "medio"), at("30", "outro", 2), "jogador médio", TEAL, X, 200, 110); tag(at("30", "outro", 2), at("30", "na"), "jogador bom", (120, 80, 170), X, 200, 110)
-over(at("30", "na"), s("31") - .1, lambda f, t, d: bars(f, t, ([("bom", 71, GREEN)] if t > at("30", "setenta") - at("30", "na") else []) + ([("médio", 0, RED)] if t > at("30", "nenhuma") - at("30", "na") - .1 else []), 100, 300, unit="%")); tag(at("30", "na"), s("31") - .1, "Pauleira", (255, 118, 50), X, 170, 90)
+over(at("30", "na"), s("31") - .1, lambda f, t, d: bars(f, t, ([("bom", 71, GREEN)] if t > at("30", "setenta") - at("30", "na") else []) + ([("médio", 0, RED)] if t > at("30", "nenhuma") - at("30", "na") - .1 else []), 100, 300, unit="%")); tag(at("30", "na"), s("31") - .1, "Pauleira: missões vencidas", (255, 118, 50), X, 160, 80)
 big(at("31", "possivel"), at("31", "esse") + .2, "possível", GREEN, 230, 160, 500); big(at("31", "impossivel"), at("31", "esse") + .2, "impossível", RED, 230, 160, 1400); tag(at("31", "gente"), e("31") + .3, "como gente joga?", GOLD, X, 220, 110)
-over(at("31b", "no"), e("31b") + 1.4, lambda f, t, d: bars(f, t, [("bom, antes", 96, GREY), ("bom, depois", 92, GREEN)] + ([("médio, antes", 8, GREY), ("médio, depois", 0, RED)] if t > at("31b", "derrubaram") - at("31b", "no") - .4 else []), 100, 270, 140, "%")); tag(at("31b", "no"), e("31b") + 1.4, "Feroz, com golpes mais fortes", (200, 60, 70), X, 170, 76)
+over(at("31b", "no"), e("31b") + 1.4, lambda f, t, d: bars(f, t, [("bom, antes", 96, GREY), ("bom, depois", 92, GREEN)] + ([("médio, antes", 8, GREY), ("médio, depois", 0, RED)] if t > at("31b", "derrubaram") - at("31b", "no") - .4 else []), 100, 270, 140, "%")); tag(at("31b", "no"), e("31b") + 1.4, "Feroz, golpes mais fortes: missões vencidas", (200, 60, 70), X, 150, 66)
 over(s("32") + .2, e("32") + 3.9, phone); over(at("32", "comenta"), e("32") + 3.9, comment); tag(at("32", "android"), at("32", "se") - .05, "Versão Android planejada", TEAL, X, 130, 76); big(at("32", "se"), e("32") + 3.9, "Quer no Android? Comente:", GOLD, 130, 122)
 big(s("33"), e("33") + 2.4, "Você aguentaria?", CREAM, 200, 170); tag(at("33", "sim"), e("33") + 2.4, "SIM", (60, 160, 80), X - 330, 460, 150, -3); tag(at("33", "ou"), e("33") + 2.4, "NÃO", (214, 58, 70), X + 330, 460, 150, 3)
-over(at("34", "pocket") - .1, LENGTH, lambda f, t, d: logo(f, t, 99, X, 230, 190)); tag(at("34", "a"), LENGTH, "sou um dev indie", GOLD, X, 470, 70); over(e("34") + .6, LENGTH, comment)
+over(at("34", "pocket") - .1, LENGTH, lambda f, t, d: logo(f, t, 99, X, 230, 190)); tag(at("34", "a"), LENGTH, "sou um dev indie", GOLD, X, 470, 70); over(e("34") + .6, LENGTH, comment); big(e("34") + .3, LENGTH, "Quer no Android? Comente:", CREAM, 690, 92)
 
 
 # --- Pictures -----------------------------------------------------------------------------------------------------
@@ -324,12 +336,15 @@ def upright(im):
 def finish(im, t, since, c):
     clip, how = c[1], c[4]
     if im.height > im.width: im = upright(im)
-    if clip in ("play1", "play2", "dumb") and not (clip == "dumb" and c[2] > 188): im = im.crop((115, 20, 1725, 926)).resize((W, H), Image.BICUBIC)      # without the belt, where the words are
+    if clip in ("play1", "play2", "dumb"): im = im.crop((400, 40, 1520, 670) if clip == "dumb" and c[2] > 188 else (115, 20, 1725, 926)).resize((W, H), Image.BICUBIC)      # without the belt, where the words are
     shake = sum(v * math.exp(-(t - a) / .14) for a, v in HITS.items() if 0 <= t - a < .9)
     zoom = 1 + (0 if clip in ("grid", "ways", "two") else .012 * min(since, 5) + .03 * min(shake, 1.5) + (.05 * math.exp(-since / .08) if how in ("punch", "flash") else 0))
     if zoom > 1.002:
         w, h = W / zoom, H / zoom; x = min(max((W - w) / 2 + math.sin(t * 91) * 12 * shake, 0), W - w); y = min(max((H - h) / 2 + math.cos(t * 77) * 10 * shake, 0), H - h)
         im = im.transform((W, H), Image.AFFINE, (w / W, 0, x, 0, h / H, y), Image.BICUBIC)
+    if clip == "grid" and t > s("03"):
+        im = im.copy(); x, y, z = grid(im, t)
+        if z > 1.002: w, h = W / z, H / z; im = im.transform((W, H), Image.AFFINE, (w / W, 0, min(max(x - w / 2, 0), W - w), 0, h / H, min(max(y - h / 2, 0), H - h)), Image.BICUBIC)
     card = next(((k, v) for k, v in CAPS if v["start"] - CARD <= t < v["start"] - .1), None)
     dim = 1.0
     if card: im = im.filter(ImageFilter.GaussianBlur(2)); dim = .62
@@ -426,8 +441,8 @@ def music():
     add(sfx, load("victory"), at("14", "campeao"), .35); add(sfx, load("ui_error"), at("16", "nada"), .4); add(sfx, load("level_up"), at("18", "memoria"), .35); add(sfx, load("victory"), at("28", "oito"), .35); add(sfx, load("item_rare"), at("32", "comenta") + 1.4, .4)
     mix = np.tanh((voice * 1.5 + tune * .62 + sfx) * .95) / 1.0; mix = mix[:int(LENGTH * RATE)]; f = int(.8 * RATE); mix[-f:] *= np.linspace(1, 0, f)[:, None]
     with wave.open(str(OUT / "mix.wav"), "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(RATE); w.writeframes((np.clip(mix, -1, 1) * 32000).astype("<i2").tobytes())
-    said = subprocess.run(["ffmpeg", "-i", OUT / "mix.wav", "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr; gain = -14.0 - float(said.rsplit("I:", 1)[1].split()[0])
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", OUT / "mix.wav", "-af", "volume=%.2fdB,alimiter=limit=.87:level=false" % gain, "-ar", str(RATE), OUT / "music.wav"], check=True)
+    said = subprocess.run(["ffmpeg", "-i", OUT / "mix.wav", "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr; gain = -14.5 - float(said.rsplit("I:", 1)[1].split()[0])
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", OUT / "mix.wav", "-af", "volume=%.2fdB,alimiter=limit=.72:level=false" % gain, "-ar", str(RATE), OUT / "music.wav"], check=True)
 
 
 def main():
