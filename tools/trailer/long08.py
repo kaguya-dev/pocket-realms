@@ -426,7 +426,7 @@ def music():
     for (a, name, into, gain), nxt in zip(TUNES, TUNES[1:]):
         song = load(name); song = song / (np.sqrt((song ** 2).mean()) + 1e-6) * .1; long = int((nxt[0] - a + .6) * RATE); i = int(into * RATE)
         part = np.concatenate([song[i:]] + [song] * (long // len(song) + 1))[:long].copy(); f = int(.6 * RATE); part[:f] *= np.linspace(0, 1, f)[:, None]; part[-f:] *= np.linspace(1, 0, f)[:, None]; add(tune, part, a, gain)
-    loud = np.abs(voice).max(1); k = int(.05 * RATE); env = np.repeat(np.maximum.reduceat(loud, np.arange(0, n, k)) > .01, k)[:n].astype(np.float32); soft = int(.35 * RATE); env = np.convolve(np.pad(env, (soft, soft), "edge"), np.ones(soft) / soft, "same")[soft:-soft][:n]
+    loud = np.abs(voice).max(1); k = int(.05 * RATE); env = np.repeat(np.maximum.reduceat(loud, np.arange(0, n, k)) > .01, k)[:n].astype(np.float32); soft = int(.35 * RATE); c = np.concatenate([[0.0], np.cumsum(np.pad(env, (soft // 2, soft - soft // 2), "edge"), dtype=np.float64)]); env = ((c[soft:] - c[:-soft]) / soft)[:n].astype(np.float32)
     tune *= (1.0 - .70 * np.clip(env * 1.6, 0, 1))[:, None]
     for a, b in ((FALL7, FALL7 + 1.7), (FALL8, FALL8 + 1.7), (at("01", "era"), s("02") - .2)): tune[int(a * RATE):int(b * RATE)] *= .15
     tm = np.arange(int(1.4 * RATE)) / RATE; boom = (np.sin(2 * np.pi * (38 * tm + 9 * (1 - np.exp(-tm * 14)))) * np.exp(-tm * 3.6) * np.minimum(tm * 300, 1)).astype(np.float32)[:, None].repeat(2, 1)
@@ -441,6 +441,7 @@ def music():
     add(sfx, load("victory"), at("14", "campeao"), .35); add(sfx, load("ui_error"), at("16", "nada"), .4); add(sfx, load("level_up"), at("18", "memoria"), .35); add(sfx, load("victory"), at("28", "oito"), .35); add(sfx, load("item_rare"), at("32", "comenta") + 1.4, .4)
     mix = np.tanh((voice * 1.5 + tune * .62 + sfx) * .95) / 1.0; mix = mix[:int(LENGTH * RATE)]; f = int(.8 * RATE); mix[-f:] *= np.linspace(1, 0, f)[:, None]
     with wave.open(str(OUT / "mix.wav"), "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(RATE); w.writeframes((np.clip(mix, -1, 1) * 32000).astype("<i2").tobytes())
+    (OUT / "music.wav").unlink(missing_ok=True)      # an old one must never pass for the new one
     said = subprocess.run(["ffmpeg", "-i", OUT / "mix.wav", "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr; gain = -14.5 - float(said.rsplit("I:", 1)[1].split()[0])
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", OUT / "mix.wav", "-af", "volume=%.2fdB,alimiter=limit=.72:level=false" % gain, "-ar", str(RATE), OUT / "music.wav"], check=True)
 
