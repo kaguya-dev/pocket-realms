@@ -14,7 +14,9 @@ var _middle := Vector3.INF
 var _from := INF
 var _hud := false            ## --hud: with everything a player sees
 var _ways: FileAccess        ## --ways: every way the brain thinks about, on the screen: one line of JSON a picture
+var _wide := false           ## --wide=SECONDS: from there on, and only from there, the film is 16:9 and sees what the game's camera sees. The same mission as the upright film: compare the notes
 var _until := INF            ## --until=SECONDS: enough of the film
+var _follows := false
 var _turned := 0.0            ## --turned: from another side, in radians
 
 ## With --hz=30 and --fixed-fps 30 a seed gives the very mission that the simulation without a screen played.
@@ -39,6 +41,11 @@ func _film() -> void:
 	_notes = FileAccess.open(_folder.path_join(_take + ".csv"), FileAccess.WRITE)
 	_spots = FileAccess.open(_folder.path_join(_take + ".spots"), FileAccess.WRITE)
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--wide="):
+			_wide = true
+			_follows = true
+			_from = float(arg.get_slice("=", 1)) * Engine.physics_ticks_per_second
+		if arg == "--lying": _wide = true
 		if arg.begins_with("--until="): _until = float(arg.get_slice("=", 1)) * Engine.physics_ticks_per_second
 		if arg == "--ways" and _brain:
 			_brain.show = true
@@ -46,8 +53,8 @@ func _film() -> void:
 		if arg.begins_with("--turned="): _turned = float(arg.get_slice("=", 1))
 		if arg.begins_with("--above="): _from = float(arg.get_slice("=", 1)) * Engine.physics_ticks_per_second
 
-	_pipe = OS.execute_with_pipe("ffmpeg", ["-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % [size.x, size.y], "-r", str(Engine.physics_ticks_per_second), "-i", "-",
-		"-c:v", "libx264", "-threads", "3", "-preset", "superfast", "-crf", "21", "-g", "30", "-pix_fmt", "yuv420p", _folder.path_join(_take + ".mkv")])
+	if _wide: size = Vector2i(1920, 1080)
+	else: _record(size)
 	var after := 0
 	while is_instance_valid(_world) and after < 120:
 		if _n >= _from and _second == null:
@@ -61,23 +68,31 @@ func _film() -> void:
 			_second.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 			add_child(_second)
 			_second.add_child(_above)
+			if _wide: _record(size)
 			for many: MultiMeshInstance3D in _world.find_children("*", "MultiMeshInstance3D", true, false):      # tree tops: this camera alone doesn't see them
 				if many.multimesh and many.multimesh.mesh and many.multimesh.mesh.get_aabb().size.y > 0.75: many.layers = 1 << 19
-			_above.cull_mask = 0xFFFFF & ~(1 << 19)
+			if not _follows: _above.cull_mask = 0xFFFFF & ~(1 << 19)
 		if _above and is_instance_valid(_me):
 			var at := _me.global_position
 			_middle = at if not _middle.is_finite() or _middle.distance_to(at) > 8.0 else _middle.lerp(at, 0.12)
-			var yaw := GameCamera.YAW + _turned
-			_above.position = _middle + Vector3(sin(yaw) * cos(1.08), sin(1.08), cos(yaw) * cos(1.08)) * 14.5
-			_above.look_at(_middle + Vector3.UP * 0.6)
+			if _follows:
+				_above.global_transform = _world.camera.global_transform
+				_above.fov = _world.camera.fov
+				_above.h_offset = _world.camera.h_offset
+				_above.v_offset = _world.camera.v_offset
+			else:
+				var yaw := GameCamera.YAW + _turned
+				_above.position = _middle + Vector3(sin(yaw) * cos(1.08), sin(1.08), cos(yaw) * cos(1.08)) * 14.5
+				_above.look_at(_middle + Vector3.UP * 0.6)
 			_above.current = true
 		await RenderingServer.frame_post_draw
 		if not is_instance_valid(_world) or not _world.is_inside_tree() or Net.phase != "mission": break
 		if not _hud: _world.hud.hide()
 		if _world.over: after += 1
-		var picture := (_second if _second else get_viewport()).get_texture().get_image()
-		picture.convert(Image.FORMAT_RGB8)
-		_pipe.stdio.store_buffer(picture.get_data())
+		if _pipe:
+			var picture := (_second if _second else get_viewport()).get_texture().get_image()
+			picture.convert(Image.FORMAT_RGB8)
+			_pipe.stdio.store_buffer(picture.get_data())
 		var s: Dictionary = _world.sheets.get(1, {})
 		var boss: Enemy = _world.enemies.get(_world.mission.state.get("boss", -1))
 		if not s.is_empty():
@@ -91,8 +106,9 @@ func _film() -> void:
 		if _n > _until: break
 	_notes.close()
 	_spots.close()
-	_pipe.stdio.close()
-	while OS.is_process_running(_pipe.pid): OS.delay_msec(5)
+	if _pipe:
+		_pipe.stdio.close()
+		while OS.is_process_running(_pipe.pid): OS.delay_msec(5)
 	print("FILMED %s %d pictures" % [_take, _n])
 	if _n > _until: get_tree().quit()
 
@@ -108,3 +124,7 @@ func _on_screen() -> Array:
 			line.append([snappedf(at.x, 0.001), snappedf(at.y, 0.001)])
 		out.append([line, snappedf(way[1], 0.01), int(way[2])])
 	return out
+
+func _record(size: Vector2i) -> void:
+	_pipe = OS.execute_with_pipe("ffmpeg", ["-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % [size.x, size.y], "-r", str(Engine.physics_ticks_per_second), "-i", "-",
+		"-c:v", "libx264", "-threads", "3", "-preset", "superfast", "-crf", "21", "-g", "30", "-pix_fmt", "yuv420p", _folder.path_join(_take + ".mkv")])
