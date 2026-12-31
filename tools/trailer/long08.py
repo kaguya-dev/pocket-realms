@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cuts the long film (16:9, about six minutes): how the bot was made. The voice sets the time: build/long/roteiro.json has what
-is said, build/long/voz/ the recordings and when each word is spoken. With the letters and signs of the upright films.
+is said, build/long/voz2/ the recordings and when each word is spoken. With the letters and signs of the upright films.
     tools/trailer/long08.py plan | music | sheet [a b] | pictures | join      Films: dev/short08_peek and short08_master_peek at 1920x1080"""
 import json
 import math
@@ -24,11 +24,11 @@ W, H, FPS, RATE = 1920, 1080, 30, 48000
 X = W / 2
 GREEN, TEAL, GREY = (126, 211, 90), (34, 160, 190), (98, 80, 110)
 SCRIPT = json.loads((OUT / "roteiro.json").read_text())
-WORDS = json.loads((OUT / "voz/words.json").read_text())
-TEMPO = {"": .94, "05": .90, "08": .90, "09": .88, "11": .90, "13": .90, "15": .88, "18": .90, "21": .90, "22": .90, "30": .88, "31b": .90}      # how fast the voice goes: slower where there is much to take in
+WORDS = json.loads((OUT / "voz2/words.json").read_text())
+TEMPO = {"": 1.0}      # how fast the voice goes: as it was spoken
 def tempo(k): return TEMPO.get(k, TEMPO[""])
 for _k, _v in WORDS.items(): _v["duration"] /= tempo(_k); _v["words"] = [(w, a / tempo(_k), b / tempo(_k)) for w, a, b in _v["words"]]
-CARD = 1.3                                  # a chapter's name, before its first word
+CARD = 1.7                                  # a chapter's name, before its first word
 GAP = .58
 AFTER = {"01": 1.3, "02": 1.3, "05b": 1.0, "06": 0.9, "07": 1.6, "09": 0.2, "09b": 2.6, "10": 2.0, "11b": 1.0, "14": 0.8, "14b": 1.1, "15": 1.6, "16": 1.6, "18": 1.7, "19": 1.0, "20": 1.2, "21": 1.3, "22b": 1.2, "23": 1.4, "24": 2.0, "25": 0.9, "26": 6.0, "26b": 2.2, "27": 4.6, "27b": 2.2, "28": 3.0, "29": 2.2, "30": 2.2, "31b": 1.6, "32": 4.2, "33": 3.0, "34": 8.0, "05": 0.9, "08": 0.8, "13": 0.9}
 
@@ -70,14 +70,14 @@ cut(0, "play1", 173.6, how="cut"); cut(at("01", "dezesseis"), "play2", 407.0); c
 cut(s("02") - .2, "ways", 35.0, how="flash"); cut(at("02", "treinou"), "grid", 6); cut(at("02", "dois"), "wa7", 4.0); cut(at("02", "no"), "clash", .4, .8, "flash"); cut(at("02", "nao"), "wa7", 20.0, .6)
 cut(s("03") - CARD, "run_up", .1, .5, "flash"); run(at("03", "brinquedos"), at("03", "em"), [("six", .4), ("do_c_twins_leap", .9)]); run(at("03", "em"), s("04"), [(w + "_up", .3, 1.2) for w in ("forest", "haunted", "future", "desert", "table", "circus")])
 cut(s("04"), "play1", 236.8); cut(at("04", "batem"), "do_boss_slam", .8); cut(at("04", "aguentam"), "do_t_dragon_breath", 1.2); cut(at("04", "vem"), "play1", 258.0); cut(at("04", "mas"), "dance", 0, .7, "flash"); cut(at("04", "todo"), "dumb", 180.0)
-cut(s("05"), "play2", 93.0, how="flash"); cut(at("05", "cem"), "play2", 240.6); cut(at("05", "entao"), "w3", 5.0); cut(s("05b") - .1, "dumb", 120.0, how="flash"); cut(at("05b", "se", 2), "play1", 357.0); cut(at("05b", "ele", 2), "six", .5)
+cut(s("05"), "play2", 93.0, how="flash"); cut(at("05", "cem"), "play2", 240.6); cut(at("05", "entao"), "w3", 5.0); cut(s("05b") - .1, "dumb", 120.0, how="flash"); cut(at("05b", "se", 2), "play1", 357.0); cut(at("05b", "ele", 2), "six", .25)
 cut(s("06") - CARD, "dumb", 9.0, how="flash"); cut(at("06", "num"), "dumb", 137.0); cut(s("07") - .1, "dumb", 188.8, how="flash")
 cut(s("08") - CARD, "ways", 6.0, how="flash"); cut(at("08", "as"), "ways", 9.0); cut(at("08", "os"), "play1", 91.4); cut(at("08", "ondas"), "do_boss_slam", 1.1); cut(at("08", "investidas"), "do_b_pirate_anchor", .6)
 cut(s("09"), "ways", 9.1, .5, "flash"); cut(s("10") - .1, "ways", 47.0, .6, "flash")
 cut(s("11"), "ways", 70.0, .7); cut(at("11", "entao"), "play2", 59.0, how="flash"); cut(s("11b"), "play2", 264.8, how="flash")
 cut(s("12") - CARD, "ways", 36.5, .7, "flash"); cut(s("13") - .1, "grid", 8, how="flash"); cut(s("14b") - .1, "grid", 34, how="flash")
 cut(s("15"), "table_scrap", .1, .3, "flash"); cut(at("15", "os"), "play1", 299.0, .5); cut(s("16") - .1, "ways", 62.0, .8, "flash"); cut(at("16", "o", 1), "ways", 71.0, .7)
-cut(s("17") - CARD, "do_boss_slam", 0, .45, "flash"); cut(at("17", "qualquer"), "do_boss_slam", .9, .4); cut(s("18") - .1, "play2", 149.0, .8, "flash"); cut(at("18", "no"), "play2", 9.4)
+cut(s("17") - CARD, "do_boss_slam", 0, .43, "flash"); cut(at("17", "qualquer"), "do_boss_slam", .9, .4); cut(s("18") - .1, "play2", 149.0, .8, "flash"); cut(at("18", "no"), "play2", 9.4)
 cut(s("19") - CARD, "do_i_yeti_snowball", .6, .5, "flash"); cut(at("19", "pauleira"), "play1", 389.0); cut(at("19", "com"), "play2", 406.8); cut(at("19", "hardcore") - .3, "wa8", 4.0)
 cut(s("20") - .2, "play2", 93.2, how="flash"); cut(at("20", "bonito", 2), "play2", 378.0, .5); cut(s("21") - .1, "play1", 164.5, 1.5, "flash"); cut(at("21", "ou"), "ways", 8.0, 1.25); cut(s("22") - .1, "u_tinker", .3, .5, "flash"); cut(at("22", "cam"), "play1", 329.3, .2); cut(s("22b"), "play1", 59.6, .25)
 cut(s("23"), "play1", 120.0, how="flash"); cut(at("23", "uma"), "grid", 20, 2.5)
@@ -88,7 +88,7 @@ cut(s("26") - .1, "wa7", 3.6, how="flash"); cut(FALL7 - 3.2, "wa7", 17.97); cut(
 cut(s("28") - .1, "w9", 2.0, how="flash"); cut(at("28", "dez"), "w10", 2.1); cut(at("28", "placar"), "wa3b", 3.6, .8, "flash")
 cut(s("29") - .1, "two", 0, .6, "flash")
 cut(s("30") - CARD, "dance", 0, .5, "flash"); cut(at("30", "um"), "dumb", 56.0); cut(at("30", "outro", 2), "play1", 164.8); cut(at("30", "na"), "play1", 357.0, .5, "flash"); cut(s("31") - .1, "play2", 265.0, .7, "flash"); cut(at("31", "e", 3) if False else at("31", "esse"), "ways", 24.0, .7); cut(s("31b"), "do_f_boss_punch", 0, .3, "flash")
-cut(s("32") - CARD, "run_up", .2, .5, "flash"); cut(at("32", "a"), "u_guard_parade", .1, .35); cut(at("32", "se"), "do_c_lion_roar", .3, .35, "flash"); cut(e("32") + 1.2, "do_d_genie_twisters", .3, .4); cut(s("33") - .1, "play2", 354.0, .8, "flash"); cut(s("34") - .1, "dance", 0, .48, "flash")
+cut(s("32") - CARD, "run_up", .2, .5, "flash"); cut(at("32", "a"), "u_guard_parade", .1, .35); cut(at("32", "se"), "do_c_lion_roar", .3, .35, "flash"); cut(e("32") + 1.2, "do_d_genie_twisters", .3, .4); cut(s("33") - .1, "play2", 354.0, .8, "flash"); cut(s("34") - .1, "dance", 0, .46, "flash")
 CUTS.sort(key=lambda c: c[0]); CUTS.append((LENGTH, "", 0, 1, ""))
 HITS = {a[0]: .5 for a in CUTS if a[4] == "flash"} | {at("01", "mentira"): 1.6, FALL7: 1.6, FALL8: 1.6, at("20", "bonito", 2): .8}
 
@@ -273,7 +273,7 @@ tag(at("17", "chefe"), at("17", "segunda"), "1. o golpe", (214, 58, 70), 460, 20
 big(at("18", "memoria"), at("18", "no"), "memória", LOGO, 210, 200)
 over(at("18", "trinta"), e("18") + 1.1, lambda f, t, d: (dots(f, t, 34, 36, GREEN, 150, "novo"), dots(f, t - at("18", "antigo") + at("18", "trinta"), 3, 36, GOLD, 350, "antigo") if t > at("18", "antigo") - at("18", "trinta") else None))
 for word, text, color, y in (("pauleira", "Pauleira", (255, 118, 50), 180), ("turbo", "Turbo", TEAL, 340), ("hardcore", "Hardcore", (214, 58, 70), 500)): tag(at("19", word), e("19") + .6, text, color, X, y, 116, -2 if y == 340 else 2)
-over(s("20"), at("20", "e"), lambda f, t, d: lamps(f, t, [(True if t > .08 * i else None, t - .08 * i) for i in range(16)], 330, 36, 100)); big(s("20"), at("20", "bonito"), "16 de 16", GOLD, 170, 170); big(at("20", "demais"), at("20", "e"), "Bonito DEMAIS.", RED, 170, 170); big(at("20", "desconfiar"), e("20") + .9, "desconfie", RED, 270, 220)
+over(s("20"), at("20", "e"), lambda f, t, d: lamps(f, t, [(True if t > .08 * i else None, t - .08 * i) for i in range(16)], 330, 36, 100)); big(s("20"), at("20", "bonito"), "16 de 16", GOLD, 170, 170); big(at("20", "demais"), at("20", "e"), "Bonito DEMAIS.", RED, 170, 170); big(at("20", "desconfia"), e("20") + .9, "desconfie", RED, 270, 220)
 tag(s("21"), at("21", "e"), "erro 1: o relógio", (214, 58, 70), X, 150, 92); over(at("21", "ou"), e("21") + .6, lambda f, t, d: bars(f, t, [("sem Turbo", 27, GREEN), ("com Turbo", 22, RED)], 30, 260, unit=" s", say=lambda v: f"{v / 100:.2f}".replace(".", ",")))
 tag(at("21", "ou"), e("21") + .6, "tempo de reação do bot", TEAL, X, 150, 76); tag(s("22"), at("22", "so"), "erro 2: câmera lenta", (214, 58, 70), X, 150, 92); big(at("22", "nunca"), e("22") + .3, "nunca mais saía", RED, 200, 170); tag(at("22b", "nada"), e("22b") + .8, "nada parecia errado", GREY, X, 200, 100)
 over(at("23", "uma"), e("23") + .8, lambda f, t, d: bars(f, t, [("antes", 205, RED)] + ([("agora", 40, GREEN)] if t > at("23", "quarenta") - at("23", "uma") - .2 else []), 215, 290, unit=" s")); tag(at("23", "uma"), e("23") + .8, "tempo de uma missão no teste", TEAL, X, 160, 76); big(at("23", "sete"), at("23", "uma"), "até 7x mais rápido", GREEN, 230, 170)
@@ -422,7 +422,9 @@ def music():
     def add(to, sound, when, gain):
         i = max(int(when * RATE), 0); k = min(len(sound), n - i); to[i:i + k] += sound[:k] * gain
     for k, v in SEG.items():
-        w = subprocess.run(["ffmpeg", "-v", "error", "-i", OUT / f"voz/{k}.wav", "-af", f"atempo={tempo(k)}", "-ac", "2", "-ar", str(RATE), "-f", "f32le", "-"], capture_output=True).stdout; add(voice, np.frombuffer(w, np.float32).reshape(-1, 2), v["start"], 1.0)
+        w = subprocess.run(["ffmpeg", "-v", "error", "-i", OUT / f"voz2/{k}.wav", "-af", f"atempo={tempo(k)}", "-ac", "2", "-ar", str(RATE), "-f", "f32le", "-"], capture_output=True).stdout; add(voice, np.frombuffer(w, np.float32).reshape(-1, 2), v["start"], 1.0)
+    for k, v in CAPS:      # the chapter's name, said over its card
+        if (OUT / f"voz2/cap{k}.wav").exists(): w = subprocess.run(["ffmpeg", "-v", "error", "-i", OUT / f"voz2/cap{k}.wav", "-ac", "2", "-ar", str(RATE), "-f", "f32le", "-"], capture_output=True).stdout; add(voice, np.frombuffer(w, np.float32).reshape(-1, 2), v["start"] - CARD + .15, 1.0)
     for (a, name, into, gain), nxt in zip(TUNES, TUNES[1:]):
         song = load(name); song = song / (np.sqrt((song ** 2).mean()) + 1e-6) * .1; long = int((nxt[0] - a + .6) * RATE); i = int(into * RATE)
         part = np.concatenate([song[i:]] + [song] * (long // len(song) + 1))[:long].copy(); f = int(.6 * RATE); part[:f] *= np.linspace(0, 1, f)[:, None]; part[-f:] *= np.linspace(1, 0, f)[:, None]; add(tune, part, a, gain)
